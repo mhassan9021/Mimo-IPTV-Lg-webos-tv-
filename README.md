@@ -40,7 +40,7 @@ Everything is on the **[Releases](../../releases)** page. Pick your platform bel
 
 ## LG webOS TV
 
-**What you need:** the file `io.byoplayer.tv_0.9.8_all.ipk` from Releases, a computer on the same Wi-Fi as the TV, and 15 minutes.
+**What you need:** the file `io.byoplayer.tv_0.9.9_all.ipk` from Releases, a computer on the same Wi-Fi as the TV, and 15 minutes.
 
 1. On the TV: open the **LG Content Store**, search for **Developer Mode**, install it (free).
 2. On the computer: go to https://webostv.developer.lge.com and make a free LG account.
@@ -49,7 +49,7 @@ Everything is on the **[Releases](../../releases)** page. Pick your platform bel
 5. In the same terminal, one line at a time:
    - `ares-setup-device --add mytv -i "host=TV_IP_ADDRESS" -i "port=9922" -i "username=prisoner"` (put the TV's IP in place of TV_IP_ADDRESS)
    - `ares-novacom --device mytv --getkey` and type the passphrase when asked
-   - `ares-install --device mytv io.byoplayer.tv_0.9.8_all.ipk`
+   - `ares-install --device mytv io.byoplayer.tv_0.9.9_all.ipk`
 6. **Mimo IPTV** now appears in the TV's app list. About every 6 weeks, open the Developer Mode app and press **Extend** or LG removes dev apps.
 
 *Easier alternative:* once this app is published to the **Homebrew Channel** (webOS homebrew store), you can install it straight from the TV with no computer. That publishing step is planned.
@@ -60,6 +60,7 @@ Everything is on the **[Releases](../../releases)** page. Pick your platform bel
    - **Phone or tablet:** download `mimo-iptv-android.apk` from the [latest release](../../releases/latest).
    - **Android TV or Fire TV:** install **Downloader** (free, from the device's own app store), open it, type the code **6761809** in the address box and press Go. It downloads the same file.
    - No Downloader? This link always gives the newest version: `https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest/download/mimo-iptv-android.apk`. A USB stick works too.
+   - **Already have a playlist file?** In the app: **Settings > Add account > Playlist file > Choose file**. It picks the .m3u or .m3u8 from the phone's storage, or from a USB stick on a TV that has a file picker. No link needed.
 2. Open the downloaded file. Android asks once to allow installs from this source: say **Allow**.
 3. Press **Install**, then open **Mimo IPTV**. On Android TV it sits in the apps row. The remote works: arrows, OK, Back, Play/Pause, Fast forward, Rewind.
 
@@ -71,7 +72,7 @@ Samsung TVs only run apps signed with your own free Samsung account, so this tak
 2. In Tizen Studio's **Certificate Manager**, sign in with a free Samsung account and create a certificate profile (it walks you through it).
 3. On the TV: open **Apps**, type **1 2 3 4 5** on the remote, set **Developer mode** to **On**, enter the computer's IP address, and restart the TV.
 4. In Tizen Studio's **Device Manager**, connect to the TV's IP.
-5. Download `mimo-iptv-tizen-0.9.8-unsigned.wgt` from Releases, sign it with your certificate profile (right-click in Device Manager or use `tizen package -t wgt -s YOUR_PROFILE`), and install it to the TV.
+5. Download `mimo-iptv-tizen-0.9.9-unsigned.wgt` from Releases, sign it with your certificate profile (right-click in Device Manager or use `tizen package -t wgt -s YOUR_PROFILE`), and install it to the TV.
 6. **Mimo IPTV** appears in the TV's apps.
 
 ## iPhone / iPad (web app, no install)
@@ -80,7 +81,7 @@ Samsung TVs only run apps signed with your own free Samsung account, so this tak
 2. Tap **Share** (the square with the arrow) and then **Add to Home Screen**.
 3. You now have a fullscreen **Mimo IPTV** icon that works like an app.
 
-*Honest limit:* on iPhone, sources whose servers block cross-origin browser requests will not load. That is an iOS rule with no workaround; the TV and Android versions are not affected.
+*Honest limit:* on iPhone, sources whose servers block cross-origin browser requests will not load. That is an iOS rule with no workaround; the TV and Android versions are not affected. A playlist file imported from the Files app sidesteps it, because the list comes from the device and nothing is fetched from the server.
 
 ## Any other smart TV (browser)
 
@@ -89,7 +90,7 @@ The same web app address works in many TV browsers: open https://mhassan9021.git
 ---
 
 ## Features
-- Sources: M3U playlist link or Xtream login (server, username, password). Several sources, switch any time.
+- Sources: M3U playlist link, an .m3u or .m3u8 file from the device, or Xtream login (server, username, password). Several sources, switch any time.
 - Tabs: Home, Live TV, Movies, Series, Multi Screen, Search, Settings.
 - Live TV: Favourites / Channels / Guide / Events tabs, category sidebar, live preview of the focused channel as a full-screen background. OK = fullscreen, hold OK = options.
 - Home: featured banner, Recently played with progress, My favourites, Top rated and Recently added (when your provider supplies ratings/dates), then category rows, each ending in "View all".
@@ -108,10 +109,11 @@ The same web app address works in many TV browsers: open https://mhassan9021.git
 ## Test without a TV
 `sh test/make-media.sh` (needs ffmpeg), then `npm i`, then `npm run mock` and `npm run serve` in two terminals, then `npm test`. The tests drive the UI in a real browser against a local mock server with synthetic placeholder items.
 
-## Known limits (0.9.8)
+## Known limits (0.9.9)
 - Stream codec support (HEVC, AC3) depends on each device's own player.
 - No EPG grid beyond per-channel now/next, no parental lock.
-- Playlists are re-downloaded on every launch.
+- Playlists are re-downloaded on every launch. A playlist file is stored on the device instead, and is read from there on each launch.
+- LG and Samsung TVs have no file picker, so on those a playlist has to be a link. Fire TV boxes usually have no picker either: the app says so and you use a link instead.
 
 ## Making a release
 - Bump the version in `appinfo.json`, `js/config.js` and this README.

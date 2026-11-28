@@ -99,6 +99,17 @@ var AR={
 "Start of your list · movies":"بداية قائمتك · أفلام","Start of your list · series":"بداية قائمتك · مسلسلات",
 " channels":" قناة","♥ In favourites":"♥ في المفضلة","♡ Add to favourites":"♡ إضافة إلى المفضلة","Remove from favourites":"إزالة من المفضلة",
 "Small groups":"مجموعات صغيرة"," groups with fewer than 5 channels":" مجموعات بأقل من 5 قنوات",
+/* playlist file import */
+"Playlist file":"ملف قائمة تشغيل","Choose file":"اختر ملفاً","Choose a playlist file from this device":"اختر ملف قائمة من هذا الجهاز",
+"An .m3u or .m3u8 file saved on this device. Pick it here instead of typing a link.":"ملف m3u أو m3u8 محفوظ على هذا الجهاز. اختره هنا بدلاً من كتابة رابط.",
+"This device has no file picker. Add a playlist link instead.":"هذا الجهاز لا يوفر منتقي ملفات. أضف رابط قائمة بدلاً من ذلك.",
+"That file does not look like an M3U playlist.":"هذا الملف لا يبدو قائمة M3U.","Could not read that file.":"تعذر قراءة هذا الملف.",
+"Imported from a file on this device. No account details.":"مستورد من ملف على هذا الجهاز. لا بيانات حساب.",
+"Choose a different file":"اختر ملفاً آخر","Save name":"حفظ الاسم","Name saved.":"تم حفظ الاسم.",
+"Saving the file...":"جارٍ حفظ الملف...",
+"The playlist file is not on this device any more. Import it again.":"ملف القائمة لم يعد على هذا الجهاز. استورده مرة أخرى.",
+"That file is a single stream, not a channel list.":"هذا الملف بث واحد وليس قائمة قنوات.",
+"This device could not keep the file. It plays now, but import it again after restarting.":"لم يستطع الجهاز حفظ الملف. يعمل الآن، لكن استورده مرة أخرى بعد إعادة التشغيل.",
 /* language names for the setting itself */
 "العربية":"العربية"
 };

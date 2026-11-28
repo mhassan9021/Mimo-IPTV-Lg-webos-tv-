@@ -23,6 +23,93 @@ function freeChans(){var pl=Store.prefs().freePl||"all";return (window.FREE_CHAN
 var FREE_SRC={id:"free",name:"Free channels",kind:"free"};
 function allSources(){return Store.sources().concat([FREE_SRC]);}
 function activeSource(){var id=Store.active();if(id==="free")return FREE_SRC;return Store.sources().filter(function(s){return s.id===id;})[0]||null;}
+
+/* ---------- playlist files kept on the device ---------- */
+var fileMem={};   /* text for this session, so a large file is read once */
+function hasFilePicker(){
+  try{
+    if(window.webOS||window.tizen||window.PalmSystem)return false;
+    var ua=navigator.userAgent||"";
+    if(/Web0S|webOS|SmartTV|Tizen|NetCast|HbbTV|BRAVIA/i.test(ua))return false;
+    var i=document.createElement("input");
+    return !!(window.FileReader&&i.files!==undefined);
+  }catch(e){return false;}
+}
+function fileTitle(name){
+  var s=String(name||"").replace(/^.*[\\\/]/,"").replace(/\.(m3u8?|txt)$/i,"");
+  return (s||"My playlist").slice(0,60);
+}
+function looksLikeM3U(text){return /#EXTM3U|#EXTINF|#EXTGRP|^https?:\/\//im.test(String(text||""));}
+function pickFile(cb){
+  var inp=document.createElement("input");
+  inp.type="file";
+  inp.accept=".m3u,.m3u8,audio/x-mpegurl,application/x-mpegurl,application/vnd.apple.mpegurl,text/plain";
+  inp.setAttribute("aria-hidden","true");
+  inp.style.position="fixed";inp.style.left="-3000px";inp.style.top="0";inp.style.width="1px";inp.style.height="1px";inp.style.opacity="0";
+  document.body.appendChild(inp);
+  var done=false;
+  function cleanup(){if(done)return;done=true;setTimeout(function(){try{document.body.removeChild(inp);}catch(e){}},0);}
+  inp.onchange=function(){
+    var f=inp.files&&inp.files[0];
+    if(!f){cleanup();return;}
+    cb(f);cleanup();
+  };
+  var onFocus=function(){
+    window.removeEventListener("focus",onFocus,true);
+    setTimeout(function(){if(!inp.files||!inp.files.length)cleanup();},1500);
+  };
+  window.addEventListener("focus",onFocus,true);
+  try{inp.click();}catch(e){cleanup();setStatus("This device has no file picker. Add a playlist link instead.");}
+  return inp;
+}
+function readTextSmart(f,cb){
+  var mb=(f.size||0)/1048576;
+  setStatus("Reading "+f.name+(mb>=0.1?" ("+(Math.round(mb*10)/10)+" MB)":"")+"...");
+  function finish(text){
+    text=String(text||"");
+    if(text.charCodeAt(0)===0xFEFF)text=text.slice(1);
+    cb(text);
+  }
+  var fr=new FileReader();
+  fr.onerror=function(){setStatus("Could not read that file.");};
+  fr.onload=function(){
+    var text=String(fr.result||"");
+    if(text.indexOf("\uFFFD")>=0){   /* not UTF-8: try windows-1256, common for Arabic playlists */
+      try{
+        var f2=new FileReader();
+        f2.onload=function(){var t2=String(f2.result||"");finish(t2.indexOf("\uFFFD")<0?t2:text);};
+        f2.onerror=function(){finish(text);};
+        f2.readAsText(f,"windows-1256");
+        return;
+      }catch(e){}
+    }
+    finish(text);
+  };
+  try{fr.readAsText(f,"UTF-8");}catch(e){setStatus("Could not read that file.");}
+}
+function importPlaylistFile(nameHint,replace){
+  if(!hasFilePicker()){setStatus("This device has no file picker. Add a playlist link instead.");return;}
+  pickFile(function(f){
+    readTextSmart(f,function(text){
+      if(!looksLikeM3U(text)){setStatus("That file does not look like an M3U playlist.");return;}
+      var nm=String(nameHint||"").replace(/^\s+|\s+$/g,"")||fileTitle(f.name);
+      var src=replace||{name:nm,kind:"file"};
+      src.kind="file";src.fileName=f.name||"playlist.m3u";src.fileSize=f.size||text.length;src.savedAt=Date.now();src.name=nm;
+      if(replace){
+        var all=Store.sources();
+        all.forEach(function(x){if(x.id===replace.id){x.name=nm;x.kind="file";x.fileName=src.fileName;x.fileSize=src.fileSize;x.savedAt=src.savedAt;}});
+        Store.saveSources(all);Store.setActive(replace.id);
+      }else Store.addSource(src);
+      fileMem[src.id]=text;
+      setStatus("Saving the file...");
+      FileStore.put(src.id,text,function(err){
+        if(err)setStatus("This device could not keep the file. It plays now, but import it again after restarting.");
+        else setStatus("Imported "+src.fileName+". Loading...");
+        loadSource(src);
+      });
+    });
+  });
+}
 function rememberFocus(){var a=document.activeElement;if(a&&a.classList&&a.classList.contains("f"))lastFocus=a;}
 function restoreFocus(){var t=lastFocus;if(t&&document.body.contains(t)){t.focus({preventScroll:true});return;}var c=document.querySelector("#content .f")||document.querySelector(".tab.on");if(c)c.focus({preventScroll:true});}
 function cssUrl(u){return 'url("'+String(u||"").replace(/["\\\n\r]/g,"")+'")';}
@@ -306,7 +393,22 @@ function loadSource(src,force){
     setStatus(st.data.live.length+" free official channels. "+st.hint);render();focusHero();return Promise.resolve();
   }
   var p;
-  if(src.kind==="m3u"){
+  if(src.kind==="file"){
+    p=new Promise(function(res,rej){
+      var go=function(text){
+        if(text==null){rej(new Error("The playlist file is not on this device any more. Import it again."));return;}
+        try{
+          var items=Parse.parseM3U(text);
+          if(!items.length){rej(new Error("No channels found in "+(src.fileName||"that file")+"."));return;}
+          if(items.length===1&&items[0]._single){rej(new Error("That file is a single stream, not a channel list."));return;}
+          items.forEach(function(i){st.data[i.type].push(i);});
+          res();
+        }catch(e){rej(e);}
+      };
+      if(fileMem[src.id]!=null){go(fileMem[src.id]);return;}
+      FileStore.get(src.id,function(text){if(text!=null)fileMem[src.id]=text;go(text);});
+    });
+  } else if(src.kind==="m3u"){
     var xs=xtreamFromUrl(src.url);
     var viaM3U=function(){return getDiag(src.url).then(function(d){
       var items=Parse.parseM3U(d.text);
@@ -619,7 +721,7 @@ function settingsPane(sec,pane){
       hd.appendChild(el("div","acav",String(sr.name||"?").charAt(0).toUpperCase()));
       var ht=el("div","acht");hd.appendChild(ht);
       ht.appendChild(el("div","acname",sr.name||"Account"));
-      ht.appendChild(el("div","acsub",t(sr.kind==="free"?"Built in, no login needed":sr.kind==="xtream"?"Xtream login":"Playlist link")+(sr.kind==="xtream"?"  \u00B7  "+hostOf(sr.server):"")));
+      ht.appendChild(el("div","acsub",t(sr.kind==="free"?"Built in, no login needed":sr.kind==="xtream"?"Xtream login":sr.kind==="file"?"Playlist file":"Playlist link")+(sr.kind==="xtream"?"  \u00B7  "+hostOf(sr.server):sr.kind==="file"&&sr.fileName?"  \u00B7  "+sr.fileName:"")));
       if(sr.id===act)hd.appendChild(el("div","acbadge","IN USE"));
       var vr=el("div","acvalid");c.appendChild(vr);
       if(sr.kind==="xtream"){
@@ -628,6 +730,7 @@ function settingsPane(sec,pane){
         var exTxt=ui?(exp?t(stt.k==="expired"?"Expired on ":"Valid until ")+fmtDate(exp):(ui.exp_date!==undefined?I18N.t("No end date"):"")):I18N.t("Press Refresh to check");
         vr.appendChild(el("span","acexp",exTxt));
       } else if(sr.kind==="free")vr.appendChild(el("span","acdesc",freeChans().length+" official free channels (news, sports, documentary, kids, culture, religion). Its own user: separate home, favourites and history. Streams can go offline."));
+      else if(sr.kind==="file")vr.appendChild(el("span","acexp","Imported from a file on this device. No account details."));
       else vr.appendChild(el("span","acexp","Playlist links have no account details."));
       if(ui){
         var tiles=el("div","actiles");c.appendChild(tiles);
@@ -644,11 +747,11 @@ function settingsPane(sec,pane){
         c.insertBefore(el("div","acexp2","Choose a free playlist"),br);
         cycle(c,"Free playlist",pls.map(function(p){return [p[0],p[1]+"  ("+(window.FREE_CHANNELS||[]).filter(function(x){return inPl(x,p[0]);}).length+")"];}),curPl,function(v){Store.setPref("freePl",v);if(Store.active()==="free")loadSource(FREE_SRC);});
         c.appendChild(br);return;}
-      sbtn(br,"Edit",function(){addDialog(sr.kind==="m3u"?"m3u":"xtream",sr);});
+      sbtn(br,"Edit",function(){addDialog(sr.kind==="m3u"?"m3u":sr.kind==="file"?"file":"xtream",sr);});
       if(sr.kind==="xtream")sbtn(br,"Refresh details",function(){refreshAccount(sr,function(){if(st.secNow==="accounts")rerender(pane,"accounts");});});
       var rm=sbtn(br,"Remove",function(){
         if(rm.dataset.sure!=="1"){rm.dataset.sure="1";rm.textContent=I18N.t("Press again to remove");return;}
-        Store.removeSource(sr.id);var a=activeSource();if(a)loadSource(a);else{st.raw=null;st.data={live:[],movies:[],series:[]};st.loaded=false;}
+        Store.removeSource(sr.id);fileMem[sr.id]=null;try{delete fileMem[sr.id];}catch(e){}FileStore.del(sr.id,function(){});var a=activeSource();if(a)loadSource(a);else{st.raw=null;st.data={live:[],movies:[],series:[]};st.loaded=false;}
         settingsPane("accounts",pane);
       });
     });
@@ -663,6 +766,10 @@ function settingsPane(sec,pane){
     sbtn(c,"Type from phone (QR)",function(){phoneDialog();});
     var c2=setCard(pane,"Playlist link","An M3U link from your provider.");
     sbtn(c2,"Add playlist link",function(){addDialog("m3u");});
+    if(hasFilePicker()){
+      var c3=setCard(pane,"Playlist file","An .m3u or .m3u8 file saved on this device. Pick it here instead of typing a link.");
+      sbtn(c3,"Choose file",function(){importPlaylistFile();});
+    }
   } else if(sec==="performance"){
     pane.appendChild(el("h2","","Performance"));
     var pc=setCard(pane,"Speed and looks","Changes save at once. Light turns off the glow, zoom and animations, which helps weaker TVs. Balanced uses the options below.");
@@ -1336,6 +1443,7 @@ function showDialog(build,cls){
   var f=Nav.focusables()[0];if(f)f.focus({preventScroll:true});
 }
 function exitApp(){if(window.webOS&&webOS.platformBack)webOS.platformBack();else if(andOK())window.MimoNative.exit();else window.close();}
+window.__noPicker=function(){setStatus("This device has no file picker. Add a playlist link instead.");};
 function confirmExit(){
   showDialog(function(d){
     d.classList.add("confirm");
@@ -1357,7 +1465,7 @@ function sourcesDialog(){
   showDialog(function(d){
     d.appendChild(el("h2","","Sources"));
     var list=allSources();
-    list.forEach(function(s){rowBtn(d,(s.id===Store.active()?"\u25B6 ":"")+s.name+"  ("+(s.kind==="m3u"?"M3U":s.kind==="free"?"Free":"Xtream")+")",function(){if(s.kind==="free"){Store.setActive("free");closeDialog();loadSource(FREE_SRC);}else sourceActions(s);});});
+    list.forEach(function(s){rowBtn(d,(s.id===Store.active()?"\u25B6 ":"")+s.name+"  ("+(s.kind==="m3u"?"M3U":s.kind==="free"?"Free":s.kind==="file"?"File":"Xtream")+")",function(){if(s.kind==="free"){Store.setActive("free");closeDialog();loadSource(FREE_SRC);}else sourceActions(s);});});
     btn(d,"Add source (playlist link or Xtream login)",function(){addDialog("xtream");},true);
     btn(d,"Close",closeDialog);
     d.appendChild(el("p","note","Add only playlists and logins you are entitled to use. This app does not include or supply any channels. Poster art comes from your provider's data."));
@@ -1422,6 +1530,7 @@ function phoneDialog(mode,onkey,label){
   });
 }
 function addDialog(kind,edit){
+  if(kind==="file")return fileDialog(edit);
   showDialog(function(d){
     d.classList.add("compact");
     d.appendChild(el("h2","",edit?"Edit account":"Add source"));
@@ -1459,7 +1568,38 @@ function addDialog(kind,edit){
     } else btn(row,"Type link from phone (QR)",function(){phoneDialog("key",function(u){st.pendingUrl=u.trim();addDialog("m3u",edit);},"Playlist link");});
     btn(row,"Cancel",closeDialog);
     d.appendChild(row);
+    if(kind==="m3u"&&hasFilePicker()){
+      var frow=el("div","acts");
+      btn(frow,"Choose a playlist file from this device",function(){
+        var nm=((($("f_name")&&$("f_name").value)||"")).replace(/^\s+|\s+$/g,"");
+        if(nm==="My playlist")nm="";
+        importPlaylistFile(nm);
+      });
+      d.appendChild(frow);
+    }
     var tmsg=el("p","note","");d.appendChild(tmsg);
+    var first=d.querySelector("input");if(first)first.focus({preventScroll:true});
+  });
+}
+function fileDialog(src){
+  src=src||{};
+  showDialog(function(d){
+    d.classList.add("compact");
+    d.appendChild(el("h2","","Playlist file"));
+    var nm=field(d,"Name","f_name","text",src.name||"My playlist");
+    d.appendChild(el("p","note","File: "+(src.fileName||"playlist.m3u")+(src.fileSize?"  ("+Math.max(1,Math.round(src.fileSize/1024))+" KB)":"")));
+    var row=el("div","acts");
+    btn(row,"Choose a different file",function(){
+      var v=((($("f_name")&&$("f_name").value)||"")).replace(/^\s+|\s+$/g,"");
+      closeDialog();importPlaylistFile(v,src);
+    });
+    btn(row,"Save name",function(){
+      var v=((($("f_name")&&$("f_name").value)||"")).replace(/^\s+|\s+$/g,"")||src.name||"My playlist";
+      var all=Store.sources();all.forEach(function(x){if(x.id===src.id)x.name=v;});Store.saveSources(all);
+      closeDialog();render();setStatus("Name saved.");
+    },true);
+    btn(row,"Cancel",closeDialog);
+    d.appendChild(row);
     var first=d.querySelector("input");if(first)first.focus({preventScroll:true});
   });
 }
