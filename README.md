@@ -1,53 +1,96 @@
 # Mimo IPTV
 
-A bring-your-own-playlist IPTV player for LG webOS TVs, Android / Android TV, Samsung Tizen TVs, and iPhone/iPad (web app).
+A bring-your-own-playlist IPTV player for LG webOS TVs, Android and Android TV, Samsung Tizen TVs, and iPhone/iPad (web app). Poster-driven layout: featured banner, category rows, full-screen Live TV with live preview, detail pages, search, favourites, resume, audio/subtitle picker.
 
-Poster-driven streaming layout: featured banner, horizontal poster rows per category, detail page, search, favourites, full-screen Live TV with live preview. The design is original.
+**It ships with no channels, playlists or provider links.** You add your own M3U link or Xtream login, and only ones you have the right to use. Data stays on your device (localStorage). No server, no analytics, no accounts.
 
-**It ships with no channels, playlists or provider links.** You add your own M3U link or Xtream login, and only ones you have the right to use.
+## Screenshots
+
+Screenshots are from the automated test rig; the poster artwork is placeholder art, your own provider's artwork shows instead.
+
+| Movies | Grid | Live TV |
+| --- | --- | --- |
+| ![Movies](screenshots/movies.png) | ![Grid](screenshots/grid.png) | ![Live TV](screenshots/livetv.png) |
+
+## Download
+
+Everything is on the **[Releases](../../releases)** page. Pick your platform below.
+
+---
+
+## LG webOS TV
+
+**What you need:** the file `io.byoplayer.tv_0.9.6_all.ipk` from Releases, a computer on the same Wi-Fi as the TV, and 15 minutes.
+
+1. On the TV: open the **LG Content Store**, search for **Developer Mode**, install it (free).
+2. On the computer: go to https://webostv.developer.lge.com and make a free LG account.
+3. Open the **Developer Mode** app on the TV, sign in with that account, turn **Dev Mode** on. The TV restarts once. Open it again and write down the **IP address** and the **passphrase** it shows.
+4. On the computer: install Node.js from https://nodejs.org, then open a terminal (Command Prompt on Windows) and run `npm install -g @webos-tools/cli`.
+5. In the same terminal, one line at a time:
+   - `ares-setup-device --add mytv -i "host=TV_IP_ADDRESS" -i "port=9922" -i "username=prisoner"` (put the TV's IP in place of TV_IP_ADDRESS)
+   - `ares-novacom --device mytv --getkey` and type the passphrase when asked
+   - `ares-install --device mytv io.byoplayer.tv_0.9.6_all.ipk`
+6. **Mimo IPTV** now appears in the TV's app list. About every 6 weeks, open the Developer Mode app and press **Extend** or LG removes dev apps.
+
+*Easier alternative:* once this app is published to the **Homebrew Channel** (webOS homebrew store), you can install it straight from the TV with no computer. That publishing step is planned.
+
+## Android phone, tablet or Android TV
+
+1. On the device, open this repo's Releases page and download `mimo-iptv-android-0.9.6.apk`. On Android TV you can use the Downloader app or a USB stick instead.
+2. Open the downloaded file. Android asks once to allow installs from this source: say **Allow**.
+3. Press **Install**, then open **Mimo IPTV**. On Android TV it sits in the apps row. The remote works: arrows, OK, Back, Play/Pause, Fast forward, Rewind.
+
+## Samsung Tizen TV
+
+Samsung TVs only run apps signed with your own free Samsung account, so this takes one setup on a computer (about 30 minutes, once):
+
+1. On the computer: install the free **Tizen Studio** from https://developer.tizen.org/development/tizen-studio/download.
+2. In Tizen Studio's **Certificate Manager**, sign in with a free Samsung account and create a certificate profile (it walks you through it).
+3. On the TV: open **Apps**, type **1 2 3 4 5** on the remote, set **Developer mode** to **On**, enter the computer's IP address, and restart the TV.
+4. In Tizen Studio's **Device Manager**, connect to the TV's IP.
+5. Download `mimo-iptv-tizen-0.9.6-unsigned.wgt` from Releases, sign it with your certificate profile (right-click in Device Manager or use `tizen package -t wgt -s YOUR_PROFILE`), and install it to the TV.
+6. **Mimo IPTV** appears in the TV's apps.
+
+## iPhone / iPad (web app, no install)
+
+1. In **Safari**, open: https://mhassan9021.github.io/Mimo-IPTV-Lg-webos-tv-/
+2. Tap **Share** (the square with the arrow) and then **Add to Home Screen**.
+3. You now have a fullscreen **Mimo IPTV** icon that works like an app.
+
+*Honest limit:* on iPhone, sources whose servers block cross-origin browser requests will not load. That is an iOS rule with no workaround; the TV and Android versions are not affected.
+
+## Any other smart TV (browser)
+
+The same web app address works in many TV browsers: open https://mhassan9021.github.io/Mimo-IPTV-Lg-webos-tv-/ in the TV's browser. The native apps above give a much better experience, but this is a quick way to try it.
+
+---
 
 ## Features
-- Add sources: M3U playlist link, or Xtream login (server, username, password). Several sources, switch any time.
-- Tabs: Home, Live TV, Movies, Series (seasons and episodes for Xtream), Favourites, Search.
-- Home: featured banner, then rows: Recently played (with progress bar, stored on the TV), My favourites, Top rated (only if your Xtream provider gives ratings), Recently added (Xtream added-dates; for an M3U with no dates the row is labelled "Start of your list"), then category rows.
-- Audio and subtitle picker while playing: press Up on a movie/episode (Info or Yellow on live). Lists the audio and subtitle tracks the stream reports, with language names for many languages. Your language choice is remembered. External subtitles: from `#EXTVLCOPT:sub-file=` lines in an M3U, from Xtream info when the provider includes subtitle links, or paste a .srt/.vtt link in the panel (UTF-8 and Arabic windows-1256 files decode correctly). No machine translation.
-- Resume: movies and episodes continue where you stopped.
-- Home (cont.): Each row scrolls sideways, "See all" opens a full grid.
-- Detail page for movies and series with large poster, and plot, year, genre and rating when your Xtream provider supplies them.
-- Poster quality depends entirely on your playlist or provider: it uses the image link in `tvg-logo` (M3U) or the poster/cover fields (Xtream). Missing or broken images show the title on a coloured tile.
-- Remote control navigation (arrows, OK, Back). Magic Remote pointer clicks also work.
-- Hold OK on a title for 0.6 s (or press Yellow/Red) to add or remove a favourite.
-- Player: OK pause/play, Up/Down changes channel on live, Left/Right seek 10 s on movies and episodes, Back closes.
-- HLS plays with the TV's native player, with hls.js as a fallback.
-- Data stays on the TV (localStorage). No server, no analytics.
+- Sources: M3U playlist link or Xtream login (server, username, password). Several sources, switch any time.
+- Tabs: Home, Live TV, Movies, Series, Multi Screen, Search, Settings.
+- Live TV: Favourites / Channels / Guide / Events tabs, category sidebar, live preview of the focused channel as a full-screen background. OK = fullscreen, hold OK = options.
+- Home: featured banner, Recently played with progress, My favourites, Top rated and Recently added (when your provider supplies ratings/dates), then category rows, each ending in "View all".
+- Player: audio and subtitle tracks the stream reports, external subtitles from `#EXTVLCOPT:sub-file=`, Xtream info, or a pasted .srt/.vtt link (UTF-8 and Arabic windows-1256). Resume where you stopped. Subtitle download via OpenSubtitles with your own API key.
+- Favourites: hold OK on a title (or Yellow/Red) to add or remove.
+- Remote-first navigation; Magic Remote pointer works on LG, touch works on Android and iPhone.
+- HLS via hls.js with a native-player fallback. Engine can be switched manually.
 
-## Install on your own LG TV (Developer Mode, free)
-1. On a PC, make a free LG developer account at https://webostv.developer.lge.com and install the webOS CLI: `npm i -g @webos-tools/cli`.
-2. On the TV, open the LG Content Store, install the **Developer Mode** app, sign in with that account, turn Dev Mode **on**, and note the TV's IP address and the passphrase shown (the TV restarts once).
-3. TV and PC must be on the same Wi-Fi. Register the TV: `ares-setup-device --add mytv -i "host=TV_IP" -i "port=9922" -i "username=prisoner"`, then `ares-novacom --device mytv --getkey` and type the passphrase.
-4. Install the package: `ares-install --device mytv dist/io.byoplayer.tv_0.9.6_all.ipk`
-5. Launch: `ares-launch --device mytv io.byoplayer.tv`, or open **Mimo IPTV** from the TV's app list.
-6. The Dev Mode session runs for 1000 hours. Open the Developer Mode app now and then and press **Extend**, or installed dev apps are removed.
-
-To rebuild the package after changes: `ares-package . -o dist --exclude test --exclude node_modules` (or `npm run package`).
+## How each platform is built
+- **LG webOS**: the main app (`appinfo.json`, `index.html`, `css/`, `js/`) plus a native helper service (`services/`) that fetches with custom User-Agents and no browser CORS limits.
+- **Android**: the same web app in a WebView wrapper. A native bridge (`MimoNative`) does playlist/Xtream/subtitle fetches outside the browser, and remote keys map to the app.
+- **Samsung Tizen**: the same web app packaged as a Tizen widget; packaged apps have no browser CORS restriction.
+- **iPhone**: the `docs/` folder is the web app served by GitHub Pages.
 
 ## Test without a TV
-`sh test/make-media.sh` (needs ffmpeg), then `npm i`, then `npm run mock` and `npm run serve` in two terminals, then `npm test`. The test drives the UI with a real browser against a local mock server that serves synthetic placeholder items.
+`sh test/make-media.sh` (needs ffmpeg), then `npm i`, then `npm run mock` and `npm run serve` in two terminals, then `npm test`. The tests drive the UI in a real browser against a local mock server with synthetic placeholder items.
 
-## Audio and subtitle limits
-- Only tracks that the stream contains are offered. Embedded tracks in HLS (.m3u8) streams are switched through the bundled hls.js. For MP4/MKV files the app can only use what the TV's own player exposes to web apps, which varies by webOS version; the panel says so when nothing is reported.
-- If hls.js cannot play a stream the app falls back once to the TV's built-in player. The panel has an Engine switch to choose manually.
-
-## Known limits (version 0.9.6)
+## Known limits (0.9.6)
 - Stream codec support (HEVC, AC3) depends on each device's own player.
-- No EPG/TV guide, no parental lock.
+- No EPG grid beyond per-channel now/next, no parental lock.
 - Playlists are re-downloaded on every launch.
-
-## Platforms
-- **LG webOS**: the main app. `appinfo.json` + `services/` hold the webOS packaging and the native helper service (fetches with custom User-Agents, no browser CORS limits).
-- **Android / Android TV**: the same web app in a WebView wrapper (Java source in the Android build docs). The wrapper adds a native fetch bridge (`MimoNative`) so providers that block browser cross-origin requests still work, and maps remote keys (Back, Play/Pause, FF/RW, Info) to the app.
-- **Samsung Tizen**: the same web app as a Tizen widget (`config.xml` in the Tizen project). Tizen packaged apps have no browser CORS restriction.
-- **iPhone / iPad (web app)**: the `docs/` folder is a ready GitHub Pages site. Serve it, open the page in Safari, Share -> Add to Home Screen. On iOS there is no way around browser CORS, so sources whose servers disallow cross-origin browser access will not load there.
 
 ## Branding
 Name and id are set in `appinfo.json` ("title", "id") and `js/config.js`.
+
+## License
+MIT. See [LICENSE](LICENSE).
