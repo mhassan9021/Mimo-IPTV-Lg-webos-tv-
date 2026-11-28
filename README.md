@@ -56,7 +56,10 @@ Everything is on the **[Releases](../../releases)** page. Pick your platform bel
 
 ## Android phone, tablet or Android TV
 
-1. On the device, open this repo's Releases page and download `mimo-iptv-android-0.9.8.apk`. On Android TV you can use the Downloader app or a USB stick instead.
+1. Get the app:
+   - **Phone or tablet:** download `mimo-iptv-android.apk` from the [latest release](../../releases/latest).
+   - **Android TV or Fire TV:** install **Downloader** (free, from the device's own app store), open it, type the code **6761809** in the address box and press Go. It downloads the same file.
+   - No Downloader? This link always gives the newest version: `https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest/download/mimo-iptv-android.apk`. A USB stick works too.
 2. Open the downloaded file. Android asks once to allow installs from this source: say **Allow**.
 3. Press **Install**, then open **Mimo IPTV**. On Android TV it sits in the apps row. The remote works: arrows, OK, Back, Play/Pause, Fast forward, Rewind.
 
@@ -109,6 +112,10 @@ The same web app address works in many TV browsers: open https://mhassan9021.git
 - Stream codec support (HEVC, AC3) depends on each device's own player.
 - No EPG grid beyond per-channel now/next, no parental lock.
 - Playlists are re-downloaded on every launch.
+
+## Making a release
+- Bump the version in `appinfo.json`, `js/config.js` and this README.
+- Upload the APK to the release twice: once as `mimo-iptv-android-<version>.apk` and once as a copy named exactly `mimo-iptv-android.apk`. The fixed name is what `releases/latest/download/mimo-iptv-android.apk` and the Downloader code **6761809** point at, so every normal release needs it. Drafts and prereleases are skipped by "latest".
 
 ## Branding
 Name and id are set in `appinfo.json` ("title", "id") and `js/config.js`.
