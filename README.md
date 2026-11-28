@@ -6,11 +6,19 @@ A bring-your-own-playlist IPTV player for LG webOS TVs, Android and Android TV, 
 
 ## Screenshots
 
-Screenshots are from the automated test rig; the poster artwork is placeholder art, your own provider's artwork shows instead.
+The screens below are the real app running on a built-in demo playlist with invented titles and generated artwork, so no real provider, account or copyrighted artwork appears. With your own playlist you see your own channels and artwork.
 
-| Movies | Grid | Live TV |
+| Home | Movies | Grid |
 | --- | --- | --- |
-| ![Movies](screenshots/movies.png) | ![Grid](screenshots/grid.png) | ![Live TV](screenshots/livetv.png) |
+| ![Home](screenshots/home.png) | ![Movies](screenshots/movies.png) | ![Grid](screenshots/grid.png) |
+
+| Details | Live TV with full-screen preview | Search |
+| --- | --- | --- |
+| ![Details](screenshots/details.png) | ![Live TV](screenshots/livetv.png) | ![Search](screenshots/search.png) |
+
+| Settings |
+| --- |
+| ![Settings](screenshots/settings.png) |
 
 ## Download
 
