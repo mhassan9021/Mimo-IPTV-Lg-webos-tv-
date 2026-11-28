@@ -311,7 +311,9 @@ video::cue{font-size:44px;line-height:1.25;color:#fff;background:rgba(0,0,0,.65)
 .gridwrap h2 span{margin-left:14px;font-size:24px;color:#9aa0b4;font-weight:400}
 #cat_sort{margin:6px 0 18px 0}
 .seeall{white-space:pre-line}
-#who{position:absolute;left:48px;top:76px;font-size:18px;color:#cfd3e6;background:rgba(141,107,255,0.25);padding:3px 12px;border-radius:12px;max-width:200px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#who{position:absolute;left:48px;top:76px;font-size:18px;color:#cfd3e6;background:rgba(141,107,255,0.25);padding:3px 12px;border-radius:12px;max-width:200px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:flex;align-items:center}
+#who .wl{flex:0 0 auto}
+#who .wn{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;direction:ltr;unicode-bidi:isolate;text-align:left;margin-left:5px}
 
 #dialog.catpick{padding:28px 56px;overflow:hidden;background:#0c0d14}
 .catpick .cphead h2{font-size:34px;margin:0 0 10px 0}

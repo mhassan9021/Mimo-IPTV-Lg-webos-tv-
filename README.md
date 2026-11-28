@@ -20,6 +20,18 @@ The screens below are the real app running on a built-in demo playlist with inve
 | --- |
 | ![Settings](screenshots/settings.png) |
 
+### Arabic interface
+
+Settings > Language switches the whole app between English and العربية. Arabic flips every screen to right-to-left, mirrors remote and Magic Remote navigation, and uses a bundled Arabic font, so it works offline. The choice is remembered.
+
+| Home (Arabic) | Movies (Arabic) | Details (Arabic) |
+| --- | --- | --- |
+| ![Home Arabic](screenshots/home-ar.png) | ![Movies Arabic](screenshots/movies-ar.png) | ![Details Arabic](screenshots/details-ar.png) |
+
+| Live TV (Arabic) | Settings language pane (Arabic) |
+| --- | --- |
+| ![Live TV Arabic](screenshots/livetv-ar.png) | ![Settings Arabic](screenshots/settings-ar.png) |
+
 ## Download
 
 Everything is on the **[Releases](../../releases)** page. Pick your platform below.
@@ -28,7 +40,7 @@ Everything is on the **[Releases](../../releases)** page. Pick your platform bel
 
 ## LG webOS TV
 
-**What you need:** the file `io.byoplayer.tv_0.9.6_all.ipk` from Releases, a computer on the same Wi-Fi as the TV, and 15 minutes.
+**What you need:** the file `io.byoplayer.tv_0.9.8_all.ipk` from Releases, a computer on the same Wi-Fi as the TV, and 15 minutes.
 
 1. On the TV: open the **LG Content Store**, search for **Developer Mode**, install it (free).
 2. On the computer: go to https://webostv.developer.lge.com and make a free LG account.
@@ -37,14 +49,14 @@ Everything is on the **[Releases](../../releases)** page. Pick your platform bel
 5. In the same terminal, one line at a time:
    - `ares-setup-device --add mytv -i "host=TV_IP_ADDRESS" -i "port=9922" -i "username=prisoner"` (put the TV's IP in place of TV_IP_ADDRESS)
    - `ares-novacom --device mytv --getkey` and type the passphrase when asked
-   - `ares-install --device mytv io.byoplayer.tv_0.9.6_all.ipk`
+   - `ares-install --device mytv io.byoplayer.tv_0.9.8_all.ipk`
 6. **Mimo IPTV** now appears in the TV's app list. About every 6 weeks, open the Developer Mode app and press **Extend** or LG removes dev apps.
 
 *Easier alternative:* once this app is published to the **Homebrew Channel** (webOS homebrew store), you can install it straight from the TV with no computer. That publishing step is planned.
 
 ## Android phone, tablet or Android TV
 
-1. On the device, open this repo's Releases page and download `mimo-iptv-android-0.9.6.apk`. On Android TV you can use the Downloader app or a USB stick instead.
+1. On the device, open this repo's Releases page and download `mimo-iptv-android-0.9.8.apk`. On Android TV you can use the Downloader app or a USB stick instead.
 2. Open the downloaded file. Android asks once to allow installs from this source: say **Allow**.
 3. Press **Install**, then open **Mimo IPTV**. On Android TV it sits in the apps row. The remote works: arrows, OK, Back, Play/Pause, Fast forward, Rewind.
 
@@ -56,7 +68,7 @@ Samsung TVs only run apps signed with your own free Samsung account, so this tak
 2. In Tizen Studio's **Certificate Manager**, sign in with a free Samsung account and create a certificate profile (it walks you through it).
 3. On the TV: open **Apps**, type **1 2 3 4 5** on the remote, set **Developer mode** to **On**, enter the computer's IP address, and restart the TV.
 4. In Tizen Studio's **Device Manager**, connect to the TV's IP.
-5. Download `mimo-iptv-tizen-0.9.6-unsigned.wgt` from Releases, sign it with your certificate profile (right-click in Device Manager or use `tizen package -t wgt -s YOUR_PROFILE`), and install it to the TV.
+5. Download `mimo-iptv-tizen-0.9.8-unsigned.wgt` from Releases, sign it with your certificate profile (right-click in Device Manager or use `tizen package -t wgt -s YOUR_PROFILE`), and install it to the TV.
 6. **Mimo IPTV** appears in the TV's apps.
 
 ## iPhone / iPad (web app, no install)
@@ -81,6 +93,7 @@ The same web app address works in many TV browsers: open https://mhassan9021.git
 - Player: audio and subtitle tracks the stream reports, external subtitles from `#EXTVLCOPT:sub-file=`, Xtream info, or a pasted .srt/.vtt link (UTF-8 and Arabic windows-1256). Resume where you stopped. Subtitle download via OpenSubtitles with your own API key.
 - Favourites: hold OK on a title (or Yellow/Red) to add or remove.
 - Remote-first navigation; Magic Remote pointer works on LG, touch works on Android and iPhone.
+- Interface language: English or Arabic (Settings > Language), with full right-to-left layout and a bundled Arabic font. The choice is remembered.
 - HLS via hls.js with a native-player fallback. Engine can be switched manually.
 
 ## How each platform is built
@@ -92,7 +105,7 @@ The same web app address works in many TV browsers: open https://mhassan9021.git
 ## Test without a TV
 `sh test/make-media.sh` (needs ffmpeg), then `npm i`, then `npm run mock` and `npm run serve` in two terminals, then `npm test`. The tests drive the UI in a real browser against a local mock server with synthetic placeholder items.
 
-## Known limits (0.9.6)
+## Known limits (0.9.8)
 - Stream codec support (HEVC, AC3) depends on each device's own player.
 - No EPG grid beyond per-channel now/next, no parental lock.
 - Playlists are re-downloaded on every launch.
