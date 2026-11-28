@@ -1,0 +1,56 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Mimo IPTV</title>
+<meta name="viewport" content="width=1920">
+<meta name="theme-color" content="#0b0d14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Mimo IPTV">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css"></head>
+<body>
+<div id="app">
+  <header id="top">
+    <img id="blogo" src="assets/logo256.png" width="44" height="44" alt=""><div id="brand"></div><div id="who"></div>
+    <nav id="tabs">
+      <button class="tab f" data-tab="home">Home</button>
+      <button class="tab f" data-tab="live">Live TV</button>
+      <button class="tab f" data-tab="movies">Movies</button>
+      <button class="tab f" data-tab="series">Series</button>
+      
+      <button class="tab f" data-tab="multi">Multi Screen</button>
+      <button class="tab f" data-tab="search">Search</button>
+      <button class="tab f" data-tab="sources">Settings</button>
+    </nav>
+    <div id="clock"></div>
+  </header>
+  <main id="main"><div id="content"></div></main>
+  <div id="status"></div>
+</div>
+<div id="splash"><div class="sp-c">
+<svg class="sp-logo" width="150" height="150" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="sg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4aa3ff"/><stop offset="1" stop-color="#1f4fd8"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="#0e1a3a"/><rect x="66" y="98" width="380" height="266" rx="36" fill="url(#sg2)" stroke="#fff" stroke-width="18"/><path d="M148 300V176l108 92 108-92v124" fill="none" stroke="#fff" stroke-width="30" stroke-linejoin="round" stroke-linecap="round"/><path d="M196 424h120" stroke="#fff" stroke-width="22" stroke-linecap="round"/></svg>
+
+<div class="sp-name">Mimo <span>IPTV</span></div>
+<div class="sp-tag">Your whole library, one screen</div>
+<div class="sp-line"><i></i></div>
+<div class="sp-load">Loading your library...</div>
+</div><div class="sp-credit">Developed by Mohamed A. Hassan</div></div>
+<div id="dialog" class="hidden"></div>
+<div id="player" class="hidden"><video id="video" autoplay></video><div id="osd"></div><button id="ccbtn" class="f">Audio &amp; subtitles</button><div id="subtxt"><span id="subin" dir="auto"></span></div><div id="tracks" class="hidden"></div><div id="psig">Mimo IPTV · Developed by Mohamed A. Hassan</div>
+<div id="ctl" class="hidden"><div id="ctitle"></div><div id="cmeta"></div>
+<button id="c_seek" class="cseek" tabindex="-1"><div id="cbar"><div id="cfill"></div><div id="cknob"></div><div id="cscrub"></div></div></button>
+<div id="ctime"><span id="ccur">0:00</span><span id="cdur">0:00</span></div>
+<div id="cbtns"><button id="c_rw" class="cb">&#8634; 10</button><button id="c_pp" class="cb">Pause</button><button id="c_ff" class="cb">10 &#8635;</button><button id="c_nx" class="cb">Next episode</button><button id="c_cc" class="cb">Audio &amp; subtitles</button><button id="c_st" class="cb">Settings</button></div>
+</div></div>
+<script src="js/config.js"></script>
+<script src="js/hls.min.js"></script>
+<script src="js/qr.js"></script>
+<script src="js/freech.js"></script>
+<script src="js/parse.js"></script>
+<script src="js/tracks.js"></script>
+<script src="js/subs.js"></script>
+<script src="js/store.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/app.js"></script>
+</body></html>

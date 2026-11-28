@@ -1,0 +1,14 @@
+{
+  "id": "io.byoplayer.tv",
+  "version": "0.9.6",
+  "vendor": "Owner",
+  "type": "web",
+  "main": "index.html",
+  "title": "Mimo IPTV",
+  "icon": "assets/icon.png",
+  "largeIcon": "assets/largeIcon.png",
+  "bgColor": "#0b0d12",
+  "resolution": "1920x1080",
+  "requiredACG": [],
+  "disableBackHistoryAPI": true
+}

@@ -1,0 +1,35 @@
+// Local mock IPTV server for testing only: M3U + Xtream API with synthetic placeholder entries.
+const http=require('http'),fs=require('fs'),path=require('path');
+const PORT=+process.env.PORT||8099, H='http://127.0.0.1:'+PORT;
+const cats=['News','Sports','Kids'], vcats=['Action','Drama'], scats=['Comedy'];
+const pal=[['#ff7e5f','#6a1b9a'],['#36d1dc','#5b247a'],['#f7971e','#b21f1f'],['#56ab2f','#134e5e'],['#614385','#516395'],['#ee0979','#ff6a00']];
+const svg=(t,n)=>{const [c1,c2]=pal[n%pal.length];return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="600" height="900" fill="url(#g)"/><circle cx="300" cy="330" r="150" fill="#ffffff22"/><text x="300" y="640" font-size="64" fill="#fff" text-anchor="middle" font-family="Arial" font-weight="700">${t}</text><text x="300" y="710" font-size="30" fill="#ffffffcc" text-anchor="middle" font-family="Arial">PLACEHOLDER ART</text></svg>`;};
+function m3u(){let s='#EXTM3U\n';
+ for(let i=1;i<=45;i++) s+=`#EXTINF:-1 tvg-logo="${H}/logo/L${i}.svg" group-title="${cats[i%3]}",Channel ${i}\n${H}/media/live.m3u8\n`;
+ for(let i=1;i<=60;i++) s+=`#EXTINF:-1 tvg-logo="${H}/logo/M${i}.svg" group-title="Movies ${i<=50?'Action':'Drama'}",Movie ${i}\n${i===2?'#EXTVLCOPT:sub-file='+H+'/media/side_en.srt\n':''}${i===3?'#EXTVLCOPT:sub-file='+H+'/media/side_ar_cp1256.srt\n':''}${i===1?H+'/media/multi.m3u8':H+'/media/movie.mp4'}\n`;
+ return s;}
+const J=(r,o)=>{r.writeHead(200,{'content-type':'application/json',...(process.env.NOCORS?{}:{'access-control-allow-origin':'*'})});r.end(JSON.stringify(o));};
+http.createServer((q,r)=>{const u=new URL(q.url,H);
+ if(u.pathname==='/list.m3u'){r.writeHead(200,{...(process.env.NOCORS?{}:{'access-control-allow-origin':'*'})});return r.end(m3u());}
+ if(u.pathname.startsWith('/logo/')){r.writeHead(200,{'content-type':'image/svg+xml',...(process.env.NOCORS?{}:{'access-control-allow-origin':'*'})});{const nm=path.basename(u.pathname,'.svg');return r.end(svg(nm,(nm.charCodeAt(0)+parseInt(nm.slice(1))||0)));}}
+ if(u.pathname.startsWith('/media/')){const f=path.join(__dirname,'media',path.basename(u.pathname));if(!fs.existsSync(f)){r.writeHead(404);return r.end();}
+  const t=f.endsWith('.m3u8')?'application/vnd.apple.mpegurl':f.endsWith('.ts')?'video/mp2t':f.endsWith('.vtt')?'text/vtt':f.endsWith('.srt')?'application/x-subrip':'video/mp4';
+  const st=fs.statSync(f),rg=q.headers.range;
+  if(rg){const m=/bytes=(\d+)-(\d*)/.exec(rg),a=+m[1],b=m[2]?+m[2]:st.size-1;r.writeHead(206,{'content-type':t,'content-range':`bytes ${a}-${b}/${st.size}`,'accept-ranges':'bytes','content-length':b-a+1,...(process.env.NOCORS?{}:{'access-control-allow-origin':'*'})});return fs.createReadStream(f,{start:a,end:b}).pipe(r);}
+  r.writeHead(200,{'content-type':t,'content-length':st.size,'accept-ranges':'bytes',...(process.env.NOCORS?{}:{'access-control-allow-origin':'*'})});return fs.createReadStream(f).pipe(r);}
+ if(u.pathname==='/player_api.php'){const a=u.searchParams.get('action');
+  if(u.searchParams.get('password')!=='pw') return J(r,{user_info:{auth:0}});
+  if(!a) return J(r,{user_info:{auth:1,status:'Active'}});
+  if(a==='get_live_categories') return J(r,cats.map((n,i)=>({category_id:String(i),category_name:n})));
+  if(a==='get_live_streams') return J(r,Array.from({length:30},(_,i)=>({stream_id:100+i,name:'XLive '+(i+1),stream_icon:H+'/logo/L'+i+'.svg',category_id:String(i%3)})));
+  if(a==='get_vod_categories') return J(r,vcats.map((n,i)=>({category_id:String(i),category_name:n})));
+  if(a==='get_vod_streams') return J(r,Array.from({length:20},(_,i)=>({stream_id:200+i,name:'XMovie '+(i+1),stream_icon:H+'/logo/M'+i+'.svg',category_id:String(i%2),container_extension:'mp4',rating:String((i*37%90)/10),added:String(1700000000+i*1000)})));
+  if(a==='get_series_categories') return J(r,scats.map((n,i)=>({category_id:String(i),category_name:n})));
+  if(a==='get_series') return J(r,Array.from({length:8},(_,i)=>({series_id:300+i,name:'XSeries '+(i+1),cover:H+'/logo/S'+i+'.svg',category_id:'0',rating:String(5+i/2),last_modified:String(1700000000+i*5000)})));
+  if(a==='get_vod_info') return J(r,{info:{plot:'A synthetic test plot used only by the mock server. It shows how the description area looks when a provider supplies one.',genre:'Action, Test',releasedate:'2024-05-01',rating:'7.4',duration:'01:45:00',backdrop_path:[]}});
+  if(a==='get_series_info') return J(r,{info:{plot:'Synthetic series plot from the mock server.',genre:'Comedy',releaseDate:'2023-01-01',rating:'8.1',backdrop_path:[]},episodes:{1:[{id:901,episode_num:1,title:'S1 E01 Pilot',container_extension:'mp4',info:{movie_image:'http://127.0.0.1:8100/test/s19-home.png',rating:'8.4',duration:'00:45:12',plot:'The crew meets for the first time and a small job turns into something much bigger than anyone planned for.'}},{id:902,episode_num:2,title:'Two',container_extension:'mp4',info:{rating:'7.9',duration:'3000'}}],2:[{id:903,episode_num:1,title:'Return',container_extension:'mp4'}]}});
+ }
+ const m=/^\/(live|movie|series)\/[^/]+\/[^/]+\/\d+\.(\w+)$/.exec(u.pathname);
+ if(m){r.writeHead(302,{location:H+'/media/'+(m[1]==='live'?'live.m3u8':'movie.mp4')});return r.end();}
+ r.writeHead(404);r.end();
+}).listen(PORT,'127.0.0.1',()=>console.log('mock on',PORT));
