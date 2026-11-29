@@ -124,6 +124,9 @@ var AR={
 };
 /* Added for 0.9.14: the strings that were still falling back to English. */
 var AR2={
+/* add-source form */
+"Add source":"إضافة مصدر","Edit account":"تعديل الحساب","Save and load":"حفظ وتحميل","Name":"الاسم","Server (host or http://host)":"السيرفر (اسم المضيف أو http://host)","Port (optional, e.g. 8080)":"المنفذ (اختياري، مثل 8080)","Username":"اسم المستخدم","Password":"كلمة المرور","Playlist link (M3U)":"رابط قائمة (M3U)","Xtream login (server, username, password)":"دخول Xtream (سيرفر، مستخدم، كلمة مرور)","Stalker portal (portal URL + MAC)":"بوابة Stalker (رابط البوابة + MAC)","MAC address (as registered with your provider)":"عنوان MAC (كما هو مسجَّل عند مزوّدك)","Portal address (http://host:port/c)":"عنوان البوابة (http://host:port/c)","Playlist link (http...)":"رابط قائمة التشغيل (http...)","My provider":"مزوّدي","My playlist":"قائمتي",
+
 /* quran section */
 "Quran":"القرآن","Reciters":"القرّاء","Quran radio":"إذاعة القرآن","Choose a reciter, then a surah. Audio comes from mp3quran.net.":"اختر القارئ ثم السورة. الصوت من mp3quran.net.",
 "Loading the Quran lists...":"جارٍ تحميل قوائم القرآن...","Could not load the Quran lists.":"تعذّر تحميل قوائم القرآن.","Try again":"حاول مرة أخرى",

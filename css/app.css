@@ -44,12 +44,12 @@ html,body{width:1920px;height:1080px;background:#0c0d12;color:#eceef5;font-famil
 .gridin{display:flex;flex-wrap:wrap;padding:10px 0}.gridin>.card{margin:0 16px 24px 0}
 .empty{font-size:30px;color:#868ca1;padding:140px 56px}
 /* dialog + detail */
-#dialog{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(6,7,11,.96);padding:80px 300px;z-index:20;overflow:hidden}
+#dialog{position:absolute;top:0;right:0;bottom:0;left:0;background:#0b0d14;padding:80px 300px;z-index:20;overflow:hidden}
 #dialog h2{font-size:42px;margin-bottom:24px}
 #dialog label{display:block;font-size:24px;color:#b4b9cb;margin:14px 0 6px}
-#dialog input{display:block;width:100%;font-size:28px;padding:14px;border-radius:8px;border:2px solid #333b4f;background:#171b26;color:#fff}
+#dialog input{display:block;width:100%;max-width:100%;box-sizing:border-box;font-size:28px;padding:14px;border-radius:8px;border:2px solid #333b4f;background:#171b26;color:#fff}
 #dialog input:focus{outline:4px solid #8d6bff}
-#dialog .row2{padding:14px;font-size:28px;border-radius:8px;background:#171b26;margin:8px 0;width:100%;text-align:left;color:#fff;border:0}
+#dialog .row2{padding:14px;font-size:28px;border-radius:8px;background:#171b26;margin:8px 0;width:100%;max-width:100%;box-sizing:border-box;text-align:left;color:#fff;border:0}
 #dialog .row2:focus{outline:4px solid #8d6bff;background:#242a3b}
 #dialog .btn{margin-top:22px}
 #dialog p.note{color:#868ca1;font-size:22px;margin-top:22px}
@@ -84,7 +84,17 @@ video::cue{font-size:44px;line-height:1.25;color:#fff;background:rgba(0,0,0,.65)
 .card .bar i{display:block;height:100%;background:#8d6bff}
 .card .badge{position:absolute;left:8px;top:8px;font-size:18px;font-weight:700;padding:3px 8px;border-radius:6px;background:rgba(0,0,0,0.73);color:#ffd166}
 
-#dialog.compact{padding:24px 160px;overflow:hidden}
+#dialog.compact{padding:28px 60px;overflow:auto}
+/* The add-source form: one centred column, opaque, every field the same width,
+   and a tab row that wraps instead of running off the edge. */
+#dialog.compact .dform{width:100%;max-width:1280px;margin:0 auto;padding:8px 0 24px}
+#dialog.compact .switch{display:flex;flex-wrap:wrap;margin:0 0 18px}
+#dialog.compact .switch .btn{flex:0 1 auto;min-width:0;max-width:100%;font-size:20px;line-height:1.3;padding:10px 16px;margin:0 10px 10px 0;white-space:normal;text-align:center}
+body.rtl #dialog.compact .switch .btn{margin:0 0 10px 10px}
+#dialog.compact .dform>label{display:block;margin:18px 0 8px}
+#dialog.compact .dform>input{display:block;width:100%;max-width:100%;box-sizing:border-box}
+#dialog.compact .acts{display:flex;flex-wrap:wrap;margin:22px 0 6px}
+#dialog.compact .acts .btn{flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;text-align:center}
 #dialog.compact h2{font-size:32px;margin-bottom:10px}
 #dialog.compact .switch{margin-bottom:6px}
 #dialog.compact .btn{font-size:22px;padding:10px 20px;margin:0 12px 0 0}
@@ -198,7 +208,7 @@ video::cue{font-size:44px;line-height:1.25;color:#fff;background:rgba(0,0,0,.65)
 
 #dialog.eps{background:#0c0d12}
 #dialog.eps .epback{position:absolute;right:70px;top:46px;margin:0!important}
-#dialog.confirm{padding:0;background:rgba(6,7,11,0.85)}
+#dialog.confirm{padding:0;background:#0b0d14}
 .cbox{position:absolute;left:600px;top:380px;width:720px;padding:44px 50px 40px 50px;border-radius:26px;background:#1b1f2d;text-align:center}
 .cbox h2{font-size:40px;margin-bottom:12px}
 .cbox p{font-size:24px;color:#9aa0b6;margin-bottom:30px}

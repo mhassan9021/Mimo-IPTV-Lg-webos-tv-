@@ -1596,6 +1596,12 @@ function addDialog(kind,edit){
       d.appendChild(frow);
     }
     var tmsg=el("p","note","");d.appendChild(tmsg);
+    /* Everything above is appended straight into the overlay. Wrapping it in one
+       column keeps the form centred, stops the fields overflowing to the right
+       and lets the tab row wrap, without touching any of the handlers. */
+    var wrapEl=el("div","dform");
+    while(d.firstChild)wrapEl.appendChild(d.firstChild);
+    d.appendChild(wrapEl);
     var first=d.querySelector("input");if(first)first.focus({preventScroll:true});
   });
 }
@@ -2242,7 +2248,7 @@ $("ccbtn").onclick=function(){openTracks();};
 $("c_rw").onclick=function(){seekBy(-10);};$("c_ff").onclick=function(){seekBy(10);};$("c_pp").onclick=togglePlay;
 $("c_nx").onclick=function(){if(hasNext())play(player.items,player.idx+1);};$("c_cc").onclick=function(){openTracks();};$("c_st").onclick=function(){openTracks("menu");};
 document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&$("dialog").contains(t)){$("dialog").scrollTop=0;}});
-window.__app={st:st,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;}};
+window.__app={st:st,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog};
 start();
 })();
 
