@@ -1960,17 +1960,30 @@ function findDefaults(){
 function sleepTick(){paintSleep();if(player.sleepAt||player.sleepM==="ep")setTimeout(sleepTick,30000);}
 function sleepLeft(){return player.sleepAt?Math.max(0,Math.round((player.sleepAt-Date.now())/60000)):0;}
 function setSleep(m){
-  clearTimeout(player.sleepT);clearTimeout(player.sleepWarnT);player.sleepAt=0;player.sleepM=m;player.sleepWarned=false;
+  clearTimeout(player.sleepT);clearTimeout(player.sleepWarnT);hideSleepWarn();player.sleepAt=0;player.sleepM=m;player.sleepWarned=false;
   if(m==="ep"){osd("Sleep timer: stop at the end of this episode",true);paintSleep();return;}
   if(m){player.sleepAt=Date.now()+m*60000;
     var left=m*60000;
-    if(left>120000)player.sleepWarnT=setTimeout(function(){player.sleepWarned=true;osd("Sleep timer ends in 2 minutes",true);paintSleep();},left-120000);
+    if(left>60000)player.sleepWarnT=setTimeout(function(){sleepWarn();},left-60000);
     player.sleepT=setTimeout(function(){sleepNow();},left);
   }
   paintSleep();
 }
+/* One minute before the timer fires: a visible countdown with Keep watching. */
+function sleepWarn(){
+  var box=$("sleepwarn");if(!box)return;
+  var lab=box.querySelector(".nlabel"),n=60;
+  box.classList.remove("hidden");
+  var tick=function(){
+    if(!box||box.classList.contains("hidden"))return;
+    if(n<=0){clearInterval(box._t);box.classList.add("hidden");sleepNow();return;}
+    lab.textContent="Sleep timer: stopping in "+n+" s";n--;
+  };
+  clearInterval(box._t);tick();box._t=setInterval(tick,1000);
+}
+function hideSleepWarn(){var box=$("sleepwarn");if(box){clearInterval(box._t);box.classList.add("hidden");}}
 function sleepNow(){
-  var v=$("video");clearTimeout(player.sleepT);clearTimeout(player.sleepWarnT);
+  var v=$("video");clearTimeout(player.sleepT);clearTimeout(player.sleepWarnT);hideSleepWarn();
   player.sleepAt=0;player.sleepM=0;
   try{if(v){v.pause();}}catch(e){}
   closePlayer();
@@ -2385,6 +2398,7 @@ function start(){
 $("ccbtn").onclick=function(){openTracks();};
 $("c_rw").onclick=function(){seekBy(-10);};$("c_ff").onclick=function(){seekBy(10);};$("c_pp").onclick=togglePlay;
 $("c_nx").onclick=function(){if(hasNext())play(player.items,player.idx+1);};
+var swk=$("sw_keep");if(swk)swk.onclick=function(){hideSleepWarn();setSleep(15);osd("Sleep timer: 15 more minutes",true);};
 var ngo=$("n_go");if(ngo)ngo.onclick=function(){stopNextUp();if(hasNext())play(player.items,player.idx+1);};
 var nno=$("n_no");if(nno)nno.onclick=function(){stopNextUp();};$("c_cc").onclick=function(){openTracks();};$("c_st").onclick=function(){openTracks("menu");};
 document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&$("dialog").contains(t)){$("dialog").scrollTop=0;}});
