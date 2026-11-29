@@ -114,6 +114,8 @@ body.rtl #dialog.compact .switch .btn{margin:0 0 10px 10px}
 .tab{font-size:21px;padding:9px 22px;margin:0 2px}
 .tab.on{background:#8d6bff;color:#fff}
 .tab:focus,.tab.focus{background:#fff;color:#0c0d12;outline:3px solid #8d6bff}
+.tab.ic{padding:9px 15px}
+.tab.ic svg{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #clock{position:absolute;right:48px;top:24px;text-align:right}
 #clock .ct{font-size:34px;font-weight:700;line-height:38px}
 #clock .cd{font-size:19px;color:#c4c8d8}
@@ -576,7 +578,8 @@ body.rtl .sedge.l{left:auto;right:0;background:linear-gradient(90deg,rgba(8,9,13
 .sres .row h2{font-size:32px}
 
 /* ---- 0.9.30: fullscreen in the top bar, close button at the top right ---- */
-#navfs{position:absolute;right:320px;top:36px;height:52px;padding:0 20px;border-radius:26px;border:0;background:#191c28;color:#dfe4f2;font-size:21px;cursor:pointer;z-index:7}
+#navfs{position:absolute;right:320px;top:36px;width:52px;height:52px;padding:0;border-radius:26px;border:0;background:#191c28;color:#dfe4f2;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:7}
+#navfs svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #navfs:hover{background:#2a2f42;color:#fff}
 #navfs:focus{outline:4px solid #8d6bff;background:#2a2f42;color:#fff}
 #player>#m_close{position:absolute;right:22px;top:18px;z-index:12;width:64px;height:64px;border-radius:50%;border:0;background:rgba(20,22,30,0.72);color:#fff;font-size:30px;line-height:1;cursor:pointer;display:none}

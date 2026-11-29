@@ -130,7 +130,7 @@ var AR2={
 /* quran section */
 "Quran":"القرآن","Reciters":"القرّاء","Quran radio":"إذاعة القرآن","Choose a reciter, then a surah. Audio comes from mp3quran.net.":"اختر القارئ ثم السورة. الصوت من mp3quran.net.",
 "Loading the Quran lists...":"جارٍ تحميل قوائم القرآن...","Could not load the Quran lists.":"تعذّر تحميل قوائم القرآن.","Try again":"حاول مرة أخرى",
-"This reciter has no surah list on the server.":"لا توجد قائمة سور لهذا القارئ على الخادم.","Back":"رجوع","← Reciters":"← القرّاء",
+"This reciter has no surah list on the server.":"لا توجد قائمة سور لهذا القارئ على الخادم.","Back":"رجوع","← Back":"← رجوع","← Reciters":"← القرّاء",
 "Live recitation streams from mp3quran.net. Press OK to listen, Back to stop.":"بث مباشر للتلاوة من mp3quran.net. اضغط OK للاستماع، وزر الرجوع للإيقاف.",
 "No radio streams came back from the server.":"لم تصل أي إذاعات من الخادم.","Reciters and radio streams from the mp3quran.net public API. Nothing here is recorded or re-hosted by Mimo.":"القرّاء والإذاعات من واجهة mp3quran.net العامة. لا شيء هنا مسجَّل أو مُستضاف عند ميمو.",
 
@@ -160,6 +160,7 @@ var AR2={
 "An M3U link from your provider":"رابط M3U من مزوّدك",
 "Settings":"الإعدادات","About":"حول","Exit":"خروج","Exit app":"إغلاق التطبيق",
 "Pause":"إيقاف مؤقت","Remove":"إزالة","Full":"ملء الشاشة","Audio":"الصوت",
+"Fullscreen":"ملء الشاشة","Exit fullscreen":"إنهاء ملء الشاشة",
 "Choose a channel":"اختر قناة","Empty":"فارغ","Channels":"القنوات","Events":"الأحداث",
 "Guide":"الدليل","Favourites":"المفضلة","No programme guide for this channel":"لا يوجد دليل برامج لهذه القناة",
 "Search channels, movies and series":"ابحث في القنوات والأفلام والمسلسلات",

@@ -972,12 +972,13 @@ function render(){
   if(window.__pvStop)window.__pvStop();
   $("brand").textContent=APP_CONFIG.name;
   var TABL={home:"Home",live:"Live TV",movies:"Movies",series:"Series",quran:"Quran",multi:"Multi Screen",search:"Search",sources:"Settings"};
-  Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){if(TABL[b.dataset.tab])b.textContent=I18N.t(TABL[b.dataset.tab]);});
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){if(!TABL[b.dataset.tab])return;var lb=I18N.t(TABL[b.dataset.tab]);if(b.dataset.ic){b.setAttribute("aria-label",lb);b.title=lb;}else{b.textContent=lb;}});
   var as0=activeSource(),who=$("who");who.textContent="";if(as0){who.appendChild(el("span","wl",I18N.t("User: ")));who.appendChild(el("span","wn",as0.name));}else who.textContent=I18N.t("No user yet");
   var fr=!!(as0&&as0.kind==="free");
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){if(b.dataset.tab==="movies"||b.dataset.tab==="series")b.style.display=fr?"none":"";});
   if(fr&&(st.tab==="movies"||st.tab==="series"))st.tab="home";
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){b.classList.toggle("on",b.dataset.tab===st.tab||(b.dataset.tab==="sources"&&st.tab==="settings"));});
+  var nfb=document.getElementById("navfs");if(nfb){var onfs=!!(document.fullscreenElement||document.webkitFullscreenElement);var fl=onfs?I18N.t("Exit fullscreen"):I18N.t("Fullscreen");nfb.setAttribute("aria-label",fl);nfb.title=fl;}
   var c=$("content");c.textContent="";c.scrollTop=0;
   var t=st.tab;
   if(t==="quran"){if(window.Quran)window.Quran.page(c);return;}
@@ -2582,7 +2583,7 @@ function toggleFullscreen(){
 (function(){
   var fb=document.getElementById("navfs");
   if(!fb)return;
-  var label=function(){var on=!!(document.fullscreenElement||document.webkitFullscreenElement);fb.textContent=on?I18N.t("Exit fullscreen"):I18N.t("Fullscreen");};
+  var label=function(){var on=!!(document.fullscreenElement||document.webkitFullscreenElement);var lb=on?I18N.t("Exit fullscreen"):I18N.t("Fullscreen");fb.setAttribute("aria-label",lb);fb.title=lb;};
   fb.onclick=toggleFullscreen;
   document.addEventListener("fullscreenchange",label);
   document.addEventListener("webkitfullscreenchange",label);

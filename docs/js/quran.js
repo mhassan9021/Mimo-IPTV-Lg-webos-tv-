@@ -104,7 +104,7 @@ function normAr(s){
   s=s.replace(/\s+/g," ");
   return s.replace(/^\s+|\s+$/g,"");
 }
-var QF={q:"",riwaya:""};
+var QF={q:"",riwaya:"",focusId:null};
 function riwayas(){
   var out=[],seen={},rs=Q.reciters||[];
   for(var i=0;i<rs.length;i++){
@@ -200,6 +200,7 @@ function renderReciters(pane){
           b.appendChild(el("span","qini",qInitials(r.name)));
         }
         b.appendChild(el("span","qnm",r.name));
+        if(r.id!=null)b.setAttribute("data-rid",String(r.id));
         b.onclick=function(){Q.rec=r;Q.sub="surahs";A().render();};
         g.appendChild(b);
       })(rs[i]);
@@ -214,19 +215,35 @@ function renderReciters(pane){
   }
   inp.oninput=function(){QF.q=inp.value;paint();};
   paint();
+  /* 0.9.30: coming Back from a reciter's surah list puts the focus back on the
+     card that was opened, scrolled into view, with the search and filter kept. */
+  var fid=QF.focusId;QF.focusId=null;
+  var fb=fid!=null?g.querySelector('[data-rid="'+fid+'"]'):null;
+  if(fb&&!A().st.noFocus){focusCard(fb);return;}
   if(!A().st.noFocus)inp.focus({preventScroll:true});
+}
+function focusCard(b){
+  try{b.focus({preventScroll:true});}catch(e){b.focus();}
+  var c=document.getElementById("content");if(!c)return;
+  var pr=b.getBoundingClientRect(),cr=c.getBoundingClientRect();
+  if(pr.top<cr.top+150)c.scrollTop-=(cr.top+150-pr.top);
+  else if(pr.bottom>cr.bottom-60)c.scrollTop+=(pr.bottom-(cr.bottom-60));
+}
+function backToReciters(){
+  if(Q.rec&&Q.rec.id!=null)QF.focusId=String(Q.rec.id);
+  Q.sub="reciters";Q.rec=null;A().render();
 }
 function renderSurahs(pane){
   var r=Q.rec;pane.textContent="";
   var head=el("div","qhead");
-  var bk=el("button","btn f sm","\u2190 Reciters");
-  bk.onclick=function(){Q.sub="reciters";Q.rec=null;A().render();};
+  var bk=el("button","btn f sm","\u2190 Back");
+  bk.onclick=backToReciters;
   head.appendChild(bk);head.appendChild(el("h2","",r.name));
   pane.appendChild(head);
   var m=moshafOf(r);
   if(m)pane.appendChild(el("p","ssub",m.name||""));
   var items=surahItems(r);
-  if(!items.length){msg(pane,"This reciter has no surah list on the server.",["Back",function(){Q.sub="reciters";A().render();}]);return;}
+  if(!items.length){msg(pane,"This reciter has no surah list on the server.",["Back",backToReciters]);return;}
   var list=[];
   for(var i=0;i<items.length;i++){
     (function(it,idx){
@@ -290,7 +307,7 @@ document.addEventListener("keydown",function(e){
   if(!A().st||A().st.tab!=="quran")return;
   var k=e.keyCode;
   if(k===Nav.KEY.BACK||k===Nav.KEY.ESC||k===Nav.KEY.BKSP){
-    if(Q.sub==="surahs"){Q.sub="reciters";Q.rec=null;e.stopPropagation();e.preventDefault();A().render();}
+    if(Q.sub==="surahs"){e.stopPropagation();e.preventDefault();backToReciters();}
     else if(Q.sub==="radio"){Q.sub="reciters";e.stopPropagation();e.preventDefault();A().render();}
   }
 },true);
