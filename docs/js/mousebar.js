@@ -40,8 +40,9 @@ function build(){
   var asp=el("button",null,"Aspect");asp.id="m_asp";asp.tabIndex=-1;row.appendChild(asp);
   var fs=el("button",null,"\u26F6");fs.id="m_fs";fs.tabIndex=-1;row.appendChild(fs);
   row.appendChild(el("span","msp"));
-  var cl=el("button",null,"\u2715");cl.id="m_close";cl.tabIndex=-1;row.appendChild(cl);
+  var cl=el("button",null,"\u2715");cl.id="m_close";cl.tabIndex=-1;
   bar.appendChild(row);
+  p.appendChild(cl);
   p.appendChild(bar);
 
   pp.onclick=function(){click("c_pp");sync();};

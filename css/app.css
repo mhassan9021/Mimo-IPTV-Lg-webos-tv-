@@ -562,10 +562,7 @@ body.rtl .qcard .qini{margin-right:0;margin-left:12px}
 .qcard .qnm{flex:1 1 auto;min-width:0}
 .qcred{margin:10px 0 0;font-size:18px;line-height:1.4;color:#7f87a1;max-width:1500px}
 
-/* ---- 0.9.29: page position bar, row end arrows, bigger row titles ---- */
-#pbar{position:fixed;right:10px;top:150px;height:880px;width:10px;border-radius:6px;background:rgba(255,255,255,0.10);z-index:9;pointer-events:none}
-#pbar.hidden{display:none}
-#pthumb{width:100%;border-radius:6px;background:linear-gradient(180deg,#8d6bff,#3fd6c8);min-height:80px;transition:transform 60ms linear}
+/* ---- 0.9.29: row end arrows, bigger row titles ---- */
 .row{position:relative}
 .sedge{position:absolute;top:64px;bottom:26px;width:74px;border:0;padding:0;margin:0;font-size:56px;line-height:1;color:#fff;background:transparent;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:3}
 .sedge.on{display:flex}
@@ -577,3 +574,11 @@ body.rtl .sedge.l{left:auto;right:0;background:linear-gradient(90deg,rgba(8,9,13
 .row h2{font-size:36px}
 .row h2 span{font-size:25px;color:#8d94ab;font-weight:400}
 .sres .row h2{font-size:32px}
+
+/* ---- 0.9.30: fullscreen in the top bar, close button at the top right ---- */
+#navfs{position:absolute;right:320px;top:36px;height:52px;padding:0 20px;border-radius:26px;border:0;background:#191c28;color:#dfe4f2;font-size:21px;cursor:pointer;z-index:7}
+#navfs:hover{background:#2a2f42;color:#fff}
+#navfs:focus{outline:4px solid #8d6bff;background:#2a2f42;color:#fff}
+#player>#m_close{position:absolute;right:22px;top:18px;z-index:12;width:64px;height:64px;border-radius:50%;border:0;background:rgba(20,22,30,0.72);color:#fff;font-size:30px;line-height:1;cursor:pointer;display:none}
+#player>#m_close:hover{background:rgba(60,64,80,0.92)}
+#mbar.on~#m_close,#player:hover>#m_close{display:block}

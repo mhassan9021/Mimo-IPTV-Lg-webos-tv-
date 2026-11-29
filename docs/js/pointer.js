@@ -119,7 +119,10 @@ document.addEventListener("focusin",function(e){
 if(fine){
   document.addEventListener("wheel",function(e){
     var c=content(),strip=closest(e.target,".strip");
-    var dx=e.deltaX||0,dy=e.deltaY||0;
+    /* 0.9.30: one wheel notch moves less, so a scroll is easier to stop where
+       you want it. Settings > Performance > Scrolling can put it back. */
+    var f=1;try{f=(Store.prefs().scrollSpeed==="normal")?1:0.45;}catch(x){f=0.45;}
+    var dx=(e.deltaX||0)*f,dy=(e.deltaY||0)*f;
     if(strip&&(Math.abs(dx)>Math.abs(dy)||e.shiftKey)){strip.scrollLeft+=(dx||dy);e.preventDefault();e.stopPropagation();return;}
     if(dy&&scrollBox(e.target,0,dy)){e.preventDefault();e.stopPropagation();return;}
     if(c&&dy){c.scrollTop+=dy;e.preventDefault();e.stopPropagation();}

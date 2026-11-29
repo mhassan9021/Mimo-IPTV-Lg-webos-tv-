@@ -269,16 +269,9 @@ function quranPage(c){
   secs.forEach(function(x){
     var b=el("button","ritem f"+((Q.sub===x[0]||(Q.sub==="surahs"&&x[0]==="reciters"))?" on":""),x[1]);
     b._sec=x[0];
-    var act=function(){
-      if(Q.sub===x[0]||(Q.sub==="surahs"&&x[0]==="reciters"))return;
-      Q.sub=x[0];Q.rec=null;Q.railFocus=x[0];A().render();
-    };
-    b.onclick=function(){Q.sub=x[0];Q.rec=null;Q.railFocus=x[0];A().render();};
-    /* 0.9.27: moving onto the item switches the right pane at once, by arrow
-       focus or by mouse, with no OK press. Focus stays in the menu so the next
-       arrow press keeps moving through it. */
-    b.onfocus=function(){clearTimeout(b._t);b._t=setTimeout(function(){if(document.activeElement===b)act();},120);};
-    b.onmouseenter=function(){clearTimeout(b._t);act();};
+    /* 0.9.30: the pane changes only when this item is chosen (OK or click),
+       never because the pointer or the arrow keys passed over it. */
+    b.onclick=function(){Q.sub=x[0];Q.rec=null;A().render();};
     railBtns.push(b);rail.appendChild(b);
   });
   rail.appendChild(el("p","ssub","Reciters and radio streams from the mp3quran.net public API. Nothing here is recorded or re-hosted by Mimo."));

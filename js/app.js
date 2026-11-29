@@ -669,26 +669,6 @@ function rowEl(def){
   setTimeout(upd,80);setTimeout(upd,600);
   return r;
 }
-/* 0.9.29: how long the page is and where we are, shown as a bar on the right.
-   Display only: it never scrolls anything by itself. */
-function updPbar(){
-  var c=$("content"),b=$("pbar"),t=$("pthumb");
-  if(!c||!b||!t)return;
-  var max=c.scrollHeight-c.clientHeight;
-  if(max<60){b.classList.add("hidden");return;}
-  b.classList.remove("hidden");
-  var bh=b.clientHeight||900;
-  var hh=Math.max(80,Math.round(bh*(c.clientHeight/c.scrollHeight)));
-  t.style.height=hh+"px";
-  var p=Math.max(0,Math.min(1,c.scrollTop/max));
-  t.style.transform="translateY("+Math.round((bh-hh)*p)+"px)";
-}
-try{
-  var pc=$("content");
-  if(pc)pc.addEventListener("scroll",updPbar);
-  window.addEventListener("resize",updPbar);
-  setInterval(updPbar,700);
-}catch(e){}
 function appendRows(){
   var w=document.querySelector(".rows");if(!w)return;
   var end=Math.min(rowState.n+ROW_CHUNK,rowState.defs.length);
@@ -884,6 +864,7 @@ function settingsPane(sec,pane){
     cycle(pc,"Focused card glow",onoff,pr.perfGlow||"on",function(v){Store.setPref("perfGlow",v);applyPerf();});
     cycle(pc,"Focused card zoom",onoff,pr.perfZoom||"on",function(v){Store.setPref("perfZoom",v);applyPerf();});
     cycle(pc,"Smooth motion",onoff,pr.perfMotion||"on",function(v){Store.setPref("perfMotion",v);applyPerf();});
+    cycle(pc,"Scrolling",[["slow","Slower"],["normal","Normal"]],pr.scrollSpeed||"slow",function(v){Store.setPref("scrollSpeed",v);});
     pc.appendChild(el("p","ssub","Cinematic backgrounds are not offered: your provider list does not include landscape artwork we can rely on."));
     if(window.MIMO_SHELL){
       var gc=setCard(pane,"Green bands or flicker (Windows)","Green strips at the top or bottom edge, flicker or black bars come from the graphics driver, not from the app. Turning hardware acceleration off fixes it on most machines and costs a little speed. The app restarts when you change this.");
@@ -979,8 +960,6 @@ function settingsPage(){
   SEC.forEach(function(x){
     var b=el("button","ritem f"+(x[0]===cur?" on":""),x[1]);
     var show=function(){st.secNow=x[0];Array.prototype.forEach.call(rail.querySelectorAll(".ritem"),function(r){r.classList.toggle("on",r===b);});settingsPane(x[0],pane);};
-    b.onfocus=function(){clearTimeout(b._t);b._t=setTimeout(function(){if(document.activeElement===b&&st.secNow!==x[0])show();},120);};
-    b.onmouseenter=function(){clearTimeout(b._t);if(st.secNow!==x[0])show();};
     b.onclick=function(){show();var f=pane.querySelector(".f");if(f)f.focus({preventScroll:true});};
     rail.appendChild(b);
   });
@@ -2382,7 +2361,8 @@ function renderPage(t,keep){
       }).catch(function(){});},2000);
     },function(e){pm.textContent=I18N.t("Could not start: ")+((e&&e.message)||"helper failed");});
   }
-  if(tpage!=="menu"&&tpage!=="find"&&tpage!=="phone")opt("Back to player settings",go("menu"));
+  /* 0.9.30: every page of this panel ends with a Back button. */
+  opt("Back",function(){if(tpage==="menu"||tpage==="tracks"){closeTracks();}else{tpage="menu";renderTracks(false);}});
   var fs=t.querySelectorAll(".f"),f=fs[Math.max(0,Math.min(idx,fs.length-1))];if(f)f.focus({preventScroll:true});
 }
 function closeTracks(){tpage="tracks";if(player.phoneT)stopPhonePoll();var t=$("tracks");if(t&&!t.classList.contains("hidden")){t.classList.add("hidden");t.textContent="";}}
@@ -2420,6 +2400,7 @@ function renderTracks(keep){
     eb.onclick=function(){pickS={title:"Player engine",list:[["hlsjs","Mimo player (hls.js, switches tracks)"],["native","TV built-in player"]],cur:player.hls?"hlsjs":"native",back:"tracks",set:function(v){if(v!==(player.hls?"hlsjs":"native")){Store.setPref("engine",v);play(player.items,player.idx);}}};tpage="pick";renderTracks(false);};t.appendChild(eb);
   }
   var more=el("button","opt f","Find subtitles / player settings");more.onclick=function(){tpage="find";renderTracks(false);};t.appendChild(more);
+  var bk=el("button","opt f","Back");bk.onclick=function(){closeTracks();};t.appendChild(bk);
   t.appendChild(el("div","note","Your audio and subtitle language choice is remembered for next time. Back closes this panel."));
   var fs=t.querySelectorAll(".f"),f=fs[Math.max(0,Math.min(idx,fs.length-1))];if(f)f.focus({preventScroll:true});
 }
@@ -2587,20 +2568,33 @@ document.addEventListener("keyup",function(e){
   if(holdT){clearTimeout(holdT);holdT=0;if(!held&&a&&(a.classList.contains("card")||a.classList.contains("lrow2"))&&$("player").classList.contains("hidden"))a.click();}
   held=false;
 });
+/* Fullscreen from the top bar, at any time, with or without a stream playing. */
+function toggleFullscreen(){
+  try{
+    if(document.fullscreenElement||document.webkitFullscreenElement){
+      (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document);
+    }else{
+      var d=document.documentElement;
+      (d.requestFullscreen||d.webkitRequestFullscreen||function(){}).call(d);
+    }
+  }catch(e){}
+}
+(function(){
+  var fb=document.getElementById("navfs");
+  if(!fb)return;
+  var label=function(){var on=!!(document.fullscreenElement||document.webkitFullscreenElement);fb.textContent=on?I18N.t("Exit fullscreen"):I18N.t("Fullscreen");};
+  fb.onclick=toggleFullscreen;
+  document.addEventListener("fullscreenchange",label);
+  document.addEventListener("webkitfullscreenchange",label);
+  label();
+})();
 Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
-  var act=function(){
+  b.onclick=function(){
     var t=b.dataset.tab;
     if(t==="multi"){openMulti();return;}
-    if(t==="sources"){if(st.tab==="settings")return;st.tab="settings";st.view="rows";st.fromRows=false;render();return;}
-    if(st.tab===t)return;
+    if(t==="sources"){st.tab="settings";st.view="rows";st.fromRows=false;render();return;}
     st.tab=t;st.view="rows";st.fromRows=false;render();
   };
-  b.onclick=act;
-  /* 0.9.27: reaching a tab with the arrows or the mouse opens it, the same as
-     OK would, so the highlight and the page always agree. A short wait keeps a
-     fast sweep across the bar from loading every page on the way. */
-  b.onfocus=function(){clearTimeout(b._t);b._t=setTimeout(function(){if(document.activeElement===b)act();},220);};
-  b.onmouseenter=function(){clearTimeout(b._t);act();};
 });
 
 /* ---------- clock and weather ---------- */
