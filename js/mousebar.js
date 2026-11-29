@@ -29,6 +29,7 @@ function build(){
   var mute=el("button",null,"Mute");mute.id="m_mute";mute.tabIndex=-1;row.appendChild(mute);
   vol=document.createElement("input");vol.type="range";vol.className="mvol";vol.id="mvol";vol.min=0;vol.max=100;vol.value=100;vol.tabIndex=-1;row.appendChild(vol);
   qsel=document.createElement("select");qsel.id="m_q";qsel.tabIndex=-1;row.appendChild(qsel);
+  var sl=el("button",null,"Sleep");sl.id="m_sleep";sl.tabIndex=-1;row.appendChild(sl);
   var cc=el("button",null,"CC");cc.id="m_cc";cc.tabIndex=-1;row.appendChild(cc);
   var asp=el("button",null,"Aspect");asp.id="m_asp";asp.tabIndex=-1;row.appendChild(asp);
   var fs=el("button",null,"\u26F6");fs.id="m_fs";fs.tabIndex=-1;row.appendChild(fs);
@@ -42,6 +43,7 @@ function build(){
   ff.onclick=function(){click("c_ff");};
   mute.onclick=function(){var v=vid();if(!v)return;v.muted=!v.muted;sync();};
   cl.onclick=function(){var a=A();if(a.closePlayer)a.closePlayer();};
+  sl.onclick=function(){click("c_st");};
   cc.onclick=function(){click("c_cc");};
   asp.onclick=function(){click("c_st");};
   fs.onclick=function(){

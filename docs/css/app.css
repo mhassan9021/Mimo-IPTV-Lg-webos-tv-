@@ -495,3 +495,5 @@ body.rtl #mbar .mrow{direction:ltr}
 #nextup button{font:inherit;font-size:20px;padding:10px 20px;margin-right:12px;border-radius:8px;border:0;background:#e50914;color:#fff;cursor:pointer}
 #nextup button#n_no{background:rgba(255,255,255,0.16);color:#fff}
 #nextup button:focus{outline:4px solid #8d6bff;outline-offset:2px}
+
+#psleep{position:absolute;left:34px;right:34px;bottom:100px;z-index:7;color:#cfd3e6;font-size:20px;font-weight:600;text-shadow:0 2px 8px rgba(0,0,0,0.85);pointer-events:none;display:none}

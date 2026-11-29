@@ -1878,8 +1878,11 @@ function play(items,idx){
 }
 function saveProgress(){
   var it=player.items[player.idx],v=$("video");
-  if(v){v.onended=function(){if(autoplayOn()&&hasNext())showNextUp();};}
-  paintTitle();
+  if(v){v.onended=function(){
+    if(player.sleepM==="ep"){sleepNow();return;}
+    if(autoplayOn()&&hasNext())showNextUp();
+  };}
+  paintTitle();sleepTick();
   if(!it||player.live||!isFinite(v.duration)||v.duration<=0||v.currentTime<1)return;
   var pos=v.currentTime>v.duration-30?0:v.currentTime;
   Store.touch(it,pos,v.duration);
@@ -1898,7 +1901,7 @@ function trackText(r,i,kind){
 (function(){var tp=document.getElementById("tracks");if(tp)tp.addEventListener("focusin",function(e){var f=e.target;if(!f||f.tagName==="INPUT")return;var tt=f.offsetTop,h=f.offsetHeight;if(tt<tp.scrollTop+40)tp.scrollTop=Math.max(0,tt-60);else if(tt+h>tp.scrollTop+tp.clientHeight-40)tp.scrollTop=tt+h-tp.clientHeight+60;});})();
 var pickS=null,tpage="tracks",FIND_LANGS=["ar","en","fr","es","tr","de","it","pt","ru","fa","he","ur","hi","id","ms","nl","pl","sv","el","ro","zh","ja","ko","th","vi","cs","hu","bg","sr","hr","da","fi","no","uk","ku","bn"];
 var ASPECTS=[["fit","Fit (original shape)"],["fill","Fill screen (crop the edges)"],["stretch","Stretch to screen"],["zoom","Zoom 125%"],["16:9","Force 16:9"],["4:3","Force 4:3"]];
-var SPEEDS=[0.5,0.75,1,1.25,1.5,2],SLEEPS=[0,15,30,45,60,90];
+var SPEEDS=[0.5,0.75,1,1.25,1.5,2],SLEEPS=[0,15,30,45,60,90,120,"ep"];
 var findS={lang:"",q:"",results:null,msg:"",busy:false,key:""};
 function subEnv(){
   var key=(Store.prefs().subdlKey||"").trim();
@@ -1928,7 +1931,7 @@ function playerTitle(){
   }
   return t;
 }
-function paintTitle(){var e=$("ptitle");if(!e)return;var t=playerTitle();e.textContent=t;e.style.display=t?"block":"none";}
+function paintTitle(){var e=$("ptitle");if(!e)return;var t=playerTitle();e.textContent=t;e.style.display=t?"block":"none";paintSleep();}
 function autoplayOn(){return (Store.prefs().autoplayNext||"on")!=="off";}
 function stopNextUp(){var box=$("nextup");if(box){clearInterval(box._t);box.classList.add("hidden");}}
 function showNextUp(){
@@ -1954,10 +1957,40 @@ function findDefaults(){
   }
   if(!findS.lang){var p=Store.prefs().subLang;findS.lang=(p&&p!=="off"&&p!=="on")?p:"ar";}
 }
+function sleepTick(){paintSleep();if(player.sleepAt||player.sleepM==="ep")setTimeout(sleepTick,30000);}
 function sleepLeft(){return player.sleepAt?Math.max(0,Math.round((player.sleepAt-Date.now())/60000)):0;}
 function setSleep(m){
-  clearTimeout(player.sleepT);player.sleepAt=0;player.sleepM=m;
-  if(m){player.sleepAt=Date.now()+m*60000;player.sleepT=setTimeout(function(){player.sleepAt=0;player.sleepM=0;closePlayer();setStatus("Sleep timer ended. Playback stopped.");},m*60000);}
+  clearTimeout(player.sleepT);clearTimeout(player.sleepWarnT);player.sleepAt=0;player.sleepM=m;player.sleepWarned=false;
+  if(m==="ep"){osd("Sleep timer: stop at the end of this episode",true);paintSleep();return;}
+  if(m){player.sleepAt=Date.now()+m*60000;
+    var left=m*60000;
+    if(left>120000)player.sleepWarnT=setTimeout(function(){player.sleepWarned=true;osd("Sleep timer ends in 2 minutes",true);paintSleep();},left-120000);
+    player.sleepT=setTimeout(function(){sleepNow();},left);
+  }
+  paintSleep();
+}
+function sleepNow(){
+  var v=$("video");clearTimeout(player.sleepT);clearTimeout(player.sleepWarnT);
+  player.sleepAt=0;player.sleepM=0;
+  try{if(v){v.pause();}}catch(e){}
+  closePlayer();
+  st.tab="home";st.view="rows";try{render();}catch(e){}
+  setStatus("Sleep timer ended. Playback stopped.");
+}
+function sleepLabel(){
+  if(player.sleepM==="ep")return "Sleep: end of episode";
+  if(!player.sleepAt)return "";
+  var ms=player.sleepAt-Date.now();
+  if(ms<=0)return "";
+  var mm=Math.ceil(ms/60000);
+  return "Sleep: "+mm+" min";
+}
+function paintSleep(){
+  var t=sleepLabel(),e=$("psleep");
+  if(!e)return;
+  e.textContent=t;e.style.display=t?"block":"none";
+  var mb=$("m_sleep");
+  if(mb)mb.textContent=t?t:"Sleep";
 }
 function aspectKey(){var a=Store.prefs().aspect||"fit";return {contain:"fit",cover:"fill",fill:"stretch"}[a]||a;}
 /* Sizes the video box itself (the TV draws its video plane from the element's box; object-fit alone is not reliable on webOS) */
@@ -2017,7 +2050,7 @@ function renderPage(t,keep){
     if(player.live)note("Playback speed is for movies and episodes.");
     else cyc("Playback speed",SPEEDS.map(function(x){return [x,x+"x"];}),v.playbackRate||1,function(x){v.playbackRate=+x;});
     var sm=sleepLeft();
-    cyc("Sleep timer",SLEEPS.map(function(x){return [x,x?x+" minutes":"Off"];}),player.sleepM||0,function(x){setSleep(+x);});
+    cyc("Sleep timer",SLEEPS.map(function(x){return [x,x==="ep"?"End of episode":(x?x+" minutes":"Off")];}),player.sleepM||0,function(x){setSleep(x==="ep"?"ep":+x);});
     if(sm)note("Playback stops in about "+sm+" min.");
     opt("Stream information",go("info"));
   } else if(tpage==="style"){
