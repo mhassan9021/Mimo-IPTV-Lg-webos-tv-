@@ -8,6 +8,9 @@ html,body{width:1920px;height:1080px;background:#0c0d12;color:#eceef5;font-famil
 .tab:focus,.tab.focus{outline:none;background:#fff;color:#0c0d12}
 #main{position:absolute;left:0;top:0;width:1920px;height:1036px}
 #content{position:relative;width:1920px;height:1036px;overflow:hidden;}
+/* 0.9.31: room below the last row, so the row the remote lands on can always
+   sit at the same height instead of stopping halfway up the screen. */
+#content{padding-bottom:360px}
 #status{position:absolute;left:0;right:0;bottom:0;height:44px;padding:9px 56px;font-size:21px;color:#868ca1;background:#0c0d12;z-index:10}
 /* hero */
 .hero{position:relative;height:640px;overflow:hidden;background:#12141c}

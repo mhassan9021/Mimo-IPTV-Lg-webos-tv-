@@ -160,7 +160,7 @@ var AR2={
 "An M3U link from your provider":"رابط M3U من مزوّدك",
 "Settings":"الإعدادات","About":"حول","Exit":"خروج","Exit app":"إغلاق التطبيق",
 "Pause":"إيقاف مؤقت","Remove":"إزالة","Full":"ملء الشاشة","Audio":"الصوت",
-"Fullscreen":"ملء الشاشة","Exit fullscreen":"إنهاء ملء الشاشة",
+"Fullscreen":"ملء الشاشة","Exit fullscreen":"إنهاء ملء الشاشة","Surah":"سورة","End of the surah list. Back to stop.":"نهاية قائمة السور. اضغط رجوع للإيقاف.","Loading...":"جارٍ التحميل...","Episode":"حلقة","This episode is not answering yet. Press Back and open it again.":"هذه الحلقة لا تستجيب حتى الآن. اضغط رجوع وافتحها مرة أخرى.",
 "Choose a channel":"اختر قناة","Empty":"فارغ","Channels":"القنوات","Events":"الأحداث",
 "Guide":"الدليل","Favourites":"المفضلة","No programme guide for this channel":"لا يوجد دليل برامج لهذه القناة",
 "Search channels, movies and series":"ابحث في القنوات والأفلام والمسلسلات",

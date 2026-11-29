@@ -2021,7 +2021,7 @@ function audioScreen(it,msg){
   var sub=sc.querySelector(".asub");if(sub)sub.textContent=msg||"Live recitation";
 }
 function hideAudioScreen(){var sc=$("audioscr");if(sc)sc.classList.add("hidden");}
-function stopAudio(){var a=audioEl();if(!a)return;try{a.pause();}catch(e){}a.onerror=null;a.removeAttribute("src");try{a.load();}catch(e){}}
+function stopAudio(){var a=audioEl();if(!a)return;try{a.pause();}catch(e){}a.onerror=null;a.onended=null;a.removeAttribute("src");try{a.load();}catch(e){}}
 function altRadioUrl(u){
   if(!u)return "";
   if(u.indexOf("backup.qurango.net")>=0)return u.replace("backup.qurango.net","qurango.net");
@@ -2048,7 +2048,21 @@ function playAudio(it){
     var pr=a.play();if(pr&&pr.catch)pr.catch(function(){});
   };
   tryUrl(it.url);
-  a.onplaying=function(){audioScreen(it,"Live recitation");osd(cleanName(it.name)+"   (Up/Down: station, Back: stop)");};
+  /* 0.9.31: a surah is a recording, not a live station. It ends, and the next
+     surah of the same reciter starts on its own. The sleep timer still wins:
+     "end of episode" stops here instead of continuing. */
+  var surah=(it.type!=="live");
+  if(surah){
+    a.onended=function(){
+      if(player.sleepM==="ep"){sleepNow();return;}
+      if(canNext()){play(player.items,player.idx+1);return;}
+      osd(I18N.t("End of the surah list. Back to stop."),true);
+    };
+  }
+  a.onplaying=function(){
+    if(surah){audioScreen(it,I18N.t("Surah")+"  \u00B7  "+(player.idx+1)+" / "+player.items.length);osd(cleanName(it.name)+"   (Up/Down: surah, Back: stop)");}
+    else{audioScreen(it,"Live recitation");osd(cleanName(it.name)+"   (Up/Down: station, Back: stop)");}
+  };
   Store.touch(it);
   showCtl("c_pp");
 }
@@ -2091,7 +2105,19 @@ function play(items,idx){
   }
   var p=v.play();if(p&&p.catch)p.catch(function(){});
   showCtl(player.live?"c_pp":"c_seek");
-  v.onerror=function(){osd("Cannot play this stream.",true);};
+  /* 0.9.31: while a title is opening the screen is black; say what is happening
+     and say so again if the stream never starts, instead of leaving it silent. */
+  clearTimeout(player.loadT);
+  if(!player.live){
+    osd(I18N.t("Loading..."),true);
+    var clearLoad=function(){clearTimeout(player.loadT);};
+    v.onplaying=clearLoad;v.onloadeddata=clearLoad;
+    player.loadT=setTimeout(function(){
+      var vv=$("video");
+      if(vv&&vv.readyState<2)osd(I18N.t("This episode is not answering yet. Press Back and open it again."),true);
+    },15000);
+  }
+  v.onerror=function(){clearTimeout(player.loadT);osd(I18N.t("Cannot play this stream."),true);};
 }
 function saveProgress(){
   var it=player.items[player.idx],v=$("video");
@@ -2140,7 +2166,9 @@ function playerTitle(){
   var it=curItem()||{},t=it.name||"";
   if(it.type==="episode"){
     var sn=(it.season!=null?it.season:""),ep=(it.episode!=null?it.episode:"");
-    var tag=(sn!==""||ep!=="")?"S"+sn+" E"+ep:"";
+    /* 0.9.31: a provider that sends a season but no episode number used to print
+       a dangling "S1 E". Only the parts that exist are shown. */
+    var tag=(sn!==""&&ep!=="")?("S"+sn+" E"+ep):(sn!==""?("S"+sn):(ep!==""?("E"+ep):""));
     var nm=it.epName||it.episodeName||"";
     var show=it.showName||it.seriesName||"";
     var line=(show?show+"  ":"")+(tag?tag:"")+(nm?"  "+nm:"");
@@ -2464,7 +2492,11 @@ function scrubEnd(){clearTimeout(scrub.tm);scrub.on=false;scrub.streak=0;var cs=
 function scrubCommit(){if(!scrub.on)return;var v=$("video"),t=scrub.t;scrubEnd();try{v.currentTime=t;}catch(e){}updateCtl();}
 function scrubCancel(){if(!scrub.on)return false;scrubEnd();updateCtl();return true;}
 var ctl={vis:false,t:0,tick:0};
-function cleanName(n){return String(n||"").replace(/^(S\d+\s*E\d+)\s+S0*\d+\s*E0*\d+\b[\s\-:.]*/i,"$1  ");}
+function cleanName(n){
+  var s=String(n||"").replace(/^(S\d+\s*E\d+)\s+S0*\d+\s*E0*\d+\b[\s\-:.]*/i,"$1  ").replace(/\s+/g," ").replace(/^ | $/g,"");
+  if(/^S\d+\s*E?$/i.test(s)||/^E\d*$/i.test(s))return "";
+  return s;
+}
 function hasNext(){var it=player.items[player.idx];return !!(it&&it.type==="episode"&&player.items[player.idx+1]);}
 /* 0.9.27: step through whatever list the player was opened from - episodes,
    movies from a row, or channels from the Live TV list. */
@@ -2472,10 +2504,14 @@ function canPrev(){return player.idx>0&&!!player.items[player.idx-1];}
 function canNext(){return !!player.items[player.idx+1];}
 function playPrev(){if(canPrev())play(player.items,player.idx-1);}
 function playNextItem(){if(canNext())play(player.items,player.idx+1);}
+/* 0.9.31: step through the list the player was opened from, for the Quran surahs too. */
+function listStep(d){var n=player.idx+d;if(n>=0&&n<player.items.length)play(player.items,n);}
 function seekBy(sec){var v=$("video");if(player.live||!isFinite(v.duration))return;v.currentTime=Math.max(0,Math.min(v.duration-1,v.currentTime+sec));updateCtl();}
 function updateCtl(){
   var v=$("video"),it=player.items[player.idx]||{};
-  $("ctitle").textContent=cleanName(it.name||"");
+  var ct=cleanName(it.name||"");
+  if(!ct&&it.type==="episode")ct=playerTitle()||I18N.t("Episode");
+  $("ctitle").textContent=ct;
   $("cmeta").textContent=player.live?"Live":(it.cat&&it.type!=="episode"?it.cat:"");
   var d=isFinite(v.duration)?v.duration:0,c=v.currentTime||0;
   if(scrub.on){$("cdur").textContent=d?fmt(d):"";return;}
@@ -2485,7 +2521,7 @@ function updateCtl(){
   var vod=!player.live;
   $("c_seek").style.display=vod?"block":"none";$("ctime").style.display=vod?"block":"none";
   $("c_rw").style.display=vod?"inline-block":"none";$("c_ff").style.display=vod?"inline-block":"none";
-  $("c_nx").style.display=hasNext()?"inline-block":"none";
+  $("c_nx").style.display=(hasNext()||(it.quran&&canNext()))?"inline-block":"none";
 }
 function showCtl(focusId){
   var was=ctl.vis;ctl.vis=true;$("ctl").classList.remove("hidden");updateCtl();
@@ -2506,8 +2542,8 @@ function ctlKey(k){
     var i=ids.indexOf(cur.id);i=Math.max(0,Math.min(ids.length-1,i+(k===K.LEFT?-1:1)));$(ids[i]).focus({preventScroll:true});return true;
   }
   if((k===K.UP||k===K.DOWN)&&scrub.on)scrubCancel();
-  if(k===K.UP){if(!player.live&&!onSeek){$("c_seek").focus({preventScroll:true});}else if(player.live){var n=player.idx-1;if(n>=0){play(player.items,n);}}return true;}
-  if(k===K.DOWN){if(onSeek)$("c_pp").focus({preventScroll:true});else if(player.live){var n2=player.idx+1;if(n2<player.items.length)play(player.items,n2);}return true;}
+  if(k===K.UP){if(player.live||player.audio){listStep(-1);}else if(!onSeek){$("c_seek").focus({preventScroll:true});}return true;}
+  if(k===K.DOWN){if(player.live||player.audio){listStep(1);}else if(onSeek){$("c_pp").focus({preventScroll:true});}return true;}
   if(k===K.ENTER){if(scrub.on){scrubCommit();return true;}if(onSeek||!cur||!$("ctl").contains(cur))togglePlay();else cur.click();return true;}
   return false;
 }
@@ -2528,11 +2564,11 @@ function playerKey(e){
   else{
     if(k===K.PLAY||k===K.PAUSE){togglePlay();showCtl("c_pp");return true;}
     if(k===K.RW||k===K.FF||k===K.LEFT||k===K.RIGHT){showCtl();if(!player.live)scrubStep((k===K.LEFT||k===K.RW)?-1:1);return true;}
-    if(k===K.UP||k===K.DOWN){if(player.live){var n=player.idx+(k===K.UP?-1:1);if(n>=0&&n<player.items.length)play(player.items,n);}showCtl();return true;}
+    if(k===K.UP||k===K.DOWN){if(player.live||player.audio)listStep(k===K.UP?-1:1);showCtl();return true;}
     if(k===K.ENTER){showCtl();return true;}
   }
   if(k===K.UP||k===K.DOWN){
-    if(player.live){var n=player.idx+(k===K.UP?-1:1);if(n>=0&&n<player.items.length)play(player.items,n);}
+    if(player.live||player.audio)listStep(k===K.UP?-1:1);
     return true;
   }
   if(k===K.LEFT||k===K.RIGHT||k===K.RW||k===K.FF){
@@ -2659,7 +2695,7 @@ function start(){
 }
 $("ccbtn").onclick=function(){openTracks();};
 $("c_rw").onclick=function(){seekBy(-10);};$("c_ff").onclick=function(){seekBy(10);};$("c_pp").onclick=togglePlay;
-$("c_nx").onclick=function(){if(hasNext())play(player.items,player.idx+1);else playNextItem();};
+$("c_nx").onclick=function(){playNextItem();};
 if($("c_pv"))$("c_pv").onclick=function(){playPrev();};
 var swk=$("sw_keep");if(swk)swk.onclick=function(){hideSleepWarn();setSleep(60);osd("Sleep timer snoozed: 1 hour more",true);};
 var sw15=$("sw_15");if(sw15)sw15.onclick=function(){hideSleepWarn();setSleep(15);osd("Sleep timer: 15 more minutes",true);};

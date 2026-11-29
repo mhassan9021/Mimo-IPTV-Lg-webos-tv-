@@ -74,8 +74,19 @@ function mapEpisodes(src,info){
   var base=normServer(src.server), out=[], eps=(info&&info.episodes)||{};
   Object.keys(eps).sort(function(a,b){return a-b;}).forEach(function(season){
     eps[season].forEach(function(e){
-      var ei=e.info||{};out.push({id:"e"+e.id,season:+season,ep:+e.episode_num||0,title:epTitle(e.title,season,e.episode_num),thumb:ei.movie_image||"",rating:rate(ei.rating),dur:ei.duration||"",plot:ei.plot||"",name:"S"+season+" E"+e.episode_num+"  "+epTitle(e.title,season,e.episode_num),logo:"",cat:"S"+season,type:"episode",
-        url:base+"/series/"+encodeURIComponent(src.user)+"/"+encodeURIComponent(src.pass)+"/"+e.id+"."+(e.container_extension||"mp4")});
+      var ei=e.info||{};
+      /* 0.9.31: providers differ. Some send no episode_num, some no title, some
+         no container_extension, and some expect their direct_source URL to be
+         used as given. Each case used to produce a name like "S1 E" and a URL
+         that could not be opened. */
+      var epn=(e.episode_num===undefined||e.episode_num===null)?"":String(e.episode_num).replace(/^\s+|\s+$/g,"");
+      var ttl=epTitle(e.title,season,e.episode_num)||"";
+      var nm=("S"+season+(epn?" E"+epn:"")+(ttl?"  "+ttl:""));
+      var dsrc=String(e.direct_source||"").replace(/^\s+|\s+$/g,"");
+      var ext=String(e.container_extension||"").replace(/^\./,"")||"mp4";
+      var eurl=dsrc?dsrc:(base+"/series/"+encodeURIComponent(src.user)+"/"+encodeURIComponent(src.pass)+"/"+e.id+"."+ext);
+      out.push({id:"e"+e.id,season:+season,ep:epn?+epn:0,title:ttl,thumb:ei.movie_image||"",rating:rate(ei.rating),dur:ei.duration||"",plot:ei.plot||"",name:nm.replace(/\s+/g," "),logo:"",cat:"S"+season,type:"episode",
+        url:eurl});
     });
   });
   return out;
