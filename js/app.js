@@ -1715,7 +1715,13 @@ function showDetail(it){
         if(room>140)mstrip.style.height=Math.min(296,Math.round(room))+"px";
       }catch(e){}
     };
-    setTimeout(placeMore,30);setTimeout(placeMore,300);mstrip.addEventListener("focusin",function(e){var t=e.target;if(t.offsetLeft<mstrip.scrollLeft)mstrip.scrollLeft=t.offsetLeft-10;else if(t.offsetLeft+t.offsetWidth>mstrip.scrollLeft+mstrip.clientWidth)mstrip.scrollLeft=t.offsetLeft+t.offsetWidth-mstrip.clientWidth+10;});
+    setTimeout(placeMore,30);setTimeout(placeMore,300);setTimeout(placeMore,900);
+    /* The plot arrives from the provider after the buttons are laid out and
+       pushes them down, so the strip is re-placed whenever the text column
+       changes height instead of only once. */
+    try{
+      if(window.ResizeObserver){new ResizeObserver(placeMore).observe(tx);}
+    }catch(e){}mstrip.addEventListener("focusin",function(e){var t=e.target;if(t.offsetLeft<mstrip.scrollLeft)mstrip.scrollLeft=t.offsetLeft-10;else if(t.offsetLeft+t.offsetWidth>mstrip.scrollLeft+mstrip.clientWidth)mstrip.scrollLeft=t.offsetLeft+t.offsetWidth-mstrip.clientWidth+10;});
     d._more=function(genre){
       mstrip.textContent="";
       var sims=similarTo(it,genre);
@@ -1731,6 +1737,7 @@ function showDetail(it){
       if(info.genre)bits.push(info.genre);if(info.duration)bits.push(info.duration);if(info.rating&&+info.rating>0)bits.push("\u2605 "+info.rating);
       meta.textContent=bits.join(" \u00B7 ");
       plot.textContent=info.plot||info.description||"";
+      placeMore();setTimeout(placeMore,60);setTimeout(placeMore,400);
       if(d._more&&info.genre)d._more(String(info.genre));
       var b=info.backdrop_path;b=Array.isArray(b)?b[0]:b;if(b){art(bg,b);wrap.classList.remove("nobd");wrap.classList.add("sharp");}
       it.tmdb=it.tmdb||info.tmdb_id||info.tmdb||"";it.imdb=it.imdb||info.imdb_id||"";if(y)it.year=y;

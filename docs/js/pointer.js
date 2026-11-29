@@ -3,29 +3,67 @@
    Back button the same meaning as the remote's Back. On a TV the scale stays 1 and
    the remote-first behaviour is untouched. */
 (function(){
-function fit(){
-  var w=window.innerWidth||1920,h=window.innerHeight||1080;
-  var k=Math.min(1,w/1920,h/1080);
-  var d=document.documentElement;
-  d.style.transformOrigin="0 0";
-  if(k<0.999){
-    var ox=Math.max(0,Math.round((w-1920*k)/2)),oy=Math.max(0,Math.round((h-1080*k)/2));
-    d.style.transform="translate("+ox+"px,"+oy+"px) scale("+k+")";
-  }else{
-    d.style.transform="none";
-  }
-  d.style.marginLeft="0px";d.style.marginTop="0px";
-  window.__fitK=k;
-}
-window.addEventListener("resize",fit);
-window.addEventListener("orientationchange",fit);
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",fit);else fit();
-
-/* A TV has no mouse and no touchpad: keep its remote-only behaviour. Anywhere
-   else (Windows, macOS, Linux, a browser tab) the mouse and touchpad helpers run
-   even when the device reports a coarse pointer, as some Windows touchpads do. */
+/* A TV has no mouse and no touchpad: keep its remote-first behaviour and its
+   native 1920x1080 canvas. Anywhere else the layout is fitted to the window. */
 var tvShell=false;
 try{tvShell=!!(window.luna||window.tizen);}catch(e){}
+var lastW=0,lastH=0;
+function viewSize(){
+  var vv=window.visualViewport,d=document.documentElement;
+  var w=(vv&&vv.width)||window.innerWidth||d.clientWidth||1920;
+  var h=(vv&&vv.height)||window.innerHeight||d.clientHeight||1080;
+  return {w:Math.round(w),h:Math.round(h)};
+}
+function fit(){
+  var d=document.documentElement,b=document.body,s=viewSize(),w=s.w,h=s.h;
+  lastW=w;lastH=h;
+  var k=tvShell?1:Math.min(w/1920,h/1080);
+  if(!(k>0))k=1;
+  k=Math.max(0.25,Math.min(3,k));
+  /* The 1920x1080 canvas is the body, pinned to the top-left corner of a
+     viewport-sized page and scaled from there. Scaling the page root instead
+     let an Arabic (rtl) body overflow to the left, which shifted the whole
+     canvas off the left edge and left the right third of the window empty. */
+  d.style.width="100%";d.style.height="100%";
+  d.style.transform="none";d.style.marginLeft="0px";d.style.marginTop="0px";
+  if(b){
+    b.style.position="absolute";b.style.left="0px";b.style.top="0px";
+    b.style.width="1920px";b.style.height="1080px";
+    b.style.transformOrigin="0 0";
+    if(Math.abs(k-1)>0.002){
+      var ox=Math.round((w-1920*k)/2),oy=Math.round((h-1080*k)/2);
+      b.style.transform="translate("+ox+"px,"+oy+"px) scale("+k+")";
+    }else{
+      b.style.transform="none";
+    }
+  }
+  /* Arabic content can push the document sideways (focus, RTL overflow), which
+     drags the whole canvas off the left edge. The canvas is the only thing on
+     the page, so the document itself never scrolls. */
+  try{
+    if(window.scrollX||window.scrollY)window.scrollTo(0,0);
+    if(d.scrollLeft)d.scrollLeft=0;
+    if(d.scrollTop)d.scrollTop=0;
+    if(document.body&&document.body.scrollLeft)document.body.scrollLeft=0;
+    if(document.body&&document.body.scrollTop)document.body.scrollTop=0;
+  }catch(e){}
+  window.__fitK=k;
+}
+/* Maximizing, restoring, snapping, F11 and a display-scale change do not all
+   raise the same event in the desktop shell, so the size is also watched. */
+function fitIfChanged(){var s=viewSize();if(s.w!==lastW||s.h!==lastH)fit();}
+window.addEventListener("resize",fit);
+window.addEventListener("orientationchange",fit);
+document.addEventListener("fullscreenchange",fit);
+try{if(window.visualViewport)window.visualViewport.addEventListener("resize",fit);}catch(e){}
+window.addEventListener("focus",fitIfChanged);
+document.addEventListener("visibilitychange",fitIfChanged);
+setInterval(fitIfChanged,500);
+window.addEventListener("scroll",function(){try{if(window.scrollX||window.scrollY)window.scrollTo(0,0);}catch(e){}},{passive:true});
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",fit);else fit();
+
+/* The mouse and touchpad helpers run anywhere except on a TV, even when the
+   device reports a coarse pointer, as some Windows touchpads do. */
 var fine=false;
 try{
   var mq=window.matchMedia?window.matchMedia("(pointer:fine)").matches:false;
