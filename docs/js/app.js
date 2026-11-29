@@ -677,14 +677,63 @@ function refreshAccount(src,done){
   if(Date.now()-lt<60000){acctInfo[src.id]={ui:(acctInfo[src.id]||{}).ui,at:(acctInfo[src.id]||{}).at,note:"Checked a moment ago. Wait a minute before refreshing again."};done();return;}
   try{localStorage.setItem("mimo.rlast"+src.id,String(Date.now()));}catch(e){}
   var old=acctInfo[src.id]||{};acctInfo[src.id]={ui:old.ui,at:old.at,note:"Checking..."};done();
-  var bases=serverVariants(src.server).slice(0,2),i=0;
+  var bases=serverVariants(src.server).slice(0,2),i=0,lastErr="",lastUrl="",firstUrl="",lastStatus=0,t0=Date.now();
+  /* "Could not reach the server" hid four very different problems. Say which one
+     it is: no answer, wrong address, rejected login, rate limit, or the browser
+     refusing an answer the server did send (no CORS headers, which happens when
+     the desktop shell loads the app from a local file). */
+  var withVersion=function(t){var v=(window.APP_CONFIG&&APP_CONFIG.version)||"";return t+(v?"  (app "+v+")":"");};
+  var noteFor=function(){
+    var host=hostOf(src.server)||String(src.server||"");
+    var m=String(lastErr||"");
+    if(lastStatus===401||lastStatus===403)return withVersion("The server answered HTTP "+lastStatus+" and rejected the login. Check the username (capitals matter) and the password, or the account may be expired.");
+    if(lastStatus===404)return withVersion("HTTP 404 at "+host+". The address is wrong: check the host name and the port.");
+    if(lastStatus===429)return withVersion("HTTP 429: the provider is limiting requests. Wait a few minutes, then press Refresh details.");
+    if(lastStatus>=500)return withVersion("HTTP "+lastStatus+" from "+host+". The provider's server is failing, not this app.");
+    if(lastStatus)return withVersion("The server answered HTTP "+lastStatus+" but not with a login reply. The address or port may be wrong.");
+    if(/AbortError|abort|timed out|timeout/i.test(m)||Date.now()-t0>11000)return withVersion("No answer from "+host+" after 12 seconds. The host may be down, the port blocked by a firewall, or the address wrong.");
+    return withVersion("Could not reach "+host+". The port is closed, the host name is wrong, or the connection is blocked.");
+  };
+  var probe=function(){
+    var pu=firstUrl||lastUrl;
+    if(!pu||!window.fetch)return Promise.reject();
+    return new Promise(function(res,rej){
+      var to=setTimeout(function(){rej();},6000);
+      fetch(pu,{mode:"no-cors",cache:"no-store"}).then(function(){clearTimeout(to);res();},function(){clearTimeout(to);rej();});
+    });
+  };
+  var finish=function(){
+    if(lastStatus){acctInfo[src.id]={ui:old.ui,at:old.at,note:noteFor()};return done();}
+    probe().then(function(){
+      acctInfo[src.id]={ui:old.ui,at:old.at,note:withVersion("The server answers, but it refused this app's request (no CORS headers). The login itself may be fine. Try the browser version of Mimo IPTV, or ask the provider to allow it.")};
+      done();
+    },function(){
+      acctInfo[src.id]={ui:old.ui,at:old.at,note:noteFor()};done();
+    });
+  };
+  var take=function(d,u){
+    var j=null;try{j=JSON.parse(d.text);}catch(e){}
+    if(j&&j.user_info){
+      var ui=j.user_info;saveAcct(src.id,ui);
+      var refused=(String(ui.auth)==="0")||(ui.status&&!/active/i.test(String(ui.status)));
+      if(refused)acctInfo[src.id]={ui:ui,at:Date.now(),note:withVersion("The server answered"+(lastStatus?" HTTP "+lastStatus:"")+" and refused the login: the account shows \""+(ui.status||"not valid")+"\". Check the username, or contact the provider.")};
+      done();return true;
+    }
+    lastErr="HTTP "+d.status;lastStatus=+d.status||0;lastUrl=u;return false;
+  };
   var next=function(){
-    if(i>=bases.length){acctInfo[src.id]={ui:old.ui,at:old.at,note:"Could not get the account details (server not reachable or refused)."};return done();}
+    if(i>=bases.length)return finish();
     var u=Parse.xtreamApi({server:bases[i++],user:src.user,pass:src.pass},"");
-    getDiag(u,12000,1).then(function(d){
-      var j=null;try{j=JSON.parse(d.text);}catch(e){}
-      if(j&&j.user_info){saveAcct(src.id,j.user_info);done();}else next();
-    },function(){next();});
+    if(!firstUrl)firstUrl=u;
+    browserDiag(u,12000).then(function(d){
+      if(take(d,u))return;
+      if(lastStatus>=400)return next();
+      /* HTTP 200 that is not a login reply: let the helper retry with other User-Agents. */
+      getDiag(u,12000,2).then(function(d2){
+        if(take(d2,u))return;
+        next();
+      },function(e){lastErr=(e&&e.message)||"failed";var m=/(?:HTTP |Chrome |okhttp |VLC |Lavf )([45]\d\d)/.exec(lastErr);lastStatus=m?+m[1]:0;lastUrl=u;next();});
+    },function(e){lastErr=(e&&e.message)||"failed";lastUrl=u;next();});
   };
   next();
 }
@@ -793,6 +842,13 @@ function settingsPane(sec,pane){
     cycle(pc,"Focused card zoom",onoff,pr.perfZoom||"on",function(v){Store.setPref("perfZoom",v);applyPerf();});
     cycle(pc,"Smooth motion",onoff,pr.perfMotion||"on",function(v){Store.setPref("perfMotion",v);applyPerf();});
     pc.appendChild(el("p","ssub","Cinematic backgrounds are not offered: your provider list does not include landscape artwork we can rely on."));
+    if(window.MIMO_SHELL){
+      var gc=setCard(pane,"Green bands or flicker (Windows)","Green strips at the top or bottom edge, flicker or black bars come from the graphics driver, not from the app. Turning hardware acceleration off fixes it on most machines and costs a little speed. The app restarts when you change this.");
+      var off=window.MIMO_SHELL.gpu==="off";
+      gc.appendChild(el("p","ssub","Hardware acceleration is "+(off?"off":"on")+" right now."));
+      sbtn(gc,off?"Turn hardware acceleration back on (restarts)":"Turn hardware acceleration off (restarts)",function(){window.MIMO_SHELL.setGpu(off?"on":"off");},"primary");
+      gc.appendChild(el("p","ssub","The same switch is in the window menu under View."));
+    }
   } else if(sec==="playback"){
     pane.appendChild(el("h2","","Playback"));
     var c=setCard(pane,"Default languages","Applied when a title has a matching track. You can still switch while playing.");
@@ -856,7 +912,12 @@ function settingsPane(sec,pane){
   } else {
     pane.appendChild(el("h2","","About"));
     var c=setCard(pane,APP_CONFIG.name,"Bring your own playlist. This app includes no channels.");
-    c.appendChild(el("p","ssub","Version "+(APP_CONFIG.version||"")));
+    var q=(function(){try{return String(location.search||"");}catch(e){return "";}})();
+    var shellNote="";
+    if(/shell=windows/.test(q))shellNote=", Windows desktop build, hardware acceleration "+(/gpu=off/.test(q)?"off":"on");
+    else if(/Electron/i.test(navigator.userAgent))shellNote=", desktop build";
+    var vl=el("p","ssub","Version "+(APP_CONFIG.version||"")+shellNote);
+    vl.style.fontWeight="700";c.appendChild(vl);
     c.appendChild(el("p","ssub","Developed by Mohamed A. Hassan"));
     c.appendChild(el("p","ssub","Helper service: "+(svcOK()?"available (fetches with other User-Agents, phone entry)":"not available")));
   }
@@ -1473,6 +1534,15 @@ function confirmExit(){
 }
 function closeDialog(){if(st.phoneTimer){clearInterval(st.phoneTimer);st.phoneTimer=0;try{luna("phoneStop",{},3000).catch(function(){});}catch(e){}}var d=$("dialog");d.classList.add("hidden");d.textContent="";restoreFocus();}
 function field(d,label,id,type,val){d.appendChild(el("label","",label));var i=document.createElement("input");i.className="f";i.id=id;i.type=type||"text";i.value=val||"";i.autocapitalize="off";i.autocomplete="off";d.appendChild(i);return i;}
+function passSync(){var i=$("f_pass");if(!i)return;var on=i.type==="text",els=document.querySelectorAll("[data-passtog]");for(var k=0;k<els.length;k++){els[k].textContent=els[k].getAttribute("data-passtog")==="long"?(on?"Hide password":"Show password"):(on?"Hide":"Show");}}
+function passToggle(){var i=$("f_pass");if(!i)return;i.type=i.type==="password"?"text":"password";passSync();}
+function passField(d,label,id,val){
+  d.appendChild(el("label","",label));
+  var wrap=el("div","passwrap");
+  var i=document.createElement("input");i.className="f";i.id=id;i.type="password";i.value=val||"";i.autocapitalize="off";i.autocomplete="off";
+  var t=el("button","btn f sm passbtn","Show");t.setAttribute("data-passtog","short");t.onclick=passToggle;
+  wrap.appendChild(i);wrap.appendChild(t);d.appendChild(wrap);return i;
+}
 function btn(d,text,fn,primary){var b=el("button","btn f"+(primary?" primary":""),text);b.onclick=fn;d.appendChild(b);return b;}
 function rowBtn(d,text,fn){var b=el("button","row2 f",text);b.onclick=fn;d.appendChild(b);return b;}
 
@@ -1559,7 +1629,7 @@ function addDialog(kind,edit){
     field(d,"Name","f_name","text",ev.name||(kind==="m3u"?"My playlist":"My provider"));
     if(kind==="m3u"){field(d,"Playlist link (http...)","f_url","url",ev.url||st.pendingUrl||"");st.pendingUrl="";}
     else if(kind==="stalker"){field(d,"Portal address (http://host:port/c)","f_portal","url",ev.portal||"");field(d,"MAC address (as registered with your provider)","f_mac","text",ev.mac||"");}
-    else{field(d,"Server (host or http://host)","f_server","url",sv);field(d,"Port (optional, e.g. 8080)","f_port","text",pt);field(d,"Username","f_user","text",ev.user||"");field(d,"Password","f_pass","password",ev.pass||"");}
+    else{field(d,"Server (host or http://host)","f_server","url",sv);field(d,"Port (optional, e.g. 8080)","f_port","text",pt);field(d,"Username","f_user","text",ev.user||"");passField(d,"Password","f_pass",ev.pass||"");}
     var row=el("div","acts");
     btn(row,edit?"Save changes":"Save and load",function(){
       var g=function(i){return ($(i)&&$(i).value||"").trim();};
@@ -1572,7 +1642,7 @@ function addDialog(kind,edit){
       closeDialog();loadSource(s);
     },true);
     if(kind==="xtream"){
-      btn(row,"Show password",function(){var pi=$("f_pass");pi.type=pi.type==="password"?"text":"password";this.textContent=pi.type==="password"?"Show password":"Hide password";});
+      var pb=btn(row,"Show password",passToggle);pb.setAttribute("data-passtog","long");
       btn(row,"Test connection",function(){
         var g=function(i){return ($(i)&&$(i).value||"").trim();},t={server:joinServer(g("f_server"),g("f_port")),user:g("f_user"),pass:g("f_pass")};
         if(!t.server||!t.user||!t.pass){tmsg.textContent=I18N.t("Fill in server, username and password first.");return;}

@@ -1,6 +1,6 @@
 {
   "name": "mimo-iptv-desktop",
-  "version": "0.9.17",
+  "version": "0.9.18",
   "description": "Mimo IPTV desktop wrapper",
   "main": "main.js",
   "author": "mhassan9021",
@@ -16,7 +16,7 @@
   "build": {
     "appId": "io.byoplayer.tv.desktop",
     "productName": "Mimo IPTV",
-    "files": ["main.js", "app/**/*"],
+    "files": ["main.js", "preload.js", "app/**/*"],
     "directories": { "output": "out" },
     "win": {
       "target": ["nsis"],

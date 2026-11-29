@@ -470,3 +470,7 @@ body.rtl .qcard,body.rtl .qsurah{text-align:right;margin:0 0 18px 18px}
 #mbar .mlive{font-size:20px;font-weight:700;color:#ff5d5d;margin-right:14px}
 #mbar .msp{flex:1}
 body.rtl #mbar .mrow{direction:ltr}
+
+.passwrap{display:flex;align-items:center}
+.passwrap .f{flex:1 1 auto;min-width:0}
+.passwrap .passbtn{margin-left:10px;flex:0 0 auto}
