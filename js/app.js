@@ -1005,18 +1005,79 @@ function searchPage(){
   sbar.appendChild(el("h2","","Search"));
   var i=document.createElement("input");i.className="f searchbox";i.id="f_q";i.type="text";i.autocomplete="off";i.autocapitalize="off";
   i.placeholder=I18N.t("Search channels, movies and series");i.value=st.query||"";sbar.appendChild(i);
-  var nb=el("button","btn f sm snew","New search");nb.onclick=function(){i.value="";st.query="";run();i.focus();};sbar.appendChild(nb);
+  var nb=el("button","btn f sm snew","New search");nb.onclick=function(){i.value="";st.query="";sf.cat="";run();i.focus();};sbar.appendChild(nb);
   var hint=el("div","shint","Type at least 2 letters. Press OK on the box to open the keyboard.");sbar.appendChild(hint);
+  var fbar=el("div","sfbar");sbar.appendChild(fbar);
   w.appendChild(el("div","sgap",""));
   var res=el("div","sres");w.appendChild(res);c.appendChild(w);
+  var sf=st.sflt||(st.sflt={type:"all",rate:0,cat:""});
   var tm=0;
+  var chip=function(label,on,key,fn){
+    var b=el("button","btn f sm schip"+(on?" primary":""),label);
+    b._chipKey=key;b.onclick=fn;return b;
+  };
+  var chipKey=function(){
+    var cur=document.activeElement;
+    return (cur&&cur._chipKey)||"";
+  };
+  var keepFocus=function(key){
+    if(!key)return;
+    var all=fbar.querySelectorAll(".schip");
+    for(var n=0;n<all.length;n++){if(all[n]._chipKey===key){try{all[n].focus({preventScroll:true});}catch(e){}return;}}
+  };
+  var paintChips=function(cats){
+    var key=chipKey();
+    fbar.textContent="";
+    var g1=el("div","sfgroup");
+    [["all","All"],["movies","Movies"],["series","Series"],["live","Live TV"]].forEach(function(t){
+      g1.appendChild(chip(I18N.t(t[1]),sf.type===t[0],"t:"+t[0],function(){sf.type=t[0];sf.cat="";run();}));
+    });
+    fbar.appendChild(g1);
+    if(sf.type!=="live"){
+      var g2=el("div","sfgroup");
+      [[0,"Any rating"],[6,"6+"],[7,"7+"],[8,"8+"]].forEach(function(r){
+        g2.appendChild(chip(I18N.t(r[1]),sf.rate===r[0],"r:"+r[0],function(){sf.rate=r[0];run();}));
+      });
+      fbar.appendChild(g2);
+    }
+    if(cats&&cats.length>1){
+      var g3=el("div","sfgroup");
+      g3.appendChild(chip(I18N.t("All categories"),!sf.cat,"c:",function(){sf.cat="";run();}));
+      cats.forEach(function(cn){g3.appendChild(chip(cn,sf.cat===cn,"c:"+cn,function(){sf.cat=cn;run();}));});
+      fbar.appendChild(g3);
+    }
+    if(sf.type!=="all"||sf.rate||sf.cat){
+      var g4=el("div","sfgroup");
+      g4.appendChild(chip(I18N.t("Clear filters"),false,"x:",function(){sf.type="all";sf.rate=0;sf.cat="";run();}));
+      fbar.appendChild(g4);
+    }
+    keepFocus(key);
+  };
+  var typeOk=function(it){return sf.type==="all"||it.type===sf.type;};
+  var rateOk=function(it){return !sf.rate||(it.rating>=sf.rate);};
   var run=function(){
     st.query=i.value.trim();res.textContent="";
     var n=norm(st.query).replace(/ /g,"").length;
-    if(n<2){hint.textContent=I18N.t("Type at least 2 letters. Press OK on the box to open the keyboard.");return;}
-    var g=searchGroups(st.query),tot=0;
-    g.forEach(function(x){tot+=x.items.length;res.appendChild(rowEl(x));});
-    hint.textContent=tot?tot+I18N.t(" results. Press Down to browse."):I18N.t("Nothing found for \"")+st.query+I18N.t("\". Try fewer letters.");
+    if(n<2){hint.textContent=I18N.t("Type at least 2 letters. Press OK on the box to open the keyboard.");fbar.textContent="";return;}
+    var g=searchGroups(st.query),gg=[],tot=0;
+    g.forEach(function(x){
+      var items=x.items.filter(function(it){return typeOk(it)&&rateOk(it)&&(!sf.cat||it.cat===sf.cat);});
+      tot+=items.length;
+      if(items.length)gg.push({title:x.title,items:items});
+    });
+    var cats=[],cm={};
+    if(sf.type!=="live"){
+      g.forEach(function(x){x.items.forEach(function(it){
+        if(!typeOk(it)||!rateOk(it))return;
+        var cn=it.cat||"";if(!cn)return;
+        if(!(cn in cm))cm[cn]=0;cm[cn]++;
+      });});
+      cats=Object.keys(cm).filter(function(k){return cm[k]>=2;}).sort(function(a,b){return cm[b]-cm[a];}).slice(0,6);
+      if(sf.cat&&cats.indexOf(sf.cat)<0)cats.unshift(sf.cat);
+    }
+    paintChips(cats);
+    gg.forEach(function(x){res.appendChild(rowEl(x));});
+    hint.textContent=tot?tot+I18N.t(" results. Press Down to browse."):I18N.t("Nothing matches these filters.");
   };
   i.oninput=function(){clearTimeout(tm);tm=setTimeout(run,250);};
   i.onkeydown=function(e){if(e.keyCode===K.ENTER){clearTimeout(tm);setTimeout(run,30);}};
