@@ -551,3 +551,13 @@ body.rtl .lsearch .lqclear{margin-left:0;margin-right:8px}
 #audioscr .aname{font-size:54px;font-weight:700;color:#fff;max-width:1400px;padding:0 60px}
 #audioscr .asub{font-size:28px;color:#9fd3ff;margin-top:18px}
 #audioscr .ahint{font-size:22px;color:#8a90a6;margin-top:10px}
+
+/* ---- 0.9.28: reciter face cards (curated Commons portraits, initials fallback) ---- */
+.qgrid .qcard.hasph{justify-content:flex-start;text-align:left;padding-left:12px}
+body.rtl .qgrid .qcard.hasph{text-align:right;padding-left:14px;padding-right:12px}
+.qcard .qph{width:62px;height:62px;border-radius:50%;object-fit:cover;object-position:center top;flex:0 0 auto;margin-right:12px;background:#222634}
+body.rtl .qcard .qph{margin-right:0;margin-left:12px}
+.qcard .qini{width:62px;height:62px;border-radius:50%;background:#2a3040;color:#cfd6ea;font-size:22px;font-weight:700;line-height:62px;text-align:center;flex:0 0 auto;margin-right:12px}
+body.rtl .qcard .qini{margin-right:0;margin-left:12px}
+.qcard .qnm{flex:1 1 auto;min-width:0}
+.qcred{margin:10px 0 0;font-size:18px;line-height:1.4;color:#7f87a1;max-width:1500px}

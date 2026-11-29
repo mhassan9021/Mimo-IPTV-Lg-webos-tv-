@@ -10,6 +10,30 @@ var CKEY="mimo_quran_v1", TTL=7*24*3600*1000;
 function A(){return window.__app||{};}
 function el(){var a=A();return a.el?a.el.apply(null,arguments):document.createElement("div");}
 function play(){var a=A();if(a.play)a.play.apply(null,arguments);}
+/* Curated reciter portraits from Wikimedia Commons. Only reciters whose Commons
+   file names the same person are listed; everyone else keeps the initials
+   avatar. Licences are credited at the bottom of the Reciters pane. */
+var PHOTO_BASE="https://commons.wikimedia.org/wiki/Special:FilePath/";
+var PHOTOS={
+  51:{f:"Abdul_Basit_Abd_us-Samad_in_South_Africa_in_1966_04.jpg",l:"Public domain",n:"Abdul Basit"},
+  118:{f:"Hussary.jpg",l:"Public domain",n:"Al-Husary"},
+  112:{f:"Al-Minshawi_1954.jpg",l:"Public domain",n:"Al-Minshawi"},
+  54:{f:"Abdul-Rahman_Al-Sudais_(Cropped,_2011).jpg",l:"GODL-India",n:"Al-Sudais"},
+  31:{f:"Saud_Shuraim.png",l:"CC0",n:"Al-Shuraim"},
+  102:{f:"Mahir_Al-Muaiqly.png",l:"CC0",n:"Al-Muaiqly"},
+  30:{f:"Saad_al_Ghamdi.jpg",l:"CC BY-SA 4.0",n:"Al-Ghamdi"},
+  74:{f:"Ali_al-Hudhayfi.jpg",l:"CC BY 3.0",n:"Al-Hudhaify"},
+  5:{f:"Ahmad_bin_Ali_Al-Ajmi.png",l:"CC BY-SA 3.0",n:"Al-Ajmi"}
+};
+function qInitials(name){
+  var w=String(name||"?").replace(/[^A-Za-z0-9\u0600-\u06FF ]/g," ").trim().split(/\s+/);
+  var a=(w[0]||"?").charAt(0);
+  if(/[\u0600-\u06FF]/.test(a))return a;            /* Arabic: one clean letter */
+  var b=w.length>1?w[1].charAt(0):"";
+  return (a+b).toUpperCase();
+}
+function photoUrl(r){var p=PHOTOS[r&&r.id];return p?(PHOTO_BASE+encodeURIComponent(p.f)+"?width=300"):"";}
+function photoCredit(r){var p=PHOTOS[r&&r.id];return p?(p.n+" \u2014 "+p.l):"";}
 var Q={reciters:null,radios:null,err:"",busy:false,sub:"reciters",rec:null,loaded:false};
 
 function readCache(){
@@ -164,7 +188,18 @@ function renderReciters(pane){
       (function(r){
         if(!reciterMatches(r))return;
         shown++;
-        var b=el("button","qcard f",r.name);
+        var b=el("button","qcard f"+(photoUrl(r)?" hasph":""),"");
+        var pu=photoUrl(r);
+        if(pu){
+          var im=document.createElement("img");
+          im.className="qph";im.loading="lazy";im.decoding="async";im.alt="";
+          im.onerror=function(){im.style.display="none";if(b.firstChild&&b.firstChild.classList&&b.firstChild.classList.contains("qini"))b.firstChild.style.display="";};
+          im.src=pu;b.appendChild(im);
+          var ini=el("span","qini",qInitials(r.name));ini.style.display="none";b.appendChild(ini);
+        }else{
+          b.appendChild(el("span","qini",qInitials(r.name)));
+        }
+        b.appendChild(el("span","qnm",r.name));
         b.onclick=function(){Q.rec=r;Q.sub="surahs";A().render();};
         g.appendChild(b);
       })(rs[i]);
@@ -172,6 +207,10 @@ function renderReciters(pane){
     var total=(Q.reciters||[]).length;
     count.textContent=(shown===total?String(total):(shown+" / "+total))+" \u2014 "+(I18N.lang()==="ar"?"\u0642\u0627\u0631\u0626":"reciters");
     if(!shown)g.appendChild(el("div","empty","No reciter matches that name. Try fewer letters."));
+    if(shown){
+      var cr=[];(Q.reciters||[]).forEach(function(r){if(reciterMatches(r)&&photoUrl(r))cr.push(photoCredit(r));});
+      if(cr.length)pane.appendChild(el("p","ssub qcred","Photos: Wikimedia Commons \u2014 "+cr.join("  \u00B7  ")));
+    }
   }
   inp.oninput=function(){QF.q=inp.value;paint();};
   paint();
@@ -255,7 +294,7 @@ function quranPage(c){
 }
 /* Back inside the Quran section steps out one level before leaving the tab. */
 document.addEventListener("keydown",function(e){
-  if(!st||A().st.tab!=="quran")return;
+  if(!A().st||A().st.tab!=="quran")return;
   var k=e.keyCode;
   if(k===Nav.KEY.BACK||k===Nav.KEY.ESC||k===Nav.KEY.BKSP){
     if(Q.sub==="surahs"){Q.sub="reciters";Q.rec=null;e.stopPropagation();e.preventDefault();A().render();}
