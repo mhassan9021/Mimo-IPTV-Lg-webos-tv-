@@ -474,3 +474,15 @@ body.rtl #mbar .mrow{direction:ltr}
 .passwrap{display:flex;align-items:center}
 .passwrap .f{flex:1 1 auto;min-width:0}
 .passwrap .passbtn{margin-left:10px;flex:0 0 auto}
+
+/* ---- Netflix-style player controls: white icons, red progress and volume ---- */
+#cfill{background:#e50914}
+#mbar{padding:22px 32px 26px;background:linear-gradient(rgba(0,0,0,0) 0%,rgba(0,0,0,0.30) 35%,rgba(0,0,0,0.88) 100%)}
+#mbar .mseek{accent-color:#e50914;height:24px;margin-bottom:12px}
+#mbar button,#mbar select{background:transparent;color:#e9e9ec;font-size:24px;padding:6px 12px;border-radius:8px;margin-right:10px;border:0}
+#mbar button:hover,#mbar select:hover{background:rgba(255,255,255,0.12);color:#fff}
+#mbar .mvol{accent-color:#e50914;height:20px}
+#mbar .mtime{color:#e9e9ec;font-size:19px}
+#mbar .mlive{color:#e50914;font-weight:800;letter-spacing:1px}
+#mbar select{background:rgba(0,0,0,0.35)}
+#mbar select option{background:#111;color:#fff}

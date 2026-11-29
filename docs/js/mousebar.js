@@ -21,12 +21,12 @@ function build(){
   seek=document.createElement("input");seek.type="range";seek.className="mseek";seek.min=0;seek.max=1000;seek.value=0;seek.tabIndex=-1;
   bar.appendChild(seek);
   var row=el("div","mrow");
-  var pp=el("button",null,"\u23F8");pp.id="m_pp";pp.tabIndex=-1;row.appendChild(pp);
+  var pp=el("button",null,"\u275A\u275A");pp.id="m_pp";pp.tabIndex=-1;row.appendChild(pp);
   var rw=el("button",null,"\u21BA 10");rw.id="m_rw";rw.tabIndex=-1;row.appendChild(rw);
   var ff=el("button",null,"10 \u21BB");ff.id="m_ff";ff.tabIndex=-1;row.appendChild(ff);
   liveEl=el("span","mlive","LIVE");liveEl.style.display="none";row.appendChild(liveEl);
   timeEl=el("span","mtime","0:00 / 0:00");row.appendChild(timeEl);
-  var mute=el("button",null,"\uD83D\uDD0A");mute.id="m_mute";mute.tabIndex=-1;row.appendChild(mute);
+  var mute=el("button",null,"Mute");mute.id="m_mute";mute.tabIndex=-1;row.appendChild(mute);
   vol=document.createElement("input");vol.type="range";vol.className="mvol";vol.id="mvol";vol.min=0;vol.max=100;vol.value=100;vol.tabIndex=-1;row.appendChild(vol);
   qsel=document.createElement("select");qsel.id="m_q";qsel.tabIndex=-1;row.appendChild(qsel);
   var cc=el("button",null,"CC");cc.id="m_cc";cc.tabIndex=-1;row.appendChild(cc);
@@ -102,8 +102,8 @@ function sync(){
     seek.value=Math.round(v.currentTime/v.duration*1000);
     timeEl.textContent=fmt(v.currentTime)+" / "+fmt(v.duration);
   }
-  var pp=document.getElementById("m_pp");if(pp)pp.textContent=v.paused?"\u25B6":"\u23F8";
-  var mu=document.getElementById("m_mute");if(mu)mu.textContent=(v.muted||v.volume===0)?"\uD83D\uDD07":"\uD83D\uDD0A";
+  var pp=document.getElementById("m_pp");if(pp)pp.textContent=v.paused?"\u25B6\uFE0E":"\u275A\u275A";
+  var mu=document.getElementById("m_mute");if(mu)mu.textContent=(v.muted||v.volume===0)?"Unmute":"Mute";
   if(vol)vol.value=Math.round((v.muted?0:v.volume)*100);
   buildQuality();
 }
