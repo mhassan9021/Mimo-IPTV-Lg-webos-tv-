@@ -530,6 +530,13 @@ function infoReq(it){
   if(it.type==="series"&&it.seriesId!=null)return Parse.xtreamApi(src,"get_series_info","&series_id="+encodeURIComponent(it.seriesId));
   return null;
 }
+/* Provider details (TMDB / IMDb id, year, genre) fetched once and kept on the item. */
+function ensureInfo(it){
+  if(!it||it._info)return Promise.resolve(it);
+  var u=infoReq(it);
+  if(!u)return Promise.resolve(it);
+  return fetchT(u,12000).then(function(r){return r.json();}).then(function(j){if(j&&j.info)it._info=j.info;return it;},function(){return it;});
+}
 function heroMeta(it,info){
   var bits=[];
   if(info){
@@ -924,6 +931,11 @@ function settingsPane(sec,pane){
     c.appendChild(el("p","ssub","Helper service: "+(svcOK()?"available (fetches with other User-Agents, phone entry)":"not available")));
   }
 }
+function gotoSettings(sec){
+  try{closeTracks();}catch(e){}
+  try{if($("player")&&!$("player").classList.contains("hidden"))closePlayer();}catch(e){}
+  st.secNow=sec||"playback";st.tab="settings";st.view="rows";st.fromRows=false;render();
+}
 function settingsPage(){
   var c=$("content"),w=el("div","settings"),rail=el("div","srail"),pane=el("div","spane");
   rail.appendChild(el("h2","","Settings"));
@@ -931,7 +943,9 @@ function settingsPage(){
   SEC.forEach(function(x){
     var b=el("button","ritem f"+(x[0]===cur?" on":""),x[1]);
     var show=function(){st.secNow=x[0];Array.prototype.forEach.call(rail.querySelectorAll(".ritem"),function(r){r.classList.toggle("on",r===b);});settingsPane(x[0],pane);};
-    b.onfocus=function(){if(st.secNow!==x[0])show();};b.onclick=function(){show();var f=pane.querySelector(".f");if(f)f.focus({preventScroll:true});};
+    b.onfocus=function(){clearTimeout(b._t);b._t=setTimeout(function(){if(document.activeElement===b&&st.secNow!==x[0])show();},120);};
+    b.onmouseenter=function(){clearTimeout(b._t);if(st.secNow!==x[0])show();};
+    b.onclick=function(){show();var f=pane.querySelector(".f");if(f)f.focus({preventScroll:true});};
     rail.appendChild(b);
   });
   w.appendChild(rail);w.appendChild(pane);c.appendChild(w);
@@ -1875,7 +1889,7 @@ function showDetail(it){
     var meta=el("div","meta",typeLabel(it.type)+(it.cat?" \u00B7 "+it.cat:""));tx.appendChild(meta);
     var plot=el("div","plot","");tx.appendChild(plot);
     var prg=Store.progressOf(it),canRes=it.type!=="series"&&prg&&prg.dur>0&&prg.pos>10&&prg.pos<prg.dur-30;
-    playBtn=btn(tx,it.type==="series"?"Episodes":(canRes?"Resume":"Play"),function(){if(it.type==="series"){episodesDialog(it);}else{closeDialog();play([it],0);}},true);
+    playBtn=btn(tx,it.type==="series"?"Episodes":(canRes?"Resume":"Play"),function(){if(it.type==="series"){episodesDialog(it);}else{closeDialog();playWithCtx(it);}},true);
     var fav=btn(tx,Store.isFav(it)?I18N.t("\u2665 In favourites"):I18N.t("\u2661 Add to favourites"),function(){Store.toggleFav(it);fav.textContent=Store.isFav(it)?I18N.t("\u2665 In favourites"):I18N.t("\u2661 Add to favourites");});
     btn(tx,"Back",closeDialog);
     var more=el("div","more");more.appendChild(el("h3","","More like this"));var mstrip=el("div","mstrip");more.appendChild(mstrip);wrap.appendChild(more);
@@ -1931,9 +1945,58 @@ function showDetail(it){
 function openItem(it,list){
   if(it.type==="episode"){play([it],0);return;}
   if(it.type==="live"){var l=(list||[it]).filter(function(x){return x.type==="live";});play(l,l.indexOf(it));}
-  else showDetail(it);
+  else{player.ctx=(list&&list.length>1)?list.slice(0,400):null;showDetail(it);}
+}
+/* Play a movie inside the list it was opened from, so the bar can step to the
+   previous or next title in that list. A lone item plays on its own. */
+function playWithCtx(it){
+  var l=player.ctx;
+  if(l&&l.length>1){
+    for(var i=0;i<l.length;i++){if(l[i]===it||(l[i]&&it&&l[i].id===it.id)){play(l,i);return;}}
+  }
+  play([it],0);
 }
 
+/* ---------- audio-only playback (Quran radio) ---------- */
+function audioEl(){var a=$("audio");return a;}
+function audioScreen(it,msg){
+  var sc=$("audioscr");if(!sc)return;
+  sc.classList.remove("hidden");
+  var n=sc.querySelector(".aname");if(n)n.textContent=it?cleanName(it.name):"";
+  var sub=sc.querySelector(".asub");if(sub)sub.textContent=msg||"Live recitation";
+}
+function hideAudioScreen(){var sc=$("audioscr");if(sc)sc.classList.add("hidden");}
+function stopAudio(){var a=audioEl();if(!a)return;try{a.pause();}catch(e){}a.onerror=null;a.removeAttribute("src");try{a.load();}catch(e){}}
+function altRadioUrl(u){
+  if(!u)return "";
+  if(u.indexOf("backup.qurango.net")>=0)return u.replace("backup.qurango.net","qurango.net");
+  if(u.indexOf("qurango.net")>=0)return u.replace("qurango.net","backup.qurango.net");
+  return "";
+}
+function playAudio(it){
+  var a=audioEl();
+  if(!a){osd("This install has no audio element.",true);return;}
+  stopAudio();
+  player.audio=true;player.hls=null;player.triedAlt=false;
+  hideAudioScreen();
+  audioScreen(it,"Connecting to the live stream...");
+  var tryUrl=function(u){
+    a.onerror=function(){
+      if(!player.triedAlt){
+        var alt=altRadioUrl(u);
+        if(alt){player.triedAlt=true;audioScreen(it,"Trying the other server...");tryUrl(alt);return;}
+      }
+      audioScreen(it,"This stream is not answering right now");
+      osd("The radio server did not answer. Try another station, or this one again later.",true);
+    };
+    a.src=u;try{a.load();}catch(e){}
+    var pr=a.play();if(pr&&pr.catch)pr.catch(function(){});
+  };
+  tryUrl(it.url);
+  a.onplaying=function(){audioScreen(it,"Live recitation");osd(cleanName(it.name)+"   (Up/Down: station, Back: stop)");};
+  Store.touch(it);
+  showCtl("c_pp");
+}
 /* ---------- play ---------- */
 function play(items,idx){
   if(idx<0||!items[idx])return;
@@ -1946,6 +2009,10 @@ function play(items,idx){
   osd(cleanName(it.name)+(player.live?(items.length>1?"   (Up/Down: channel, Info: audio and subtitles)":"   (Info: audio and subtitles)"):"   (Up: audio and subtitles)"));
   var url=it.url,isHls=/\.m3u8(\?|$)/i.test(url),eng=Store.prefs().engine||"hlsjs";
   player.isHls=isHls;player.fellBack=false;
+  /* 0.9.27: Quran radio is a plain Shoutcast MP3 stream, not video. It plays in
+     its own audio element and gets a simple listening screen, so the video
+     player's "cannot play" path never runs for it. */
+  if(it.quran){playAudio(it);return;}
   if(isHls&&eng!=="native"&&window.Hls&&Hls.isSupported()){
     player.hls=new Hls();player.hls.loadSource(url);player.hls.attachMedia(v);
     player.hls.on(Hls.Events.ERROR,function(_,d){
@@ -1982,7 +2049,7 @@ function saveProgress(){
   var pos=v.currentTime>v.duration-30?0:v.currentTime;
   Store.touch(it,pos,v.duration);
 }
-function stopMedia(){scrubEnd();var v=$("video");clearInterval(player.progT);try{saveProgress();}catch(e){}Tracks.end();closeTracks();if(player.hls){try{player.hls.destroy();}catch(e){}player.hls=null;}try{v.pause();}catch(e){}v.removeAttribute("src");try{v.load();}catch(e){}}
+function stopMedia(){scrubEnd();stopAudio();hideAudioScreen();if(player)player.audio=false;var v=$("video");clearInterval(player.progT);try{saveProgress();}catch(e){}Tracks.end();closeTracks();if(player.hls){try{player.hls.destroy();}catch(e){}player.hls=null;}try{v.pause();}catch(e){}v.removeAttribute("src");try{v.load();}catch(e){}}
 function closePlayer(){clearTimeout(player.sleepT);player.sleepAt=0;player.sleepM=0;hideCtl();stopMedia();refreshProgress();$("player").classList.add("hidden");restoreFocus();}
 function osd(t,keep){var o=$("osd"),c=$("ccbtn");o.textContent=t;o.classList.remove("fade");c.classList.remove("fade");clearTimeout(player.osdTimer);if(!keep)player.osdTimer=setTimeout(function(){o.classList.add("fade");c.classList.add("fade");},3500);}
 function refreshProgress(){if(st.view==="rows"&&st.tab==="home"){var y=$("content").scrollTop;render();$("content").scrollTop=y;}}
@@ -2204,31 +2271,49 @@ function renderPage(t,keep){
         findS.lang=x;findS.results=null;findS.msg="";findS.auto=false;},6);
       var doSearch=function(){
         if(findS.busy)return;
-        findS.busy=true;findS.msg="";findS.results=null;
-        var q={title:findS.q.trim(),year:isEp?"":(it.year||Subs.yearOf(it.name)),season:isEp?it.season:0,episode:isEp?it.ep:0,imdb:it.imdb||"",tmdb:it.tmdb||"",lang:findS.lang};
-        Subs.search(q,subEnv()).then(function(r){
-          findS.busy=false;findS.results=r.items;
-          findS.msg=r.items.length?(r.items.length+" found. Press OK on one to load it."):("Nothing found in "+Tracks.langName(findS.lang)+(r.errors.length?" ("+r.errors.join("; ")+")":".")+" Try another language, or Search another title.");
+        findS.busy=true;findS.msg="";findS.results=null;findS.alt=null;findS.log=[];
+        ensureInfo(it).then(function(){
+          var inf=it._info||{};
+          var q={title:findS.q.trim(),year:isEp?"":(it.year||inf.year||Subs.yearOf(it.name)),season:isEp?it.season:0,episode:isEp?it.ep:0,
+            imdb:String(inf.imdb_id||inf.imdb||it.imdb||""),tmdb:String(inf.tmdb_id||it.tmdb||""),lang:findS.lang};
+          return Subs.search(q,subEnv());
+        }).then(function(r){
+          findS.busy=false;findS.results=r.items;findS.alt=r.alt||[];findS.log=r.log||[];findS.ids=r.ids||{};
+          findS.msg=r.items.length?(r.items.length+" found. Press OK on one to load it."):("No "+Tracks.langName(findS.lang)+" subtitle found for this title.");
           if(r.items.length&&r.errors.length)findS.msg+="  "+r.errors.join("; ");
           if(tpage==="find")renderTracks(true);
         }).catch(function(e){findS.busy=false;findS.msg="Search failed: "+((e&&e.message)||"error");if(tpage==="find")renderTracks(true);});
       };
       if(!findS.auto&&!findS.busy&&findS.results===null&&findS.q){findS.auto=true;setTimeout(function(){if(tpage==="find"&&!findS.busy&&findS.results===null){doSearch();renderTracks(true);}},0);}
       if(findS.busy)note("Searching MySubs"+(subEnv().key?" and SubDL":"")+"...");
-      if(!subEnv().key)note("MySubs is searched. For more sources add your free SubDL key in Settings > Playback.");
       if(findS.msg)note(findS.msg);
+      var loadSub=function(r){
+        findS.msg="Loading...";renderTracks(true);
+        r.get().then(function(buf){return Tracks.addBuffer(buf,r.src+"  \u00B7  "+String(r.label||"subtitle").slice(0,48),r.lang);}).then(function(){
+          var rows=Tracks.list().subs,last=rows[rows.length-1];if(last)Tracks.choose("sub",last);
+          findS.msg="Loaded and switched on. Use Subtitle delay if the timing is off.";if(tpage==="find")renderTracks(true);
+        }).catch(function(e){findS.msg="Could not load: "+((e&&e.message)||"failed");if(tpage==="find")renderTracks(true);});
+      };
+      var subRow=function(r,extra){
+        opt(Tracks.langName(r.lang)+"  \u00B7  "+(extra?extra+"  \u00B7  ":"")+(r.label||"subtitle")+(r.votes?"  \u00B7  \u2605 "+r.votes:"")+(r.dl?"  \u00B7  "+r.dl+" downloads":""),function(){loadSub(r);});
+      };
+      if(!findS.busy&&findS.log&&findS.log.length){
+        head("Sources checked");
+        findS.log.forEach(function(l){var n=el("div","note",l.src+": "+l.note);n.style.fontSize="21px";n.style.opacity="0.82";t.appendChild(n);});
+      }
       var lastSrc="";
       var rs=(findS.results||[]).slice(0,60).sort(function(x,y){return x.src===y.src?(y.votes||0)-(x.votes||0):(x.src<y.src?-1:1);});
       rs.forEach(function(r){
         if(r.src!==lastSrc){lastSrc=r.src;var n=0;rs.forEach(function(z){if(z.src===r.src)n++;});head(r.src+"  ("+n+")");}
-        opt(Tracks.langName(r.lang)+"  \u00B7  "+(r.label||"subtitle")+(r.votes?"  \u00B7  \u2605 "+r.votes:"")+(r.dl?"  \u00B7  "+r.dl+" downloads":""),function(){
-          findS.msg="Loading...";renderTracks(true);
-          r.get().then(function(buf){return Tracks.addBuffer(buf,r.src+"  \u00B7  "+String(r.label||"subtitle").slice(0,48),r.lang);}).then(function(){
-            var rows=Tracks.list().subs,last=rows[rows.length-1];if(last)Tracks.choose("sub",last);
-            findS.msg="Loaded and switched on. Use Subtitle delay if the timing is off.";if(tpage==="find")renderTracks(true);
-          }).catch(function(e){findS.msg="Could not load: "+((e&&e.message)||"failed");if(tpage==="find")renderTracks(true);});
-        });
+        subRow(r);
       });
+      var alt=(findS.alt||[]);
+      if(!findS.busy&&alt.length){
+        head("English only  ("+alt.length+")");
+        note("There is no "+Tracks.langName(findS.lang)+" subtitle in the sources checked. These English ones were found. Mimo cannot translate them on the TV, so they stay English.");
+        alt.slice(0,30).forEach(function(r){subRow(r,"English");});
+      }
+      if(!subEnv().key)opt("Add a SubDL key (Settings > Playback)",function(){gotoSettings("playback");});
       opt("Search another title (optional)",function(){tpage="findq";renderTracks(false);});
     }
     opt("Back to player settings",go("menu"));
@@ -2324,6 +2409,12 @@ function scrubCancel(){if(!scrub.on)return false;scrubEnd();updateCtl();return t
 var ctl={vis:false,t:0,tick:0};
 function cleanName(n){return String(n||"").replace(/^(S\d+\s*E\d+)\s+S0*\d+\s*E0*\d+\b[\s\-:.]*/i,"$1  ");}
 function hasNext(){var it=player.items[player.idx];return !!(it&&it.type==="episode"&&player.items[player.idx+1]);}
+/* 0.9.27: step through whatever list the player was opened from - episodes,
+   movies from a row, or channels from the Live TV list. */
+function canPrev(){return player.idx>0&&!!player.items[player.idx-1];}
+function canNext(){return !!player.items[player.idx+1];}
+function playPrev(){if(canPrev())play(player.items,player.idx-1);}
+function playNextItem(){if(canNext())play(player.items,player.idx+1);}
 function seekBy(sec){var v=$("video");if(player.live||!isFinite(v.duration))return;v.currentTime=Math.max(0,Math.min(v.duration-1,v.currentTime+sec));updateCtl();}
 function updateCtl(){
   var v=$("video"),it=player.items[player.idx]||{};
@@ -2461,13 +2552,19 @@ document.addEventListener("keyup",function(e){
   held=false;
 });
 Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
-  b.onclick=function(){
+  var act=function(){
     var t=b.dataset.tab;
     if(t==="multi"){openMulti();return;}
-    if(t==="sources"){st.tab="settings";st.view="rows";st.fromRows=false;render();return;}
-    
+    if(t==="sources"){if(st.tab==="settings")return;st.tab="settings";st.view="rows";st.fromRows=false;render();return;}
+    if(st.tab===t)return;
     st.tab=t;st.view="rows";st.fromRows=false;render();
   };
+  b.onclick=act;
+  /* 0.9.27: reaching a tab with the arrows or the mouse opens it, the same as
+     OK would, so the highlight and the page always agree. A short wait keeps a
+     fast sweep across the bar from loading every page on the way. */
+  b.onfocus=function(){clearTimeout(b._t);b._t=setTimeout(function(){if(document.activeElement===b)act();},220);};
+  b.onmouseenter=function(){clearTimeout(b._t);act();};
 });
 
 /* ---------- clock and weather ---------- */
@@ -2492,13 +2589,14 @@ function start(){
 }
 $("ccbtn").onclick=function(){openTracks();};
 $("c_rw").onclick=function(){seekBy(-10);};$("c_ff").onclick=function(){seekBy(10);};$("c_pp").onclick=togglePlay;
-$("c_nx").onclick=function(){if(hasNext())play(player.items,player.idx+1);};
+$("c_nx").onclick=function(){if(hasNext())play(player.items,player.idx+1);else playNextItem();};
+if($("c_pv"))$("c_pv").onclick=function(){playPrev();};
 var swk=$("sw_keep");if(swk)swk.onclick=function(){hideSleepWarn();setSleep(60);osd("Sleep timer snoozed: 1 hour more",true);};
 var sw15=$("sw_15");if(sw15)sw15.onclick=function(){hideSleepWarn();setSleep(15);osd("Sleep timer: 15 more minutes",true);};
 var ngo=$("n_go");if(ngo)ngo.onclick=function(){stopNextUp();if(hasNext())play(player.items,player.idx+1);};
 var nno=$("n_no");if(nno)nno.onclick=function(){stopNextUp();};$("c_cc").onclick=function(){openTracks();};$("c_st").onclick=function(){openTracks("menu");};
 document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&$("dialog").contains(t)){$("dialog").scrollTop=0;}});
-window.__app={st:st,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog};
+window.__app={st:st,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem};
 start();
 })();
 

@@ -226,17 +226,31 @@ function quranPage(c){
   rail.appendChild(el("h2","","Quran"));
   var secs=[["reciters","Reciters"],["radio","Quran radio"]];
   if(Q.sub==="surahs")secs=[["reciters","Reciters"],["radio","Quran radio"]];
+  var railBtns=[];
   secs.forEach(function(x){
     var b=el("button","ritem f"+((Q.sub===x[0]||(Q.sub==="surahs"&&x[0]==="reciters"))?" on":""),x[1]);
-    b.onclick=function(){Q.sub=x[0];Q.rec=null;A().render();};
-    b.onfocus=function(){if(Q.sub!==x[0]&&!(Q.sub==="surahs"&&x[0]==="reciters")){Q.sub=x[0];Q.rec=null;A().render();}};
-    rail.appendChild(b);
+    b._sec=x[0];
+    var act=function(){
+      if(Q.sub===x[0]||(Q.sub==="surahs"&&x[0]==="reciters"))return;
+      Q.sub=x[0];Q.rec=null;Q.railFocus=x[0];A().render();
+    };
+    b.onclick=function(){Q.sub=x[0];Q.rec=null;Q.railFocus=x[0];A().render();};
+    /* 0.9.27: moving onto the item switches the right pane at once, by arrow
+       focus or by mouse, with no OK press. Focus stays in the menu so the next
+       arrow press keeps moving through it. */
+    b.onfocus=function(){clearTimeout(b._t);b._t=setTimeout(function(){if(document.activeElement===b)act();},120);};
+    b.onmouseenter=function(){clearTimeout(b._t);act();};
+    railBtns.push(b);rail.appendChild(b);
   });
   rail.appendChild(el("p","ssub","Reciters and radio streams from the mp3quran.net public API. Nothing here is recorded or re-hosted by Mimo."));
   w.appendChild(rail);w.appendChild(pane);c.appendChild(w);
   if(Q.sub==="radio")renderRadio(pane);
   else if(Q.sub==="surahs"&&Q.rec)renderSurahs(pane);
   else renderReciters(pane);
+  if(Q.railFocus){
+    for(var ri=0;ri<railBtns.length;ri++){if(railBtns[ri]._sec===Q.railFocus){railBtns[ri].focus({preventScroll:true});break;}}
+    Q.railFocus="";
+  }
   if(!Q.loaded&&!Q.err&&!Q.busy)load(function(){if(A().st.tab==="quran")A().render();});
 }
 /* Back inside the Quran section steps out one level before leaving the tab. */

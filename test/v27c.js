@@ -1,0 +1,21 @@
+const pp=require('puppeteer-core');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const b=await pp.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--autoplay-policy=no-user-gesture-required','--window-size=1920,1080'],headless:'new'});
+ const p=await b.newPage();await p.setViewport({width:1920,height:1080});
+ const ev=(f,...a)=>p.evaluate(f,...a);
+ await p.goto('http://127.0.0.1:8100/index.html');
+ await ev(()=>{localStorage.setItem('sources',JSON.stringify([{id:'s1',name:'T',kind:'xtream',server:'http://127.0.0.1:8099',user:'u',pass:'pw'}]));localStorage.setItem('active','"s1"');localStorage.setItem('mimo.last',String(Date.now()));localStorage.setItem('mimo.sig','http://127.0.0.1:8099|u|pw');});
+ await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(3500);
+ await ev(()=>{document.querySelector('[data-tab=quran]').focus();});
+ await p.keyboard.press('Enter');await sleep(4000);
+ await ev(()=>{var r=document.querySelectorAll('.srail .ritem')[1];if(r){r.focus();}});await sleep(2500);
+ const names=await ev(()=>Array.prototype.map.call(document.querySelectorAll('.qradios .qcard'),function(x){return x.textContent;}).slice(0,4));
+ console.log('STATIONS:',JSON.stringify(names));
+ await ev(()=>{var c=document.querySelector('.qradios .qcard');if(c)c.click();});
+ await sleep(9000);
+ const st=await ev(()=>{var a=document.getElementById('audio');return {src:a?a.getAttribute('src'):null,ct:a?Math.round(a.currentTime*10)/10:null,rs:a?a.readyState:null,err:a&&a.error?a.error.code:null,paused:a?a.paused:null,scr:document.getElementById('audioscr')?!document.getElementById('audioscr').classList.contains('hidden'):null,sub:(document.querySelector('#audioscr .asub')||{}).textContent,osd:(document.getElementById('osd')||{}).textContent};});
+ console.log('AUDIO:',JSON.stringify(st));
+ await p.screenshot({path:'/tmp/s27-radio.png'});
+ await b.close();
+})().catch(e=>{console.error('ERR',e.message);process.exit(1);});

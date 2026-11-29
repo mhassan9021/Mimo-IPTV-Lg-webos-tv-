@@ -539,3 +539,15 @@ body.rtl .lsearch .lqclear{margin-left:0;margin-right:8px}
   #content,.rows,.row,.lclist,.lcA,.gridin,.spane,.qgrid{scroll-behavior:auto !important}
   .card,.btn,.row2,.qcard{transition:none !important}
 }
+
+/* ---- 0.9.27: Previous / Next in the pointer bar ---- */
+#mbar button.mnav{font-weight:600;letter-spacing:0.2px}
+#mbar button.mnav:disabled{opacity:0.35;cursor:default}
+#mbar button.mnav:disabled:hover{background:transparent}
+
+/* ---- 0.9.27: simple screen for audio-only streams (Quran radio) ---- */
+#audioscr{position:absolute;left:0;top:0;width:1920px;height:1080px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 38%,#1b2440,#08090d 70%);z-index:2;text-align:center}
+#audioscr.hidden{display:none}
+#audioscr .aname{font-size:54px;font-weight:700;color:#fff;max-width:1400px;padding:0 60px}
+#audioscr .asub{font-size:28px;color:#9fd3ff;margin-top:18px}
+#audioscr .ahint{font-size:22px;color:#8a90a6;margin-top:10px}

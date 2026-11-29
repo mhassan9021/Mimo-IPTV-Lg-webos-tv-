@@ -8,7 +8,11 @@ var bar=null,seek=null,vol=null,qsel=null,timeEl=null,liveEl=null,hideT=0,lastFo
 var hasMouse=false;
 
 function A(){return window.__app||{};}
-function vid(){return document.getElementById("video");}
+function vid(){
+  var a=A();
+  if(a.player&&a.player.audio){var au=document.getElementById("audio");if(au)return au;}
+  return document.getElementById("video");
+}
 function playerOpen(){var p=document.getElementById("player");return p&&!p.classList.contains("hidden");}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
 function click(id){var b=document.getElementById(id);if(b)b.click();}
@@ -21,7 +25,9 @@ function build(){
   seek=document.createElement("input");seek.type="range";seek.className="mseek";seek.min=0;seek.max=1000;seek.value=0;seek.tabIndex=-1;
   bar.appendChild(seek);
   var row=el("div","mrow");
+  var pv=el("button","mnav","Previous");pv.id="m_pv";pv.tabIndex=-1;row.appendChild(pv);
   var pp=el("button",null,"\u275A\u275A");pp.id="m_pp";pp.tabIndex=-1;row.appendChild(pp);
+  var nx=el("button","mnav","Next");nx.id="m_nx";nx.tabIndex=-1;row.appendChild(nx);
   var rw=el("button",null,"\u21BA 10");rw.id="m_rw";rw.tabIndex=-1;row.appendChild(rw);
   var ff=el("button",null,"10 \u21BB");ff.id="m_ff";ff.tabIndex=-1;row.appendChild(ff);
   liveEl=el("span","mlive","LIVE");liveEl.style.display="none";row.appendChild(liveEl);
@@ -39,6 +45,8 @@ function build(){
   p.appendChild(bar);
 
   pp.onclick=function(){click("c_pp");sync();};
+  pv.onclick=function(){var a=A();if(a.prevItem)a.prevItem();sync();};
+  nx.onclick=function(){var a=A();if(a.nextItem)a.nextItem();sync();};
   rw.onclick=function(){click("c_rw");};
   ff.onclick=function(){click("c_ff");};
   mute.onclick=function(){var v=vid();if(!v)return;v.muted=!v.muted;sync();};
@@ -116,6 +124,9 @@ function sync(){
   var pp=document.getElementById("m_pp");if(pp)pp.textContent=v.paused?"\u25B6\uFE0E":"\u275A\u275A";
   var mu=document.getElementById("m_mute");if(mu)mu.textContent=(v.muted||v.volume===0)?"Unmute":"Mute";
   if(vol)vol.value=Math.round((v.muted?0:v.volume)*100);
+  var pvb=document.getElementById("m_pv"),nxb=document.getElementById("m_nx");
+  if(pvb)pvb.disabled=!(a.canPrev&&a.canPrev());
+  if(nxb)nxb.disabled=!(a.canNext&&a.canNext());
   buildQuality();
 }
 function schedule(){

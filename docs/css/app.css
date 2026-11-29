@@ -416,10 +416,10 @@ body.pf-nomotion .lbars i{animation:none}
 .sbar .searchbox{display:inline-block;width:1200px;margin:0 20px 0 56px;vertical-align:middle}
 .snew{vertical-align:middle}
 .sbar .shint{padding:10px 56px 0}
-.sgap{height:190px}
-.sbar{top:112px;height:190px}
+.sgap{height:250px}
+.sbar{top:112px;height:250px}
 .sbar h2{margin-left:42px}
-.sgap{height:200px}
+.sgap{height:260px}
 
 #blogo{position:absolute;left:48px;top:30px;z-index:11}
 #brand{left:100px !important;top:34px !important}
@@ -510,6 +510,13 @@ body.rtl #mbar .mrow{direction:ltr}
 #mbar select#m_q:hover{background:#2a2a2e}
 #mbar select#m_q option{background:#141416;color:#f2f2f4}
 
+/* ---- Search result filters: type, minimum rating, category ---- */
+.sfbar{display:flex;flex-wrap:wrap;padding:8px 56px 0;max-width:1800px}
+.sfgroup{display:flex;flex-wrap:wrap;margin:0 26px 8px 0}
+.sfgroup .schip{margin:0 8px 0 0;font-size:20px;padding:8px 18px;min-width:0}
+body.rtl .sfgroup{margin:0 0 8px 26px}
+body.rtl .sfgroup .schip{margin:0 0 0 8px}
+
 /* ---- Quran reciter search, filter chips and an even tile grid ---- */
 .qfind{margin:0 0 10px}
 .qfind .qsearch{width:520px;max-width:90%;font-size:24px;padding:14px 18px;border-radius:10px}
@@ -532,3 +539,15 @@ body.rtl .lsearch .lqclear{margin-left:0;margin-right:8px}
   #content,.rows,.row,.lclist,.lcA,.gridin,.spane,.qgrid{scroll-behavior:auto !important}
   .card,.btn,.row2,.qcard{transition:none !important}
 }
+
+/* ---- 0.9.27: Previous / Next in the pointer bar ---- */
+#mbar button.mnav{font-weight:600;letter-spacing:0.2px}
+#mbar button.mnav:disabled{opacity:0.35;cursor:default}
+#mbar button.mnav:disabled:hover{background:transparent}
+
+/* ---- 0.9.27: simple screen for audio-only streams (Quran radio) ---- */
+#audioscr{position:absolute;left:0;top:0;width:1920px;height:1080px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 38%,#1b2440,#08090d 70%);z-index:2;text-align:center}
+#audioscr.hidden{display:none}
+#audioscr .aname{font-size:54px;font-weight:700;color:#fff;max-width:1400px;padding:0 60px}
+#audioscr .asub{font-size:28px;color:#9fd3ff;margin-top:18px}
+#audioscr .ahint{font-size:22px;color:#8a90a6;margin-top:10px}
