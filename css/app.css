@@ -433,3 +433,14 @@ body.rtl .hero .info{left:auto;right:56px}
 body.rtl .hero .art{right:auto;left:140px}
 body.rtl .msbar,body.ltr .msbar{display:flex;align-items:center;gap:10px;overflow:hidden}
 .msbar .btn{flex:0 1 auto;min-width:0;padding:10px 18px;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---- Quran section ---- */
+.quran .spane{overflow:auto;max-height:78vh}
+.qgrid{display:flex;flex-wrap:wrap}
+.qcard{font-size:24px;font-weight:600;padding:16px 26px;margin:0 18px 18px 0;border:1px solid rgba(255,255,255,0.10);border-radius:8px 24px 8px 24px;background:#161824;color:#d7dbe8;text-align:left;max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qcard:focus{outline:4px solid #fff;background:#fff;color:#0c0d12}
+.qsurah{font-size:22px;font-weight:600;padding:12px 20px;margin:0 14px 14px 0;min-width:280px;text-align:right;border:1px solid rgba(255,255,255,0.10);border-radius:8px 24px 8px 24px;background:#161824;color:#d7dbe8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qsurah:focus{outline:4px solid #fff;background:#fff;color:#0c0d12}
+body.rtl .qcard,body.rtl .qsurah{text-align:right;margin:0 0 18px 18px}
+.qhead{display:flex;align-items:center;margin-bottom:12px}
+.qhead h2{margin:0 0 0 18px;font-size:32px}
+.qradios .qcard{min-width:420px}

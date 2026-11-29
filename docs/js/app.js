@@ -879,7 +879,7 @@ function render(){
   I18N.apply();
   if(window.__pvStop)window.__pvStop();
   $("brand").textContent=APP_CONFIG.name;
-  var TABL={home:"Home",live:"Live TV",movies:"Movies",series:"Series",multi:"Multi Screen",search:"Search",sources:"Settings"};
+  var TABL={home:"Home",live:"Live TV",movies:"Movies",series:"Series",quran:"Quran",multi:"Multi Screen",search:"Search",sources:"Settings"};
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){if(TABL[b.dataset.tab])b.textContent=I18N.t(TABL[b.dataset.tab]);});
   var as0=activeSource(),who=$("who");who.textContent="";if(as0){who.appendChild(el("span","wl",I18N.t("User: ")));who.appendChild(el("span","wn",as0.name));}else who.textContent=I18N.t("No user yet");
   var fr=!!(as0&&as0.kind==="free");
@@ -888,6 +888,7 @@ function render(){
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){b.classList.toggle("on",b.dataset.tab===st.tab||(b.dataset.tab==="sources"&&st.tab==="settings"));});
   var c=$("content");c.textContent="";c.scrollTop=0;
   var t=st.tab;
+  if(t==="quran"){if(window.Quran)window.Quran.page(c);return;}
   if(t==="settings"){settingsPage();return;}
   if(t==="search"&&st.view!=="grid"){var si=searchPage();if(!st.noFocus)si.focus({preventScroll:true});return;}
   if(t==="favs"){st.tab="home";t="home";}
@@ -2237,7 +2238,7 @@ $("ccbtn").onclick=function(){openTracks();};
 $("c_rw").onclick=function(){seekBy(-10);};$("c_ff").onclick=function(){seekBy(10);};$("c_pp").onclick=togglePlay;
 $("c_nx").onclick=function(){if(hasNext())play(player.items,player.idx+1);};$("c_cc").onclick=function(){openTracks();};$("c_st").onclick=function(){openTracks("menu");};
 document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&$("dialog").contains(t)){$("dialog").scrollTop=0;}});
-window.__app={st:st,loadSource:loadSource,norm:norm,render:render,openCat:openCat};
+window.__app={st:st,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play};
 start();
 })();
 
