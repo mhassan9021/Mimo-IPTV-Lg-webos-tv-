@@ -449,6 +449,13 @@ body.rtl .msbar,body.ltr .msbar{display:flex;align-items:center;gap:10px;overflo
 /* 0.9.30: fill the canvas height instead of 78vh, which shrank with the window
    and left the reciter grid clipped halfway down the screen. */
 .quran .spane{overflow-y:auto;max-height:100%;padding-bottom:40px}
+
+/* 0.9.31: a mouse may highlight an item, never focus it and never scroll the
+   page. The menu bar and the rails are deliberately left alone: they change
+   only when an item is chosen. */
+.card:hover,.qcard:hover,.qsurah:hover,.ltile:hover{outline:3px solid rgba(255,255,255,0.50);outline-offset:-3px}
+.lrow2:hover{background:#20242f}
+.opt:hover{background:#222736}
 .qgrid{display:flex;flex-wrap:wrap}
 .qcard{font-size:24px;font-weight:600;padding:16px 26px;margin:0 18px 18px 0;border:1px solid rgba(255,255,255,0.10);border-radius:8px 24px 8px 24px;background:#161824;color:#d7dbe8;text-align:left;max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qcard:focus{outline:4px solid #fff;background:#fff;color:#0c0d12}
@@ -568,13 +575,23 @@ body.rtl .qcard .qini{margin-right:0;margin-left:12px}
 
 /* ---- 0.9.29: row end arrows, bigger row titles ---- */
 .row{position:relative}
-.sedge{position:absolute;top:64px;bottom:26px;width:74px;border:0;padding:0;margin:0;font-size:56px;line-height:1;color:#fff;background:transparent;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:3}
+/* 0.9.31: the row-end arrow is a big round button with a border, so it reads
+   from across the room. The chevron is drawn with borders, so it stays sharp
+   at any scale. */
+.sedge{position:absolute;top:64px;bottom:26px;width:112px;border:0;padding:0;margin:0;background:transparent;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:4}
 .sedge.on{display:flex}
-.sedge.r{right:0;background:linear-gradient(90deg,rgba(8,9,13,0),rgba(8,9,13,0.92))}
-.sedge.l{left:0;background:linear-gradient(270deg,rgba(8,9,13,0),rgba(8,9,13,0.92))}
-.sedge:hover{color:#fff;text-shadow:0 0 18px rgba(141,107,255,0.9)}
-body.rtl .sedge.r{right:auto;left:0;background:linear-gradient(270deg,rgba(8,9,13,0),rgba(8,9,13,0.92))}
-body.rtl .sedge.l{left:auto;right:0;background:linear-gradient(90deg,rgba(8,9,13,0),rgba(8,9,13,0.92))}
+.sedge.r{right:4px}
+.sedge.l{left:4px}
+.sedge .sg{display:block;position:relative;width:78px;height:78px;border-radius:50%;background:rgba(12,13,18,0.88);border:3px solid rgba(255,255,255,0.75);box-shadow:0 6px 20px rgba(0,0,0,0.60)}
+.sedge .sg:after{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;border-right:7px solid #fff;border-top:7px solid #fff;margin:-13px 0 0 -15px;transform:rotate(45deg)}
+.sedge.l .sg:after{transform:rotate(-135deg);margin:-13px 0 0 -7px}
+.sedge:hover .sg,.sedge:focus .sg{background:#fff;border-color:#fff}
+.sedge:hover .sg:after,.sedge:focus .sg:after{border-right-color:#0c0d12;border-top-color:#0c0d12}
+.sedge:focus{outline:4px solid #8d6bff;outline-offset:-2px;border-radius:56px}
+body.rtl .sedge.r{right:auto;left:4px}
+body.rtl .sedge.l{left:auto;right:4px}
+body.rtl .sedge.r .sg:after{transform:rotate(-135deg);margin:-13px 0 0 -7px}
+body.rtl .sedge.l .sg:after{transform:rotate(45deg);margin:-13px 0 0 -15px}
 .row h2{font-size:36px}
 .row h2 span{font-size:25px;color:#8d94ab;font-weight:400}
 .sres .row h2{font-size:32px}

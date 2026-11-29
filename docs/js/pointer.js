@@ -101,6 +101,8 @@ function scrollBox(el,dx,dy){
 /* Moving the focus with the arrow keys must carry its box with it, or a
    Settings pane stays where it was and the rows above can never be reached. */
 document.addEventListener("focusin",function(e){
+  /* 0.9.31: focus that came from a pointer must not scroll anything. */
+  if(window.__ptrNavAt&&Date.now()-window.__ptrNavAt<600)return;
   var el=e.target;
   if(!el||el.nodeType!==1||!el.getBoundingClientRect)return;
   var n=el.parentNode;

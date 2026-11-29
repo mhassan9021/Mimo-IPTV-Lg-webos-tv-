@@ -655,8 +655,10 @@ function rowEl(def){
   /* 0.9.29: an arrow at each end of the row says there is more that way.
      It appears only while that direction still has cards, and a click moves
      the row one screenful. Nothing moves on its own. */
-  var eR=el("button","sedge r","\u203A"),eL=el("button","sedge l","\u2039");
-  eR.title=I18N.t("More");eL.title=I18N.t("Back");
+  var eR=el("button","sedge r",""),eL=el("button","sedge l","");
+  eR.appendChild(el("span","sg",""));eL.appendChild(el("span","sg",""));
+  eR.title=I18N.t("More");eR.setAttribute("aria-label",I18N.t("More"));
+  eL.title=I18N.t("Back");eL.setAttribute("aria-label",I18N.t("Back"));
   var upd=function(){
     var max=s.scrollWidth-s.clientWidth,l=sLeft(s);
     eR.classList.toggle("on",max>16&&l<max-16);
@@ -1637,8 +1639,15 @@ function refreshFavMarks(){
     if(f&&!h)c.appendChild(el("div","heart","\u2665"));if(!f&&h)c.removeChild(h);
   });
 }
+/* 0.9.31: a click focuses the item it lands on, and the focus handler used to
+   scroll the page to that row, which moved the page out from under the pointer
+   so the click missed. Only keyboard/remote focus carries the page with it. */
+document.addEventListener("mousedown",function(){window.__ptrNavAt=Date.now();},true);
+document.addEventListener("pointerdown",function(){window.__ptrNavAt=Date.now();},true);
+document.addEventListener("touchstart",function(){window.__ptrNavAt=Date.now();},true);
 /* keep focused element in view: vertical on #content, horizontal on its row strip */
 document.addEventListener("focusin",function(e){
+  if(window.__ptrNavAt&&Date.now()-window.__ptrNavAt<600)return;
   var t=e.target,c=$("content");if(!t||!c.contains(t))return;
   if(t.closest(".hero")){c.scrollTop=0;return;}
   var row=t.closest(".row"),strip=t.closest(".strip");
@@ -2684,19 +2693,11 @@ start();
     fire(code);
   }
   document.addEventListener("wheel",onWheel,{passive:false});
-  /* pointer hover selects (focus); click/OK chooses. Accepts only real pointer moves (changed x/y), so content sliding under a still pointer never steals focus. */
-  var hoverFn=function(e){
-    var x=e.clientX,y=e.clientY;
-    if(x===undefined||(x===lx&&y===ly))return;lx=x;ly=y;
-    var t=e.target;
-    var f=t&&t.closest?t.closest(".f"):null;
-    if(!f){var u=document.elementFromPoint(x,y);f=u&&u.closest?u.closest(".f"):null;}
-    if(!f||f===document.activeElement||f.tagName==="INPUT")return;
-    var pl=document.getElementById("player");
-    if(!pl.classList.contains("hidden")&&!document.getElementById("tracks").contains(f)&&!document.getElementById("ctl").contains(f))return;
-    try{f.focus({preventScroll:true});}catch(x2){}
-  };
-  ["mousemove","mouseover","pointermove"].forEach(function(n){document.addEventListener(n,hoverFn,true);});
+  /* 0.9.31: the pointer never selects. Hovering a card used to focus it, and the
+     focus handler then scrolled the page to that row, so simply moving the mouse
+     down the Home screen threw the page down. Pointer movement may highlight an
+     item (CSS :hover) and nothing more: no focus, no scroll. Selection is the
+     remote's arrow keys and OK, or a click. */
   /* Scrolling is only ever the user's own scroll: wheel, scrollbar, touch or the
      arrow keys. Mouse position near an edge never scrolls anything. */
   /* safety net: if the TV delivers press and release but no click, open the item */
