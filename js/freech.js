@@ -42,4 +42,12 @@ window.FREE_CHANNELS=[
  {name:"France 24 Spanish",cat:"News",url:"https://static.france24.com/live/F24_ES_HI_HLS/live_web.m3u8",src:"france24.com"},
  {name:"NASA TV",cat:"Documentary",url:"https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8",src:"nasa.gov"},
  {name:"Bloomberg TV US",cat:"News",url:"https://www.bloomberg.com/media-manifest/streams/us.m3u8",src:"bloomberg.com"},
+ {name:"TRT Haber",cat:"News",url:"https://tv-trthaber.medya.trt.com.tr/master.m3u8",src:"trt.net.tr"},
+ {name:"TRT 1",cat:"Entertainment",url:"https://tv-trt1.medya.trt.com.tr/master.m3u8",src:"trt.net.tr"},
+ {name:"TRT Muzik",cat:"Entertainment",url:"https://tv-trtmuzik.medya.trt.com.tr/master.m3u8",src:"trt.net.tr"},
+ {name:"TRT Avaz",cat:"Entertainment",url:"https://tv-trtavaz.medya.trt.com.tr/master.m3u8",src:"trt.net.tr"},
+ {name:"CGTN French",cat:"News",url:"https://news.cgtn.com/resource/live/french/cgtn-f.m3u8",src:"cgtn.com"},
+ {name:"CGTN Russian",cat:"News",url:"https://news.cgtn.com/resource/live/russian/cgtn-r.m3u8",src:"cgtn.com"},
+ {name:"DW Deutsch",cat:"News",url:"https://dwamdstream101.akamaized.net/hls/live/2015524/dwstream101/master.m3u8",src:"dw.com"},
+ {name:"Africanews French",cat:"News",url:"https://cdn-euronews.akamaized.net/live/eds/africanews-fr/25050/index.m3u8",src:"africanews.com"},
 ];
