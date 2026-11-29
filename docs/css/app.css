@@ -504,3 +504,8 @@ body.rtl #mbar .mrow{direction:ltr}
 #sleepwarn button{font:inherit;font-size:20px;padding:10px 20px;border-radius:8px;border:0;background:#e50914;color:#fff;cursor:pointer;margin-right:12px}
 #sleepwarn button#sw_15{background:rgba(255,255,255,0.16)}
 #sleepwarn button:focus{outline:4px solid #8d6bff;outline-offset:2px}
+
+/* quality picker: readable on the dark bar, no white OS box */
+#mbar select#m_q{background:#1c1c1e;color:#f2f2f4;border:1px solid rgba(255,255,255,0.22);border-radius:8px;padding:8px 12px;font-size:22px;-webkit-appearance:none;appearance:none}
+#mbar select#m_q:hover{background:#2a2a2e}
+#mbar select#m_q option{background:#141416;color:#f2f2f4}

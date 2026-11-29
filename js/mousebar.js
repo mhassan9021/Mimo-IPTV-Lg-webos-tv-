@@ -77,15 +77,24 @@ function buildQuality(){
   var L=levels(),v=vid();
   qsel.textContent="";
   var o=document.createElement("option");
-  if(L){
+  if(L&&L.length>1){
     o.value="-1";o.textContent="Auto";qsel.appendChild(o);
     for(var i=0;i<L.length;i++){
       var op=document.createElement("option");
       op.value=String(i);
-      op.textContent=(L[i].height?L[i].height+"p":Math.round((L[i].bitrate||0)/1000)+"k");
+      /* Live streams often report no height and no bitrate; never print "0k". */
+      var h=+L[i].height||0,b=+L[i].bitrate||0;
+      op.textContent=h?h+"p":(b?Math.round(b/1000)+"k":"Level "+(i+1));
       qsel.appendChild(op);
     }
     var a=A();if(a.player&&a.player.hls)qsel.value=String(a.player.hls.currentLevel);
+    qsel.style.display="";
+  }else if(L&&L.length===1&&(+L[0].height||+L[0].bitrate)){
+    var h1=+L[0].height||0,b1=+L[0].bitrate||0;
+    o.value="-1";o.textContent=h1?h1+"p":Math.round(b1/1000)+"k";
+    qsel.appendChild(o);qsel.disabled=true;qsel.style.display="";return;
+  }else if(L){
+    qsel.style.display="none";return;
   }else{
     o.value="-1";o.textContent=(v&&v.videoHeight)?("Source "+v.videoHeight+"p"):"Source";
     qsel.appendChild(o);qsel.disabled=true;return;
