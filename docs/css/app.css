@@ -526,3 +526,9 @@ body.rtl .qgrid .qcard{text-align:center;margin:0 0 14px 14px}
 .lsearch .lqclear{flex:0 0 auto;margin-left:8px;font-size:18px;padding:10px 14px}
 body.rtl .lsearch .lqclear{margin-left:0;margin-right:8px}
 .livebar .lq{font-size:22px;padding:12px 16px;min-width:320px;border-radius:10px}
+
+/* Respect a system reduced-motion setting: no smooth scrolling, no long transitions. */
+@media (prefers-reduced-motion: reduce){
+  #content,.rows,.row,.lclist,.lcA,.gridin,.spane,.qgrid{scroll-behavior:auto !important}
+  .card,.btn,.row2,.qcard{transition:none !important}
+}

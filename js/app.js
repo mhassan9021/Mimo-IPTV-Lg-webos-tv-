@@ -2457,7 +2457,8 @@ start();
     if(!d)return;
     e.preventDefault();
     var now=Date.now();lastWheel=now;acc+=d;
-    if(now-last<80)return;
+    if(Math.abs(acc)<40)return;
+    if(now-last<170)return;
     last=now;
     var code=horiz?(acc>0?K.RIGHT:K.LEFT):(acc>0?K.DOWN:K.UP);acc=0;
     fire(code);
@@ -2473,41 +2474,11 @@ start();
     if(!f||f===document.activeElement||f.tagName==="INPUT")return;
     var pl=document.getElementById("player");
     if(!pl.classList.contains("hidden")&&!document.getElementById("tracks").contains(f)&&!document.getElementById("ctl").contains(f))return;
-    try{f.focus({preventScroll:true});}catch(x2){f.focus();}
+    try{f.focus({preventScroll:true});}catch(x2){}
   };
   ["mousemove","mouseover","pointermove"].forEach(function(n){document.addEventListener(n,hoverFn,true);});
-  /* pointer-edge auto-scroll: hold the Magic Remote pointer near the top or bottom edge of any scrollable list, grid, page or panel and it scrolls fast */
-  var edgeTimer=0,edgeBox=null,edgeDir=0;
-  function scrollBoxAt(x,y){
-    var u=document.elementFromPoint(x,y);
-    while(u&&u!==document.body){
-      if(u.scrollHeight>u.clientHeight+8&&u.clientHeight>200){var o=(window.getComputedStyle(u).overflowY||"");if(o==="hidden"||o==="auto"||o==="scroll")return u;}
-      u=u.parentNode;
-    }
-    return null;
-  }
-  function edgeStop(){if(edgeTimer){clearInterval(edgeTimer);edgeTimer=0;}edgeBox=null;edgeDir=0;}
-  function edgeCheck(x,y){
-    var pl=document.getElementById("player");
-    if(pl&&!pl.classList.contains("hidden")&&!document.getElementById("tracks").contains(document.elementFromPoint(x,y)||pl)){edgeStop();return;}
-    var b=scrollBoxAt(x,y);if(!b){edgeStop();return;}
-    /* pointer-edge auto-scroll only inside the Live TV channels/categories panes */
-    if(!b.closest||!b.closest(".lcw")){edgeStop();return;}
-    var r=b.getBoundingClientRect(),zone=Math.min(90,r.height/4),top=Math.max(r.top,b.id==="content"?120:0),dir=0;
-    if(y>r.bottom-zone&&b.scrollTop<b.scrollHeight-b.clientHeight-2)dir=1;
-    else if(y<top+zone&&y>=r.top&&b.scrollTop>2&&!(b.id==="content"&&y<120))dir=-1;
-    if(!dir){edgeStop();return;}
-    if(edgeTimer&&edgeBox===b&&edgeDir===dir)return;
-    edgeStop();edgeBox=b;edgeDir=dir;
-    edgeTimer=setInterval(function(){
-      if(!edgeBox||!document.body.contains(edgeBox)){edgeStop();return;}
-      var before=edgeBox.scrollTop;edgeBox.scrollTop=before+dir*46;
-      if(edgeBox.scrollTop===before){edgeStop();return;}
-      if(edgeBox.id==="content"&&st.view==="rows"&&rowState&&rowState.n<rowState.defs.length&&edgeBox.scrollTop>edgeBox.scrollHeight-edgeBox.clientHeight-700)appendRows();
-    },30);
-  }
-  document.addEventListener("mousemove",function(e){if(e.clientX!==undefined)edgeCheck(e.clientX,e.clientY);},true);
-  document.addEventListener("mouseout",function(e){if(!e.relatedTarget)edgeStop();},true);
+  /* Scrolling is only ever the user's own scroll: wheel, scrollbar, touch or the
+     arrow keys. Mouse position near an edge never scrolls anything. */
   /* safety net: if the TV delivers press and release but no click, open the item */
   var clickSeen=0,downEl=null;
   document.addEventListener("click",function(){clickSeen=Date.now();},true);
