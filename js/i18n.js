@@ -129,8 +129,12 @@ var MONS_EN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","
 function lang(){try{return (window.Store&&Store.prefs().lang)||"en";}catch(e){return "en";}}
 function t(s){if(s==null||lang()!=="ar")return s;var r=AR[s];return r!=null?r:s;}
 function apply(){var l=lang(),rtl=l==="ar";
-  document.documentElement.lang=l;document.documentElement.dir=rtl?"rtl":"ltr";
-  if(document.body)document.body.classList.toggle("rtl",rtl);}
+  /* The page root stays LTR: the 1920x1080 canvas is positioned and scaled from
+     the top-left corner. Right-to-left text and row order are set on #app, so an
+     Arabic layout never flips the outer box and shifts the whole screen. */
+  document.documentElement.lang=l;document.documentElement.dir="ltr";
+  var a=document.getElementById("app");if(a)a.setAttribute("dir",rtl?"rtl":"ltr");
+  if(document.body){document.body.classList.toggle("rtl",rtl);document.body.setAttribute("dir",rtl?"rtl":"ltr");}}
 window.t=t;
 window.I18N={t:t,lang:lang,apply:apply,isRTL:function(){return lang()==="ar";},
   days:function(){return lang()==="ar"?DAYS_AR:DAYS_EN;},

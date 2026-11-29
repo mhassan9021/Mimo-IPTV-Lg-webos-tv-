@@ -425,7 +425,7 @@ function loadSource(src,force){
     } else p=viaM3U();
   } else p=loadXtream(src);
   return p.then(function(){
-    st.raw={live:st.data.live,movies:st.data.movies,series:st.data.series};srcCache[src.id]={raw:st.raw,at:Date.now(),sig:JSON.stringify(src)};applyPrefs();
+    _rowCache={};st.raw={live:st.data.live,movies:st.data.movies,series:st.data.series};srcCache[src.id]={raw:st.raw,at:Date.now(),sig:JSON.stringify(src)};applyPrefs();
     st.loaded=true;
     var d=st.data;
     st.tab="home";st.view="rows";
@@ -456,12 +456,18 @@ function groupByCat(list){
   list.forEach(function(i){if(!(i.cat in m)){m[i.cat]=[];order.push(i.cat);}m[i.cat].push(i);});
   return order.map(function(c){return {title:c,items:m[c]};});
 }
-function topRated(t){return (st.data[t]||[]).filter(function(i){return i.rating>0;}).sort(function(a,b){return b.rating-a.rating;});}
+var _rowCache={};
+function rowCacheKey(k,t){var a=st.data[t]||[];return k+"|"+t+"|"+a.length+"|"+((a[0]&&a[0].id)||"");}
+function topRated(t){var ck=rowCacheKey("tr",t);if(_rowCache[ck])return _rowCache[ck];
+  var r=(st.data[t]||[]).filter(function(i){return i.rating>0;}).sort(function(a,b){return b.rating-a.rating;});
+  return (_rowCache[ck]=r);}
 function newest(t){
+  var ck=rowCacheKey("nw",t);if(_rowCache[ck])return _rowCache[ck];
   var l=st.data[t]||[],dated=l.filter(function(i){return i.added>0;});
-  if(dated.length>=Math.min(5,l.length)&&dated.length)return {dated:true,items:dated.sort(function(a,b){return b.added-a.added;})};
-  return {dated:false,items:l.slice()};
-}
+  var out;
+  if(dated.length>=Math.min(5,l.length)&&dated.length)out={dated:true,items:dated.sort(function(a,b){return b.added-a.added;})};
+  else out={dated:false,items:l.slice()};
+  return (_rowCache[ck]=out);}
 
 function seriesLogoFor(name){var a=st.data.series||[];for(var i=0;i<a.length;i++)if(a[i].name===name&&a[i].logo)return a[i].logo;return "";}
 function contItems(){
@@ -770,8 +776,10 @@ function settingsPane(sec,pane){
     sbtn(c,"Type from phone (QR)",function(){phoneDialog();});
     var c2=setCard(pane,"Playlist link","An M3U link from your provider.");
     sbtn(c2,"Add playlist link",function(){addDialog("m3u");});
-    var c3=setCard(pane,"Stalker portal","Portal address and the MAC address your provider registered. LG and Android only: a browser cannot send the portal's cookie.");
-    sbtn(c3,"Add Stalker portal",function(){addDialog("stalker");});
+    if(window.Stalker&&Stalker.nativeOK()){
+      var c3=setCard(pane,"Stalker portal","Portal address and the MAC address your provider registered.");
+      sbtn(c3,"Add Stalker portal",function(){addDialog("stalker");});
+    }
     if(hasFilePicker()){
       var c3=setCard(pane,"Playlist file","An .m3u or .m3u8 file saved on this device. Pick it here instead of typing a link.");
       sbtn(c3,"Choose file",function(){importPlaylistFile();});
@@ -1516,7 +1524,7 @@ function phoneDialog(mode,onkey,label){
     var box=el("div","phonebox");d.appendChild(box);
     var msg=el("p","note","Starting...");box.appendChild(msg);
     var cancel=btn(d,"Cancel",function(){closeDialog();});
-    if(!svcOK()){msg.textContent=I18N.t("This needs the Mimo helper service on the TV, which is not available in this install. Type the details on the TV instead.");return;}
+    if(!svcOK()){msg.textContent=I18N.t("This needs the Mimo helper service, which is not available in this install. Type the details here instead.");return;}
     luna("phoneStart",{mode:mode||"",label:label||""},12000).then(function(r){
       var img=document.createElement("img");img.className="qr";
       try{var q=qrcode(0,"M");q.addData(r.url);q.make();img.src=q.createDataURL(8,16);}catch(e){}
@@ -1573,8 +1581,8 @@ function addDialog(kind,edit){
           else tmsg.textContent=I18N.t("No login reply. User \"")+t.user+"\" (upper/lower case matters), password "+t.pass.length+" chars. Press Save and load for the full list of what was tried.";
         },function(e){tmsg.textContent=String((e&&e.message)||"failed").slice(0,420);});
       });
-      btn(row,"Type from phone (QR)",function(){phoneDialog();});
-    } else if(kind==="m3u")btn(row,"Type link from phone (QR)",function(){phoneDialog("key",function(u){st.pendingUrl=u.trim();addDialog("m3u",edit);},"Playlist link");});
+      if(svcOK())btn(row,"Type from phone (QR)",function(){phoneDialog();});
+    } else if(kind==="m3u"&&svcOK())btn(row,"Type link from phone (QR)",function(){phoneDialog("key",function(u){st.pendingUrl=u.trim();addDialog("m3u",edit);},"Playlist link");});
     btn(row,"Cancel",closeDialog);
     d.appendChild(row);
     if(kind==="m3u"&&hasFilePicker()){
@@ -1696,7 +1704,18 @@ function showDetail(it){
     playBtn=btn(tx,it.type==="series"?"Episodes":(canRes?"Resume":"Play"),function(){if(it.type==="series"){episodesDialog(it);}else{closeDialog();play([it],0);}},true);
     var fav=btn(tx,Store.isFav(it)?I18N.t("\u2665 In favourites"):I18N.t("\u2661 Add to favourites"),function(){Store.toggleFav(it);fav.textContent=Store.isFav(it)?I18N.t("\u2665 In favourites"):I18N.t("\u2661 Add to favourites");});
     btn(tx,"Back",closeDialog);
-    var more=el("div","more");more.appendChild(el("h3","","More like this"));var mstrip=el("div","mstrip");more.appendChild(mstrip);wrap.appendChild(more);mstrip.addEventListener("focusin",function(e){var t=e.target;if(t.offsetLeft<mstrip.scrollLeft)mstrip.scrollLeft=t.offsetLeft-10;else if(t.offsetLeft+t.offsetWidth>mstrip.scrollLeft+mstrip.clientWidth)mstrip.scrollLeft=t.offsetLeft+t.offsetWidth-mstrip.clientWidth+10;});
+    var more=el("div","more");more.appendChild(el("h3","","More like this"));var mstrip=el("div","mstrip");more.appendChild(mstrip);wrap.appendChild(more);
+    var placeMore=function(){
+      try{
+        var bs=tx.querySelectorAll(".btn"),last=bs[bs.length-1];
+        if(!last)return;
+        var bottom=tx.offsetTop+last.offsetTop+last.offsetHeight+26;
+        more.style.top=Math.round(bottom)+"px";more.style.bottom="auto";
+        var room=1080-bottom-20;
+        if(room>140)mstrip.style.height=Math.min(296,Math.round(room))+"px";
+      }catch(e){}
+    };
+    setTimeout(placeMore,30);setTimeout(placeMore,300);mstrip.addEventListener("focusin",function(e){var t=e.target;if(t.offsetLeft<mstrip.scrollLeft)mstrip.scrollLeft=t.offsetLeft-10;else if(t.offsetLeft+t.offsetWidth>mstrip.scrollLeft+mstrip.clientWidth)mstrip.scrollLeft=t.offsetLeft+t.offsetWidth-mstrip.clientWidth+10;});
     d._more=function(genre){
       mstrip.textContent="";
       var sims=similarTo(it,genre);

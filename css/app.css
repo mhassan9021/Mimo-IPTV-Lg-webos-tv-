@@ -213,7 +213,7 @@ video::cue{font-size:44px;line-height:1.25;color:#fff;background:rgba(0,0,0,.65)
 .det .shade{background:linear-gradient(90deg,rgba(12,13,18,0.92) 20%,rgba(12,13,18,0.25) 75%),linear-gradient(0deg,rgba(12,13,18,0.96) 6%,rgba(12,13,18,0.00) 45%)}
 .det .txt{left:90px;top:110px;width:1150px}
 .det .plot{max-height:144px;margin-bottom:26px}
-.more{position:absolute;left:0;bottom:24px;width:1920px;display:none}
+.more{position:absolute;left:0;top:640px;bottom:auto;width:1920px;display:none}
 .more h3{font-size:28px;margin:0 0 10px 90px}
 .mstrip{white-space:nowrap;overflow:hidden;padding:8px 90px 8px 90px;height:296px;font-size:0}
 .mstrip .card{display:inline-block;vertical-align:top;margin-right:18px;width:168px;height:252px}
@@ -416,3 +416,8 @@ body.pf-nomotion .lbars i{animation:none}
 #brand{left:100px !important;top:34px !important}
 #psig{position:absolute;right:48px;bottom:26px;width:724px;text-align:center;font-size:18px;color:#7f87a1;z-index:6;display:none}
 #tracks:not(.hidden)+#psig{display:block}
+/* desktop comfort: panels scroll with a mouse or touchpad */
+.settings{height:1036px}
+.spane{max-height:1036px;overflow-y:auto;padding-bottom:140px}
+#content::-webkit-scrollbar,.spane::-webkit-scrollbar{width:10px;height:10px}
+#content::-webkit-scrollbar-thumb,.spane::-webkit-scrollbar-thumb{background:#2a2e3d;border-radius:6px}
