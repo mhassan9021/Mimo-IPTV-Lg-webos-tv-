@@ -1873,12 +1873,37 @@ function searchDialog(){
   });
 }
 function fmtDur(x){x=String(x||"");var m=/^(\d+):(\d+)(?::(\d+))?$/.exec(x);if(m){var h=+m[1],mi=+m[2];return h>0?h+"h "+mi+"m":mi+" min";}if(/^\d+$/.test(x)){var n=+x;return n>300?Math.round(n/60)+" min":n+" min";}return x;}
+/* 0.9.32: many providers only send "Episode 1" style names. When that happens
+   we look up the real episode titles once per series from TVMaze (free, no
+   key) and cache them on the TV; with no confident match the row falls back
+   to "<Series name> - S1 E01". */
+function normShowName(s){s=String(s||"").toLowerCase();try{s=s.normalize("NFD").replace(/[\u0300-\u036f]/g,"");}catch(e){}return s.replace(/\([^)]*\)/g," ").replace(/[^\w\u0600-\u06FF]+/g," ").replace(/\s+/g," ").replace(/^ | $/g,"");}
+function lookupEpTitles(showName,done){
+  var KEY="mimo.epttl.v1",cache={};try{cache=JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(e){}
+  var q=normShowName(showName),hit=q&&cache[q],now=Date.now();
+  if(hit&&(now-hit.ts<(hit.map?7*864e5:864e5))){done(hit.map||null);return;}
+  if(!q){done(null);return;}
+  var save=function(map){cache[q]={ts:now,map:map};try{var ks=Object.keys(cache);if(ks.length>40){ks.sort(function(a,b){return (cache[a].ts||0)-(cache[b].ts||0);});for(var i=0;i<ks.length-40;i++)delete cache[ks[i]];}localStorage.setItem(KEY,JSON.stringify(cache));}catch(e){}};
+  fetchT("https://api.tvmaze.com/search/shows?q="+encodeURIComponent(showName),12000).then(function(r){return r.json();}).then(function(list){
+    var show=null;
+    if(list&&list.length){
+      for(var i=0;i<list.length;i++){var nm=normShowName(list[i]&&list[i].show&&list[i].show.name);if(nm&&(nm===q||nm.indexOf(q)>=0||q.indexOf(nm)>=0)){show=list[i].show;break;}}
+      if(!show&&list.length===1)show=list[0].show;
+    }
+    if(!show||!show.id){save(null);done(null);return;}
+    return fetchT("https://api.tvmaze.com/shows/"+show.id+"/episodes",12000).then(function(r){return r.json();}).then(function(eps){
+      var map={};(eps||[]).forEach(function(x){if(x&&x.season!=null&&x.number!=null&&x.name)map[x.season+"x"+x.number]=x.name;});
+      var has=Object.keys(map).length>0;save(has?map:null);done(has?map:null);
+    });
+  }).catch(function(){done(null);});
+}
+function epFallbackTitle(seriesName,e){var t=seriesName+" - S"+e.season+" E"+(e.ep<10?"0":"")+e.ep;return t;}
 function episodesDialog(it){
   var src=activeSource();setStatus("Loading episodes...");
   fetchT(Parse.xtreamApi(src,"get_series_info","&series_id="+encodeURIComponent(it.seriesId))).then(function(r){return r.json();}).then(function(info){
     var eps=Parse.mapEpisodes(src,info);setStatus(st.hint);var ii=(info&&info.info)||{};eps.forEach(function(e){e.show=it.name;if(!e.logo)e.logo=it.logo||"";e.tmdb=ii.tmdb||ii.tmdb_id||it.tmdb||"";e.imdb=ii.imdb_id||it.imdb||"";});
     var seasons=[];eps.forEach(function(e){if(seasons.indexOf(e.season)<0)seasons.push(e.season);});
-    var cur=seasons.length?seasons[0]:0;
+    var cur=seasons.length?seasons[0]:0, redraw=null;
     showDialog(function(d){
       d.classList.add("eps");
       d.appendChild(el("h2","",it.name));
@@ -1896,7 +1921,7 @@ function episodesDialog(it){
           var th=el("div","epth");art(th,e.thumb||it.logo);c.appendChild(th);
           var mid=el("div","epm");
           mid.appendChild(el("div","epl","S"+e.season+" E"+(e.ep<10?"0":"")+e.ep));
-          mid.appendChild(el("div","ept",e.title||("Episode "+e.ep)));
+          mid.appendChild(el("div","ept",e.epName||epFallbackTitle(it.name,e)));
           if(e.plot)mid.appendChild(el("div","epp",e.plot));
           c.appendChild(mid);
           var rt=el("div","epr2","");
@@ -1908,10 +1933,26 @@ function episodesDialog(it){
           box.appendChild(c);
         });
       };
+      redraw=draw;
       draw();
       var bb=btn(d,"Back",closeDialog);bb.className+=" epback";bb.parentNode.insertBefore(bb,tabs.nextSibling);d.appendChild(el("div","hints","OK  Play        BACK  Return"));
       setTimeout(function(){var f0=box.querySelector(".ep");if(f0)f0.focus({preventScroll:true});},30);
     });
+    /* Real episode names: only fetch when at least one episode is missing a
+       real title, and only repaint if this dialog is still open. */
+    if(eps.some(function(e){return !e.epName;})){
+      lookupEpTitles(it.name,function(map){
+        if(!map)return;
+        var changed=false;
+        eps.forEach(function(e){
+          if(e.epName)return;
+          var t=map[e.season+"x"+e.ep];
+          if(t){e.epName=t;e.title=t;var epn=e.ep?(" E"+e.ep):"";e.name=("S"+e.season+epn+"  "+t).replace(/\s+/g," ");changed=true;}
+        });
+        var dlg=$("dialog");
+        if(changed&&dlg&&!dlg.classList.contains("hidden")&&dlg.classList.contains("eps")&&redraw)redraw();
+      });
+    }
   }).catch(function(){setStatus("Could not load episodes.");});
 }
 function similarTo(it,genre){
@@ -2170,7 +2211,7 @@ function playerTitle(){
        a dangling "S1 E". Only the parts that exist are shown. */
     var tag=(sn!==""&&ep!=="")?("S"+sn+" E"+ep):(sn!==""?("S"+sn):(ep!==""?("E"+ep):""));
     var nm=it.epName||it.episodeName||"";
-    var show=it.showName||it.seriesName||"";
+    var show=it.showName||it.seriesName||it.show||"";
     var line=(show?show+"  ":"")+(tag?tag:"")+(nm?"  "+nm:"");
     return line||t;
   }
