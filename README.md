@@ -40,7 +40,7 @@ Everything is on the **[Releases](../../releases)** page. Pick your platform bel
 
 ## LG webOS TV
 
-**What you need:** the file `io.byoplayer.tv_0.9.10_all.ipk` from Releases, a computer on the same Wi-Fi as the TV, and 15 minutes.
+**What you need:** the file `io.byoplayer.tv_0.9.11_all.ipk` from Releases, a computer on the same Wi-Fi as the TV, and 15 minutes.
 
 1. On the TV: open the **LG Content Store**, search for **Developer Mode**, install it (free).
 2. On the computer: go to https://webostv.developer.lge.com and make a free LG account.
@@ -49,7 +49,7 @@ Everything is on the **[Releases](../../releases)** page. Pick your platform bel
 5. In the same terminal, one line at a time:
    - `ares-setup-device --add mytv -i "host=TV_IP_ADDRESS" -i "port=9922" -i "username=prisoner"` (put the TV's IP in place of TV_IP_ADDRESS)
    - `ares-novacom --device mytv --getkey` and type the passphrase when asked
-   - `ares-install --device mytv io.byoplayer.tv_0.9.10_all.ipk`
+   - `ares-install --device mytv io.byoplayer.tv_0.9.11_all.ipk`
 6. **Mimo IPTV** now appears in the TV's app list. About every 6 weeks, open the Developer Mode app and press **Extend** or LG removes dev apps.
 
 *Easier alternative:* once this app is published to the **Homebrew Channel** (webOS homebrew store), you can install it straight from the TV with no computer. That publishing step is planned.
@@ -72,7 +72,7 @@ Samsung TVs only run apps signed with your own free Samsung account, so this tak
 2. In Tizen Studio's **Certificate Manager**, sign in with a free Samsung account and create a certificate profile (it walks you through it).
 3. On the TV: open **Apps**, type **1 2 3 4 5** on the remote, set **Developer mode** to **On**, enter the computer's IP address, and restart the TV.
 4. In Tizen Studio's **Device Manager**, connect to the TV's IP.
-5. Download `mimo-iptv-tizen-0.9.10-unsigned.wgt` from Releases, sign it with your certificate profile (right-click in Device Manager or use `tizen package -t wgt -s YOUR_PROFILE`), and install it to the TV.
+5. Download `mimo-iptv-tizen-0.9.11-unsigned.wgt` from Releases, sign it with your certificate profile (right-click in Device Manager or use `tizen package -t wgt -s YOUR_PROFILE`), and install it to the TV.
 6. **Mimo IPTV** appears in the TV's apps.
 
 ## iPhone / iPad (web app, no install)
@@ -92,6 +92,7 @@ The same web app address works in many TV browsers: open https://mhassan9021.git
 ## Features
 - Sources: M3U playlist link, an .m3u or .m3u8 file from the device, or Xtream login (server, username, password). Several sources, switch any time.
 - Free channels: a separate account with 49 live channels the broadcasters publish free on their own sites and CDNs. Arabic and world news, plus sport, documentary, kids and religion. No login, nothing copied from any provider list.
+- Stalker portal login (portal address + MAC address) on LG webOS and in the Android app. A browser page cannot send the portal's cookie, so on Samsung Tizen and in the web app a portal source is not offered and a link is used instead. No channels are shipped: the list and the streams come from your own portal, and the MAC has to be the one your provider registered for you.
 - Tabs: Home, Live TV, Movies, Series, Multi Screen, Search, Settings.
 - Live TV: Favourites / Channels / Guide / Events tabs, category sidebar, live preview of the focused channel as a full-screen background. OK = fullscreen, hold OK = options.
 - Home: featured banner, Recently played with progress, My favourites, Top rated and Recently added (when your provider supplies ratings/dates), then category rows, each ending in "View all".
@@ -110,7 +111,8 @@ The same web app address works in many TV browsers: open https://mhassan9021.git
 ## Test without a TV
 `sh test/make-media.sh` (needs ffmpeg), then `npm i`, then `npm run mock` and `npm run serve` in two terminals, then `npm test`. The tests drive the UI in a real browser against a local mock server with synthetic placeholder items.
 
-## Known limits (0.9.10)
+## Known limits (0.9.11)
+- Portal login needs the LG or Android app. Tizen, the web app and phone browsers cannot send the MAC cookie a Stalker portal expects, so there a portal has to be added as an M3U or Xtream link instead.
 - Stream codec support (HEVC, AC3) depends on each device's own player.
 - No EPG grid beyond per-channel now/next, no parental lock.
 - Playlists are re-downloaded on every launch. A playlist file is stored on the device instead, and is read from there on each launch.

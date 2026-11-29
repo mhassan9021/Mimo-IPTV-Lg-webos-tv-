@@ -5,7 +5,7 @@ var store={},seq=0,CHUNK=200000;
 service.register("fetch",function(message){
   var a=message.payload||{};
   if(!a.url||!/^https?:\/\//i.test(a.url)){message.respond({returnValue:false,error:"bad url"});return;}
-  fetcher(a.url,{ua:a.ua,timeout:a.timeout},function(r){
+  fetcher(a.url,{ua:a.ua,timeout:a.timeout,headers:a.headers},function(r){
     if(r.error){message.respond({returnValue:false,error:r.error});return;}
     var id="b"+(++seq);store[id]=r.text;setTimeout(function(){delete store[id];},120000);
     message.respond({returnValue:true,id:id,status:r.status,type:r.type,bytes:r.bytes,len:r.text.length,chunk:CHUNK,finalUrl:r.finalUrl});

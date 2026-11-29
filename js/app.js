@@ -393,7 +393,9 @@ function loadSource(src,force){
     setStatus(st.data.live.length+" free official channels. "+st.hint);render();focusHero();return Promise.resolve();
   }
   var p;
-  if(src.kind==="file"){
+  if(src.kind==="stalker"){
+    p=Stalker.load(src).then(function(r){r.items.forEach(function(i){st.data.live.push(i);});});
+  } else if(src.kind==="file"){
     p=new Promise(function(res,rej){
       var go=function(text){
         if(text==null){rej(new Error("The playlist file is not on this device any more. Import it again."));return;}
@@ -721,7 +723,7 @@ function settingsPane(sec,pane){
       hd.appendChild(el("div","acav",String(sr.name||"?").charAt(0).toUpperCase()));
       var ht=el("div","acht");hd.appendChild(ht);
       ht.appendChild(el("div","acname",sr.name||"Account"));
-      ht.appendChild(el("div","acsub",t(sr.kind==="free"?"Built in, no login needed":sr.kind==="xtream"?"Xtream login":sr.kind==="file"?"Playlist file":"Playlist link")+(sr.kind==="xtream"?"  \u00B7  "+hostOf(sr.server):sr.kind==="file"&&sr.fileName?"  \u00B7  "+sr.fileName:"")));
+      ht.appendChild(el("div","acsub",t(sr.kind==="free"?"Built in, no login needed":sr.kind==="xtream"?"Xtream login":sr.kind==="file"?"Playlist file":sr.kind==="stalker"?"Stalker portal":"Playlist link")+(sr.kind==="xtream"?"  \u00B7  "+hostOf(sr.server):sr.kind==="file"&&sr.fileName?"  \u00B7  "+sr.fileName:sr.kind==="stalker"?"  \u00B7  "+hostOf(sr.portal)+"  \u00B7  "+String(sr.mac||"").replace(/^([0-9A-F]{2}:[0-9A-F]{2}):.*:([0-9A-F]{2})$/i,"$1:**:**:**:$2"):"")));
       if(sr.id===act)hd.appendChild(el("div","acbadge","IN USE"));
       var vr=el("div","acvalid");c.appendChild(vr);
       if(sr.kind==="xtream"){
@@ -731,6 +733,7 @@ function settingsPane(sec,pane){
         vr.appendChild(el("span","acexp",exTxt));
       } else if(sr.kind==="free")vr.appendChild(el("span","acdesc",freeChans().length+" official free channels (news, sports, documentary, kids, culture, religion). Its own user: separate home, favourites and history. Streams can go offline."));
       else if(sr.kind==="file")vr.appendChild(el("span","acexp","Imported from a file on this device. No account details."));
+      else if(sr.kind==="stalker")vr.appendChild(el("span","acexp","Portal login. No channels are shipped; everything comes from your portal."));
       else vr.appendChild(el("span","acexp","Playlist links have no account details."));
       if(ui){
         var tiles=el("div","actiles");c.appendChild(tiles);
@@ -747,7 +750,7 @@ function settingsPane(sec,pane){
         c.insertBefore(el("div","acexp2","Choose a free playlist"),br);
         cycle(c,"Free playlist",pls.map(function(p){return [p[0],p[1]+"  ("+(window.FREE_CHANNELS||[]).filter(function(x){return inPl(x,p[0]);}).length+")"];}),curPl,function(v){Store.setPref("freePl",v);if(Store.active()==="free")loadSource(FREE_SRC);});
         c.appendChild(br);return;}
-      sbtn(br,"Edit",function(){addDialog(sr.kind==="m3u"?"m3u":sr.kind==="file"?"file":"xtream",sr);});
+      sbtn(br,"Edit",function(){addDialog(sr.kind==="m3u"?"m3u":sr.kind==="file"?"file":sr.kind==="stalker"?"stalker":"xtream",sr);});
       if(sr.kind==="xtream")sbtn(br,"Refresh details",function(){refreshAccount(sr,function(){if(st.secNow==="accounts")rerender(pane,"accounts");});});
       var rm=sbtn(br,"Remove",function(){
         if(rm.dataset.sure!=="1"){rm.dataset.sure="1";rm.textContent=I18N.t("Press again to remove");return;}
@@ -766,6 +769,8 @@ function settingsPane(sec,pane){
     sbtn(c,"Type from phone (QR)",function(){phoneDialog();});
     var c2=setCard(pane,"Playlist link","An M3U link from your provider.");
     sbtn(c2,"Add playlist link",function(){addDialog("m3u");});
+    var c3=setCard(pane,"Stalker portal","Portal address and the MAC address your provider registered. LG and Android only: a browser cannot send the portal's cookie.");
+    sbtn(c3,"Add Stalker portal",function(){addDialog("stalker");});
     if(hasFilePicker()){
       var c3=setCard(pane,"Playlist file","An .m3u or .m3u8 file saved on this device. Pick it here instead of typing a link.");
       sbtn(c3,"Choose file",function(){importPlaylistFile();});
@@ -1466,7 +1471,7 @@ function sourcesDialog(){
     d.appendChild(el("h2","","Sources"));
     var list=allSources();
     list.forEach(function(s){rowBtn(d,(s.id===Store.active()?"\u25B6 ":"")+s.name+"  ("+(s.kind==="m3u"?"M3U":s.kind==="free"?"Free":s.kind==="file"?"File":"Xtream")+")",function(){if(s.kind==="free"){Store.setActive("free");closeDialog();loadSource(FREE_SRC);}else sourceActions(s);});});
-    btn(d,"Add source (playlist link or Xtream login)",function(){addDialog("xtream");},true);
+    btn(d,"Add source (playlist link, Xtream login or portal)",function(){addDialog("xtream");},true);
     btn(d,"Close",closeDialog);
     d.appendChild(el("p","note","Add only playlists and logins you are entitled to use. This app does not include or supply any channels. Poster art comes from your provider's data."));
   });
@@ -1536,18 +1541,21 @@ function addDialog(kind,edit){
     d.appendChild(el("h2","",edit?"Edit account":"Add source"));
     var sw=el("div","switch");
     var bm=el("button","btn f"+(kind==="m3u"?" primary":""),"Playlist link (M3U)");bm.onclick=function(){addDialog("m3u",edit&&edit.kind==="m3u"?edit:null);};
-    var bx=el("button","btn f"+(kind==="xtream"?" primary":""),"Xtream login (server, username, password)");bx.onclick=function(){addDialog("xtream",edit&&edit.kind!=="m3u"?edit:null);};
-    sw.appendChild(bm);sw.appendChild(bx);d.appendChild(sw);
+    var bx=el("button","btn f"+(kind==="xtream"?" primary":""),"Xtream login (server, username, password)");bx.onclick=function(){addDialog("xtream",edit&&edit.kind==="xtream"?edit:null);};
+    var bs=el("button","btn f"+(kind==="stalker"?" primary":""),"Stalker portal (portal URL + MAC)");bs.onclick=function(){addDialog("stalker",edit&&edit.kind==="stalker"?edit:null);};
+    sw.appendChild(bm);sw.appendChild(bx);sw.appendChild(bs);d.appendChild(sw);
     var ev=edit||{},sv=ev.server||"",pt="",mm=/^((?:https?:\/\/)?[^\/:]+)(?::(\d+))?(\/.*)?$/i.exec(sv);
     if(mm){sv=mm[1]+(mm[3]||"");pt=mm[2]||"";}
     field(d,"Name","f_name","text",ev.name||(kind==="m3u"?"My playlist":"My provider"));
     if(kind==="m3u"){field(d,"Playlist link (http...)","f_url","url",ev.url||st.pendingUrl||"");st.pendingUrl="";}
+    else if(kind==="stalker"){field(d,"Portal address (http://host:port/c)","f_portal","url",ev.portal||"");field(d,"MAC address (as registered with your provider)","f_mac","text",ev.mac||"");}
     else{field(d,"Server (host or http://host)","f_server","url",sv);field(d,"Port (optional, e.g. 8080)","f_port","text",pt);field(d,"Username","f_user","text",ev.user||"");field(d,"Password","f_pass","password",ev.pass||"");}
     var row=el("div","acts");
     btn(row,edit?"Save changes":"Save and load",function(){
       var g=function(i){return ($(i)&&$(i).value||"").trim();};
       var s={name:g("f_name")||"Source",kind:kind};
       if(kind==="m3u"){s.url=g("f_url");if(!/^https?:\/\//i.test(s.url)){setStatus("Enter a link starting with http:// or https://");return;}}
+      else if(kind==="stalker"){s.portal=Stalker.withScheme(g("f_portal"));s.mac=g("f_mac").toUpperCase();if(!s.portal){setStatus("Enter the portal address first.");return;}if(!/^([0-9A-F]{2}[:-]){5}[0-9A-F]{2}$/.test(s.mac)){setStatus("That MAC address does not look right. It looks like 00:1A:79:12:34:56.");return;}}
       else{s.server=joinServer(g("f_server"),g("f_port"));s.user=g("f_user");s.pass=g("f_pass");if(!s.server||!s.user||!s.pass){setStatus("Server, username and password are all needed.");return;}}
       if(edit){var all=Store.sources();all.forEach(function(x){if(x.id===edit.id){for(var k in s)x[k]=s[k];s=x;}});Store.saveSources(all);Store.setActive(edit.id);}
       else Store.addSource(s);
@@ -1565,7 +1573,7 @@ function addDialog(kind,edit){
         },function(e){tmsg.textContent=String((e&&e.message)||"failed").slice(0,420);});
       });
       btn(row,"Type from phone (QR)",function(){phoneDialog();});
-    } else btn(row,"Type link from phone (QR)",function(){phoneDialog("key",function(u){st.pendingUrl=u.trim();addDialog("m3u",edit);},"Playlist link");});
+    } else if(kind==="m3u")btn(row,"Type link from phone (QR)",function(){phoneDialog("key",function(u){st.pendingUrl=u.trim();addDialog("m3u",edit);},"Playlist link");});
     btn(row,"Cancel",closeDialog);
     d.appendChild(row);
     if(kind==="m3u"&&hasFilePicker()){

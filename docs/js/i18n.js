@@ -111,7 +111,16 @@ var AR={
 "That file is a single stream, not a channel list.":"هذا الملف بث واحد وليس قائمة قنوات.",
 "This device could not keep the file. It plays now, but import it again after restarting.":"لم يستطع الجهاز حفظ الملف. يعمل الآن، لكن استورده مرة أخرى بعد إعادة التشغيل.",
 /* language names for the setting itself */
-"العربية":"العربية"
+"العربية":"العربية",
+/* stalker portal */
+"Stalker portal":"بوابة Stalker","Stalker portal (portal URL + MAC)":"بوابة Stalker (عنوان البوابة + MAC)",
+"Portal address (http://host:port/c)":"عنوان البوابة (http://host:port/c)","MAC address (as registered with your provider)":"عنوان MAC (كما هو مسجل عند المزود)",
+"Add Stalker portal":"إضافة بوابة Stalker",
+"Portal address and the MAC address your provider registered. LG and Android only: a browser cannot send the portal's cookie.":"عنوان البوابة وعنوان MAC المسجل عند المزود. على LG وأندرويد فقط: المتصفح لا يستطيع إرسال كوكي البوابة.",
+"Portal login needs the LG or Android app. On this device add the provider's M3U link instead.":"تسجيل الدخول بالبوابة يحتاج تطبيق LG أو أندرويد. على هذا الجهاز استخدم رابط M3U من المزود.",
+"That MAC address does not look right. It looks like 00:1A:79:12:34:56.":"عنوان MAC غير صحيح. مثاله 00:1A:79:12:34:56.",
+"Enter the portal address first.":"أدخل عنوان البوابة أولاً.",
+"Add source (playlist link, Xtream login or portal)":"إضافة مصدر (رابط قائمة أو تسجيل Xtream أو بوابة)",
 };
 var DAYS_AR=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 var MONS_AR=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];

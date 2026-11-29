@@ -4,8 +4,10 @@ function get(u,opt,hops,cb){
   var p;try{p=urlm.parse(u);}catch(e){return cb({error:"bad url"});}
   var lib=p.protocol==="https:"?https:http;
   var done=false,finish=function(r){if(done)return;done=true;cb(r);};
+  var hdrs={"User-Agent":opt.ua||"VLC/3.0.18 LibVLC/3.0.18","Accept":"*/*","Accept-Encoding":"gzip, deflate","Connection":"close"};
+  if(opt.headers){for(var hk in opt.headers){if(Object.prototype.hasOwnProperty.call(opt.headers,hk)&&opt.headers[hk]!=null)hdrs[hk]=String(opt.headers[hk]);}}
   var req=lib.request({protocol:p.protocol,hostname:p.hostname,port:p.port,path:p.path,method:"GET",rejectUnauthorized:false,
-    headers:{"User-Agent":opt.ua||"VLC/3.0.18 LibVLC/3.0.18","Accept":"*/*","Accept-Encoding":"gzip, deflate","Connection":"close"}},function(res){
+    headers:hdrs},function(res){
     if(res.statusCode>=300&&res.statusCode<400&&res.headers.location&&hops<5){
       res.resume();return get(urlm.resolve(u,res.headers.location),opt,hops+1,finish);
     }
