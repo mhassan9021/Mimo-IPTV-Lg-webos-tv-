@@ -509,3 +509,13 @@ body.rtl #mbar .mrow{direction:ltr}
 #mbar select#m_q{background:#1c1c1e;color:#f2f2f4;border:1px solid rgba(255,255,255,0.22);border-radius:8px;padding:8px 12px;font-size:22px;-webkit-appearance:none;appearance:none}
 #mbar select#m_q:hover{background:#2a2a2e}
 #mbar select#m_q option{background:#141416;color:#f2f2f4}
+
+/* ---- Quran reciter search, filter chips and an even tile grid ---- */
+.qfind{margin:0 0 10px}
+.qfind .qsearch{width:520px;max-width:90%;font-size:24px;padding:14px 18px;border-radius:10px}
+.qchips{display:flex;flex-wrap:wrap;margin:14px 0 0}
+.qchips .qchip{margin:0 10px 10px 0;font-size:20px}
+body.rtl .qchips .qchip{margin:0 0 10px 10px}
+.qcount{color:#9aa2b8;margin:6px 0 14px;font-size:20px}
+.qgrid .qcard{width:300px;height:92px;padding:10px 14px;margin:0 14px 14px 0;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;line-height:1.25;font-size:22px;overflow:hidden;border-radius:10px}
+body.rtl .qgrid .qcard{text-align:center;margin:0 0 14px 14px}

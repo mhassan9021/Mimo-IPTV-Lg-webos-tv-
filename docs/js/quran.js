@@ -68,6 +68,65 @@ function msg(pane,text,btn){
   var d=el("div","empty",text);pane.appendChild(d);
   if(btn){var b=el("button","btn f primary",btn[0]);b.onclick=btn[1];pane.appendChild(b);if(!A().st.noFocus)b.focus({preventScroll:true});}
 }
+/* Arabic-aware matching: tashkeel, tatweel and the common letter variants are
+   folded so a plain keyboard finds a name written with diacritics. */
+function normAr(s){
+  s=String(s||"");
+  s=s.replace(/[\u064B-\u0652\u0670\u0653-\u0655\u0640]/g,"");
+  s=s.replace(/[\u0623\u0625\u0622\u0671]/g,"\u0627");
+  s=s.replace(/\u0649/g,"\u064A");
+  s=s.replace(/\u0629/g,"\u0647");
+  s=s.replace(/[\u0624\u0626]/g,"\u0621");
+  s=s.replace(/\s+/g," ");
+  return s.replace(/^\s+|\s+$/g,"");
+}
+var QF={q:"",riwaya:""};
+function riwayas(){
+  var out=[],seen={},rs=Q.reciters||[];
+  for(var i=0;i<rs.length;i++){
+    var m=rs[i].moshaf||[];
+    for(var j=0;j<m.length;j++){
+      var n=String(m[j].name||"").replace(/^\s*\u0631\u0648\u0627\u064A\u0629\s*/,"").trim();
+      if(n&&!seen[n]){seen[n]=1;out.push(n);}
+    }
+  }
+  out.sort();return out;
+}
+/* Only the riwayas that many reciters actually have, so the row stays short. */
+function commonRiwayas(limit){
+  var counts={},rs=Q.reciters||[];
+  for(var i=0;i<rs.length;i++){
+    var m=rs[i].moshaf||[];
+    for(var j=0;j<m.length;j++){
+      var n=String(m[j].name||"").replace(/^\s*\u0631\u0648\u0627\u064A\u0629\s*/,"").trim();
+      if(n)counts[n]=(counts[n]||0)+1;
+    }
+  }
+  var arr=[];
+  for(var k in counts)if(counts[k]>=3)arr.push([k,counts[k]]);
+  arr.sort(function(a,b){return b[1]-a[1];});
+  var out=[];
+  for(var x=0;x<arr.length&&out.length<(limit||8);x++)out.push(arr[x][0]);
+  return out;
+}
+function hasRiwaya(r,ri){
+  if(!ri)return true;
+  var m=r.moshaf||[];
+  for(var j=0;j<m.length;j++){
+    var n=String(m[j].name||"").replace(/^\s*\u0631\u0648\u0627\u064A\u0629\s*/,"").trim();
+    if(n===ri)return true;
+  }
+  return false;
+}
+function reciterMatches(r){
+  if(!hasRiwaya(r,QF.riwaya))return false;
+  var q=normAr(QF.q);
+  if(!q)return true;
+  if(normAr(r.name).indexOf(q)>=0)return true;
+  var m=r.moshaf||[];
+  for(var j=0;j<m.length;j++)if(normAr(m[j].name).indexOf(q)>=0)return true;
+  return false;
+}
 function renderReciters(pane){
   pane.textContent="";
   if(!Q.loaded&&!Q.err){msg(pane,"Loading the Quran lists...");return;}
@@ -76,17 +135,47 @@ function renderReciters(pane){
     return;
   }
   pane.appendChild(el("h2","","Reciters"));
-  pane.appendChild(el("p","ssub","Choose a reciter, then a surah. Audio comes from mp3quran.net."));
-  var g=el("div","qgrid"),rs=Q.reciters||[];
-  for(var i=0;i<rs.length;i++){
-    (function(r){
-      var b=el("button","qcard f",r.name);
-      b.onclick=function(){Q.rec=r;Q.sub="surahs";A().render();};
-      g.appendChild(b);
-    })(rs[i]);
+  var box=el("div","qfind");
+  var inp=document.createElement("input");
+  inp.className="f qsearch";inp.type="text";inp.id="q_search";
+  inp.setAttribute("placeholder","Search reciters by name");
+  inp.value=QF.q;
+  box.appendChild(inp);
+  var chipRow=el("div","qchips");
+  var chips=[["","All"]],rw=commonRiwayas(8);
+  for(var i=0;i<rw.length;i++)chips.push([rw[i],rw[i]]);
+  for(var c=0;c<chips.length;c++){
+    (function(val,label){
+      var b=el("button","btn f sm qchip"+(QF.riwaya===val?" primary":""),label);
+      b.onclick=function(){QF.riwaya=val;paint();};
+      chipRow.appendChild(b);
+    })(chips[c][0],chips[c][1]);
   }
+  box.appendChild(chipRow);
+  pane.appendChild(box);
+  var count=el("p","ssub qcount","");
+  pane.appendChild(count);
+  var g=el("div","qgrid");
   pane.appendChild(g);
-  var f=pane.querySelector(".f");if(f&&!A().st.noFocus)f.focus({preventScroll:true});
+  function paint(){
+    g.textContent="";
+    var rs=Q.reciters||[],shown=0;
+    for(var i=0;i<rs.length;i++){
+      (function(r){
+        if(!reciterMatches(r))return;
+        shown++;
+        var b=el("button","qcard f",r.name);
+        b.onclick=function(){Q.rec=r;Q.sub="surahs";A().render();};
+        g.appendChild(b);
+      })(rs[i]);
+    }
+    var total=(Q.reciters||[]).length;
+    count.textContent=(shown===total?String(total):(shown+" / "+total))+" \u2014 "+(I18N.lang()==="ar"?"\u0642\u0627\u0631\u0626":"reciters");
+    if(!shown)g.appendChild(el("div","empty","No reciter matches that name. Try fewer letters."));
+  }
+  inp.oninput=function(){QF.q=inp.value;paint();};
+  paint();
+  if(!A().st.noFocus)inp.focus({preventScroll:true});
 }
 function renderSurahs(pane){
   var r=Q.rec;pane.textContent="";
