@@ -83,6 +83,14 @@ Samsung TVs only run apps signed with your own free Samsung account, so this tak
 
 *Honest limit:* on iPhone, sources whose servers block cross-origin browser requests will not load. That is an iOS rule with no workaround; the TV and Android versions are not affected. A playlist file imported from the Files app sidesteps it, because the list comes from the device and nothing is fetched from the server.
 
+## Windows PC
+
+Two ways, both free.
+
+**Right now, no download:** open https://mhassan9021.github.io/Mimo-IPTV-Lg-webos-tv-/ in Edge or Chrome, then use the browser's own install: Edge menu > Apps > Install this site as an app (Chrome: menu > Cast, save and share > Install page as app). It gets its own window and a Start menu entry, and it updates itself.
+
+**Installer:** `Mimo-IPTV-Setup-0.9.11.exe` from Releases installs the same app with a desktop shortcut and a Start menu entry, and F11 switches full screen. It is not code-signed, so Windows SmartScreen shows "Windows protected your PC" the first time: choose **More info**, then **Run anyway**. That warning is expected for any unsigned installer; signing would need a paid certificate.
+
 ## Any other smart TV (browser)
 
 The same web app address works in many TV browsers: open https://mhassan9021.github.io/Mimo-IPTV-Lg-webos-tv-/ in the TV's browser. The native apps above give a much better experience, but this is a quick way to try it.
