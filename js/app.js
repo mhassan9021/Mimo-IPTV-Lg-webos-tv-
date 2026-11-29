@@ -1024,6 +1024,14 @@ function searchPage(){
   return i;
 }
 /* ---------- Live TV page: category drop-down, favourites, recently watched, logo grid, info card ---------- */
+function normTxt(s){
+  s=String(s||"").toLowerCase();
+  s=s.replace(/[\u064B-\u0652\u0670\u0653-\u0655\u0640]/g,"");
+  s=s.replace(/[\u0623\u0625\u0622\u0671]/g,"\u0627");
+  s=s.replace(/\u0649/g,"\u064A");
+  s=s.replace(/\u0629/g,"\u0647");
+  return s;
+}
 var live={cat:"all",q:"",shown:60,mode:"ch"};
 var epgC={},epgT=0,epgLast=0,epgBusy=false;
 function b64txt(s){try{return decodeURIComponent(escape(atob(s)));}catch(e){try{return atob(s);}catch(x){return String(s||"");}}}
@@ -1036,7 +1044,7 @@ function liveFavs(){return Store.favItems().filter(function(h){return h.type==="
 function liveItems(){
   var all=st.data.live||[],k=live.cat,l;
   if(k==="fav")l=liveFavs();else if(k==="hist")l=liveHist();else if(k.indexOf("c:")===0){var cn=k.slice(2);l=all.filter(function(i){return (i.cat||"Other")===cn;});}else l=all;
-  if(live.q){var q=live.q.toLowerCase();l=l.filter(function(i){return String(i.name||"").toLowerCase().indexOf(q)>=0;});}
+  if(live.q){var q=normTxt(live.q);l=l.filter(function(i){return normTxt(i.name).indexOf(q)>=0;});}
   return l;
 }
 function catLabel(){var k=live.cat;if(k==="all")return "All channels";if(k==="fav")return "Favourites";if(k==="hist")return "Recently watched";return k.slice(2);}
@@ -1219,7 +1227,30 @@ function livePageC(c){
   };
   var cats=[{k:"all",name:"All channels",n:(st.data.live||[]).length},{k:"fav",name:"Favourites",n:liveFavs().length},{k:"hist",name:"Recently watched",n:liveHist().length}].concat(liveCats().map(function(x){return {k:x.k,name:x.name,n:x.n};}));
   var hid=liveHidden();cats=cats.filter(function(x){return x.k.indexOf("c:")!==0||hid.indexOf(x.k.slice(2))<0;});
-  var first=el("button","btn f lcs",live.q?"Search: "+live.q:"Search channels");first.onclick=function(){rememberFocus();liveSearchDialog();};colA.appendChild(first);
+  /* Search sits in the list itself and filters as you type, so results always
+     appear in the pane the user is looking at, whatever tab or category was on. */
+  var sWrap=el("div","lsearch");
+  var si=document.createElement("input");
+  si.className="f lq";si.id="live_q";si.type="text";
+  si.setAttribute("placeholder","Search channels");
+  si.value=live.q||"";
+  var sClear=el("button","btn f sm lqclear","\u2715");
+  sWrap.appendChild(si);sWrap.appendChild(sClear);colA.appendChild(sWrap);
+  var applyQ=function(){
+    var v=si.value;
+    live.q=v;
+    if(normTxt(v).replace(/\s+/g,"")){
+      live.mode="ch";
+      if(live.cat==="fav"||live.cat==="hist")live.cat="all";
+      tabBtns.forEach(function(y,i){y.classList.toggle("on",i===1);});
+      catBtns.forEach(function(y){y.classList.remove("on");});
+      if(catBtns[0])catBtns[0].classList.add("on");
+    }
+    live.shown=60;fillList();
+  };
+  si.oninput=function(){applyQ();};
+  si.onkeydown=function(e){if(e.keyCode===K.ENTER){e.preventDefault();applyQ();}}
+  sClear.onclick=function(){si.value="";live.q="";live.shown=60;fillList();si.focus({preventScroll:true});};
   var mng=el("button","btn f lcs","Manage / find categories");mng.onclick=function(){rememberFocus();liveCatDialog();};colA.appendChild(mng);
   var catBtns=[];
   var scrollInto=function(box,t){var top=t.offsetTop,h=t.offsetHeight;if(top<box.scrollTop+6)box.scrollTop=Math.max(0,top-6);else if(top+h>box.scrollTop+box.clientHeight-6)box.scrollTop=top+h-box.clientHeight+60;};
@@ -1285,7 +1316,10 @@ function livePage(c){
   var w=el("div","livewrap");c.appendChild(w);
   var bar=el("div","livebar");w.appendChild(bar);
   var db=el("button","btn f lbtn primary","Category: "+catLabel()+"   \u25BE");db.id="live_cat";db.onclick=function(){rememberFocus();liveCatDialog();};bar.appendChild(db);
-  var sb=el("button","btn f lbtn",live.q?"Search: "+live.q:"Search channels");sb.onclick=function(){rememberFocus();liveSearchDialog();};bar.appendChild(sb);
+  var sbi=document.createElement("input");
+  sbi.className="f lbtn lq";sbi.id="live_q";sbi.type="text";sbi.setAttribute("placeholder","Search channels");sbi.value=live.q||"";
+  sbi.oninput=function(){live.q=sbi.value;if(normTxt(live.q).replace(/\s+/g,"")){live.mode="ch";if(live.cat==="fav")live.cat="all";}live.shown=60;render();var f2=$("live_q");if(f2){f2.focus({preventScroll:true});}};
+  bar.appendChild(sbi);
   if(live.q){var cl=el("button","btn f lbtn","Clear search");cl.onclick=function(){live.q="";live.shown=60;render();var f=$("live_cat");if(f)f.focus({preventScroll:true});};bar.appendChild(cl);}
   var left=el("div","liveleft");w.appendChild(left);
   var pv=el("div","livepv");w.appendChild(pv);
