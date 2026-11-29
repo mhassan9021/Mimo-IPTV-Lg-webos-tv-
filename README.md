@@ -1,5 +1,10 @@
 # Mimo IPTV (LG webOS)
 
+
+> **Install guide (Arabic + English, with videos):** https://mhassan9021.github.io/Mimo-IPTV-Lg-webos-tv-/install.html — step-by-step setup for LG webOS, Android / Android TV, Samsung Tizen, Windows and browser, with direct download links.
+>
+> **دليل التثبيت (عربي وإنجليزي، مع فيديو الشرح):** https://mhassan9021.github.io/Mimo-IPTV-Lg-webos-tv-/install.html — خطوات التثبيت لتلفاز LG وأندرويد وسامسونج وويندوز والمتصفح، مع روابط التنزيل المباشرة.
+
 A bring-your-own-playlist IPTV player for LG webOS TVs with a poster-driven streaming layout: featured banner, horizontal poster rows per category, detail page, search, favourites. The design is original.
 
 **It ships with no channels, playlists or provider links.** You add your own M3U link or Xtream login, and only ones you have the right to use.
