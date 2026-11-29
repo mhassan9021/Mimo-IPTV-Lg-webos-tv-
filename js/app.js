@@ -738,7 +738,7 @@ function settingsPane(sec,pane){
         var exp=ui&&+ui.exp_date>0?+ui.exp_date:0;
         var exTxt=ui?(exp?t(stt.k==="expired"?"Expired on ":"Valid until ")+fmtDate(exp):(ui.exp_date!==undefined?I18N.t("No end date"):"")):I18N.t("Press Refresh to check");
         vr.appendChild(el("span","acexp",exTxt));
-      } else if(sr.kind==="free")vr.appendChild(el("span","acdesc",freeChans().length+" official free channels (news, sports, documentary, kids, culture, religion). Its own user: separate home, favourites and history. Streams can go offline."));
+      } else if(sr.kind==="free")vr.appendChild(el("span","acdesc",I18N.t("{n} official free channels (news, sports, documentary, kids, culture, religion). Its own user: separate home, favourites and history. Streams can go offline.").replace("{n}",freeChans().length)));
       else if(sr.kind==="file")vr.appendChild(el("span","acexp","Imported from a file on this device. No account details."));
       else if(sr.kind==="stalker")vr.appendChild(el("span","acexp","Portal login. No channels are shipped; everything comes from your portal."));
       else vr.appendChild(el("span","acexp","Playlist links have no account details."));

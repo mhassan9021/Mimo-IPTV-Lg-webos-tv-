@@ -91,6 +91,24 @@ function scrollBox(el,dx,dy){
   return false;
 }
 
+/* Moving the focus with the arrow keys must carry its box with it, or a
+   Settings pane stays where it was and the rows above can never be reached. */
+document.addEventListener("focusin",function(e){
+  var el=e.target;
+  if(!el||el.nodeType!==1||!el.getBoundingClientRect)return;
+  var n=el.parentNode;
+  while(n&&n.nodeType===1&&n!==document.body){
+    var cs=getComputedStyle(n);
+    var scrollable=(cs.overflowY==="auto"||cs.overflowY==="scroll")&&n.scrollHeight>n.clientHeight+2;
+    if(scrollable){
+      var r=el.getBoundingClientRect(),b=n.getBoundingClientRect();
+      if(r.top<b.top+8)n.scrollTop-=(b.top+8-r.top);
+      else if(r.bottom>b.bottom-8)n.scrollTop+=(r.bottom-b.bottom+8);
+    }
+    n=n.parentNode;
+  }
+},true);
+
 if(fine){
   document.addEventListener("wheel",function(e){
     var c=content(),strip=closest(e.target,".strip");

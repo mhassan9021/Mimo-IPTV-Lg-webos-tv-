@@ -122,12 +122,100 @@ var AR={
 "Enter the portal address first.":"أدخل عنوان البوابة أولاً.",
 "Add source (playlist link, Xtream login or portal)":"إضافة مصدر (رابط قائمة أو تسجيل Xtream أو بوابة)",
 };
+/* Added for 0.9.14: the strings that were still falling back to English. */
+var AR2={
+"Active":"نشط","An M3U link from your provider.":"رابط M3U من مزوّدك.",
+"Applied when a title has a matching track. You can still switch while playing.":"يُطبَّق عندما يحتوي العنوان على مسار مطابق. يمكنك التبديل أثناء التشغيل.",
+"Applies to Home rows, categories and lists.":"ينطبق على صفوف الرئيسية والتصنيفات والقوائم.",
+"Audio & subtitles":"الصوت والترجمة","Close Mimo IPTV":"إغلاق Mimo IPTV","Default languages":"اللغات الافتراضية",
+"Fetch the library again from your provider.":"إعادة جلب المكتبة من مزوّدك.",
+"Free channels is its own account":"القنوات المجانية حساب مستقل",
+"Free playlist":"قائمة مجانية",
+"Helper service: not available":"خدمة المساعدة غير متاحة",
+"Hide adult content":"إخفاء المحتوى للبالغين",
+"Mimo IPTV · Developed by Mohamed A. Hassan":"Mimo IPTV · تطوير محمد أ. حسن",
+"Next episode":"الحلقة التالية",
+"Off. Hides categories and titles with adult words in the name.":"مغلق. يخفي التصنيفات والعناوين التي تحتوي كلمات للبالغين.",
+"On":"مفتوح","Open Free channels":"فتح القنوات المجانية",
+"Paste or type the SubDL key":"الصق أو اكتب مفتاح SubDL",
+"Reload":"إعادة التحميل","Reload now":"إعادة التحميل الآن",
+"Return to the TV home screen.":"العودة إلى شاشة التلفاز الرئيسية.",
+"Server, port, username and password from your provider.":"السيرفر والمنفذ واسم المستخدم وكلمة المرور من مزوّدك.",
+"Sort titles":"ترتيب العناوين","Speed and looks":"السرعة والمظهر",
+"SubDL key: not set":"مفتاح SubDL: غير مضبوط","Subtitle search":"البحث عن ترجمة",
+"User:":"المستخدم:","View all":"عرض الكل","Two":"اثنان","Pilot":"الحلقة التجريبية",
+"Free channels":"القنوات المجانية","Xtream login":"دخول Xtream",
+"✓ VALID":"✓ صالح","✓ Active":"✓ نشط",
+"Playlist link":"رابط القائمة","Choose file":"اختيار ملف",
+"An M3U link from your provider":"رابط M3U من مزوّدك",
+"Settings":"الإعدادات","About":"حول","Exit":"خروج","Exit app":"إغلاق التطبيق",
+"Pause":"إيقاف مؤقت","Remove":"إزالة","Full":"ملء الشاشة","Audio":"الصوت",
+"Choose a channel":"اختر قناة","Empty":"فارغ","Channels":"القنوات","Events":"الأحداث",
+"Guide":"الدليل","Favourites":"المفضلة","No programme guide for this channel":"لا يوجد دليل برامج لهذه القناة",
+"Search channels, movies and series":"ابحث في القنوات والأفلام والمسلسلات",
+"Recently added":"أُضيف حديثًا","Recently watched":"شوهد حديثًا","Recently added series":"مسلسلات أُضيفت حديثًا",
+"Top rated series":"أعلى المسلسلات تقييمًا","Featured movie":"فيلم مميز","Featured series":"مسلسل مميز",
+"More like this":"مشابه لهذا","Built in, no login needed":"مدمج، لا يحتاج تسجيل دخول",
+"Connections":"الاتصالات","Days left":"الأيام المتبقية","Last checked":"آخر فحص",
+"Refresh details":"تحديث البيانات","Edit":"تعديل","Add account":"إضافة حساب",
+"Performance":"الأداء","Playback":"التشغيل","Library and sorting":"المكتبة والترتيب",
+"Parental control":"رقابة الأهل","Speed test":"اختبار السرعة","Language":"اللغة",
+"Mode":"الوضع","Sort by":"الترتيب حسب","Default languages":"اللغات الافتراضية",
+"Subtitle search":"البحث عن ترجمة","Free playlist":"قائمة مجانية",
+"Downloads a 10 MB test file from Cloudflare (free, no account).":"يُنزّل ملف اختبار بحجم 10 ميجابايت من Cloudflare (مجانًا، بدون حساب).",
+"Not run yet.":"لم يُشغَّل بعد.","Just now":"الآن","No end":"بلا نهاية",
+"Focused card glow":"توهج البطاقة المحددة","Focused card zoom":"تكبير البطاقة المحددة",
+"Smooth motion":"حركة سلسة","Applies to Home rows, categories and lists":"ينطبق على صفوف الرئيسية والتصنيفات والقوائم",
+"New search":"بحث جديد","Turn on":"تشغيل","Season":"الموسم",
+"Action":"أكشن","Comedy":"كوميديا","Drama":"دراما","Kids":"أطفال","News":"أخبار","Sports":"رياضة",
+"Documentary":"وثائقي","Music":"موسيقى","Family":"عائلة","Horror":"رعب","Romance":"رومانسي",
+"Thriller":"إثارة","Animation":"رسوم متحركة","Reality":"واقعي","Other":"أخرى","Movies":"أفلام",
+"Series":"مسلسلات","All":"الكل","None":"بدون","Automatic":"تلقائي","Balanced":"متوازن",
+"Categories and list (default)":"التصنيفات والقائمة (افتراضي)","Mimo player (recommended)":"مشغّل Mimo (موصى به)",
+"Provider order":"ترتيب المزوّد","English":"الإنجليزية","On  ":"مفتوح",
+"Light":"خفيف","High quality":"جودة عالية","Best":"الأفضل","Always":"دائمًا","Never":"أبدًا",
+"Wide list":"قائمة عريضة","Poster grid":"شبكة ملصقات","Categories and list":"التصنيفات والقائمة"
+};
+for(var k in AR2){if(!(k in AR))AR[k]=AR2[k];}
+AR["{n} official free channels (news, sports, documentary, kids, culture, religion). Its own user: separate home, favourites and history. Streams can go offline."]="{n} قناة مجانية رسمية (أخبار، رياضة، وثائقي، أطفال، ثقافة، دين). لها حسابها المستقل: رئيسية ومفضلة وسجل مشاهدة منفصلة. قد تتوقف البثوث أحيانًا.";
+
+
 var DAYS_AR=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 var MONS_AR=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 var DAYS_EN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 var MONS_EN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 function lang(){try{return (window.Store&&Store.prefs().lang)||"en";}catch(e){return "en";}}
-function t(s){if(s==null||lang()!=="ar")return s;var r=AR[s];return r!=null?r:s;}
+function norm(s){return String(s).replace(/\s+/g," ").replace(/^ | $/g,"");}
+function pat(s){
+  var m;
+  if((m=/^Season (\d+)$/.exec(s)))return "الموسم "+m[1];
+  if((m=/^(\d+) min$/.exec(s)))return m[1]+" دقيقة";
+  if((m=/^(\d+) h ago$/.exec(s)))return "قبل "+m[1]+" ساعة";
+  if((m=/^(\d+) d ago$/.exec(s)))return "قبل "+m[1]+" يوم";
+  if((m=/^Version ([\d.]+)$/.exec(s)))return "الإصدار "+m[1];
+  if((m=/^(\d+) channels?, (\d+) movies?, (\d+) series? loaded\.$/.exec(s)))return "تم تحميل "+m[1]+" قناة، "+m[2]+" فيلم، "+m[3]+" مسلسل.";
+  if((m=/^(\d+) live, (\d+) movies?, (\d+) series?\. (.*)$/.exec(s)))return m[1]+" مباشر، "+m[2]+" أفلام، "+m[3]+" مسلسلات. "+t(m[4]);
+  if((m=/^All free channels\s*\((\d+)\)(.*)$/.exec(s)))return "كل القنوات المجانية ("+m[1]+")"+m[2];
+  if((m=/^All channels\s*·\s*(\d+) channels?$/.exec(s)))return "كل القنوات · "+m[1]+" قناة";
+  if((m=/^(\d+) channels$/.exec(s)))return m[1]+" قناة";
+  if((m=/^(\d+) movies$/.exec(s)))return m[1]+" فيلم";
+  if((m=/^(\d+) series$/.exec(s)))return m[1]+" مسلسل";
+  if((m=/^(\d+) free official channels\.?$/.exec(s)))return m[1]+" قناة مجانية رسمية.";
+  if((m=/^Xtream login\s*·\s*(.+)$/.exec(s)))return "دخول Xtream · "+m[1];
+  return null;
+}
+function t(s){
+  if(s==null||lang()!=="ar")return s;
+  var r=AR[s];if(r!=null)return r;
+  var n=norm(s);
+  if(n!==s){r=AR[n];if(r!=null)return r;}
+  /* a drop-down label carries a trailing arrow: translate the label, keep it */
+  var m=/^(.*?)(\s*[▾▴▼⏷]\s*)$/.exec(s);
+  if(m){r=AR[norm(m[1])];if(r!=null)return r+m[2];}
+  var p=pat(n);
+  if(p!=null)return p;
+  return s;
+}
 function apply(){var l=lang(),rtl=l==="ar";
   /* The page root stays LTR: the 1920x1080 canvas is positioned and scaled from
      the top-left corner. Right-to-left text and row order are set on #app, so an
