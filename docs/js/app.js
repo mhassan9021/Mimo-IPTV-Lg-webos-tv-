@@ -1857,8 +1857,12 @@ function applyAspect(){
   else if(a==="zoom"){if(r>W/H){h=W/r;}else{w=H*r;}w*=1.25;h*=1.25;}
   else if(a==="4:3"){w=1440;}
   v.style.objectFit="fill";v.style.position="absolute";
-  v.style.width=Math.round(w)+"px";v.style.height=Math.round(h)+"px";
-  v.style.left=Math.round((W-w)/2)+"px";v.style.top=Math.round((H-h)/2)+"px";
+  /* Two pixels of overscan on every side. A hardware video surface whose edge
+     lands exactly on the canvas edge can show a sliver of unpainted texture
+     (the green strip seen on Windows in fullscreen); overscanning puts the edge
+     outside the visible area and costs nothing you can see. */
+  v.style.width=(Math.round(w)+4)+"px";v.style.height=(Math.round(h)+4)+"px";
+  v.style.left=(Math.round((W-w)/2)-2)+"px";v.style.top=(Math.round((H-h)/2)-2)+"px";
 }
 (function(){var v=document.getElementById("video");if(v){v.addEventListener("loadedmetadata",applyAspect);v.addEventListener("resize",applyAspect);}})();
 function stopPhonePoll(){clearInterval(player.phoneT);player.phoneT=0;try{if(svcOK())luna("phoneStop",{},3000).catch(function(){});}catch(e){}}
@@ -2238,7 +2242,7 @@ $("ccbtn").onclick=function(){openTracks();};
 $("c_rw").onclick=function(){seekBy(-10);};$("c_ff").onclick=function(){seekBy(10);};$("c_pp").onclick=togglePlay;
 $("c_nx").onclick=function(){if(hasNext())play(player.items,player.idx+1);};$("c_cc").onclick=function(){openTracks();};$("c_st").onclick=function(){openTracks("menu");};
 document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&$("dialog").contains(t)){$("dialog").scrollTop=0;}});
-window.__app={st:st,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play};
+window.__app={st:st,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;}};
 start();
 })();
 

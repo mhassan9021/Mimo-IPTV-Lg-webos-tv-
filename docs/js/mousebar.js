@@ -1,0 +1,150 @@
+/* Mimo IPTV - mouse control bar.
+   A desktop-only convenience: on any platform, moving a mouse over the picture
+   brings up a control bar with play/pause, seek, volume, quality, audio and
+   subtitles, aspect and fullscreen. It never takes keyboard focus, so remote
+   and keyboard navigation on a TV behave exactly as before. */
+(function(){
+var bar=null,seek=null,vol=null,qsel=null,timeEl=null,liveEl=null,hideT=0,lastFocus=null,active=false;
+var hasMouse=false;
+
+function A(){return window.__app||{};}
+function vid(){return document.getElementById("video");}
+function playerOpen(){var p=document.getElementById("player");return p&&!p.classList.contains("hidden");}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+function click(id){var b=document.getElementById(id);if(b)b.click();}
+function fmt(s){s=Math.max(0,Math.floor(s||0));var m=Math.floor(s/60),r=s%60;return m+":"+(r<10?"0":"")+r;}
+
+function build(){
+  if(bar)return bar;
+  var p=document.getElementById("player");if(!p)return null;
+  bar=el("div");bar.id="mbar";bar.setAttribute("tabindex","-1");
+  seek=document.createElement("input");seek.type="range";seek.className="mseek";seek.min=0;seek.max=1000;seek.value=0;seek.tabIndex=-1;
+  bar.appendChild(seek);
+  var row=el("div","mrow");
+  var pp=el("button",null,"\u23F8");pp.id="m_pp";pp.tabIndex=-1;row.appendChild(pp);
+  var rw=el("button",null,"\u21BA 10");rw.id="m_rw";rw.tabIndex=-1;row.appendChild(rw);
+  var ff=el("button",null,"10 \u21BB");ff.id="m_ff";ff.tabIndex=-1;row.appendChild(ff);
+  liveEl=el("span","mlive","LIVE");liveEl.style.display="none";row.appendChild(liveEl);
+  timeEl=el("span","mtime","0:00 / 0:00");row.appendChild(timeEl);
+  var mute=el("button",null,"\uD83D\uDD0A");mute.id="m_mute";mute.tabIndex=-1;row.appendChild(mute);
+  vol=document.createElement("input");vol.type="range";vol.className="mvol";vol.id="mvol";vol.min=0;vol.max=100;vol.value=100;vol.tabIndex=-1;row.appendChild(vol);
+  qsel=document.createElement("select");qsel.id="m_q";qsel.tabIndex=-1;row.appendChild(qsel);
+  var cc=el("button",null,"CC");cc.id="m_cc";cc.tabIndex=-1;row.appendChild(cc);
+  var asp=el("button",null,"Aspect");asp.id="m_asp";asp.tabIndex=-1;row.appendChild(asp);
+  var fs=el("button",null,"\u26F6");fs.id="m_fs";fs.tabIndex=-1;row.appendChild(fs);
+  row.appendChild(el("span","msp"));
+  var cl=el("button",null,"\u2715");cl.id="m_close";cl.tabIndex=-1;row.appendChild(cl);
+  bar.appendChild(row);
+  p.appendChild(bar);
+
+  pp.onclick=function(){click("c_pp");sync();};
+  rw.onclick=function(){click("c_rw");};
+  ff.onclick=function(){click("c_ff");};
+  mute.onclick=function(){var v=vid();if(!v)return;v.muted=!v.muted;sync();};
+  cl.onclick=function(){var a=A();if(a.closePlayer)a.closePlayer();};
+  cc.onclick=function(){click("c_cc");};
+  asp.onclick=function(){click("c_st");};
+  fs.onclick=function(){
+    try{
+      if(document.fullscreenElement||document.webkitFullscreenElement){
+        (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document);
+      }else{
+        var d=document.documentElement;
+        (d.requestFullscreen||d.webkitRequestFullscreen||function(){}).call(d);
+      }
+    }catch(e){}
+  };
+  seek.oninput=function(){var v=vid();if(!v||!isFinite(v.duration)||v.duration<=0)return;v.currentTime=seek.value/1000*v.duration;sync();};
+  vol.oninput=function(){var v=vid();if(!v)return;v.volume=vol.value/100;v.muted=vol.value==0;sync();};
+  qsel.onchange=function(){
+    var a=A(),pl=a.player;
+    if(pl&&pl.hls&&pl.hls.levels){pl.hls.currentLevel=parseInt(qsel.value,10);}
+  };
+  bar.addEventListener("mouseenter",function(){clearTimeout(hideT);});
+  bar.addEventListener("mouseleave",function(){schedule();});
+  return bar;
+}
+
+function levels(){
+  var a=A(),pl=a.player;
+  if(pl&&pl.hls&&pl.hls.levels&&pl.hls.levels.length)return pl.hls.levels;
+  return null;
+}
+function buildQuality(){
+  if(!qsel)return;
+  var L=levels(),v=vid();
+  qsel.textContent="";
+  var o=document.createElement("option");
+  if(L){
+    o.value="-1";o.textContent="Auto";qsel.appendChild(o);
+    for(var i=0;i<L.length;i++){
+      var op=document.createElement("option");
+      op.value=String(i);
+      op.textContent=(L[i].height?L[i].height+"p":Math.round((L[i].bitrate||0)/1000)+"k");
+      qsel.appendChild(op);
+    }
+    var a=A();if(a.player&&a.player.hls)qsel.value=String(a.player.hls.currentLevel);
+  }else{
+    o.value="-1";o.textContent=(v&&v.videoHeight)?("Source "+v.videoHeight+"p"):"Source";
+    qsel.appendChild(o);qsel.disabled=true;return;
+  }
+  qsel.disabled=false;
+}
+function sync(){
+  if(!bar)return;
+  var v=vid(),a=A(),pl=a.player;
+  if(!v)return;
+  var live=!!(pl&&pl.live);
+  liveEl.style.display=live?"":"none";
+  timeEl.style.display=live?"none":"";
+  seek.className="mseek"+(live||!isFinite(v.duration)||v.duration<=0?" off":"");
+  if(!live&&isFinite(v.duration)&&v.duration>0){
+    seek.value=Math.round(v.currentTime/v.duration*1000);
+    timeEl.textContent=fmt(v.currentTime)+" / "+fmt(v.duration);
+  }
+  var pp=document.getElementById("m_pp");if(pp)pp.textContent=v.paused?"\u25B6":"\u23F8";
+  var mu=document.getElementById("m_mute");if(mu)mu.textContent=(v.muted||v.volume===0)?"\uD83D\uDD07":"\uD83D\uDD0A";
+  if(vol)vol.value=Math.round((v.muted?0:v.volume)*100);
+  buildQuality();
+}
+function schedule(){
+  clearTimeout(hideT);
+  hideT=setTimeout(function(){
+    if(!bar)return;
+    if(bar.matches(":hover"))return schedule();
+    bar.classList.remove("on");
+    var ctl2=document.getElementById("ctl");if(ctl2)ctl2.style.display="";
+  },3500);
+}
+function show(){
+  if(!playerOpen()){if(bar)bar.classList.remove("on");return;}
+  if(!build())return;
+  if(!bar.classList.contains("on")){
+    bar.classList.add("on");
+    var ctl=document.getElementById("ctl");if(ctl)ctl.style.display="none";
+    var f=document.activeElement;
+    if(f&&f!==document.body)lastFocus=f;
+  }
+  sync();schedule();
+}
+/* Only a real mouse turns this on. A TV remote sends keys, never mousemove. */
+function onMouse(e){
+  if(e&&e.pointerType&&e.pointerType!=="mouse")return;
+  hasMouse=true;
+  if(playerOpen())show();
+}
+document.addEventListener("mousemove",onMouse,true);
+document.addEventListener("pointerdown",function(e){
+  if(!hasMouse)return;
+  if(playerOpen()&&!bar)build();
+},true);
+/* Keep the bar in step with the player without touching the remote path. */
+setInterval(function(){
+  if(!hasMouse)return;
+  if(playerOpen()){if(!bar)build();else sync();}
+},900);
+document.addEventListener("keydown",function(){
+  if(bar)bar.classList.remove("on");
+},true);
+window.MouseBar={show:show,sync:sync};
+})();

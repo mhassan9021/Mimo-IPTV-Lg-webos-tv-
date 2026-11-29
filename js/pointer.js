@@ -20,6 +20,13 @@ function fit(){
   var k=tvShell?1:Math.min(w/1920,h/1080);
   if(!(k>0))k=1;
   k=Math.max(0.25,Math.min(3,k));
+  /* A fractional scale leaves the 1920x1080 canvas straddling a device pixel
+     row. Chromium then paints the half-covered edge row of a hardware video
+     surface with whatever was in the texture, which is the green strip people
+     see at the top of the picture in fullscreen on Windows. Snapping the scale
+     to 1/120 makes 1920*k and 1080*k whole numbers, so every edge lands on a
+     real pixel. The cost is at most 8px of unused space. */
+  if(!tvShell){k=Math.round(k*120)/120;if(k<0.25)k=0.25;}
   /* The 1920x1080 canvas is the body, pinned to the top-left corner of a
      viewport-sized page and scaled from there. Scaling the page root instead
      let an Arabic (rtl) body overflow to the left, which shifted the whole
