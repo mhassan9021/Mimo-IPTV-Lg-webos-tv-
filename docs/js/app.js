@@ -429,6 +429,7 @@ function loadSource(src,force){
     st.loaded=true;
     var d=st.data;
     st.tab="home";st.view="rows";
+    if(src.kind==="stalker"&&!d.movies.length&&!d.series.length)st.tab="live";
     setStatus(d.live.length+" live, "+d.movies.length+" movies, "+d.series.length+" series. "+st.hint);
     render();focusHero();
   }).catch(function(e){
