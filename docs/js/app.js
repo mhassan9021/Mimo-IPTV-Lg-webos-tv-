@@ -1008,6 +1008,35 @@ function norm(x){
   return x.replace(/[^a-z0-9\u0600-\u06FF\u0400-\u04FF\u00C0-\uFFFF]+/g," ").replace(/\s+/g," ").trim();
 }
 var normCache=null,normFor=null;
+/* 0.9.30: alphabetical order for lists and search results. Arabic letters are
+   ranked in their own alphabet, hamza/alef variants are folded, and the leading
+   article or title word is ignored, so "القارئ عبد الباسط" files under "ع". */
+var AR_SEQ="\u0627\u0628\u062A\u062B\u062C\u062D\u062E\u062F\u0630\u0631\u0632\u0633\u0634\u0635\u0636\u0637\u0638\u0639\u063A\u0641\u0642\u0643\u0644\u0645\u0646\u0647\u0648\u064A";
+var TITLE_WORDS=["\u0627\u0644\u0642\u0627\u0631\u0626","\u0627\u0644\u0634\u064A\u062E","\u0627\u0644\u062F\u0643\u062A\u0648\u0631"];
+function nameKey(x){
+  var s=String(x||"").toLowerCase();
+  try{s=s.normalize("NFD").replace(/[\u0300-\u036f]/g,"");}catch(e){}
+  s=s.replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[\u0623\u0625\u0622\u0671]/g,"\u0627")
+     .replace(/\u0649/g,"\u064A").replace(/\u0629/g,"\u0647").replace(/\u0624/g,"\u0648").replace(/\u0626/g,"\u064A");
+  s=s.replace(/^\s+|\s+$/g,"");
+  for(var t=0;t<2;t++){
+    var hit=false;
+    for(var w=0;w<TITLE_WORDS.length;w++){
+      var tw=TITLE_WORDS[w];
+      if(s.length>tw.length&&s.indexOf(tw)===0&&/^\s/.test(s.charAt(tw.length))){s=s.slice(tw.length).replace(/^\s+/,"");hit=true;break;}
+    }
+    if(!hit&&s.length>3&&s.indexOf("\u0627\u0644")===0)s=s.slice(2),hit=true;
+    if(!hit)break;
+  }
+  var out="";
+  for(var i=0;i<s.length;i++){
+    var ch=s.charAt(i),k=AR_SEQ.indexOf(ch);
+    out+=(k>=0?String.fromCharCode(1+k):ch);
+  }
+  return out;
+}
+function byName(a,b){var x=nameKey(a&&a.name),y=nameKey(b&&b.name);return x<y?-1:x>y?1:0;}
+
 function normIndex(){
   var key=st.data.live.length+"|"+st.data.movies.length+"|"+st.data.series.length+"|"+(st.data.live[0]&&st.data.live[0].id);if(normFor===key&&normCache)return normCache;
   normCache={};["movies","series","live"].forEach(function(t){normCache[t]=st.data[t].map(function(i){return norm(i.name);});});
@@ -1023,7 +1052,8 @@ function searchGroups(q){
       for(var k=0;k<toks.length;k++){if(n.indexOf(toks[k])<0){ok=false;break;}}
       if(ok){var sc=n.indexOf(nq)===0?0:(n.indexOf(" "+nq)>=0?1:2);hits.push({it:list[i],sc:sc,i:i});}
     }
-    hits.sort(function(a,b){return a.sc-b.sc||a.i-b.i;});
+    /* 0.9.30: each result group is listed alphabetically, not by match score. */
+    hits.sort(function(a,b){return byName(a.it,b.it)||a.sc-b.sc||a.i-b.i;});
     if(hits.length)out.push({title:g[1],items:hits.map(function(h){return h.it;})});
   });
   return out;
@@ -1135,7 +1165,7 @@ function liveFavs(){return Store.favItems().filter(function(h){return h.type==="
 function liveItems(){
   var all=st.data.live||[],k=live.cat,l;
   if(k==="fav")l=liveFavs();else if(k==="hist")l=liveHist();else if(k.indexOf("c:")===0){var cn=k.slice(2);l=all.filter(function(i){return (i.cat||"Other")===cn;});}else l=all;
-  if(live.q){var q=normTxt(live.q);l=l.filter(function(i){return normTxt(i.name).indexOf(q)>=0;});}
+  if(live.q){var q=normTxt(live.q);l=l.filter(function(i){return normTxt(i.name).indexOf(q)>=0;}).sort(byName);}
   return l;
 }
 function catLabel(){var k=live.cat;if(k==="all")return "All channels";if(k==="fav")return "Favourites";if(k==="hist")return "Recently watched";return k.slice(2);}
@@ -2627,7 +2657,7 @@ var sw15=$("sw_15");if(sw15)sw15.onclick=function(){hideSleepWarn();setSleep(15)
 var ngo=$("n_go");if(ngo)ngo.onclick=function(){stopNextUp();if(hasNext())play(player.items,player.idx+1);};
 var nno=$("n_no");if(nno)nno.onclick=function(){stopNextUp();};$("c_cc").onclick=function(){openTracks();};$("c_st").onclick=function(){openTracks("menu");};
 document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&$("dialog").contains(t)){$("dialog").scrollTop=0;}});
-window.__app={st:st,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem};
+window.__app={st:st,byName:byName,nameKey:nameKey,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem};
 start();
 })();
 

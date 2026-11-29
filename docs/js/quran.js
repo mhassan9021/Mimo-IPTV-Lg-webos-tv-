@@ -183,7 +183,7 @@ function renderReciters(pane){
   pane.appendChild(g);
   function paint(){
     g.textContent="";
-    var rs=Q.reciters||[],shown=0;
+    var rs=(Q.reciters||[]).slice().sort(A().byName||function(){return 0;}),shown=0;
     for(var i=0;i<rs.length;i++){
       (function(r){
         if(!reciterMatches(r))return;
@@ -262,7 +262,7 @@ function renderRadio(pane){
   if(!Q.loaded&&!Q.err){msg(pane,"Loading the Quran lists...");return;}
   pane.appendChild(el("h2","","Quran radio"));
   pane.appendChild(el("p","ssub","Live recitation streams from mp3quran.net. Press OK to listen, Back to stop."));
-  var items=radioItems();
+  var items=radioItems().sort(A().byName||function(){return 0;});
   if(!items.length){msg(pane,"No radio streams came back from the server.",["Try again",function(){Q.loaded=false;Q.busy=false;A().render();}]);return;}
   var list=[];
   for(var i=0;i<items.length;i++){

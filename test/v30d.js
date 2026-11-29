@@ -1,0 +1,22 @@
+const pp=require('puppeteer-core');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const b=await pp.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--window-size=1920,1080'],headless:'new'});
+ const p=await b.newPage();await p.setViewport({width:1920,height:1080});
+ const ev=(f,...a)=>p.evaluate(f,...a);
+ p.on('pageerror',e=>console.log('PAGEERR:',e.message.slice(0,160)));
+ await p.goto('http://127.0.0.1:8100/index.html');
+ await ev(()=>{localStorage.setItem('sources',JSON.stringify([{id:'s1',name:'T',kind:'xtream',server:'http://127.0.0.1:8099',user:'u',pass:'pw'}]));localStorage.setItem('active','"s1"');localStorage.setItem('mimo.last',String(Date.now()));localStorage.setItem('mimo.sig','http://127.0.0.1:8099|u|pw');});
+ await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(4500);
+ console.log('ICON TABS:',JSON.stringify(await ev(()=>Array.prototype.slice.call(document.querySelectorAll('#tabs .tab.ic')).map(function(b){var r=b.getBoundingClientRect();return {tab:b.dataset.tab,svg:!!b.querySelector('svg'),label:b.getAttribute('aria-label'),x:Math.round(r.left),w:Math.round(r.width)};}))));
+ console.log('TEXT TABS:',await ev(()=>Array.prototype.slice.call(document.querySelectorAll('#tabs .tab')).filter(function(b){return !b.dataset.ic;}).map(function(b){return b.textContent;}).join(',')));
+ await ev(()=>{document.querySelector('[data-tab=multi]').focus();});
+ await p.keyboard.press('Enter');await sleep(1500);
+ console.log('MULTI opened:',await ev(()=>!!document.querySelector('#multi .mshd, .mshd')));
+ await p.screenshot({path:'/tmp/s30-navicons2.png'});
+ await p.keyboard.press('Escape');await sleep(800);
+ await ev(()=>{Store.setPref('lang','ar');I18N.apply();window.__app.render();});await sleep(1200);
+ console.log('AR labels:',JSON.stringify(await ev(()=>Array.prototype.slice.call(document.querySelectorAll('#tabs .tab.ic')).map(function(b){return b.getAttribute('aria-label');}))));
+ await p.screenshot({path:'/tmp/s30-navicons2-rtl.png'});
+ await b.close();
+})().catch(e=>{console.error('ERR',e.message);process.exit(1);});

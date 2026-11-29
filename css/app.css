@@ -446,7 +446,9 @@ body.rtl .hero .art{right:auto;left:140px}
 body.rtl .msbar,body.ltr .msbar{display:flex;align-items:center;gap:10px;overflow:hidden}
 .msbar .btn{flex:0 1 auto;min-width:0;padding:10px 18px;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* ---- Quran section ---- */
-.quran .spane{overflow:auto;max-height:78vh}
+/* 0.9.30: fill the canvas height instead of 78vh, which shrank with the window
+   and left the reciter grid clipped halfway down the screen. */
+.quran .spane{overflow-y:auto;max-height:100%;padding-bottom:40px}
 .qgrid{display:flex;flex-wrap:wrap}
 .qcard{font-size:24px;font-weight:600;padding:16px 26px;margin:0 18px 18px 0;border:1px solid rgba(255,255,255,0.10);border-radius:8px 24px 8px 24px;background:#161824;color:#d7dbe8;text-align:left;max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qcard:focus{outline:4px solid #fff;background:#fff;color:#0c0d12}
