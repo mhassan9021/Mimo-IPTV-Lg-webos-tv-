@@ -851,6 +851,8 @@ function settingsPane(sec,pane){
     }
   } else if(sec==="playback"){
     pane.appendChild(el("h2","","Playback"));
+    var ap=setCard(pane,"Autoplay next episode","When an episode ends, the next one starts after 5 seconds with a countdown you can cancel.");
+    cycle(ap,"Autoplay next episode",[["on","On"],["off","Off"]],pr.autoplayNext==="off"?"off":"on",function(v){Store.setPref("autoplayNext",v);});
     var c=setCard(pane,"Default languages","Applied when a title has a matching track. You can still switch while playing.");
     cycle(c,"Audio language",LANGS,pr.audioLang||"",function(v){Store.setPref("audioLang",v);});
     cycle(c,"Subtitles",[["off","Off"],["","Automatic"]].concat(LANGS.slice(1)),(pr.subLang===undefined?"":pr.subLang),function(v){Store.setPref("subLang",v);});
@@ -1841,7 +1843,7 @@ function openItem(it,list){
 function play(items,idx){
   if(idx<0||!items[idx])return;
   if(window.__pvStop)window.__pvStop();
-  player.items=items;player.idx=idx;
+  player.items=items;player.idx=idx;stopNextUp();
   var it=items[idx],v=$("video");
   $("player").classList.remove("hidden");
   stopMedia();applyAspect();try{v.playbackRate=1;}catch(e){}
@@ -1876,6 +1878,8 @@ function play(items,idx){
 }
 function saveProgress(){
   var it=player.items[player.idx],v=$("video");
+  if(v){v.onended=function(){if(autoplayOn()&&hasNext())showNextUp();};}
+  paintTitle();
   if(!it||player.live||!isFinite(v.duration)||v.duration<=0||v.currentTime<1)return;
   var pos=v.currentTime>v.duration-30?0:v.currentTime;
   Store.touch(it,pos,v.duration);
@@ -1911,6 +1915,37 @@ function subEnv(){
     }};
 }
 function curItem(){return player.items[player.idx]||{};}
+/* Title and, for episodes, S1 E4 plus the episode name, shown with the controls. */
+function playerTitle(){
+  var it=curItem()||{},t=it.name||"";
+  if(it.type==="episode"){
+    var sn=(it.season!=null?it.season:""),ep=(it.episode!=null?it.episode:"");
+    var tag=(sn!==""||ep!=="")?"S"+sn+" E"+ep:"";
+    var nm=it.epName||it.episodeName||"";
+    var show=it.showName||it.seriesName||"";
+    var line=(show?show+"  ":"")+(tag?tag:"")+(nm?"  "+nm:"");
+    return line||t;
+  }
+  return t;
+}
+function paintTitle(){var e=$("ptitle");if(!e)return;var t=playerTitle();e.textContent=t;e.style.display=t?"block":"none";}
+function autoplayOn(){return (Store.prefs().autoplayNext||"on")!=="off";}
+function stopNextUp(){var box=$("nextup");if(box){clearInterval(box._t);box.classList.add("hidden");}}
+function showNextUp(){
+  var box=$("nextup");if(!box||!hasNext())return;
+  var nx=player.items[player.idx+1]||{};
+  var lab=box.querySelector(".nlabel");
+  var t=(nx.type==="episode")?("Next: S"+(nx.season!=null?nx.season:"")+" E"+(nx.episode!=null?nx.episode:"")+(nx.epName||nx.episodeName?"  "+(nx.epName||nx.episodeName):"")):("Next: "+(nx.name||""));
+  var n=5;
+  box.classList.remove("hidden");
+  var tick=function(){
+    if(!box||box.classList.contains("hidden"))return;
+    if(n<=0){clearInterval(box._t);box.classList.add("hidden");if(hasNext())play(player.items,player.idx+1);return;}
+    lab.textContent=t+"  ("+n+")";n--;
+  };
+  clearInterval(box._t);tick();box._t=setInterval(tick,1000);
+}
+
 function findDefaults(){
   var it=curItem();
   if(findS.itemId!==it.id){
@@ -2316,7 +2351,9 @@ function start(){
 }
 $("ccbtn").onclick=function(){openTracks();};
 $("c_rw").onclick=function(){seekBy(-10);};$("c_ff").onclick=function(){seekBy(10);};$("c_pp").onclick=togglePlay;
-$("c_nx").onclick=function(){if(hasNext())play(player.items,player.idx+1);};$("c_cc").onclick=function(){openTracks();};$("c_st").onclick=function(){openTracks("menu");};
+$("c_nx").onclick=function(){if(hasNext())play(player.items,player.idx+1);};
+var ngo=$("n_go");if(ngo)ngo.onclick=function(){stopNextUp();if(hasNext())play(player.items,player.idx+1);};
+var nno=$("n_no");if(nno)nno.onclick=function(){stopNextUp();};$("c_cc").onclick=function(){openTracks();};$("c_st").onclick=function(){openTracks("menu");};
 document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&$("dialog").contains(t)){$("dialog").scrollTop=0;}});
 window.__app={st:st,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog};
 start();

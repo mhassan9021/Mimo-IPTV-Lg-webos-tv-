@@ -486,3 +486,12 @@ body.rtl #mbar .mrow{direction:ltr}
 #mbar .mlive{color:#e50914;font-weight:800;letter-spacing:1px}
 #mbar select{background:rgba(0,0,0,0.35)}
 #mbar select option{background:#111;color:#fff}
+
+/* ---- player title line and next-episode countdown ---- */
+#ptitle{position:absolute;left:34px;right:34px;bottom:126px;z-index:7;color:#f2f2f4;font-size:26px;font-weight:700;text-shadow:0 2px 10px rgba(0,0,0,0.85);pointer-events:none;display:none}
+#nextup{position:absolute;right:38px;bottom:150px;z-index:8;background:rgba(0,0,0,0.82);border:1px solid rgba(255,255,255,0.18);border-radius:12px;padding:20px 24px;min-width:340px;color:#fff}
+#nextup .nlabel{font-size:24px;font-weight:700;margin-bottom:14px}
+#nextup .nacts{display:flex}
+#nextup button{font:inherit;font-size:20px;padding:10px 20px;margin-right:12px;border-radius:8px;border:0;background:#e50914;color:#fff;cursor:pointer}
+#nextup button#n_no{background:rgba(255,255,255,0.16);color:#fff}
+#nextup button:focus{outline:4px solid #8d6bff;outline-offset:2px}
