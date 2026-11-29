@@ -561,3 +561,19 @@ body.rtl .qcard .qph{margin-right:0;margin-left:12px}
 body.rtl .qcard .qini{margin-right:0;margin-left:12px}
 .qcard .qnm{flex:1 1 auto;min-width:0}
 .qcred{margin:10px 0 0;font-size:18px;line-height:1.4;color:#7f87a1;max-width:1500px}
+
+/* ---- 0.9.29: page position bar, row end arrows, bigger row titles ---- */
+#pbar{position:fixed;right:10px;top:150px;height:880px;width:10px;border-radius:6px;background:rgba(255,255,255,0.10);z-index:9;pointer-events:none}
+#pbar.hidden{display:none}
+#pthumb{width:100%;border-radius:6px;background:linear-gradient(180deg,#8d6bff,#3fd6c8);min-height:80px;transition:transform 60ms linear}
+.row{position:relative}
+.sedge{position:absolute;top:64px;bottom:26px;width:74px;border:0;padding:0;margin:0;font-size:56px;line-height:1;color:#fff;background:transparent;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:3}
+.sedge.on{display:flex}
+.sedge.r{right:0;background:linear-gradient(90deg,rgba(8,9,13,0),rgba(8,9,13,0.92))}
+.sedge.l{left:0;background:linear-gradient(270deg,rgba(8,9,13,0),rgba(8,9,13,0.92))}
+.sedge:hover{color:#fff;text-shadow:0 0 18px rgba(141,107,255,0.9)}
+body.rtl .sedge.r{right:auto;left:0;background:linear-gradient(270deg,rgba(8,9,13,0),rgba(8,9,13,0.92))}
+body.rtl .sedge.l{left:auto;right:0;background:linear-gradient(90deg,rgba(8,9,13,0),rgba(8,9,13,0.92))}
+.row h2{font-size:36px}
+.row h2 span{font-size:25px;color:#8d94ab;font-weight:400}
+.sres .row h2{font-size:32px}

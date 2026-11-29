@@ -651,8 +651,44 @@ function rowEl(def){
   if(canAll){
     s.appendChild(mkMore());
   }
-  r.appendChild(s);return r;
+  r.appendChild(s);
+  /* 0.9.29: an arrow at each end of the row says there is more that way.
+     It appears only while that direction still has cards, and a click moves
+     the row one screenful. Nothing moves on its own. */
+  var eR=el("button","sedge r","\u203A"),eL=el("button","sedge l","\u2039");
+  eR.title=I18N.t("More");eL.title=I18N.t("Back");
+  var upd=function(){
+    var max=s.scrollWidth-s.clientWidth,l=sLeft(s);
+    eR.classList.toggle("on",max>16&&l<max-16);
+    eL.classList.toggle("on",max>16&&l>16);
+  };
+  eR.onclick=function(){sLeftSet(s,Math.min(sLeft(s)+Math.round(s.clientWidth*0.8),s.scrollWidth-s.clientWidth));upd();};
+  eL.onclick=function(){sLeftSet(s,Math.max(0,sLeft(s)-Math.round(s.clientWidth*0.8)));upd();};
+  s.addEventListener("scroll",upd);
+  r.appendChild(eR);r.appendChild(eL);
+  setTimeout(upd,80);setTimeout(upd,600);
+  return r;
 }
+/* 0.9.29: how long the page is and where we are, shown as a bar on the right.
+   Display only: it never scrolls anything by itself. */
+function updPbar(){
+  var c=$("content"),b=$("pbar"),t=$("pthumb");
+  if(!c||!b||!t)return;
+  var max=c.scrollHeight-c.clientHeight;
+  if(max<60){b.classList.add("hidden");return;}
+  b.classList.remove("hidden");
+  var bh=b.clientHeight||900;
+  var hh=Math.max(80,Math.round(bh*(c.clientHeight/c.scrollHeight)));
+  t.style.height=hh+"px";
+  var p=Math.max(0,Math.min(1,c.scrollTop/max));
+  t.style.transform="translateY("+Math.round((bh-hh)*p)+"px)";
+}
+try{
+  var pc=$("content");
+  if(pc)pc.addEventListener("scroll",updPbar);
+  window.addEventListener("resize",updPbar);
+  setInterval(updPbar,700);
+}catch(e){}
 function appendRows(){
   var w=document.querySelector(".rows");if(!w)return;
   var end=Math.min(rowState.n+ROW_CHUNK,rowState.defs.length);
