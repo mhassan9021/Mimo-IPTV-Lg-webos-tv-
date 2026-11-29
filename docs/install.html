@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>تثبيت Mimo IPTV · Install Mimo IPTV</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0d14">
+<link rel="icon" href="assets/logo256.png">
+<style>
+:root{
+  --bg:#0b0d14; --bg2:#12151f; --card:#151926; --line:#232838; --tx:#e9edf6; --tx2:#9aa4b8;
+  --acc:#4aa3ff; --acc2:#1f4fd8; --code:#0a0c12; --chip:#1b2233; --shadow:0 10px 30px rgba(0,0,0,.35);
+}
+html[data-theme="light"]{
+  --bg:#f5f7fb; --bg2:#ffffff; --card:#ffffff; --line:#dde3ee; --tx:#131722; --tx2:#5a6478;
+  --acc:#1f5fd0; --acc2:#12408f; --code:#0f1420; --chip:#eef2f9; --shadow:0 8px 24px rgba(20,30,60,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.65 "Segoe UI",system-ui,-apple-system,"Noto Kufi Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--acc);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px 64px}
+header.top{position:sticky;top:0;z-index:9;background:var(--bg);border-bottom:1px solid var(--line)}
+.topin{max-width:1040px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:11px;background:#0e1a3a;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.logo svg{width:30px;height:30px}
+.brand{font-weight:700;font-size:18px;letter-spacing:.2px}
+.brand span{color:var(--acc)}
+.spacer{flex:1}
+.btn{background:var(--chip);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:7px 13px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--acc)}
+.hero{padding:44px 0 8px}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.25;margin:0 0 10px;font-weight:800}
+.lead{color:var(--tx2);font-size:clamp(15px,2vw,18px);max-width:62ch;margin:0}
+.pill{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--tx2);margin-bottom:16px}
+h2{font-size:clamp(20px,2.6vw,26px);margin:38px 0 14px;font-weight:750}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0;box-shadow:var(--shadow)}
+.card h3{margin:0 0 4px;font-size:19px}
+.card .sub{color:var(--tx2);font-size:14px;margin:0 0 14px}
+ol.steps{margin:0;padding-inline-start:22px}
+ol.steps li{margin:9px 0}
+code{background:var(--code);color:#dfe7f5;border-radius:6px;padding:2px 7px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px;direction:ltr;display:inline-block;unicode-bidi:isolate}
+pre{background:var(--code);color:#dfe7f5;border-radius:10px;padding:14px 16px;overflow:auto;direction:ltr;text-align:left;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px;line-height:1.6;margin:12px 0}
+pre code{background:none;padding:0;display:inline}
+.dl{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(180deg,var(--acc),var(--acc2));color:#fff;border-radius:11px;padding:10px 18px;font-weight:650;font-size:15px;margin-top:6px;border:none}
+.dl:hover{text-decoration:none;filter:brightness(1.07)}
+.meta{color:var(--tx2);font-size:13px;margin-top:8px}
+.note{border-inline-start:3px solid var(--acc);background:var(--bg2);border-radius:10px;padding:12px 14px;color:var(--tx2);font-size:14px;margin:14px 0}
+.note b{color:var(--tx)}
+video{width:100%;border-radius:12px;background:#000;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:start;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--tx2);font-weight:600}
+footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);color:var(--tx2);font-size:13px;display:flex;gap:10px;flex-wrap:wrap}
+.lang-en,.lang-ar{display:none}
+html[lang="ar"] .lang-ar{display:block}
+html[lang="en"] .lang-en{display:block}
+html[lang="ar"] .lang-ar.inl,html[lang="en"] .lang-en.inl{display:inline}
+</style>
+</head>
+<body>
+<header class="top"><div class="topin">
+  <div class="logo"><svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><rect x="66" y="98" width="380" height="266" rx="36" fill="#4aa3ff" stroke="#fff" stroke-width="18"/><path d="M148 300V176l108 92 108-92v124" fill="none" stroke="#fff" stroke-width="30" stroke-linejoin="round" stroke-linecap="round"/><path d="M196 424h120" stroke="#fff" stroke-width="22" stroke-linecap="round"/></svg></div>
+  <div class="brand">Mimo <span>IPTV</span></div>
+  <div class="spacer"></div>
+  <button class="btn" id="langbtn" type="button">English</button>
+  <button class="btn" id="themebtn" type="button">&#9788;</button>
+</div></header>
+
+<div class="wrap">
+
+<section class="hero">
+  <div class="pill"><span class="lang-ar inl">الإصدار 0.9.14</span><span class="lang-en inl">Version 0.9.14</span></div>
+  <h1><span class="lang-ar">تثبيت Mimo IPTV على تلفازك أو جهازك</span><span class="lang-en">Install Mimo IPTV on your TV or device</span></h1>
+  <p class="lead"><span class="lang-ar">خطوات مصوّرة لكل منصة مع روابط تنزيل مباشرة. الفيديو يشرح تلفاز LG خطوة بخطوة.</span><span class="lang-en">Step-by-step guides for every platform, with direct download links. The video walks through LG TVs step by step.</span></p>
+</section>
+
+<h2><span class="lang-ar">فيديو: التثبيت على تلفاز LG</span><span class="lang-en">Video: installing on an LG TV</span></h2>
+<div class="card">
+  <video controls preload="metadata" src="video/mimo-lg-setup-ar.mp4"></video>
+  <p class="meta"><span class="lang-ar">المدة 2:17 · بالصوت العربي وترجمة على الشاشة · يشمل وضع المطوّر وتثبيت ملف IPK وإضافة الاشتراك.</span><span class="lang-en">2:17 · Arabic voiceover with on-screen Arabic captions · covers Developer Mode, installing the IPK, and adding your subscription.</span></p>
+</div>
+
+<h2><span class="lang-ar">التنزيل والتثبيت حسب المنصة</span><span class="lang-en">Download and install by platform</span></h2>
+
+<div class="card">
+  <h3><span class="lang-ar">تلفاز LG (webOS)</span><span class="lang-en">LG TV (webOS)</span></h3>
+  <p class="sub"><span class="lang-ar">ملف IPK · يتطلب وضع المطوّر (مجاني)</span><span class="lang-en">IPK file · requires Developer Mode (free)</span></p>
+  <a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest/download/io.byoplayer.tv_0.9.14_all.ipk">&#11015; <span class="lang-ar inl">تنزيل ملف IPK</span><span class="lang-en inl">Download IPK</span></a>
+  <div class="lang-ar">
+  <ol class="steps">
+    <li>من متجر المحتوى (Content Store) على التلفاز، ابحث عن تطبيق <b>Developer Mode</b> وثبّته، ثم افتحه وسجّل الدخول بحساب مطوّر مجاني من LG.</li>
+    <li>شغّل <b>Dev Mode Status</b> واقبل. سيعيد التلفاز التشغيل.</li>
+    <li>افتح تطبيق Developer Mode مرة أخرى، وانسخ <b>عنوان IP</b> و<b>كلمة المرور</b> المؤقتة الظاهرة على الشاشة.</li>
+    <li>على حاسوب على نفس شبكة الواي فاي، ثبّت أدوات <b>webOS TV CLI</b> من صفحة مطوّري LG.</li>
+    <li>أضف تلفازك ثم ثبّت الملف بالأوامر التالية (استبدل IP وكلمة المرور بما ظهر على التلفاز):</li>
+  </ol>
+  <pre><code>ares-setup-device --add tv
+ares-setup-device --list
+ares-install -d tv io.byoplayer.tv_0.9.14_all.ipk</code></pre>
+  <div class="note"><b>ملاحظة:</b> التثبيت عبر وضع المطوّر يحتاج إعادة تشغيل التلفاز من وقت لآخر لتبقى الجلسة فعّالة. بعد التثبيت يظهر التطبيق في شاشة التلفاز الرئيسية.</div>
+  </div>
+  <div class="lang-en">
+  <ol class="steps">
+    <li>On the TV, open the <b>Content Store</b>, find the <b>Developer Mode</b> app, install it, then open it and sign in with a free LG developer account.</li>
+    <li>Turn on <b>Dev Mode Status</b> and accept. The TV restarts.</li>
+    <li>Open Developer Mode again and copy the <b>IP address</b> and the temporary <b>passphrase</b> shown on screen.</li>
+    <li>On a computer on the same Wi-Fi, install the <b>webOS TV CLI</b> from LG's developer site.</li>
+    <li>Add your TV, then install the file with these commands (use the IP and passphrase from your TV):</li>
+  </ol>
+  <pre><code>ares-setup-device --add tv
+ares-setup-device --list
+ares-install -d tv io.byoplayer.tv_0.9.14_all.ipk</code></pre>
+  <div class="note"><b>Note:</b> Developer Mode installs need the TV restarted now and then to keep the session valid. The app then appears on the TV home screen.</div>
+  </div>
+</div>
+
+<div class="card">
+  <h3><span class="lang-ar">أندرويد وأندرويد TV</span><span class="lang-en">Android and Android TV</span></h3>
+  <p class="sub"><span class="lang-ar">ملف APK · يعمل على الهاتف والتلفاز وأجهزة الاستقبال</span><span class="lang-en">APK file · works on phones, TVs and TV boxes</span></p>
+  <a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest/download/mimo-iptv-android.apk">&#11015; <span class="lang-ar inl">تنزيل ملف APK</span><span class="lang-en inl">Download APK</span></a>
+  <div class="lang-ar">
+  <ol class="steps">
+    <li>نزّل ملف APK على الجهاز أو انقله إليه بفلاشة USB.</li>
+    <li>افتح الملف، وإذا طلب الجهاز السماح بالتثبيت من مصدر غير معروف، فعّل السماح للتطبيق الذي تفتح منه الملف (مدير الملفات أو المتصفح).</li>
+    <li>ثبّت ثم افتح Mimo، واختر <b>الإعدادات ← إضافة حساب</b> وأدخل بيانات مزوّدك.</li>
+  </ol>
+  <div class="note"><b>ملاحظة:</b> على تلفاز أندرويد TV قد تحتاج تطبيق مدير ملفات لعرض شاشة التثبيت، أو التثبيت عبر <code>adb install</code> من حاسوب.</div>
+  </div>
+  <div class="lang-en">
+  <ol class="steps">
+    <li>Download the APK on the device, or copy it over with a USB drive.</li>
+    <li>Open the file. If the device asks to allow installs from unknown sources, allow it for the app you opened the file from (file manager or browser).</li>
+    <li>Install, open Mimo, then go to <b>Settings &rarr; Add account</b> and enter your provider details.</li>
+  </ol>
+  <div class="note"><b>Note:</b> On Android TV you may need a file-manager app to show the install screen, or install with <code>adb install</code> from a computer.</div>
+  </div>
+</div>
+
+<div class="card">
+  <h3><span class="lang-ar">سامسونج (Tizen)</span><span class="lang-en">Samsung (Tizen)</span></h3>
+  <p class="sub"><span class="lang-ar">ملف WGT · للمستخدم المتقدم، يحتاج شهادة مطوّر مجانية</span><span class="lang-en">WGT file · advanced, needs a free developer certificate</span></p>
+  <a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest/download/mimo-iptv-tizen-0.9.14-unsigned.wgt">&#11015; <span class="lang-ar inl">تنزيل ملف WGT</span><span class="lang-en inl">Download WGT</span></a>
+  <div class="lang-ar">
+  <ol class="steps">
+    <li>الملف غير موقّع، وسامسونج لا تقبل التثبيت بدون توقيع. ستحتاج <b>Tizen Studio</b> على حاسوب وشهادة مطوّر مجانية من Samsung (Certificate Manager).</li>
+    <li>وقّع الملف بالشهادة، ثم ثبّته على التلفاز عبر <b>Developer Mode</b> في Tizen Studio واتصال <code>sdb</code> بنفس الشبكة.</li>
+  </ol>
+  <div class="note"><b>ملاحظة:</b> هذه الخطوة أطول من غيرها وسنضيف فيديو خاصاً بها. إن لم تكن مرتاحاً لها فاستخدم نسخة المتصفح أو جهاز أندرويد TV.</div>
+  </div>
+  <div class="lang-en">
+  <ol class="steps">
+    <li>The file is unsigned and Samsung TVs reject unsigned packages. You need <b>Tizen Studio</b> on a computer and a free Samsung developer certificate (Certificate Manager).</li>
+    <li>Sign the WGT with your certificate, then deploy it to the TV through <b>Developer Mode</b> in Tizen Studio with <code>sdb</code> connected over the same network.</li>
+  </ol>
+  <div class="note"><b>Note:</b> This path is longer than the others and gets its own video. If it feels like too much, the browser version or an Android TV box is easier.</div>
+  </div>
+</div>
+
+<div class="card">
+  <h3><span class="lang-ar">ويندوز (حاسوب)</span><span class="lang-en">Windows (desktop)</span></h3>
+  <p class="sub"><span class="lang-ar">ملف تثبيت EXE · ويندوز 10 و11</span><span class="lang-en">EXE installer · Windows 10 and 11</span></p>
+  <a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest/download/Mimo-IPTV-Setup-0.9.14.exe">&#11015; <span class="lang-ar inl">تنزيل مثبّت ويندوز</span><span class="lang-en inl">Download Windows installer</span></a>
+  <div class="lang-ar">
+  <ol class="steps">
+    <li>نزّل الملف وشغّله. إذا ظهر تحذير SmartScreen اختر <b>More info ← Run anyway</b> (المثبّت غير موقّع بشهادة مدفوعة).</li>
+    <li>بعد التثبيت افتح Mimo من قائمة ابدأ وأضف حسابك من الإعدادات.</li>
+  </ol>
+  </div>
+  <div class="lang-en">
+  <ol class="steps">
+    <li>Download and run the file. If SmartScreen warns, choose <b>More info &rarr; Run anyway</b> (the installer is not signed with a paid certificate).</li>
+    <li>After setup, open Mimo from the Start menu and add your account in Settings.</li>
+  </ol>
+  </div>
+</div>
+
+<div class="card">
+  <h3><span class="lang-ar">المتصفح (بدون تثبيت)</span><span class="lang-en">Browser (no install)</span></h3>
+  <p class="sub"><span class="lang-ar">يعمل على أي متصفح حديث، ويمكن تثبيته كتطبيق</span><span class="lang-en">Runs in any modern browser, and can be installed as an app</span></p>
+  <a class="dl" href="./">&#9654; <span class="lang-ar inl">افتح Mimo في المتصفح</span><span class="lang-en inl">Open Mimo in the browser</span></a>
+  <div class="lang-ar">
+  <ol class="steps">
+    <li>افتح الرابط في Chrome أو Edge، ثم من قائمة المتصفح اختر <b>تثبيت التطبيق</b> ليصبح كأي تطبيق على الجهاز.</li>
+  </ol>
+  </div>
+  <div class="lang-en">
+  <ol class="steps">
+    <li>Open the link in Chrome or Edge, then use the browser menu's <b>Install app</b> to pin it like any other app.</li>
+  </ol>
+  </div>
+</div>
+
+<h2><span class="lang-ar">الأسئلة الشائعة</span><span class="lang-en">Common questions</span></h2>
+<div class="card">
+  <table>
+    <tr><th><span class="lang-ar inl">السؤال</span><span class="lang-en inl">Question</span></th><th><span class="lang-ar inl">الجواب</span><span class="lang-en inl">Answer</span></th></tr>
+    <tr><td><span class="lang-ar inl">هل التطبيق مجاني؟</span><span class="lang-en inl">Is the app free?</span></td><td><span class="lang-ar inl">التطبيق مجاني. تحتاج اشتراكاً من مزوّد IPTV تضيفه بنفسك.</span><span class="lang-en inl">The app is free. You need an IPTV subscription from a provider, which you add yourself.</span></td></tr>
+    <tr><td><span class="lang-ar inl">أين أجد بيانات الاشتراك؟</span><span class="lang-en inl">Where do I get my login?</span></td><td><span class="lang-ar inl">من مزوّدك: سيرفر ومنفذ واسم مستخدم وكلمة مرور (Xtream)، أو رابط M3U، أو بوابة Stalker بعنوان MAC.</span><span class="lang-en inl">From your provider: server, port, username and password (Xtream), or an M3U link, or a Stalker portal with a MAC address.</span></td></tr>
+    <tr><td><span class="lang-ar inl">هل يعمل على أكثر من جهاز؟</span><span class="lang-en inl">Does it work on several devices?</span></td><td><span class="lang-ar inl">نعم، لكن عدد الأجهزة المتصلة في وقت واحد يحدده مزوّدك.</span><span class="lang-en inl">Yes, but how many can watch at once is set by your provider.</span></td></tr>
+  </table>
+</div>
+
+<footer>
+  <span>Mimo IPTV · <span class="lang-ar inl">تطوير محمد أ. حسن</span><span class="lang-en inl">Developed by Mohamed A. Hassan</span></span>
+  <span class="spacer"></span>
+  <a href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases">Releases</a>
+  <a href="./">Web app</a>
+</footer>
+</div>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  function setLang(l){
+    root.setAttribute('lang',l); root.setAttribute('dir', l==='ar'?'rtl':'ltr');
+    document.getElementById('langbtn').textContent = l==='ar' ? 'English' : '\u0627\u0644\u0639\u0631\u0628\u064a\u0629';
+    try{localStorage.setItem('mimo-lang',l)}catch(e){}
+  }
+  function setTheme(t){
+    root.setAttribute('data-theme',t);
+    document.getElementById('themebtn').textContent = t==='light' ? '\u263E' : '\u2600';
+    try{localStorage.setItem('mimo-theme',t)}catch(e){}
+  }
+  var l='ar', t='dark';
+  try{ l=localStorage.getItem('mimo-lang')||'ar'; t=localStorage.getItem('mimo-theme')||'dark'; }catch(e){}
+  setLang(l); setTheme(t);
+  document.getElementById('langbtn').onclick=function(){ setLang(root.getAttribute('lang')==='ar'?'en':'ar'); };
+  document.getElementById('themebtn').onclick=function(){ setTheme(root.getAttribute('data-theme')==='light'?'dark':'light'); };
+})();
+</script>
+</body></html>
