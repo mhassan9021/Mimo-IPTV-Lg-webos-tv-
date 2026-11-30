@@ -261,6 +261,7 @@ for(var k5 in AR5){if(!(k5 in AR))AR[k5]=AR5[k5];}
 var AR6={
 "Prayer times":"مواقيت الصلاة",
 "Clock and weather":"الساعة والطقس",
+"No key of your own saved: the built-in shared key is used. Add your own to keep subtitle search working if the shared one is limited.":"لا يوجد مفتاح خاص بك: يُستخدم المفتاح المشترك المدمج. أضف مفتاحك لتستمر الترجمة إذا تم تقييد المشترك.",
 "Keep at least one grown-up profile. Add another profile first.":"يجب أن يبقى ملف شخصي واحد على الأقل للكبار. أضف ملفاً آخر أولاً.",
 "City for the clock":"مدينة الساعة",
 "The top-right clock, date and temperature follow the city you pick. Default is your device time with Cairo weather.":"الساعة والتاريخ ودرجة الحرارة في أعلى اليمين تتبع المدينة التي تختارها. الافتراضي هو وقت جهازك مع طقس القاهرة.",

@@ -1364,6 +1364,7 @@ function settingsPane0(sec,pane){
     var ck=setCard(pane,"Subtitle search","MySubs works without a key. SubDL adds far more subtitles and needs your own free key from subdl.com (create it there yourself).");
     var hasKey=!!(Store.prefs().subdlKey||"").trim();
     ck.appendChild(el("p","ssub","SubDL key: "+(hasKey?"saved ("+mask(Store.prefs().subdlKey.trim())+")":"not set")));
+    if(!hasKey&&String((window.APP_CONFIG&&APP_CONFIG.subdlDefaultKey)||"").trim())ck.appendChild(el("p","ssub","No key of your own saved: the built-in shared key is used. Add your own to keep subtitle search working if the shared one is limited."));
     var kin=document.createElement("input");kin.className="f sinput";kin.type="text";kin.placeholder=hasKey?"Saved. Tap Remove key to change it":"Paste or type the SubDL key";ck.appendChild(kin);
     sbtn(ck,"Save key",function(){var k=kin.value.trim();if(!k){setStatus("Type the key first.");return;}Store.setPref("subdlKey",k);settingsPane("playback",pane);savedDialog("Key saved","SubDL key saved on this TV ("+mask(k)+").",k);},"primary");
     if(hasKey){var tres=el("p","ssub","");sbtn(ck,"Test key",function(){tres.textContent=I18N.t("Testing...");testSubdl(Store.prefs().subdlKey.trim()).then(function(m){tres.textContent=m;});});ck.appendChild(tres);}
@@ -2890,6 +2891,8 @@ var SPEEDS=[0.5,0.75,1,1.25,1.5,2],SLEEPS=[0,15,30,45,60,90,120,"ep"];
 var findS={lang:"",q:"",results:null,msg:"",busy:false,key:""};
 function subEnv(){
   var key=(Store.prefs().subdlKey||"").trim();
+  /* 0.9.48: optional default key from the app owner (js/config.js), used only when the user saved none */
+  if(!key)key=String((window.APP_CONFIG&&APP_CONFIG.subdlDefaultKey)||"").trim();
   return {key:key,
     text:function(u){return svcOK()?svcFetch(u,"Mimo-IPTV/0.7",15000).then(function(r){if(r.status>=400)throw new Error("HTTP "+r.status);return r.text;}):fetch(u).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text();});},
     bin:function(u){
