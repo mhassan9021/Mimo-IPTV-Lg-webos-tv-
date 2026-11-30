@@ -598,6 +598,34 @@ function imgPri(c){
 }
 function imgDone(c){var i=IQ.active.indexOf(c);if(i>=0)IQ.active.splice(i,1);clearTimeout(c._qt);pumpImgs();}
 function queueImg(c){if(!c._src||c._img.src)return;if(IQ.pending.indexOf(c)<0&&IQ.active.indexOf(c)<0)IQ.pending.push(c);}
+/* ---------- 0.9.46: actor photos without a key ----------
+   Wikipedia's public page summary gives a portrait for most known actors. Only
+   the name is sent; the answer is accepted when the page is a person page whose
+   one-line description names an acting or performing job, so a place or a film
+   with the same name never gets used. Results (also misses) are cached here. */
+var WIKIMEM={},WIKIJOB=/actor|actress|singer|filmmaker|director|comedian|presenter|performer|model|television|film|musician|rapper|voice|\u0645\u0645\u062B\u0644|\u0645\u063A\u0646|\u0645\u062E\u0631\u062C|\u0641\u0646\u0627\u0646|\u0643\u0648\u0645\u064A\u062F|\u0645\u0642\u062F\u0645|\u0645\u0630\u064A\u0639|\u0645\u0646\u062A\u062C/i;
+function wikiCache(){try{return JSON.parse(localStorage.getItem("mimo.wikiph.v1")||"{}")||{};}catch(e){return {};}}
+function wikiPhoto(name,cb){
+  name=String(name||"").replace(/^\s+|\s+$/g,"");
+  if(name.length<3||!window.fetch){cb("");return;}
+  if(WIKIMEM.hasOwnProperty(name)){if(WIKIMEM[name]&&WIKIMEM[name].then)WIKIMEM[name].then(cb);else cb(WIKIMEM[name]);return;}
+  var c=wikiCache();
+  if(c.hasOwnProperty(name)){WIKIMEM[name]=c[name];cb(c[name]);return;}
+  var lang=/[\u0600-\u06FF]/.test(name)?"ar":"en";
+  var pr=fetch("https://"+lang+".wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(name.replace(/ /g,"_"))+"?redirect=true").then(function(r){return r.ok?r.json():null;}).then(function(j){
+    var u="";
+    if(j&&j.type==="standard"&&j.thumbnail&&j.thumbnail.source&&WIKIJOB.test(String(j.description||"")))u=String(j.thumbnail.source).replace(/^http:/,"https:");
+    return u;
+  }).catch(function(){return null;}).then(function(u){
+    if(u===null){delete WIKIMEM[name];return "";}
+    WIKIMEM[name]=u;
+    try{var cc=wikiCache(),k=0,ks=[];for(var a in cc)if(cc.hasOwnProperty(a))ks.push(a);if(ks.length>400)cc={};cc[name]=u;localStorage.setItem("mimo.wikiph.v1",JSON.stringify(cc));}catch(e){}
+    return u;
+  });
+  WIKIMEM[name]=pr;
+  pr.then(cb);
+}
+
 var POSTERMEMO={};
 function nextPoster(c){
   c._stage=(c._stage||0)+1;
@@ -2673,9 +2701,11 @@ function showDetail(it){
         x.cast.slice(0,16).forEach(function(p){
           var m=el("div","castm"),av=el("div","cav");
           var noPhoto=function(){av.textContent=initials(p.name);av.style.background=tileColor(p.name);};
+          /* 0.9.46: no photo from the provider or TMDB? Ask Wikipedia (free, no key) and keep the initials until it answers. */
+          var wiki=function(){noPhoto();wikiPhoto(p.name,function(u){if(!u||!av.parentNode)return;var wi=document.createElement("img");wi.alt="";wi.onload=function(){av.textContent="";av.style.background="";av.appendChild(wi);};wi.src=u;});};
           if(p.photo){
-            var pim=document.createElement("img");pim.alt="";pim.onerror=function(){if(pim.parentNode)pim.parentNode.removeChild(pim);noPhoto();};pim.src=p.photo;av.appendChild(pim);
-          }else noPhoto();
+            var pim=document.createElement("img");pim.alt="";pim.onerror=function(){if(pim.parentNode)pim.parentNode.removeChild(pim);wiki();};pim.src=p.photo;av.appendChild(pim);
+          }else wiki();
           m.appendChild(av);
           m.appendChild(el("div","cn",p.name));
           if(p.role)m.appendChild(el("div","cr",p.role));
