@@ -2366,7 +2366,7 @@ function showDialog(build,cls){
   var d=$("dialog");d.textContent="";d.className=cls||"";build(d);d.classList.remove("hidden");
   var f=Nav.focusables()[0];if(f)f.focus({preventScroll:true});
 }
-function exitApp(){if(window.webOS&&webOS.platformBack)webOS.platformBack();else if(andOK())window.MimoNative.exit();else window.close();}
+function exitApp(){if(window.webOS&&webOS.platformBack)webOS.platformBack();else if(window.tizen&&tizen.application){try{tizen.application.getCurrentApplication().exit();}catch(e){window.close();}}else if(andOK())window.MimoNative.exit();else window.close();}
 window.__noPicker=function(){setStatus("This device has no file picker. Add a playlist link instead.");};
 function confirmExit(){
   showDialog(function(d){
@@ -2780,30 +2780,53 @@ function trailerQR(url,it){
 /* A trailer is a YouTube video: play it in the TV's own YouTube app where the
    platform lets an app ask for that, and otherwise show a QR code for the
    phone. Nothing is embedded or proxied. */
+/* 0.9.60: the trailer plays in an overlay inside the app, on top of the detail page, with its own Close button.
+   Back, Esc and Backspace (and the Tizen Back key, mapped in the key handler) always close it, so nobody is stranded
+   on a YouTube page. Every platform uses it, including LG webOS, because handing the video to another app can leave no way back. */
+function closeTrailer(){
+  var o=document.getElementById("trailerov");if(!o)return;
+  if(o._msg)window.removeEventListener("message",o._msg);
+  if(o._blur)window.removeEventListener("blur",o._blur);
+  clearTimeout(o._tm);
+  var f=o.querySelector("iframe");if(f)f.src="about:blank";
+  o.parentNode.removeChild(o);
+  var tb=document.querySelector("#dialog .btn.trailer");if(tb)tb.focus({preventScroll:true});else restoreFocus();
+}
+function trailerOverlay(it,id){
+  if(document.getElementById("trailerov"))return;
+  var url="https://www.youtube.com/watch?v="+id;
+  var o=el("div","");o.id="trailerov";
+  var host=$("dialog").parentNode||document.body;host.appendChild(o);
+  var h=el("h2","",(it.name||"")+"  \u00B7  "+I18N.t("Trailer"));h.setAttribute("dir","auto");o.appendChild(h);
+  var stage=el("div","tstage");o.appendChild(stage);
+  var fr=document.createElement("iframe");
+  var org="";try{if(/^https?:/.test(location.protocol))org="&origin="+encodeURIComponent(location.origin);}catch(e){}
+  fr.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&rel=0&playsinline=1&enablejsapi=1"+org;
+  fr.setAttribute("allow","autoplay; encrypted-media; fullscreen");fr.setAttribute("allowfullscreen","");fr.setAttribute("tabindex","-1");fr.setAttribute("frameborder","0");
+  stage.appendChild(fr);
+  var msg=el("p","tmsg",I18N.t("Loading the trailer..."));o.appendChild(msg);
+  var row=el("div","trow");o.appendChild(row);
+  var cl=el("button","btn f primary",I18N.t("Close"));cl.onclick=closeTrailer;row.appendChild(cl);
+  var qb=el("button","btn f",I18N.t("Watch on phone (QR)"));qb.onclick=function(){trailerQR(url,it);};row.appendChild(qb);
+  var show=function(t){msg.textContent=t;};
+  o._msg=function(e){
+    if(!/youtube/.test(String(e.origin||"")))return;
+    var d=e.data;try{if(typeof d==="string")d=JSON.parse(d);}catch(x){return;}
+    if(!d)return;
+    if(d.event==="onError"||(d.event==="infoDelivery"&&d.info&&d.info.errorCode))show(I18N.t("This trailer cannot be played inside the app (YouTube blocked it). Use the QR code to watch it on your phone, or press Close."));
+    else if(d.event==="onStateChange"&&d.info===1||(d.event==="infoDelivery"&&d.info&&d.info.playerState===1)){clearTimeout(o._tm);show("");}
+  };
+  window.addEventListener("message",o._msg);
+  fr.onload=function(){try{fr.contentWindow.postMessage(JSON.stringify({event:"listening",id:1}),"*");}catch(e){}};
+  o._tm=setTimeout(function(){if(msg.textContent===I18N.t("Loading the trailer..."))show(I18N.t("If the picture stays black, this device does not let the app play YouTube here. Press Close, or use the QR code to watch on your phone."));},9000);
+  /* a click inside the video moves keyboard focus into it; take it back so the remote's Back key keeps working */
+  o._blur=function(){setTimeout(function(){var a=document.activeElement;if(a&&a.tagName==="IFRAME")cl.focus({preventScroll:true});},0);};
+  window.addEventListener("blur",o._blur);
+  cl.focus({preventScroll:true});
+}
 function openTrailer(it){
   var id=it._trailer;if(!id)return;
-  var url="https://www.youtube.com/watch?v="+id;
-  var fallback=function(){trailerQR(url,it);};
-  if(window.webOS&&webOS.service&&webOS.service.request){
-    var ids=["youtube.leanback.v4","youtube.leanback.v3","youtube.leanback.v1"],n=0;
-    var next=function(){
-      if(n>=ids.length){fallback();return;}
-      var aid=ids[n++];
-      try{
-        webOS.service.request("luna://com.webos.applicationManager",{method:"launch",parameters:{id:aid,params:{contentTarget:url}},onSuccess:function(){},onFailure:next});
-      }catch(e){next();}
-    };
-    next();return;
-  }
-  if(window.tizen&&window.tizen.application&&window.tizen.application.launchAppControl){
-    try{
-      tizen.application.launchAppControl(new tizen.ApplicationControl("http://tizen.org/appcontrol/operation/view",url),null,function(){},fallback);
-      return;
-    }catch(e){}
-  }
-  if(andOK()&&window.MimoNative.openUrl){try{window.MimoNative.openUrl(url);return;}catch(e){}}
-  if(!window.webOS&&!window.tizen){try{var w=window.open(url,"_blank");if(w)return;}catch(e){}}
-  fallback();
+  trailerOverlay(it,id);
 }
 function showDetail(it){
   var src=activeSource(),playBtn,trailerBtn,castBox,meta,plot;
@@ -2818,7 +2841,7 @@ function showDetail(it){
     playBtn=btn(tx,it.type==="series"?"Episodes":(canRes?"Resume":"Play"),function(){if(it.type==="series"){episodesDialog(it);}else{closeDialog();playWithCtx(it);}},true);
     /* Trailer sits next to Play and only appears when a trailer id is known,
        so no title ever shows a button that does nothing. */
-    trailerBtn=el("button","btn f","\u25B6  "+I18N.t("Trailer"));
+    trailerBtn=el("button","btn f trailer","\u25B6  "+I18N.t("Trailer"));
     trailerBtn.style.display="none";
     trailerBtn.onclick=function(){openTrailer(it);};
     tx.appendChild(trailerBtn);
@@ -3552,6 +3575,13 @@ function rowsNav(d){
 document.addEventListener("keydown",function(e){
   showBar();
   var k=e.keyCode;
+  if(document.getElementById("trailerov")){
+    var tov=document.getElementById("trailerov");
+    if(k===K.BACK||k===K.ESC||k===K.BKSP||k===K.STOP){e.preventDefault();closeTrailer();return;}
+    if(k===K.LEFT||k===K.RIGHT||k===K.UP||k===K.DOWN){e.preventDefault();var bs=[].slice.call(tov.querySelectorAll(".btn")),ix=bs.indexOf(document.activeElement);if(k===K.RIGHT||k===K.DOWN)ix=Math.min(bs.length-1,ix+1);else ix=Math.max(0,ix-1);if(bs[ix])bs[ix].focus({preventScroll:true});return;}
+    if(k===K.ENTER){var fa=document.activeElement;if(!fa||fa.tagName==="IFRAME"||!tov.contains(fa)){e.preventDefault();var b0=tov.querySelector(".btn");if(b0)b0.focus({preventScroll:true});}return;}
+    return;
+  }
   if(!$("player").classList.contains("hidden")){if(playerKey(e))e.preventDefault();return;}
   var a=document.activeElement,inInput=a&&a.tagName==="INPUT";
   if(k===K.LEFT||k===K.RIGHT){if(inInput)return;e.preventDefault();Nav.move(k===K.LEFT?"left":"right");return;}

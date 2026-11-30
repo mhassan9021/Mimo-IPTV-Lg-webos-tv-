@@ -798,3 +798,12 @@ body.rtl #navback svg{transform:scaleX(-1)}
 .ccard .cname,.ccard .csub{z-index:1}
 .ccard .cphoto{position:absolute;left:0;top:0;width:196px;height:138px;background-size:cover;background-position:center;background-repeat:no-repeat}
 .ccard.on:after{box-shadow:inset 0 0 0 4px #33d6c5}
+
+/* 0.9.60: in-app trailer overlay */
+#trailerov{position:absolute;left:0;top:0;right:0;bottom:0;z-index:60;background:rgba(0,0,0,0.96);text-align:center;padding-top:40px}
+#trailerov h2{font-size:34px;margin:0 0 16px;color:#fff}
+#trailerov .tstage{width:1280px;height:720px;margin:0 auto;background:#000;border-radius:10px;overflow:hidden}
+#trailerov iframe{width:1280px;height:720px;border:0;display:block}
+#trailerov .tmsg{font-size:22px;line-height:30px;color:#cfd3e2;margin:14px auto 0;width:1200px;min-height:32px}
+#trailerov .trow{margin-top:14px}
+#trailerov .trow .btn{margin:0 10px}

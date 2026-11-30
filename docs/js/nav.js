@@ -34,3 +34,18 @@ function move(dir){
 }
 window.Nav={KEY:KEY,move:move,focusables:focusables};
 })();
+
+/* 0.9.60: the Back key of other platforms is turned into the one key code the app handles (461). Tizen sends 10009,
+   some browsers send GoBack, BrowserBack or XF86Back. Runs first (capture), so every screen sees a normal Back. */
+(function(){
+  var again=false;
+  document.addEventListener("keydown",function(e){
+    if(again)return;
+    var k=e.keyCode,n=String(e.key||"");
+    if(k===10009||n==="GoBack"||n==="BrowserBack"||n==="XF86Back"){
+      e.preventDefault();e.stopImmediatePropagation();
+      var ev=document.createEvent("Event");ev.initEvent("keydown",true,true);ev.keyCode=461;ev.which=461;
+      again=true;try{(document.activeElement||document).dispatchEvent(ev);}finally{again=false;}
+    }
+  },true);
+})();
