@@ -678,7 +678,7 @@ function appendRows(){
   rowState.n=end;
 }
 /* ---------- settings ---------- */
-var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["tmdb","TMDB API key"],["prayer","Prayer times"],["library","Library and sorting"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["about","About"],["exit","Exit"]];
+var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["prayer","Prayer times"],["library","Library and sorting"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["about","About"],["exit","Exit"]];
 var LANGS=[["","Automatic"],["ar","Arabic"],["en","English"],["fr","French"],["es","Spanish"],["tr","Turkish"],["de","German"],["it","Italian"]];
 var SORTS=[["provider","Provider order"],["added","Recently added"],["rating","Top rated"],["year","Year (newest first)"],["az","A to Z"]];
 var acctInfo={};
@@ -797,6 +797,10 @@ function cycle(parent,label,opts,cur,onset){
    ratings and trailers. It is stored on this TV and sent only to TMDB. */
 function tmdbStopPhone(){
   if(st.phoneTimer){clearInterval(st.phoneTimer);st.phoneTimer=0;}
+  /* the phone remote uses the same helper: only stop the server here when the
+     TMDB page is the one that started it */
+  if(!st.tmdbPhone)return;
+  st.tmdbPhone=false;
   try{luna("phoneStop",{},3000).catch(function(){});}catch(e){}
 }
 function tmdbPane(pane){
@@ -860,6 +864,7 @@ function tmdbPane(pane){
       var img=document.createElement("img");img.className="qr";
       try{var qr=qrcode(0,"M");qr.addData(r.url);qr.make();img.src=qr.createDataURL(7,14);}catch(e){}
       box.textContent="";box.appendChild(img);
+      st.tmdbPhone=true;
       var t=el("div","qrtext","");
       t.appendChild(el("p","","1. Phone on the same Wi-Fi as this TV."));
       t.appendChild(el("p","","2. Scan the code and paste the key."));
@@ -901,6 +906,123 @@ function tmdbPane(pane){
   pane.appendChild(wrap);
 }
 
+/* ---------- 0.9.38: the phone as a remote ----------
+   The TV's own helper serves a small page on the home Wi-Fi. Every press on
+   the phone is queued there and this side drains the queue and replays it as
+   the same key codes the TV remote sends, so nothing about the app's
+   navigation has to be duplicated. Text goes into whatever field is focused,
+   or opens Search with it. Nothing leaves the home network. */
+var PH={on:false,timer:0,token:"",url:"",vol:1,hits:0,status:null};
+function phoneFire(code){
+  var ev=document.createEvent("Event");ev.initEvent("keydown",true,true);
+  ev.keyCode=code;ev.which=code;
+  var t=document.activeElement||document;t.dispatchEvent(ev);
+}
+function phoneType(txt){
+  var a=document.activeElement;
+  if(a&&a.tagName==="INPUT"){
+    a.value=txt;
+    try{a.dispatchEvent(new Event("input",{bubbles:true}));}catch(e){}
+    return;
+  }
+  st.query=txt;st.tab="search";st.view="rows";st.fromRows=false;render();
+  var i=$("f_q");
+  if(i){i.value=txt;try{i.focus({preventScroll:true});i.dispatchEvent(new Event("input",{bubbles:true}));}catch(e){}}
+}
+function phoneVol(d){
+  var v=$("video");if(!v)return;
+  PH.vol=Math.max(0,Math.min(1,Math.round((v.volume+d)*10)/10));
+  try{v.volume=PH.vol;}catch(e){}
+  if(!$("player").classList.contains("hidden"))osd(I18N.t("Volume ")+Math.round(PH.vol*100)+"%",true);
+  phoneSay(I18N.t("Volume ")+Math.round(PH.vol*100)+"%");
+}
+function phoneMute(){
+  var v=$("video");if(!v)return;
+  v.muted=!v.muted;
+  if(!$("player").classList.contains("hidden"))osd(I18N.t(v.muted?"Muted":"Sound on"),true);
+  phoneSay(I18N.t(v.muted?"Muted":"Sound on"));
+}
+function phoneSay(txt){
+  var el2=PH.status;
+  if(el2&&document.body.contains(el2))el2.textContent=txt;
+}
+function phoneCmd(c){
+  PH.hits++;
+  if(c.indexOf("text:")===0){phoneType(c.slice(5));phoneSay(I18N.t("Phone connected"));return;}
+  if(c==="volup"){phoneVol(0.1);return;}
+  if(c==="voldn"){phoneVol(-0.1);return;}
+  if(c==="mute"){phoneMute();return;}
+  if(c==="home"){st.tab="home";st.view="rows";st.fromRows=false;render();return;}
+  if(c==="search"){st.tab="search";st.view="rows";st.fromRows=false;render();return;}
+  if(c==="ok"){
+    /* a synthetic key event does not press a button the way the TV remote
+       does, so OK presses it directly */
+    var a=document.activeElement;
+    if(a&&(a.tagName==="BUTTON"||a.tagName==="A")){try{a.click();}catch(e){}phoneSay(I18N.t("Phone connected"));return;}
+  }
+  var m={up:K.UP,down:K.DOWN,left:K.LEFT,right:K.RIGHT,ok:K.ENTER,back:K.BACK,play:K.PLAY};
+  var code=m[c];
+  if(code){phoneFire(code);phoneSay(I18N.t("Phone connected"));}
+}
+function phoneStopRemote(){
+  if(PH.timer){clearInterval(PH.timer);PH.timer=0;}
+  PH.on=false;PH.token="";
+  try{luna("phoneStop",{},3000).catch(function(){});}catch(e){}
+}
+function phoneStartRemote(box,msg,btnWrap){
+  phoneStopRemote();
+  box.textContent="";
+  var wait=el("p","ssub",I18N.t("Starting the phone page..."));
+  box.appendChild(wait);
+  luna("phoneStart",{mode:"remote",label:"Mimo remote"},12000).then(function(r){
+    PH.on=true;PH.token=r.token;PH.url=r.url;PH.hits=0;st.tmdbPhone=false;
+    if(st.phoneTimer){clearInterval(st.phoneTimer);st.phoneTimer=0;}
+    var img=document.createElement("img");img.className="qr";
+    try{var qr=qrcode(0,"M");qr.addData(r.url);qr.make();img.src=qr.createDataURL(7,14);}catch(e){}
+    box.textContent="";box.appendChild(img);
+    var tx=el("div","qrtext","");
+    tx.appendChild(el("p","","1. Phone on the same Wi-Fi as this TV."));
+    tx.appendChild(el("p","","2. Scan the code. The page stays open while you use it."));
+    tx.appendChild(el("p","","3. Arrows, OK, Back, play/pause, volume and typing."));
+    var u=el("p","qrurl",r.url.replace(/\?t=.*/,"")+"  (private code in the QR)");
+    tx.appendChild(u);
+    box.appendChild(tx);
+    PH.status=el("p","ssub",I18N.t("Waiting for your phone"));
+    box.appendChild(PH.status);
+    if(btnWrap){
+      btnWrap.textContent="";
+      sbtn(btnWrap,I18N.t("New code"),function(){phoneStartRemote(box,msg,btnWrap);});
+      sbtn(btnWrap,I18N.t("Stop the phone remote"),function(){phoneStopRemote();box.textContent="";box.appendChild(el("p","ssub",I18N.t("The phone remote is stopped. The code no longer works.")));btnWrap.textContent="";msg.textContent="";});
+    }
+    if(PH.timer)clearInterval(PH.timer);
+    PH.timer=setInterval(function(){
+      if(!PH.on||!PH.token)return;
+      var tok=PH.token;
+      luna("phonePoll",{token:tok},6000).then(function(x){
+        if(!PH.on||PH.token!==tok)return;
+        if(x.expired){phoneStopRemote();phoneSay(I18N.t("The code expired. Press New code."));return;}
+        var cmds=x.cmds||[];
+        for(var i=0;i<cmds.length;i++)phoneCmd(cmds[i]);
+      }).catch(function(){});
+    },800);
+  },function(e){
+    box.textContent="";
+    box.appendChild(el("p","ssub","Could not start the phone page ("+((e&&e.message)||"helper failed")+")."));
+  });
+}
+function phonePane(pane){
+  pane.appendChild(el("h2","","Phone remote"));
+  if(!svcOK()){
+    pane.appendChild(el("p","ssub",I18N.t("The phone remote needs the Mimo helper service on the TV, which is not available in this install. Use the TV remote instead.")));
+    return;
+  }
+  var card=setCard(pane,I18N.t("Your phone as a remote"),I18N.t("Scan the code once, then use your phone for arrows, OK, Back, play/pause, volume and typing. Same Wi-Fi only, and only while Mimo is open: nothing leaves your home."));
+  var box=el("div","tmqrbox");card.appendChild(box);
+  var msg=el("p","ssub","");
+  var btnWrap=el("div","sbr");card.appendChild(btnWrap);
+  card.appendChild(msg);
+  phoneStartRemote(box,msg,btnWrap);
+}
 function settingsPane(sec,pane){
   if(sec!=="tmdb")tmdbStopPhone();
   pane.textContent="";
@@ -1012,6 +1134,8 @@ function settingsPane(sec,pane){
   } else if(sec==="tmdb"){
     tmdbPane(pane);
     return;
+  } else if(sec==="phone"){
+    phonePane(pane);
   } else if(sec==="prayer"){
     if(window.Prayer)window.Prayer.pane(pane);
     return;

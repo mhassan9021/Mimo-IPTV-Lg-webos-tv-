@@ -176,7 +176,7 @@ body.rtl #dialog.compact .switch .btn{margin:0 0 10px 10px}
 .settings{display:flex;height:1036px;padding:116px 48px 0 48px}.srail{margin-right:36px}
 .srail{width:380px;flex:0 0 auto}
 .srail h2{font-size:34px;margin-bottom:18px;padding-left:8px}
-.ritem{display:block;width:100%;text-align:left;font-size:25px;line-height:1.25;padding:12px 24px;margin-bottom:8px;border:0;border-radius:28px 8px 28px 8px;background:#161824;color:#c4c8d8}
+.ritem{display:block;width:100%;text-align:left;font-size:25px;line-height:1.25;padding:12px 24px;margin-bottom:5px;border:0;border-radius:28px 8px 28px 8px;background:#161824;color:#c4c8d8}
 .ritem.on{background:linear-gradient(90deg,#3b2f7a,#1f5f66);color:#fff;font-weight:700}
 .ritem:focus{outline:4px solid #fff;color:#fff}
 .spane{flex:1;overflow:hidden}
