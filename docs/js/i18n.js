@@ -189,6 +189,20 @@ var AR2={
 };
 for(var k in AR2){if(!(k in AR))AR[k]=AR2[k];}
 AR["{n} official free channels (news, sports, documentary, kids, culture, religion). Its own user: separate home, favourites and history. Streams can go offline."]="{n} قناة مجانية رسمية (أخبار، رياضة، وثائقي، أطفال، ثقافة، دين). لها حسابها المستقل: رئيسية ومفضلة وسجل مشاهدة منفصلة. قد تتوقف البثوث أحيانًا.";
+/* 0.9.33: cast, rating and trailer */
+var AR3={
+"Cast":"طاقم العمل","Trailer":"الإعلان",
+"Scan this code with your phone to watch the trailer on YouTube.":"امسح هذا الرمز بكاميرا هاتفك لمشاهدة الإعلان على يوتيوب.",
+"Cast, ratings and trailers":"طاقم العمل والتقييم والإعلان",
+"Your provider sends the plot and genre only. A free TMDB key fills in cast photos, character names, ratings and trailers for the titles it leaves blank. The key is saved on this TV only.":"مزوّدك يرسل القصة والتصنيف فقط. مفتاح TMDB المجاني يضيف صور طاقم العمل وأسماء الشخصيات والتقييم والإعلان للعناوين التي لا تحتوي عليها. المفتاح يُحفظ على هذا التلفاز فقط.",
+"TMDB key: ":"مفتاح TMDB: ","Paste or type the TMDB key":"الصق أو اكتب مفتاح TMDB","TMDB key":"مفتاح TMDB",
+"Get a free key at themoviedb.org: sign up, then Settings > API > create a key. Nothing is charged.":"احصل على مفتاح مجاني من themoviedb.org: سجّل حساباً ثم Settings > API > أنشئ مفتاحاً. بدون أي دفع.",
+"TMDB key saved on this TV (":"تم حفظ مفتاح TMDB على هذا التلفاز (",
+"TMDB key received from your phone and saved on this TV (":"تم استلام مفتاح TMDB من هاتفك وحفظه على هذا التلفاز (",
+"Key saved":"تم حفظ المفتاح","Test the key now":"اختبر المفتاح الآن","Nothing received":"لم يصل شيء",
+"Type the key first.":"اكتب المفتاح أولاً.","No key saved yet.":"لا يوجد مفتاح محفوظ بعد."
+};
+for(var k3 in AR3){if(!(k3 in AR))AR[k3]=AR3[k3];}
 
 
 var DAYS_AR=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
@@ -204,6 +218,8 @@ function pat(s){
   if((m=/^(\d+) h ago$/.exec(s)))return "قبل "+m[1]+" ساعة";
   if((m=/^(\d+) d ago$/.exec(s)))return "قبل "+m[1]+" يوم";
   if((m=/^Version ([\d.]+)$/.exec(s)))return "الإصدار "+m[1];
+  if((m=/^TMDB key saved on this TV \((.+)\)\.$/.exec(s)))return "تم حفظ مفتاح TMDB على هذا التلفاز ("+m[1]+").";
+  if((m=/^TMDB key received from your phone and saved on this TV \((.+)\)\. It stays on the TV only\.$/.exec(s)))return "تم استلام مفتاح TMDB من هاتفك وحفظه على هذا التلفاز ("+m[1]+"). يبقى على التلفاز فقط.";
   if((m=/^(\d+) channels?, (\d+) movies?, (\d+) series? loaded\.$/.exec(s)))return "تم تحميل "+m[1]+" قناة، "+m[2]+" فيلم، "+m[3]+" مسلسل.";
   if((m=/^(\d+) live, (\d+) movies?, (\d+) series?\. (.*)$/.exec(s)))return m[1]+" مباشر، "+m[2]+" أفلام، "+m[3]+" مسلسلات. "+t(m[4]);
   if((m=/^All free channels\s*\((\d+)\)(.*)$/.exec(s)))return "كل القنوات المجانية ("+m[1]+")"+m[2];

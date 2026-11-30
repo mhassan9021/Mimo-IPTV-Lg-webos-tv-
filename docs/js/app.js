@@ -893,6 +893,15 @@ function settingsPane(sec,pane){
     if(hasKey){var tres=el("p","ssub","");sbtn(ck,"Test key",function(){tres.textContent=I18N.t("Testing...");testSubdl(Store.prefs().subdlKey.trim()).then(function(m){tres.textContent=m;});});ck.appendChild(tres);}
     sbtn(ck,"Send key from phone (QR)",function(){phoneDialog("key",function(k){k=String(k||"").trim();if(!k){savedDialog("Nothing received","The phone page sent an empty key. Please try again.");return;}Store.setPref("subdlKey",k);settingsPane("playback",pane);savedDialog("Key saved","SubDL key received from your phone and saved on this TV ("+mask(k)+"). It stays on the TV only.",k);},"SubDL key");});
     if(hasKey)sbtn(ck,"Remove key",function(){Store.setPref("subdlKey","");settingsPane("playback",pane);});
+    var tc=setCard(pane,"Cast, ratings and trailers","Your provider sends the plot and genre only. A free TMDB key fills in cast photos, character names, ratings and trailers for the titles it leaves blank. The key is saved on this TV only.");
+    var tKey=(Store.prefs().tmdbKey||"").trim();
+    tc.appendChild(el("p","ssub","TMDB key: "+(tKey?"saved ("+mask(tKey)+")":"not set")));
+    var tin=document.createElement("input");tin.className="f sinput";tin.type="text";tin.placeholder=tKey?"Saved. Tap Remove key to change it":"Paste or type the TMDB key";tc.appendChild(tin);
+    sbtn(tc,"Save key",function(){var k=tin.value.trim();if(!k){setStatus("Type the key first.");return;}Store.setPref("tmdbKey",k);settingsPane("playback",pane);savedDialog("Key saved","TMDB key saved on this TV ("+mask(k)+").",k,testTmdb);},"primary");
+    if(tKey){var tst=el("p","ssub","");sbtn(tc,"Test key",function(){tst.textContent=I18N.t("Testing...");testTmdb(tKey).then(function(m){tst.textContent=m;});});tc.appendChild(tst);}
+    sbtn(tc,"Send key from phone (QR)",function(){phoneDialog("key",function(k){k=String(k||"").trim();if(!k){savedDialog("Nothing received","The phone page sent an empty key. Please try again.");return;}Store.setPref("tmdbKey",k);settingsPane("playback",pane);savedDialog("Key saved","TMDB key received from your phone and saved on this TV ("+mask(k)+"). It stays on the TV only.",k,testTmdb);},"TMDB key");});
+    if(tKey)sbtn(tc,"Remove key",function(){Store.setPref("tmdbKey","");settingsPane("playback",pane);});
+    tc.appendChild(el("p","ssub","Get a free key at themoviedb.org: sign up, then Settings > API > create a key. Nothing is charged."));
   } else if(sec==="library"){
     pane.appendChild(el("h2","","Library and sorting"));
     var c=setCard(pane,"Sort titles","Applies to Home rows, categories and lists.");
@@ -1745,11 +1754,20 @@ function testSubdl(key){
     return "Key works. SubDL answered normally.";
   },function(e){return "Could not reach SubDL: "+((e&&e.message)||"failed");});
 }
-function savedDialog(title,line,key){
+function testTmdb(key){
+  key=String(key||"").trim();
+  if(!key)return Promise.resolve("No key saved yet.");
+  return fetchT("https://api.themoviedb.org/3/movie/550?api_key="+encodeURIComponent(key)+"&language=en-US",12000).then(function(r){return r.json();}).then(function(j){
+    if(j&&j.status_code)return "TMDB rejected the key: "+String(j.status_message||j.status_code);
+    if(!j||!j.id)return "TMDB answered, but not in the expected format.";
+    return "Key works. TMDB answered normally.";
+  },function(e){return "Could not reach TMDB: "+((e&&e.message)||"failed");});
+}
+function savedDialog(title,line,key,tester){
   showDialog(function(d){
     d.classList.add("compact");d.appendChild(el("h2","",title));d.appendChild(el("p","note",line));
     var res=el("p","note","");
-    if(key){var tb=btn(d,"Test the key now",function(){res.textContent=I18N.t("Testing...");testSubdl(key).then(function(m){res.textContent=m;});},true);}
+    if(key){var tb=btn(d,"Test the key now",function(){res.textContent=I18N.t("Testing...");(tester||testSubdl)(key).then(function(m){res.textContent=m;});},true);}
     btn(d,"OK",function(){closeDialog();var a=$("content");var f=document.querySelector("#content .f");if(f)f.focus({preventScroll:true});});
     d.appendChild(res);
   });
@@ -1975,31 +1993,181 @@ function similarTo(it,genre){
   out.sort(function(a,b){return b.sc-a.sc;});
   return out.slice(0,14).map(function(o){return o.x;});
 }
+/* ---------- 0.9.33: cast, rating and trailer ----------
+   The provider is asked first (get_vod_info / get_series_info carry cast,
+   rating and youtube_trailer on most panels). TMDB fills the gaps, and only
+   when the user saved a free TMDB key in Settings. */
+function tmdbKey(){return String(Store.prefs().tmdbKey||"").replace(/^\s+|\s+$/g,"");}
+function tmdbGet(path,params){
+  var k=tmdbKey();
+  if(!k)return Promise.reject(new Error("no key"));
+  var q="api_key="+encodeURIComponent(k);
+  for(var p in params)if(params[p]!=null&&params[p]!=="")q+="&"+p+"="+encodeURIComponent(params[p]);
+  return fetchT("https://api.themoviedb.org/3"+path+"?"+q,12000).then(function(r){return r.json();});
+}
+function tmdbCacheGet(k){
+  try{var m=JSON.parse(localStorage.getItem("mimo.tmdb.v1")||"{}")||{},e=m[k];
+    if(!e)return null;
+    if(Date.now()-e.t>(e.v&&e.v.none?3:30)*86400000)return null;
+    return e.v;
+  }catch(x){return null;}
+}
+function tmdbCachePut(k,v){
+  try{
+    var m={};try{m=JSON.parse(localStorage.getItem("mimo.tmdb.v1")||"{}")||{};}catch(e){m={};}
+    m[k]={t:Date.now(),v:v};
+    var ks=Object.keys(m);
+    if(ks.length>60){ks.sort(function(a,b){return m[a].t-m[b].t;});ks.slice(0,ks.length-60).forEach(function(x){delete m[x];});}
+    localStorage.setItem("mimo.tmdb.v1",JSON.stringify(m));
+  }catch(e){}
+}
+/* Same idea as the episode-name lookup: a match must be the same title, not a
+   near one. Anything less confident is treated as no match. */
+function titleKey(s){return String(s||"").toLowerCase().replace(/[\(\[]\s*(19|20)\d\d\s*[\)\]]/g," ").replace(/[^0-9a-z\u0600-\u06ff]+/g," ").replace(/(^|\s)(the|a|an|el|al)(\s|$)/g," ").replace(/\s+/g," ").replace(/^\s+|\s+$/g,"");}
+function tmdbLookup(it,cb){
+  if(!tmdbKey()){cb(null);return;}
+  var nm=String(it.name||"").replace(/\s*[\(\[]\s*(19|20)\d\d\s*[\)\]]\s*$/,"").replace(/\s+/g," ").replace(/^\s+|\s+$/g,"");
+  if(!nm||nm.length<2){cb(null);return;}
+  var isTv=it.type==="series",yr=String(it.year||"");
+  if(!/^(19|20)\d\d$/.test(yr)){var ym=/[\(\[]((19|20)\d\d)[\)\]]/.exec(it.name||"");yr=ym?ym[1]:"";}
+  var ck=(isTv?"tv|":"mv|")+titleKey(nm)+"|"+yr,hit=tmdbCacheGet(ck);
+  if(hit){cb(hit.none?null:hit);return;}
+  var sp={query:nm,language:"en-US"};
+  if(yr){if(isTv)sp.first_air_date_year=yr;else sp.year=yr;}
+  tmdbGet(isTv?"/search/tv":"/search/movie",sp).then(function(j){
+    var res=(j&&j.results)||[],want=titleKey(nm),pick=null;
+    for(var i=0;i<res.length&&!pick;i++){
+      var r=res[i],names=[r.title,r.name,r.original_title,r.original_name];
+      for(var k=0;k<names.length;k++)if(names[k]&&titleKey(names[k])===want){pick=r;break;}
+    }
+    if(!pick){tmdbCachePut(ck,{none:1});cb(null);return;}
+    return tmdbGet((isTv?"/tv/":"/movie/")+pick.id,{append_to_response:"credits,videos",language:"en-US"}).then(function(x){
+      var out={cast:[],rating:0,trailer:""},cr=(x&&x.credits&&x.credits.cast)||[];
+      for(var i2=0;i2<cr.length&&out.cast.length<16;i2++){
+        var c=cr[i2];if(!c||!c.name)continue;
+        out.cast.push({name:String(c.name),role:String(c.character||""),photo:c.profile_path?"https://image.tmdb.org/t/p/w185"+c.profile_path:""});
+      }
+      var va=parseFloat(x&&x.vote_average);if(va>0&&va<=10)out.rating=Math.round(va*10)/10;
+      var vids=(x&&x.videos&&x.videos.results)||[];
+      for(var i3=0;i3<vids.length&&!out.trailer;i3++){
+        var v=vids[i3];
+        if(v&&v.site==="YouTube"&&/trailer|teaser/i.test(String(v.type||"")))out.trailer=Parse.ytId(v.key);
+      }
+      tmdbCachePut(ck,out);cb(out);
+    });
+  }).catch(function(){cb(null);});
+}
+/* Provider names first (they are the panel's own cast), with the TMDB photo
+   and character name attached where the same actor is found. */
+function mergeCast(base,tm){
+  var by={},out=[];
+  (tm||[]).forEach(function(p){by[titleKey(p.name)]=p;});
+  base.forEach(function(p){
+    var m=by[titleKey(p.name)];
+    out.push({name:p.name,role:p.role||(m?m.role:""),photo:p.photo||(m?m.photo:"")});
+  });
+  (tm||[]).forEach(function(p){
+    if(out.length>=16)return;
+    for(var i=0;i<out.length;i++)if(titleKey(out[i].name)===titleKey(p.name))return;
+    out.push(p);
+  });
+  return out;
+}
+function extrasFor(it,info,cb){
+  var base={cast:Parse.castOf(info),rating:Parse.ratingOf(info),trailer:Parse.trailerOf(info)};
+  if(!tmdbKey()||(base.cast.length>0&&base.rating>0&&base.trailer)){cb(base);return;}
+  tmdbLookup(it,function(t){
+    if(t){
+      if(!base.cast.length)base.cast=t.cast;
+      else if(t.cast&&t.cast.length)base.cast=mergeCast(base.cast,t.cast);
+      if(!(base.rating>0)&&t.rating>0)base.rating=t.rating;
+      if(!base.trailer&&t.trailer)base.trailer=t.trailer;
+    }
+    cb(base);
+  });
+}
+function trailerQR(url,it){
+  showDialog(function(d){
+    d.classList.add("confirm");
+    var box=el("div","cbox");d.appendChild(box);
+    box.appendChild(el("h2","","Trailer"));
+    var line=el("p","","Scan this code with your phone to watch the trailer on YouTube.");line.setAttribute("dir","auto");box.appendChild(line);
+    var img=document.createElement("img");img.className="qr";
+    try{var q=qrcode(0,"M");q.addData(url);q.make();img.src=q.createDataURL(8,16);}catch(e){}
+    box.appendChild(img);
+    var ul=el("p","qrurl",url);ul.setAttribute("dir","ltr");box.appendChild(ul);
+    var b=el("button","btn f primary","Back");b.onclick=closeDialog;box.appendChild(b);
+    setTimeout(function(){b.focus({preventScroll:true});},30);
+  },"confirm trailer");
+}
+/* A trailer is a YouTube video: play it in the TV's own YouTube app where the
+   platform lets an app ask for that, and otherwise show a QR code for the
+   phone. Nothing is embedded or proxied. */
+function openTrailer(it){
+  var id=it._trailer;if(!id)return;
+  var url="https://www.youtube.com/watch?v="+id;
+  var fallback=function(){trailerQR(url,it);};
+  if(window.webOS&&webOS.service&&webOS.service.request){
+    var ids=["youtube.leanback.v4","youtube.leanback.v3","youtube.leanback.v1"],n=0;
+    var next=function(){
+      if(n>=ids.length){fallback();return;}
+      var aid=ids[n++];
+      try{
+        webOS.service.request("luna://com.webos.applicationManager",{method:"launch",parameters:{id:aid,params:{contentTarget:url}},onSuccess:function(){},onFailure:next});
+      }catch(e){next();}
+    };
+    next();return;
+  }
+  if(window.tizen&&window.tizen.application&&window.tizen.application.launchAppControl){
+    try{
+      tizen.application.launchAppControl(new tizen.ApplicationControl("http://tizen.org/appcontrol/operation/view",url),null,function(){},fallback);
+      return;
+    }catch(e){}
+  }
+  if(andOK()&&window.MimoNative.openUrl){try{window.MimoNative.openUrl(url);return;}catch(e){}}
+  if(!window.webOS&&!window.tizen){try{var w=window.open(url,"_blank");if(w)return;}catch(e){}}
+  fallback();
+}
 function showDetail(it){
-  var src=activeSource(),playBtn;
+  var src=activeSource(),playBtn,trailerBtn,castBox,meta,plot;
   showDialog(function(d){
     var bg=el("div","bg"),sh=el("div","shade"),ar=el("div","art"),tx=el("div","txt");
     art(bg,it.logo);art(ar,it.logo);
     var wrap=el("div","det nobd");wrap.appendChild(bg);wrap.appendChild(sh);wrap.appendChild(ar);wrap.appendChild(tx);d.appendChild(wrap);
     tx.appendChild(el("h1","",it.name||""));
-    var meta=el("div","meta",typeLabel(it.type)+(it.cat?" \u00B7 "+it.cat:""));tx.appendChild(meta);
-    var plot=el("div","plot","");tx.appendChild(plot);
+    meta=el("div","meta",typeLabel(it.type)+(it.cat?" \u00B7 "+it.cat:""));tx.appendChild(meta);
+    plot=el("div","plot","");plot.setAttribute("dir","auto");tx.appendChild(plot);
     var prg=Store.progressOf(it),canRes=it.type!=="series"&&prg&&prg.dur>0&&prg.pos>10&&prg.pos<prg.dur-30;
     playBtn=btn(tx,it.type==="series"?"Episodes":(canRes?"Resume":"Play"),function(){if(it.type==="series"){episodesDialog(it);}else{closeDialog();playWithCtx(it);}},true);
+    /* Trailer sits next to Play and only appears when a trailer id is known,
+       so no title ever shows a button that does nothing. */
+    trailerBtn=el("button","btn f","\u25B6  "+I18N.t("Trailer"));
+    trailerBtn.style.display="none";
+    trailerBtn.onclick=function(){openTrailer(it);};
+    tx.appendChild(trailerBtn);
     var fav=btn(tx,Store.isFav(it)?I18N.t("\u2665 In favourites"):I18N.t("\u2661 Add to favourites"),function(){Store.toggleFav(it);fav.textContent=Store.isFav(it)?I18N.t("\u2665 In favourites"):I18N.t("\u2661 Add to favourites");});
     btn(tx,"Back",closeDialog);
+    castBox=el("div","castwrap");castBox.style.display="none";tx.appendChild(castBox);
     var more=el("div","more");more.appendChild(el("h3","","More like this"));var mstrip=el("div","mstrip");more.appendChild(mstrip);wrap.appendChild(more);
     var placeMore=function(){
       try{
         var bs=tx.querySelectorAll(".btn"),last=bs[bs.length-1];
         if(!last)return;
         var bottom=tx.offsetTop+last.offsetTop+last.offsetHeight+26;
+        /* the cast row sits under the buttons and grows the column, so the
+           strip is placed below whichever of the two ends lower */
+        if(castBox.style.display!=="none"&&castBox.offsetHeight>0){
+          var cb=tx.offsetTop+castBox.offsetTop+castBox.offsetHeight+22;
+          if(cb>bottom)bottom=cb;
+        }
+        var room=1080-bottom-18;
+        if(room<130){more.style.display="none";return;}
+        more.style.display="block";
         more.style.top=Math.round(bottom)+"px";more.style.bottom="auto";
-        var room=1080-bottom-20;
-        if(room>140)mstrip.style.height=Math.min(296,Math.round(room))+"px";
+        mstrip.style.height=Math.min(296,Math.round(room))+"px";
       }catch(e){}
     };
-    setTimeout(placeMore,30);setTimeout(placeMore,300);setTimeout(placeMore,900);
+    setTimeout(placeMore,30);setTimeout(placeMore,300);setTimeout(placeMore,900);setTimeout(placeMore,1500);
     /* The plot arrives from the provider after the buttons are laid out and
        pushes them down, so the strip is re-placed whenever the text column
        changes height instead of only once. */
@@ -2014,30 +2182,66 @@ function showDetail(it){
       sims.forEach(function(x){mstrip.appendChild(card(x,sims));});
     };
     d._more("");
+    d._state={info:null,tmdbRating:0};
+    var paintMeta=function(){
+      var info=d._state.info||{},bits=[typeLabel(it.type)];
+      if(it.cat)bits.push(it.cat);
+      var y=(info.releasedate||info.releaseDate||info.year||it.year||"").toString().slice(0,4);if(y)bits.push(y);
+      if(info.genre)bits.push(String(info.genre));
+      if(info.duration)bits.push(String(info.duration));
+      var r=Parse.ratingOf(info),lab="IMDb";
+      if(!(r>0)&&d._state.tmdbRating>0){r=d._state.tmdbRating;lab="TMDB";}
+      if(r>0)bits.push("\u2605 "+r.toFixed(1)+"/10 "+lab);
+      meta.textContent=bits.join(" \u00B7 ");
+    };
+    d._extras=function(x){
+      if(!x||!tx.parentNode)return;
+      if(!(Parse.ratingOf(d._state.info)>0)&&x.rating>0)d._state.tmdbRating=x.rating;
+      paintMeta();
+      if(x.trailer){it._trailer=x.trailer;trailerBtn.style.display="";}
+      if(x.cast&&x.cast.length){
+        castBox.textContent="";
+        castBox.appendChild(el("div","casth","Cast"));
+        var strip=el("div","cast");castBox.appendChild(strip);
+        x.cast.slice(0,16).forEach(function(p){
+          var m=el("div","castm"),av=el("div","cav");
+          var noPhoto=function(){av.textContent=initials(p.name);av.style.background=tileColor(p.name);};
+          if(p.photo){
+            var pim=document.createElement("img");pim.alt="";pim.onerror=function(){if(pim.parentNode)pim.parentNode.removeChild(pim);noPhoto();};pim.src=p.photo;av.appendChild(pim);
+          }else noPhoto();
+          m.appendChild(av);
+          m.appendChild(el("div","cn",p.name));
+          if(p.role)m.appendChild(el("div","cr",p.role));
+          strip.appendChild(m);
+        });
+        castBox.style.display="block";
+      }
+      placeMore();setTimeout(placeMore,80);setTimeout(placeMore,400);
+    };
     d._fill=function(info){
       if(!info)return;
-      var bits=[typeLabel(it.type)];if(it.cat)bits.push(it.cat);
-      var y=(info.releasedate||info.releaseDate||info.year||"").toString().slice(0,4);if(y)bits.push(y);
-      if(info.genre)bits.push(info.genre);if(info.duration)bits.push(info.duration);if(info.rating&&+info.rating>0)bits.push("\u2605 "+info.rating);
-      meta.textContent=bits.join(" \u00B7 ");
+      d._state.info=info;
+      paintMeta();
       plot.textContent=info.plot||info.description||"";
       placeMore();setTimeout(placeMore,60);setTimeout(placeMore,400);
       if(d._more&&info.genre)d._more(String(info.genre));
       var b=info.backdrop_path;b=Array.isArray(b)?b[0]:b;if(b){art(bg,b);wrap.classList.remove("nobd");wrap.classList.add("sharp");}
-      it.tmdb=it.tmdb||info.tmdb_id||info.tmdb||"";it.imdb=it.imdb||info.imdb_id||"";if(y)it.year=y;
+      it.tmdb=it.tmdb||info.tmdb_id||info.tmdb||"";it.imdb=it.imdb||info.imdb_id||"";
+      var y=(info.releasedate||info.releaseDate||info.year||"").toString().slice(0,4);if(y)it.year=y;
       var sl=info.subtitles||info.subtitle;if(sl&&!Array.isArray(sl))sl=[sl];
       if(sl&&sl.length&&!it.subs){it.subs=[];sl.forEach(function(x){var u=typeof x==="string"?x:(x&&(x.url||x.file||x.link));if(u&&/^https?:/i.test(u))it.subs.push({url:u,lang:x&&(x.lang||x.language),label:x&&x.label});});}
       var cover=info.movie_image||info.cover;if(cover&&!it.logo){art(ar,cover);if(!b)art(bg,cover);}
+      extrasFor(it,info,function(x){var dl=$("dialog");if(dl&&!dl.classList.contains("hidden")&&dl._extras)dl._extras(x);});
     };
   },"detail");
   if(playBtn)playBtn.focus({preventScroll:true});
   if(src&&src.kind==="xtream"){
-    var url=null,pick=null;
-    if(it.type==="movies"&&it.streamId!=null){url=Parse.xtreamApi(src,"get_vod_info","&vod_id="+encodeURIComponent(it.streamId));pick=function(j){return j&&j.info;};}
-    if(it.type==="series"&&it.seriesId!=null){url=Parse.xtreamApi(src,"get_series_info","&series_id="+encodeURIComponent(it.seriesId));pick=function(j){return j&&j.info;};}
-    if(url)fetchT(url,15000).then(function(r){return r.json();}).then(function(j){var d=$("dialog");if(!d.classList.contains("hidden")&&d._fill)d._fill(pick(j));}).catch(function(){});
+    ensureInfo(it).then(function(){var d=$("dialog");if(d&&!d.classList.contains("hidden")&&d._fill)d._fill(it._info);});
+  }else{
+    extrasFor(it,null,function(x){var d=$("dialog");if(d&&!d.classList.contains("hidden")&&d._extras)d._extras(x);});
   }
 }
+
 function openItem(it,list){
   if(it.type==="episode"){play([it],0);return;}
   if(it.type==="live"){var l=(list||[it]).filter(function(x){return x.type==="live";});play(l,l.indexOf(it));}

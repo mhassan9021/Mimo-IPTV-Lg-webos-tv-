@@ -26,11 +26,17 @@ http.createServer((q,r)=>{const u=new URL(q.url,H);
   if(a==='get_vod_streams') return J(r,Array.from({length:20},(_,i)=>({stream_id:200+i,name:'XMovie '+(i+1),stream_icon:H+'/logo/M'+i+'.svg',category_id:String(i%2),container_extension:'mp4',rating:String((i*37%90)/10),added:String(1700000000+i*1000)})));
   if(a==='get_series_categories') return J(r,scats.map((n,i)=>({category_id:String(i),category_name:n})));
   if(a==='get_series') return J(r,Array.from({length:8},(_,i)=>({series_id:300+i,name:i===1?'Breaking Bad':'XSeries '+(i+1),cover:H+'/logo/S'+i+'.svg',category_id:'0',rating:String(5+i/2),last_modified:String(1700000000+i*5000)})));
-  if(a==='get_vod_info') return J(r,{info:{plot:'A synthetic test plot used only by the mock server. It shows how the description area looks when a provider supplies one.',genre:'Action, Test',releasedate:'2024-05-01',rating:'7.4',duration:'01:45:00',backdrop_path:[]}});
+  if(a==='get_vod_info'){
+    const vid=u.searchParams.get('vod_id');
+    /* 0.9.33: 200 carries the full provider detail set (cast, rating, trailer);
+       201 carries none of it, so the TMDB gap-filling path can be tested. */
+    if(vid==='200') return J(r,{info:{plot:'A synthetic test plot used only by the mock server. It shows how the description area looks when a provider supplies one.',genre:'Action, Test',releasedate:'2024-05-01',rating:'7.9',duration:'01:45:00',director:'Taylor Sheridan',cast:'Sylvester Stallone, Martin Starr, Jay Will, Vincent Piazza, Andrea Savage, Chris Calderon, Garrett Hedlund',youtube_trailer:'hX9wOZ7j5lQ',backdrop_path:[]}});
+    return J(r,{info:{plot:'Provider sent the plot only: no cast, no rating and no trailer.',genre:'Action, Test',releasedate:'2024-05-01',rating:'0',duration:'01:45:00',backdrop_path:[]}});
+  }
   if(a==='get_series_info'){
     const sid=u.searchParams.get('series_id');
     if(sid==='301'||sid==='302') return J(r,{info:{plot:'Generic episode names from the provider.',genre:'Drama',releaseDate:'2023-01-01',rating:'8.1',backdrop_path:[]},episodes:{1:[{id:911,episode_num:1,title:'Episode 1',container_extension:'mp4',info:{}},{id:912,episode_num:2,title:'Episode 2',container_extension:'mp4',info:{}}],2:[{id:913,episode_num:1,title:'Episode 1',container_extension:'mp4'}]}});
-    return J(r,{info:{plot:'Synthetic series plot from the mock server.',genre:'Comedy',releaseDate:'2023-01-01',rating:'8.1',backdrop_path:[]},episodes:{1:[{id:901,episode_num:1,title:'S1 E01 Pilot',container_extension:'mp4',info:{movie_image:'http://127.0.0.1:8100/test/s19-home.png',rating:'8.4',duration:'00:45:12',plot:'The crew meets for the first time and a small job turns into something much bigger than anyone planned for.'}},{id:902,episode_num:2,title:'Two',container_extension:'mp4',info:{rating:'7.9',duration:'3000'}}],2:[{id:903,episode_num:1,title:'Return',container_extension:'mp4'}]}});}
+    return J(r,{info:{plot:'Synthetic series plot from the mock server.',genre:'Comedy',releaseDate:'2023-01-01',rating:'8.1',cast:'Bob Odenkirk, Rhea Seehorn, Jonathan Banks, Giancarlo Esposito',youtube_trailer:'HqB7N5Wp0kE',backdrop_path:[]},episodes:{1:[{id:901,episode_num:1,title:'S1 E01 Pilot',container_extension:'mp4',info:{movie_image:'http://127.0.0.1:8100/test/s19-home.png',rating:'8.4',duration:'00:45:12',plot:'The crew meets for the first time and a small job turns into something much bigger than anyone planned for.'}},{id:902,episode_num:2,title:'Two',container_extension:'mp4',info:{rating:'7.9',duration:'3000'}}],2:[{id:903,episode_num:1,title:'Return',container_extension:'mp4'}]}});}
  }
  const m=/^\/(live|movie|series)\/[^/]+\/[^/]+\/\d+\.(\w+)$/.exec(u.pathname);
  if(m){r.writeHead(302,{location:H+'/media/'+(m[1]==='live'?'live.m3u8':'movie.mp4')});return r.end();}

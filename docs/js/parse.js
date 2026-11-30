@@ -95,6 +95,71 @@ function mapEpisodes(src,info){
   });
   return out;
 }
-window.Parse={parseM3U:parseM3U,xtreamApi:xtreamApi,mapXtream:mapXtream,mapEpisodes:mapEpisodes,normServer:normServer};
+/* ---------- 0.9.33: cast, rating and trailer ----------
+   Providers send these in several shapes: a comma-separated string, an array
+   of names, or an array of objects. Anything missing stays missing; the detail
+   page asks TMDB only for the gaps. */
+function peopleList(raw){
+  var out=[];
+  if(!raw)return out;
+  if(typeof raw==="object"&&raw.length!=null){
+    for(var i=0;i<raw.length;i++){
+      var o=raw[i];
+      if(typeof o==="string")out.push(o);
+      else if(o)out.push({name:String(o.name||o.actor||o.original_name||""),role:String(o.character||o.role||""),photo:String(o.profile_path||o.photo||"")});
+    }
+    return out;
+  }
+  var parts=String(raw).split(/\s*[,;|]\s*|\s{2,}|\n/);
+  for(var j=0;j<parts.length;j++){
+    var p=parts[j].replace(/^\s+|\s+$/g,"");if(!p)continue;
+    /* "Robert Downey, Jr." and "Jr." stay with the name before them */
+    if(out.length&&(/^[a-z]/.test(p)||p.length<4)){out[out.length-1]+=", "+p;continue;}
+    out.push(p);
+  }
+  return out;
+}
+function castOf(info){
+  if(!info)return [];
+  var arr=peopleList(info.cast||info.actors||info.stars||""),list=[],seen={};
+  var push=function(nm,role,photo){
+    nm=String(nm||"").replace(/^\s+|\s+$/g,"");
+    if(!nm||nm.length>60)return;
+    role=String(role||"").replace(/^\s+|\s+$/g,"").replace(/^(as|as:)\s+/i,"");
+    var k=nm.toLowerCase();if(seen[k])return;seen[k]=1;
+    list.push({name:nm,role:role,photo:String(photo||"")});
+  };
+  for(var i=0;i<arr.length&&list.length<24;i++){
+    var e=arr[i];
+    if(typeof e==="string"){
+      var m=/^(.+?)\s+(?:as|as:)\s+(.+)$/i.exec(e),m2=/^(.+?)\s*\(([^)]*)\)\s*$/.exec(e);
+      if(m)push(m[1],m[2],"");
+      else if(m2)push(m2[1],m2[2],"");
+      else push(e,"","");
+    } else push(e.name,e.role,e.photo);
+  }
+  return list;
+}
+/* A YouTube id from an id, a watch link, a short link or an embed link. */
+function ytId(v){
+  var s=String(v||"").replace(/^\s+|\s+$/g,"");
+  if(!s)return "";
+  var m=/(?:v=|youtu\.be\/|embed\/|shorts\/|\/v\/)([A-Za-z0-9_-]{11})/.exec(s);
+  if(m)return m[1];
+  return /^[A-Za-z0-9_-]{11}$/.test(s)?s:"";
+}
+function trailerOf(info){
+  if(!info)return "";
+  return ytId(info.youtube_trailer||info.trailer||info.youtube_trailer_id||info.youtube||"");
+}
+function ratingOf(info){
+  if(!info)return 0;
+  var r=parseFloat(info.rating);
+  if(!(r>0))r=parseFloat(info.rating_5based)*2;
+  if(!(r>0))r=parseFloat(info.vote_average);
+  return (r>0&&r<=10)?Math.round(r*10)/10:0;
+}
+window.Parse={parseM3U:parseM3U,xtreamApi:xtreamApi,mapXtream:mapXtream,mapEpisodes:mapEpisodes,normServer:normServer,
+  castOf:castOf,trailerOf:trailerOf,ratingOf:ratingOf,ytId:ytId};
 if(typeof module!=="undefined") module.exports=window.Parse;
 })();
