@@ -102,3 +102,8 @@ body.rtl .tmact .btn{margin:0 0 10px 12px}
 /* dialogs opened from a right-to-left page */
 body.rtl #dialog .dform{text-align:right}
 body.rtl #dialog h2,body.rtl #dialog p.note{text-align:right}
+
+/* Tonight row */
+html[dir="rtl"] .tnc,body.rtl .tnc{margin-right:0;margin-left:16px;text-align:right}
+html[dir="rtl"] .tnrow h2 span,body.rtl .tnrow h2 span{margin-left:0;margin-right:12px}
+html[dir="rtl"] .tnc .tnv,body.rtl .tnc .tnv{text-align:right}

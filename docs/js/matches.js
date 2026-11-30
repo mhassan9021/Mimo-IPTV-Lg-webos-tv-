@@ -466,5 +466,20 @@ document.addEventListener("keydown",function(e){
   }
 },true);
 
-window.Matches={page:page,load:load,state:M,refresh:function(){cacheClear();M.loaded=false;}};
+
+/* ---------- what the Tonight row shows ----------
+   Live matches and the next kick-offs, in Cairo time and in the current
+   language, from the day already loaded for the Matches section. */
+function tonightInfo(){
+  var out={live:[],later:[]};
+  for(var i=0;i<M.ev.length;i++){
+    var e=M.ev[i];
+    if(e.s==="in")out.live.push({id:e.id,h:e.h.n,a:e.a.n,sc:scoreText(e),lg:leagueName(e),t:hm(e.d)});
+    else if(e.s==="pre")out.later.push({id:e.id,h:e.h.n,a:e.a.n,lg:leagueName(e),t:hm(e.d),tok:evTok(e)});
+  }
+  out.live.sort(function(x,y){return 0;});
+  out.later.sort(function(x,y){return x.tok-y.tok;});
+  return out;
+}
+window.Matches={page:page,load:load,state:M,tonight:tonightInfo,ready:function(){return !!M.loaded;},refresh:function(){cacheClear();M.loaded=false;}};
 })();

@@ -9,7 +9,7 @@ var AR={
 "Continue watching":"متابعة المشاهدة","Popular movies":"أفلام رائجة","Featured series":"مسلسل مميز","Live now":"مباشر الآن","Featured movie":"فيلم مميز",
 "Top rated":"الأعلى تقييماً","Recently added":"أضيف حديثاً","Newest":"الأحدث","More like this":"مشابه لهذا",
 "↻  Start over":"↻  من البداية","ⓘ  More info":"ⓘ  المزيد","View all\n":"عرض الكل\n","Show more\n":"عرض المزيد\n","Show more  (":"عرض المزيد  (",
-" min left":" دقيقة متبقية"," left":" متبقٍ",
+" min left":" دقيقة متبقية"," left":" متبقٍ","Tonight":"الليلة","now":"الآن","Loading matches...":"جارٍ تحميل المباريات...",
 /* types and labels */
 "Movie":"فيلم","Episode":"حلقة","Live":"مباشر","Hidden":"مخفي","Events":"الفعاليات","Guide":"الدليل","Channels":"القنوات","Favourites":"المفضلة",
 "Category: ":"الفئة: ","Sort: ":"الترتيب: ","Sort by":"ترتيب حسب","Original order":"الترتيب الأصلي","Provider order":"ترتيب المزود","A to Z":"من أ إلى ي","Year (newest first)":"السنة (الأحدث أولاً)","Categories and list (default)":"فئات وقائمة (افتراضي)","Tile grid (old)":"شبكة مصغرات (قديم)",

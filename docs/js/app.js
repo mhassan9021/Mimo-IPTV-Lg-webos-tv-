@@ -1125,6 +1125,8 @@ function render(){
   if(!defs.length){c.appendChild(el("div","empty","Nothing in this section."));return;}
   var hi=pickHero(t);if(hi){st.hero=hi;c.appendChild(heroEl(hi));}
   var rows=el("div","rows");c.appendChild(rows);
+  /* 0.9.36: the Tonight row answers "what now" before anything else on Home. */
+  if(t==="home"&&window.Tonight){var tn=window.Tonight.row();if(tn)rows.appendChild(tn);}
   rowState={defs:defs,n:0};appendRows();
 }
 function norm(x){
@@ -3062,7 +3064,7 @@ var sw15=$("sw_15");if(sw15)sw15.onclick=function(){hideSleepWarn();setSleep(15)
 var ngo=$("n_go");if(ngo)ngo.onclick=function(){stopNextUp();if(hasNext())play(player.items,player.idx+1);};
 var nno=$("n_no");if(nno)nno.onclick=function(){stopNextUp();};$("c_cc").onclick=function(){openTracks();};$("c_st").onclick=function(){openTracks("menu");};
 document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&$("dialog").contains(t)){$("dialog").scrollTop=0;}});
-window.__app={st:st,byName:byName,nameKey:nameKey,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem};
+window.__app={st:st,byName:byName,nameKey:nameKey,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem,contItems:contItems,openItem:openItem};
 start();
 })();
 

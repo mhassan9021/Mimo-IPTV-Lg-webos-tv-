@@ -203,6 +203,24 @@ body.rtl #dialog.compact .switch .btn{margin:0 0 10px 10px}
 
 .strip>.card{margin-right:20px}.strip.ghost>.card{margin-right:16px}
 
+/* 0.9.36: the Tonight row. Wide, short tiles: a value he can read from the
+   sofa (the time, the score), then who or what it is. */
+.tnrow{margin-bottom:6px}
+.tnrow .tnstrip{padding-top:8px;padding-bottom:14px}
+.tnc{position:relative;flex:0 0 auto;width:272px;height:150px;border-radius:12px;border:0;background:linear-gradient(150deg,#1e2231,#141721);color:#fff;text-align:left;padding:16px 18px;margin-right:16px;overflow:hidden;white-space:normal}
+.tnc .tnv{font-size:32px;font-weight:800;line-height:36px;margin-bottom:6px;letter-spacing:0.5px;direction:ltr}
+.tnc .tnt{font-size:20px;font-weight:700;line-height:25px;max-height:50px;overflow:hidden}
+.tnc .tns{font-size:16px;color:#9aa0b4;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tnc.tnprayer{background:linear-gradient(150deg,#123028,#141721)}
+.tnc.tnprayer .tnv{color:#33d6c5}
+.tnc.tnlive{background:linear-gradient(150deg,#30161c,#141721)}
+.tnc.tnlive .tnv{color:#ff6b6b}
+.tnc.tnload{cursor:default;opacity:0.7}
+.tnc:focus{outline:5px solid #fff;transform:scale(1.06);z-index:5}
+.tnc:hover{outline:3px solid rgba(255,255,255,0.50);outline-offset:-3px}
+.tnc.tnload:hover{outline:0}
+
+
 #dialog.eps{padding:50px 70px 20px 70px}
 .seasons{margin-bottom:14px;white-space:nowrap;overflow:visible;padding:6px 0}
 .stab{font-size:24px;padding:10px 24px;margin-right:12px;border-radius:30px;border:0;background:#242a3b;color:#fff}
