@@ -11,6 +11,10 @@ var S={
     h[k]={id:it.id,name:it.name,logo:it.logo,cat:it.cat,type:it.type,url:it.url,seriesId:it.seriesId,streamId:it.streamId,subs:it.subs,show:it.show,season:it.season,ep:it.ep,tmdb:it.tmdb,imdb:it.imdb,year:it.year,t:Date.now(),pos:pos!=null?pos:(o.pos||0),dur:dur!=null?dur:(o.dur||0)};
     var ks=Object.keys(h);if(ks.length>60){ks.sort(function(a,b){return h[a].t-h[b].t;}).slice(0,ks.length-60).forEach(function(x){delete h[x];});}
     save("history",h);},
+  watched:function(it){var w=load("watched",{})[prof()+S.active()+"|"+it.id];return w===true?true:(w===false?false:null);},
+  setWatched:function(it,on){var w=load("watched",{}),k=prof()+S.active()+"|"+it.id;w[k]=!!on;save("watched",w);
+    if(!on){var h=load("history",{});if(h[k]){h[k].pos=0;save("history",h);}}},
+  lastSeen:function(it){var h=load("history",{})[prof()+S.active()+"|"+it.id];return h?(h.t||0):0;},
   prefs:function(){return load("prefs",{});},
   setPref:function(k,v){var p=load("prefs",{});p[k]=v;save("prefs",p);},
   sources:function(){return load("sources",[]);},

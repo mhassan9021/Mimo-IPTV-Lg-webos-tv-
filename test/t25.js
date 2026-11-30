@@ -1,0 +1,20 @@
+const pp=require('/downloads/tvplayer/node_modules/puppeteer-core');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await pp.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:1600,height:900});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('http://127.0.0.1:8100/index.html');
+await p.evaluate(()=>{localStorage.clear();localStorage.setItem('sources',JSON.stringify([{id:'s1',name:'T',kind:'xtream',server:'http://127.0.0.1:8099',user:'u',pass:'pw'}]));localStorage.setItem('active','"s1"');localStorage.setItem('prefs',JSON.stringify({lang:'en'}));});
+await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(4000);
+const open=async()=>{await p.evaluate(()=>{const a=window.__app;a.st.tab='series';a.render();});
+await p.evaluate(()=>{const f=[...document.querySelectorAll('#content .card')][0];if(f)f.click();});await sleep(2500);
+await p.evaluate(()=>{const b=[...document.querySelectorAll('#dialog button, .dlg button')].find(e=>/episode|play/i.test(e.textContent));if(b)b.click();});await sleep(2500);};
+await open();
+console.log('n',await p.evaluate(()=>document.querySelectorAll('.ep').length),'cue',await p.evaluate(()=>(document.querySelector('.epcue')||{}).textContent));
+await p.evaluate(()=>{const e=document.querySelectorAll('.ep');e[0]._toggle();});await sleep(200);
+await p.evaluate(()=>{const e=document.querySelectorAll('.ep');e[1]._toggle();});await sleep(200);
+// make 3rd partial
+await p.evaluate(()=>{const w=JSON.parse(localStorage.getItem('watched'));const k=Object.keys(w)[1];delete w[k];localStorage.setItem('watched',JSON.stringify(w));const h={};h[k]={id:k.split('|').pop(),t:Date.now(),pos:420,dur:1300};localStorage.setItem('history',JSON.stringify(h));
+const ks=Object.keys(w);const h2=JSON.parse(localStorage.getItem('history'));ks.forEach((x,i)=>{h2[x]={id:x.split('|').pop(),t:Date.now()-1000*(5-i),pos:0,dur:1300};});localStorage.setItem('history',JSON.stringify(h2));});
+await p.keyboard.press('Escape');await sleep(500);
+await open();
+console.log('cue',await p.evaluate(()=>(document.querySelector('.epcue')||{}).textContent),'focus',await p.evaluate(()=>{const a=document.activeElement;return a.className+' | '+(a.querySelector('.epl')||{}).textContent}),'seen',await p.evaluate(()=>document.querySelectorAll('.ep.seen').length),'prog',await p.evaluate(()=>document.querySelectorAll('.epprog').length));
+await p.screenshot({path:'/downloads/t25-watched.png'});await b.close();})();

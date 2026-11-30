@@ -2,6 +2,7 @@
    any string missing from AR shows in English, so nothing ever breaks. */
 (function(){
 var AR={
+"Watched":"تمت المشاهدة"," \u00B7 Watched":" \u00B7 تمت المشاهدة","Resume":"استئناف","Continue":"متابعة","Start":"ابدأ","Watched all":"شاهدت الكل","Next up":"التالي","Resume here":"استأنف من هنا","Mark season watched / unwatched":"تحديد الموسم كمشاهد / غير مشاهد","OK  Play        Hold OK  Watched on/off        BACK  Return":"موافق  تشغيل        اضغط مطولا  مشاهد/غير مشاهد        رجوع",
 "Warning: the TV could not reach its own helper page (":"تنبيه: لم يتمكن التلفاز من الوصول إلى صفحته المساعدة (","). The phone will not reach it either. Type the details on the TV instead.":"). لن يصل إليها الهاتف أيضا. اكتب البيانات على التلفاز.",
 "Time format":"تنسيق الوقت","Used for the clock, prayer times and match times.":"يُستخدم للساعة وأوقات الصلاة وأوقات المباريات.","Time":"الوقت","12-hour (AM/PM)":"12 ساعة (ص/م)","24-hour":"24 ساعة","Default":"الافتراضي","Device time, Cairo weather":"وقت الجهاز، طقس القاهرة","Make kids profile":"اجعله ملف أطفال","Make grown-up":"اجعله ملف كبار",
 /* top bar and tabs */
