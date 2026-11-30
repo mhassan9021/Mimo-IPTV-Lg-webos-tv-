@@ -677,6 +677,8 @@ function wikiFilm(it,cb){
   step(0);
 }
 function pumpImgs(){
+  /* 0.9.53: while a title is playing, poster downloads wait so the stream gets the whole connection */
+  var pl0=document.getElementById("player");if(pl0&&!pl0.classList.contains("hidden"))return;
   /* drop loads whose card left the page; far-away loads keep their slot unless the queue is busy */
   IQ.pending=IQ.pending.filter(function(c){return document.body.contains(c)&&!c._img.src;});
   IQ.active.slice().forEach(function(c){
@@ -2848,7 +2850,7 @@ function play(items,idx){
   player.items=items;player.idx=idx;stopNextUp();
   var it=items[idx],v=$("video");
   $("player").classList.remove("hidden");
-  stopMedia();applyAspect();try{v.playbackRate=1;}catch(e){}
+  stopMedia();applyAspect();try{v.playbackRate=1;v.preload="auto";}catch(e){}
   player.live=(it.type==="live");
   osd(cleanName(it.name)+(player.live?(items.length>1?"   (Up/Down: channel, Info: audio and subtitles)":"   (Info: audio and subtitles)"):"   (Up: audio and subtitles)"));
   var url=it.url,isHls=/\.m3u8(\?|$)/i.test(url),eng=Store.prefs().engine||"hlsjs";
@@ -2906,7 +2908,7 @@ function saveProgress(){
   Store.touch(it,pos,v.duration);
 }
 function stopMedia(){scrubEnd();stopAudio();hideAudioScreen();if(player)player.audio=false;var v=$("video");clearInterval(player.progT);try{saveProgress();}catch(e){}Tracks.end();closeTracks();if(player.hls){try{player.hls.destroy();}catch(e){}player.hls=null;}try{v.pause();}catch(e){}v.removeAttribute("src");try{v.load();}catch(e){}}
-function closePlayer(){clearTimeout(player.sleepT);player.sleepAt=0;player.sleepM=0;hideCtl();stopMedia();refreshProgress();$("player").classList.add("hidden");restoreFocus();}
+function closePlayer(){clearTimeout(player.sleepT);player.sleepAt=0;player.sleepM=0;hideCtl();stopMedia();refreshProgress();$("player").classList.add("hidden");try{pumpImgs();}catch(e){}restoreFocus();}
 function osd(t,keep){var o=$("osd"),c=$("ccbtn");o.textContent=t;o.classList.remove("fade");c.classList.remove("fade");clearTimeout(player.osdTimer);if(!keep)player.osdTimer=setTimeout(function(){o.classList.add("fade");c.classList.add("fade");},3500);}
 function refreshProgress(){if(st.view==="rows"&&st.tab==="home"){var y=$("content").scrollTop;render();$("content").scrollTop=y;}}
 /* ---- audio and subtitle panel ---- */
