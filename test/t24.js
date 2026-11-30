@@ -1,0 +1,14 @@
+const pp=require('/downloads/tvplayer/node_modules/puppeteer-core');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await pp.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+for(const L of ['en']){const p=await b.newPage();await p.setViewport({width:1600,height:900});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://127.0.0.1:8100/index.html');
+await p.evaluate((L)=>{localStorage.clear();localStorage.setItem('sources',JSON.stringify([{id:'s1',name:'T',kind:'xtream',server:'http://127.0.0.1:8099',user:'u',pass:'pw'}]));localStorage.setItem('active','"s1"');localStorage.setItem('prefs',JSON.stringify({lang:L}));},L);
+await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(3500);
+console.log(L,'clock',await p.evaluate(()=>document.querySelector('#clock .ct').textContent));
+await p.evaluate(()=>{window.PalmServiceBridge=function(){var self=this;this.call=function(){setTimeout(function(){self.onservicecallback(JSON.stringify({returnValue:false,errorText:'Service does not exist: io.byoplayer.tv.service.'}));},30);};};});
+await p.evaluate(()=>{const a=window.__app;a.st.secNow='tmdb';a.st.tab='settings';a.render();});await sleep(2000);
+console.log(await p.evaluate(()=>document.querySelector('.tmqr')?document.querySelector('.tmqr').innerText.slice(0,260):'no right card'));
+await p.screenshot({path:'/downloads/t24-dead.png'});
+await p.evaluate(()=>{const a=window.__app;a.st.secNow='add';a.render();});await sleep(800);
+console.log(await p.evaluate(()=>[...document.querySelectorAll('.spane .btn')].map(x=>x.textContent).join(' | ')));
+await b.close();}})();

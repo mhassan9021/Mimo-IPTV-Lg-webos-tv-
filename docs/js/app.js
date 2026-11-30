@@ -134,7 +134,11 @@ function bytesToText(buf){
 var UAS=["VLC/3.0.18 LibVLC/3.0.18","IPTVSmartersPro/3.1.5","okhttp/4.9.3"];
 function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
 function mask(u){u=String(u||"");return u.length<=4?u.replace(/./g,"*")+" ("+u.length+" chars)":u.slice(0,2)+"***"+u.slice(-2)+" ("+u.length+" chars)";}
-function svcOK(){return typeof window.PalmServiceBridge!=="undefined";}
+/* 0.9.61: on a TV where the helper service was never installed (for example a package without it), the first call says
+   "Service does not exist". From then on the app treats the helper as absent, so the QR buttons disappear and
+   fetches go through the browser instead of a service that is not there. */
+var SVCDEAD=false;
+function svcOK(){return typeof window.PalmServiceBridge!=="undefined"&&!SVCDEAD;}
 /* ---- Android WebView bridge (MimoNative): same role as the luna helper on webOS ---- */
 var andSeq=0;
 function andOK(){return typeof window.MimoNative!=="undefined";}
@@ -169,7 +173,7 @@ function luna(method,params,ms){
       b.onservicecallback=function(m){
         if(done)return;done=true;clearTimeout(t);
         var r;try{r=JSON.parse(m);}catch(e){return rej(new Error("helper bad reply"));}
-        if(r.returnValue===false)return rej(new Error(r.errorText||r.error||"helper failed"));
+        if(r.returnValue===false){var et=String(r.errorText||r.error||"helper failed");if(/does not exist|no such service|not exist/i.test(et))SVCDEAD=true;return rej(new Error(et));}
         res(r);
       };
       b.call("luna://io.byoplayer.tv.service/"+method,JSON.stringify(params));
@@ -1061,7 +1065,7 @@ function tmdbPane(pane){
   c2.appendChild(res);
   c2.appendChild(el("p","ssub","Get a free key at themoviedb.org: sign up, then Settings > API > create a key. Nothing is charged."));
 
-  var q=svcOK()?setCard(right,"From your phone","Scan with your phone. Valid for 5 minutes; keep this page open."):setCard(right,"Type the key here","This browser version has no phone entry. Paste or type the key in the box on the left, then press Save key & refresh. Posters and details fill in after that.");
+  var q=svcOK()?setCard(right,"From your phone","Scan with your phone. Valid for 5 minutes; keep this page open."):setCard(right,"Type the key here",(SVCDEAD?"Phone entry is not installed on this TV (its helper service is missing). Install the latest .ipk to get it. For now ":"This browser version has no phone entry. ")+"Paste or type the key in the box on the left, then press Save key & refresh. Posters and details fill in after that.");
   var box=el("div","tmqrbox");q.appendChild(box);
   var msg=el("p","ssub","Starting...");box.appendChild(msg);
   var refresh=null;
@@ -1102,7 +1106,7 @@ function tmdbPane(pane){
           setStatus("TMDB key received from your phone and saved on this TV ("+mask(got)+"). It stays on the TV only.");
         }).catch(function(){});
       },2000);
-    },function(e){box.textContent="";box.appendChild(el("p","ssub","Could not start the phone page ("+((e&&e.message)||"helper failed")+"). Type the key on the TV instead."));});
+    },function(e){if(SVCDEAD){settingsPane("tmdb",pane);return;}box.textContent="";box.appendChild(el("p","ssub","Could not start the phone page ("+((e&&e.message)||"helper failed")+"). Type the key on the TV instead."));});
   }
   if(svcOK()){
     startPhone();
@@ -1478,7 +1482,7 @@ function settingsPane0(sec,pane){
     pane.appendChild(el("h2","","Add account"));
     var c=setCard(pane,"Xtream login","Server, port, username and password from your provider.");
     sbtn(c,"Type on the TV",function(){addDialog("xtream");},"primary");
-    sbtn(c,"Fill from phone (QR)",function(){phoneDialog();});
+    if(svcOK())sbtn(c,"Fill from phone (QR)",function(){phoneDialog();});
     var c2=setCard(pane,"Playlist link","An M3U link from your provider.");
     sbtn(c2,"Add playlist link",function(){addDialog("m3u");});
     if(svcOK())sbtn(c2,"Fill from phone (QR)",function(){phoneDialog("key",function(u){st.pendingUrl=u.trim();addDialog("m3u");},"Playlist link");});
@@ -2468,7 +2472,7 @@ function phoneDialog(mode,onkey,label){
           closeDialog();st.pendingX=src;addDialog("xtream");
         st.pollFail=0;}).catch(function(e){st.pollFail=(st.pollFail||0)+1;if(st.pollFail>=3){var pe=document.getElementById("phoneerr");if(!pe){pe=el("p","note","");pe.id="phoneerr";box.appendChild(pe);}pe.textContent=I18N.t("The helper on the TV is not answering (")+((e&&e.message)||"error")+"). Close this and try again.";}});
       },2000);
-    },function(e){msg.textContent=I18N.t("Could not start: ")+((e&&e.message)||"helper failed")+". Type the details on the TV instead.";});
+    },function(e){msg.textContent=SVCDEAD?I18N.t("Phone entry is not installed on this TV (its helper service is missing). Install the latest .ipk, or type the details on the TV."):I18N.t("Could not start: ")+((e&&e.message)||"helper failed")+". Type the details on the TV instead.";});
   });
 }
 function addDialog(kind,edit){
