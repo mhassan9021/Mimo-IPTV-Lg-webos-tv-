@@ -34,6 +34,7 @@ header.top{position:sticky;top:0;z-index:9;background:var(--bg);border-bottom:1p
 h1{font-size:clamp(26px,4vw,40px);line-height:1.25;margin:0 0 10px;font-weight:800}
 .lead{color:var(--tx2);font-size:clamp(15px,2vw,18px);max-width:62ch;margin:0}
 .pill{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--tx2);margin-bottom:16px}
+.vh{margin:22px 0 -6px;font-size:17px;color:var(--tx2)}
 h2{font-size:clamp(20px,2.6vw,26px);margin:38px 0 14px;font-weight:750}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0;box-shadow:var(--shadow)}
 .card h3{margin:0 0 4px;font-size:19px}
@@ -57,7 +58,26 @@ footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);color:v
 html[lang="ar"] .lang-ar{display:block}
 html[lang="en"] .lang-en{display:block}
 html[lang="ar"] .lang-ar.inl,html[lang="en"] .lang-en.inl{display:inline}
+
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin:18px 0 6px}
+.dev{display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px 10px;color:var(--tx);font:inherit;font-weight:650;cursor:pointer;box-shadow:var(--shadow)}
+.dev:hover,.dev:focus{border-color:var(--acc);outline:none}
+.dev.on{border-color:var(--acc);background:linear-gradient(180deg,rgba(74,163,255,.18),rgba(31,79,216,.10))}
+.dev small{font-weight:500;color:var(--tx2);font-size:12.5px}
+.di{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--acc)}
+.hint{color:var(--tx2);font-size:14px;margin:8px 0 0}
+.panel{display:none}
+.panel.on{display:block}
+.panel .vid{margin-bottom:0}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.dcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px}
+.dcard .di{width:30px;height:30px}
+.dcard h3{margin:4px 0 0;font-size:18px}
+.dcard p{margin:0;color:var(--tx2);font-size:13.5px}
+.dcard .dl{margin-top:auto;justify-content:center}
+.dcard .gap{flex:1}
 </style>
+<noscript><style>.panel{display:block}</style></noscript>
 </head>
 <body>
 <header class="top"><div class="topin">
@@ -73,41 +93,28 @@ html[lang="ar"] .lang-ar.inl,html[lang="en"] .lang-en.inl{display:inline}
 <section class="hero">
   <div class="pill"><span class="lang-ar inl">الإصدار 0.9.41</span><span class="lang-en inl">Version 0.9.41</span></div>
   <h1><span class="lang-ar">تثبيت Mimo IPTV على تلفازك أو جهازك</span><span class="lang-en">Install Mimo IPTV on your TV or device</span></h1>
-  <p class="lead"><span class="lang-ar">خطوات مصوّرة لكل منصة مع روابط تنزيل مباشرة. الفيديو يشرح تلفاز LG خطوة بخطوة.</span><span class="lang-en">Step-by-step guides for every platform, with direct download links. The video walks through LG TVs step by step.</span></p>
+  <p class="lead"><span class="lang-ar">اختر جهازك وستظهر لك خطواته فقط مع الفيديو ورابط التنزيل.</span><span class="lang-en">Pick your device and you get only its steps, its video and its download.</span></p>
 </section>
 
-<h2><span class="lang-ar">فيديو: التثبيت على تلفاز LG</span><span class="lang-en">Video: installing on an LG TV</span></h2>
-<div class="card">
+<h2><span class="lang-ar">ما هو جهازك؟</span><span class="lang-en">Which TV or device do you have?</span></h2>
+<div class="pick" id="pick">
+<button type="button" class="dev" data-dev="lg"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span><span class="lang-ar inl">تلفاز LG</span><span class="lang-en inl">LG TV</span></span><small><span class="lang-ar inl">ملف IPK</span><span class="lang-en inl">IPK file</span></small></button>
+<button type="button" class="dev" data-dev="samsung"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="12" rx="2"/><path d="M7 21l2-4M17 21l-2-4"/></svg><span><span class="lang-ar inl">تلفاز سامسونج</span><span class="lang-en inl">Samsung TV</span></span><small><span class="lang-ar inl">ملف WGT</span><span class="lang-en inl">WGT file</span></small></button>
+<button type="button" class="dev" data-dev="androidtv"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/><circle cx="12" cy="10" r="2"/></svg><span><span class="lang-ar inl">أندرويد TV وأندرويد</span><span class="lang-en inl">Android TV / phone</span></span><small><span class="lang-ar inl">ملف APK</span><span class="lang-en inl">APK file</span></small></button>
+<button type="button" class="dev" data-dev="firetv"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg><span><span class="lang-ar inl">فاير TV</span><span class="lang-en inl">Fire TV</span></span><small><span class="lang-ar inl">APK عبر Downloader</span><span class="lang-en inl">APK via Downloader</span></small></button>
+<button type="button" class="dev" data-dev="iphone"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg><span><span class="lang-ar inl">آيفون</span><span class="lang-en inl">iPhone</span></span><small><span class="lang-ar inl">تطبيق ويب</span><span class="lang-en inl">Web app</span></small></button>
+<button type="button" class="dev" data-dev="windows"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span><span class="lang-ar inl">ويندوز</span><span class="lang-en inl">Windows</span></span><small><span class="lang-ar inl">مثبّت EXE</span><span class="lang-en inl">EXE installer</span></small></button>
+<button type="button" class="dev" data-dev="browser"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><span class="lang-ar inl">المتصفح</span><span class="lang-en inl">Browser</span></span><small><span class="lang-ar inl">بدون تثبيت</span><span class="lang-en inl">No install</span></small></button>
+</div>
+<p class="hint" id="hint"><span class="lang-ar">اضغط على جهازك لعرض خطوات تثبيته.</span><span class="lang-en">Tap your device to see its install steps.</span></p>
+
+<div class="panel" id="p-lg">
+<h2><span class="lang-ar">التثبيت على تلفاز LG</span><span class="lang-en">Install on LG TV</span></h2>
+
+<div class="card vid">
   <video controls preload="metadata" src="video/mimo-lg-setup-ar.mp4?v=2"></video>
   <p class="meta"><span class="lang-ar">المدة 1:26 · بالصوت العربي وترجمة على الشاشة · يشمل وضع المطوّر وتثبيت ملف IPK وإضافة الاشتراك.</span><span class="lang-en">1:26 · Arabic voiceover with on-screen Arabic captions · covers Developer Mode, installing the IPK, and adding your subscription.</span></p>
 </div>
-
-<h2><span class="lang-ar">فيديو: التثبيت على أندرويد وأندرويد TV</span><span class="lang-en">Video: installing on Android and Android TV</span></h2>
-<div class="card">
-  <video controls preload="metadata" src="video/mimo-android-setup-ar.mp4"></video>
-  <p class="meta"><span class="lang-ar">المدة 0:50 · بالصوت العربي وترجمة على الشاشة · يشمل تنزيل ملف APK والسماح بالتثبيت وإضافة الاشتراك.</span><span class="lang-en">0:50 · Arabic voiceover with on-screen Arabic captions · covers downloading the APK, allowing the install, and adding your subscription.</span></p>
-</div>
-
-<h2><span class="lang-ar">فيديو: التثبيت على ويندوز</span><span class="lang-en">Video: installing on Windows</span></h2>
-<div class="card">
-  <video controls preload="metadata" src="video/mimo-windows-setup-ar.mp4"></video>
-  <p class="meta"><span class="lang-ar">المدة 0:42 · بالصوت العربي وترجمة على الشاشة · يشمل ملف الإعداد وتحذير سمارت سكرين وإضافة الاشتراك.</span><span class="lang-en">0:42 · Arabic voiceover with on-screen Arabic captions · covers the installer, the SmartScreen warning, and adding your subscription.</span></p>
-</div>
-
-<h2><span class="lang-ar">فيديو: ميمو على الآيفون</span><span class="lang-en">Video: Mimo on an iPhone</span></h2>
-<div class="card">
-  <video controls preload="metadata" src="video/mimo-iphone-setup-ar.mp4"></video>
-  <p class="meta"><span class="lang-ar">المدة 0:37 · إضافة تطبيق الويب إلى الشاشة الرئيسية من سفاري. لا يوجد ملف تثبيت للآيفون.</span><span class="lang-en">0:37 · adding the web app to the home screen from Safari. There is no iOS install file.</span></p>
-</div>
-
-<h2><span class="lang-ar">فيديو: التثبيت على سامسونج</span><span class="lang-en">Video: installing on Samsung</span></h2>
-<div class="card">
-  <video controls preload="metadata" src="video/mimo-samsung-setup-ar.mp4"></video>
-  <p class="meta"><span class="lang-ar">المدة 0:48 · يحتاج شهادة مطوّر مجانية وتوقيع ملف WGT في Tizen Studio. أطول خطوة بين المنصات.</span><span class="lang-en">0:48 · needs a free developer certificate and signing the WGT in Tizen Studio. The longest of the platform steps.</span></p>
-</div>
-
-<h2><span class="lang-ar">التنزيل والتثبيت حسب المنصة</span><span class="lang-en">Download and install by platform</span></h2>
-
 <div class="card">
   <h3><span class="lang-ar">تلفاز LG (webOS)</span><span class="lang-en">LG TV (webOS)</span></h3>
   <p class="sub"><span class="lang-ar">ملف IPK · يتطلب وضع المطوّر (مجاني)</span><span class="lang-en">IPK file · requires Developer Mode (free)</span></p>
@@ -139,7 +146,41 @@ ares-install -d tv io.byoplayer.tv_0.9.41_all.ipk</code></pre>
   <div class="note"><b>Note:</b> Developer Mode installs need the TV restarted now and then to keep the session valid. The app then appears on the TV home screen.</div>
   </div>
 </div>
+</div>
+<div class="panel" id="p-samsung">
+<h2><span class="lang-ar">التثبيت على تلفاز سامسونج</span><span class="lang-en">Install on Samsung TV</span></h2>
 
+<div class="card vid">
+  <video controls preload="metadata" src="video/mimo-samsung-setup-ar.mp4"></video>
+  <p class="meta"><span class="lang-ar">المدة 0:48 · يحتاج شهادة مطوّر مجانية وتوقيع ملف WGT في Tizen Studio. أطول خطوة بين المنصات.</span><span class="lang-en">0:48 · needs a free developer certificate and signing the WGT in Tizen Studio. The longest of the platform steps.</span></p>
+</div>
+<div class="card">
+  <h3><span class="lang-ar">سامسونج (Tizen)</span><span class="lang-en">Samsung (Tizen)</span></h3>
+  <p class="sub"><span class="lang-ar">ملف WGT · للمستخدم المتقدم، يحتاج شهادة مطوّر مجانية</span><span class="lang-en">WGT file · advanced, needs a free developer certificate</span></p>
+  <a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest/download/mimo-iptv-tizen-0.9.41-unsigned.wgt">&#11015; <span class="lang-ar inl">تنزيل ملف WGT</span><span class="lang-en inl">Download WGT</span></a>
+  <div class="lang-ar">
+  <ol class="steps">
+    <li>الملف غير موقّع، وسامسونج لا تقبل التثبيت بدون توقيع. ستحتاج <b>Tizen Studio</b> على حاسوب وشهادة مطوّر مجانية من Samsung (Certificate Manager).</li>
+    <li>وقّع الملف بالشهادة، ثم ثبّته على التلفاز عبر <b>Developer Mode</b> في Tizen Studio واتصال <code>sdb</code> بنفس الشبكة.</li>
+  </ol>
+  <div class="note"><b>ملاحظة:</b> هذه الخطوة أطول من غيرها وسنضيف فيديو خاصاً بها. إن لم تكن مرتاحاً لها فاستخدم نسخة المتصفح أو جهاز أندرويد TV.</div>
+  </div>
+  <div class="lang-en">
+  <ol class="steps">
+    <li>The file is unsigned and Samsung TVs reject unsigned packages. You need <b>Tizen Studio</b> on a computer and a free Samsung developer certificate (Certificate Manager).</li>
+    <li>Sign the WGT with your certificate, then deploy it to the TV through <b>Developer Mode</b> in Tizen Studio with <code>sdb</code> connected over the same network.</li>
+  </ol>
+  <div class="note"><b>Note:</b> This path is longer than the others and gets its own video. If it feels like too much, the browser version or an Android TV box is easier.</div>
+  </div>
+</div>
+</div>
+<div class="panel" id="p-androidtv">
+<h2><span class="lang-ar">التثبيت على أندرويد TV وأندرويد</span><span class="lang-en">Install on Android TV / phone</span></h2>
+
+<div class="card vid">
+  <video controls preload="metadata" src="video/mimo-android-setup-ar.mp4"></video>
+  <p class="meta"><span class="lang-ar">المدة 0:50 · بالصوت العربي وترجمة على الشاشة · يشمل تنزيل ملف APK والسماح بالتثبيت وإضافة الاشتراك.</span><span class="lang-en">0:50 · Arabic voiceover with on-screen Arabic captions · covers downloading the APK, allowing the install, and adding your subscription.</span></p>
+</div>
 <div class="card">
   <h3><span class="lang-ar">أندرويد وأندرويد TV</span><span class="lang-en">Android and Android TV</span></h3>
   <p class="sub"><span class="lang-ar">ملف APK · يعمل على الهاتف والتلفاز وأجهزة الاستقبال</span><span class="lang-en">APK file · works on phones, TVs and TV boxes</span></p>
@@ -161,27 +202,62 @@ ares-install -d tv io.byoplayer.tv_0.9.41_all.ipk</code></pre>
   <div class="note"><b>Note:</b> On Android TV you may need a file-manager app to show the install screen, or install with <code>adb install</code> from a computer.</div>
   </div>
 </div>
-
-<div class="card">
-  <h3><span class="lang-ar">سامسونج (Tizen)</span><span class="lang-en">Samsung (Tizen)</span></h3>
-  <p class="sub"><span class="lang-ar">ملف WGT · للمستخدم المتقدم، يحتاج شهادة مطوّر مجانية</span><span class="lang-en">WGT file · advanced, needs a free developer certificate</span></p>
-  <a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest/download/mimo-iptv-tizen-0.9.41-unsigned.wgt">&#11015; <span class="lang-ar inl">تنزيل ملف WGT</span><span class="lang-en inl">Download WGT</span></a>
-  <div class="lang-ar">
-  <ol class="steps">
-    <li>الملف غير موقّع، وسامسونج لا تقبل التثبيت بدون توقيع. ستحتاج <b>Tizen Studio</b> على حاسوب وشهادة مطوّر مجانية من Samsung (Certificate Manager).</li>
-    <li>وقّع الملف بالشهادة، ثم ثبّته على التلفاز عبر <b>Developer Mode</b> في Tizen Studio واتصال <code>sdb</code> بنفس الشبكة.</li>
-  </ol>
-  <div class="note"><b>ملاحظة:</b> هذه الخطوة أطول من غيرها وسنضيف فيديو خاصاً بها. إن لم تكن مرتاحاً لها فاستخدم نسخة المتصفح أو جهاز أندرويد TV.</div>
-  </div>
-  <div class="lang-en">
-  <ol class="steps">
-    <li>The file is unsigned and Samsung TVs reject unsigned packages. You need <b>Tizen Studio</b> on a computer and a free Samsung developer certificate (Certificate Manager).</li>
-    <li>Sign the WGT with your certificate, then deploy it to the TV through <b>Developer Mode</b> in Tizen Studio with <code>sdb</code> connected over the same network.</li>
-  </ol>
-  <div class="note"><b>Note:</b> This path is longer than the others and gets its own video. If it feels like too much, the browser version or an Android TV box is easier.</div>
-  </div>
 </div>
+<div class="panel" id="p-firetv">
+<h2><span class="lang-ar">التثبيت على فاير TV</span><span class="lang-en">Install on Fire TV</span></h2>
 
+<div class="card vid">
+  <video controls preload="metadata" src="video/mimo-android-setup-ar.mp4"></video>
+  <p class="meta"><span class="lang-ar">المدة 0:50 · بالصوت العربي وترجمة على الشاشة · يشمل تنزيل ملف APK والسماح بالتثبيت وإضافة الاشتراك.</span><span class="lang-en">0:50 · Arabic voiceover with on-screen Arabic captions · covers downloading the APK, allowing the install, and adding your subscription.</span></p>
+</div>
+<div class="card">
+  <h3><span class="lang-ar">فاير TV (Amazon)</span><span class="lang-en">Fire TV (Amazon)</span></h3>
+  <p class="sub"><span class="lang-ar">ملف APK عبر Downloader</span><span class="lang-en">APK file through Downloader</span></p>
+  <a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest/download/mimo-iptv-android.apk">&#11015; <span class="lang-ar inl">تنزيل APK</span><span class="lang-en inl">Download APK</span></a>
+  <div class="lang-ar"><ol class="steps">
+    <li>من متجر Amazon Appstore ثبّت تطبيق <b>Downloader</b> (أيقونته برتقالية).</li>
+    <li>افتح <b>الإعدادات ← My Fire TV ← خيارات المطوّر ← تثبيت تطبيقات غير معروفة</b> وفعّل Downloader.</li>
+    <li>افتح Downloader واكتب الكود <code>6761809</code> ثم <b>Go</b>.</li>
+    <li>بعد انتهاء التنزيل اضغط <b>Install</b> ثم <b>Open</b>. من Mimo اختر <b>الإعدادات ← إضافة حساب</b>.</li>
+  </ol></div>
+  <div class="lang-en"><ol class="steps">
+    <li>From the Amazon Appstore, install <b>Downloader</b> (the orange icon).</li>
+    <li>Open <b>Settings &rarr; My Fire TV &rarr; Developer options &rarr; Install unknown apps</b> and turn Downloader on.</li>
+    <li>Open Downloader, type the code <code>6761809</code>, then press <b>Go</b>.</li>
+    <li>When it finishes, press <b>Install</b>, then <b>Open</b>. In Mimo go to <b>Settings &rarr; Add account</b>.</li>
+  </ol></div>
+</div>
+</div>
+<div class="panel" id="p-iphone">
+<h2><span class="lang-ar">التثبيت على آيفون</span><span class="lang-en">Install on iPhone</span></h2>
+
+<div class="card vid">
+  <video controls preload="metadata" src="video/mimo-iphone-setup-ar.mp4"></video>
+  <p class="meta"><span class="lang-ar">المدة 0:37 · إضافة تطبيق الويب إلى الشاشة الرئيسية من سفاري. لا يوجد ملف تثبيت للآيفون.</span><span class="lang-en">0:37 · adding the web app to the home screen from Safari. There is no iOS install file.</span></p>
+</div>
+<div class="card">
+  <h3><span class="lang-ar">آيفون</span><span class="lang-en">iPhone</span></h3>
+  <p class="sub"><span class="lang-ar">تطبيق ويب، بدون ملف</span><span class="lang-en">Web app, no file</span></p>
+  <a class="dl" href="./">&#9654; <span class="lang-ar inl">افتح تطبيق الويب</span><span class="lang-en inl">Open the web app</span></a>
+  <div class="lang-ar"><ol class="steps">
+    <li>افتح هذه الصفحة في <b>Safari</b> على الآيفون ثم اضغط زر الفتح أعلاه.</li>
+    <li>اضغط زر المشاركة ثم <b>إضافة إلى الشاشة الرئيسية</b>.</li>
+    <li>افتح Mimo من الشاشة الرئيسية وأضف حسابك من <b>الإعدادات</b>.</li>
+  </ol><div class="note"><b>ملاحظة:</b> لا يوجد ملف تثبيت للآيفون، التطبيق يعمل كتطبيق ويب.</div></div>
+  <div class="lang-en"><ol class="steps">
+    <li>Open this page in <b>Safari</b> on the iPhone, then tap the button above.</li>
+    <li>Tap the Share button, then <b>Add to Home Screen</b>.</li>
+    <li>Open Mimo from the home screen and add your account in <b>Settings</b>.</li>
+  </ol><div class="note"><b>Note:</b> There is no install file for iPhone. Mimo runs as a web app there.</div></div>
+</div>
+</div>
+<div class="panel" id="p-windows">
+<h2><span class="lang-ar">التثبيت على ويندوز</span><span class="lang-en">Install on Windows</span></h2>
+
+<div class="card vid">
+  <video controls preload="metadata" src="video/mimo-windows-setup-ar.mp4"></video>
+  <p class="meta"><span class="lang-ar">المدة 0:42 · بالصوت العربي وترجمة على الشاشة · يشمل ملف الإعداد وتحذير سمارت سكرين وإضافة الاشتراك.</span><span class="lang-en">0:42 · Arabic voiceover with on-screen Arabic captions · covers the installer, the SmartScreen warning, and adding your subscription.</span></p>
+</div>
 <div class="card">
   <h3><span class="lang-ar">ويندوز (حاسوب)</span><span class="lang-en">Windows (desktop)</span></h3>
   <p class="sub"><span class="lang-ar">ملف تثبيت EXE · ويندوز 10 و11</span><span class="lang-en">EXE installer · Windows 10 and 11</span></p>
@@ -199,6 +275,9 @@ ares-install -d tv io.byoplayer.tv_0.9.41_all.ipk</code></pre>
   </ol>
   </div>
 </div>
+</div>
+<div class="panel" id="p-browser">
+<h2><span class="lang-ar">التثبيت على المتصفح</span><span class="lang-en">Install on Browser</span></h2>
 
 <div class="card">
   <h3><span class="lang-ar">المتصفح (بدون تثبيت)</span><span class="lang-en">Browser (no install)</span></h3>
@@ -215,8 +294,54 @@ ares-install -d tv io.byoplayer.tv_0.9.41_all.ipk</code></pre>
   </ol>
   </div>
 </div>
+</div>
+
+<h2 id="downloads"><span class="lang-ar">التنزيل</span><span class="lang-en">Download</span></h2>
+<div class="dgrid">
+<div class="dcard"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg><h3><span class="lang-ar inl">تلفاز LG</span><span class="lang-en inl">LG TV</span></h3><p><span class="lang-ar inl">ملف IPK</span><span class="lang-en inl">IPK file</span></p><span class="gap"></span><a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest/download/io.byoplayer.tv_0.9.41_all.ipk">&#11015; <span class="lang-ar inl">تنزيل IPK</span><span class="lang-en inl">Download IPK</span></a></div>
+<div class="dcard"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="12" rx="2"/><path d="M7 21l2-4M17 21l-2-4"/></svg><h3><span class="lang-ar inl">تلفاز سامسونج</span><span class="lang-en inl">Samsung TV</span></h3><p><span class="lang-ar inl">ملف WGT</span><span class="lang-en inl">WGT file</span></p><span class="gap"></span><a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest/download/mimo-iptv-tizen-0.9.41-unsigned.wgt">&#11015; <span class="lang-ar inl">تنزيل WGT</span><span class="lang-en inl">Download WGT</span></a></div>
+<div class="dcard"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/><circle cx="12" cy="10" r="2"/></svg><h3><span class="lang-ar inl">أندرويد TV وأندرويد</span><span class="lang-en inl">Android TV / phone</span></h3><p><span class="lang-ar inl">ملف APK</span><span class="lang-en inl">APK file</span></p><span class="gap"></span><a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest/download/mimo-iptv-android.apk">&#11015; <span class="lang-ar inl">تنزيل APK</span><span class="lang-en inl">Download APK</span></a></div>
+<div class="dcard"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg><h3><span class="lang-ar inl">فاير TV</span><span class="lang-en inl">Fire TV</span></h3><p><span class="lang-ar inl">APK عبر Downloader</span><span class="lang-en inl">APK via Downloader</span></p><span class="gap"></span><a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest/download/mimo-iptv-android.apk">&#11015; <span class="lang-ar inl">تنزيل APK</span><span class="lang-en inl">Download APK</span></a></div>
+<div class="dcard"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg><h3><span class="lang-ar inl">آيفون</span><span class="lang-en inl">iPhone</span></h3><p><span class="lang-ar inl">تطبيق ويب</span><span class="lang-en inl">Web app</span></p><span class="gap"></span><a class="dl" href="./">&#11015; <span class="lang-ar inl">افتح تطبيق الويب</span><span class="lang-en inl">Open the web app</span></a></div>
+<div class="dcard"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><h3><span class="lang-ar inl">ويندوز</span><span class="lang-en inl">Windows</span></h3><p><span class="lang-ar inl">مثبّت EXE</span><span class="lang-en inl">EXE installer</span></p><span class="gap"></span><a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest/download/Mimo-IPTV-Setup-0.9.41.exe">&#11015; <span class="lang-ar inl">تنزيل المثبّت</span><span class="lang-en inl">Download installer</span></a></div>
+<div class="dcard"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><h3><span class="lang-ar inl">المتصفح</span><span class="lang-en inl">Browser</span></h3><p><span class="lang-ar inl">بدون تثبيت</span><span class="lang-en inl">No install</span></p><span class="gap"></span><a class="dl" href="./">&#11015; <span class="lang-ar inl">افتح في المتصفح</span><span class="lang-en inl">Open in browser</span></a></div>
+</div>
+<p class="meta"><span class="lang-ar">كل الروابط تشير إلى آخر إصدار منشور على GitHub.</span><span class="lang-en">All links point to the latest release on GitHub.</span> <a href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases">Releases</a></p>
+
+<h2 id="videos"><span class="lang-ar">كل الفيديوهات</span><span class="lang-en">All videos</span></h2>
+<h3 class="vh"><span class="lang-ar">تلفاز LG</span><span class="lang-en">LG TV</span></h3>
+
+<div class="card">
+  <video controls preload="metadata" src="video/mimo-lg-setup-ar.mp4?v=2"></video>
+  <p class="meta"><span class="lang-ar">المدة 1:26 · بالصوت العربي وترجمة على الشاشة · يشمل وضع المطوّر وتثبيت ملف IPK وإضافة الاشتراك.</span><span class="lang-en">1:26 · Arabic voiceover with on-screen Arabic captions · covers Developer Mode, installing the IPK, and adding your subscription.</span></p>
+</div>
+<h3 class="vh"><span class="lang-ar">أندرويد وأندرويد TV</span><span class="lang-en">Android and Android TV</span></h3>
+
+<div class="card">
+  <video controls preload="metadata" src="video/mimo-android-setup-ar.mp4"></video>
+  <p class="meta"><span class="lang-ar">المدة 0:50 · بالصوت العربي وترجمة على الشاشة · يشمل تنزيل ملف APK والسماح بالتثبيت وإضافة الاشتراك.</span><span class="lang-en">0:50 · Arabic voiceover with on-screen Arabic captions · covers downloading the APK, allowing the install, and adding your subscription.</span></p>
+</div>
+<h3 class="vh"><span class="lang-ar">سامسونج</span><span class="lang-en">Samsung</span></h3>
+
+<div class="card">
+  <video controls preload="metadata" src="video/mimo-samsung-setup-ar.mp4"></video>
+  <p class="meta"><span class="lang-ar">المدة 0:48 · يحتاج شهادة مطوّر مجانية وتوقيع ملف WGT في Tizen Studio. أطول خطوة بين المنصات.</span><span class="lang-en">0:48 · needs a free developer certificate and signing the WGT in Tizen Studio. The longest of the platform steps.</span></p>
+</div>
+<h3 class="vh"><span class="lang-ar">ويندوز</span><span class="lang-en">Windows</span></h3>
+
+<div class="card">
+  <video controls preload="metadata" src="video/mimo-windows-setup-ar.mp4"></video>
+  <p class="meta"><span class="lang-ar">المدة 0:42 · بالصوت العربي وترجمة على الشاشة · يشمل ملف الإعداد وتحذير سمارت سكرين وإضافة الاشتراك.</span><span class="lang-en">0:42 · Arabic voiceover with on-screen Arabic captions · covers the installer, the SmartScreen warning, and adding your subscription.</span></p>
+</div>
+<h3 class="vh"><span class="lang-ar">آيفون</span><span class="lang-en">iPhone</span></h3>
+
+<div class="card">
+  <video controls preload="metadata" src="video/mimo-iphone-setup-ar.mp4"></video>
+  <p class="meta"><span class="lang-ar">المدة 0:37 · إضافة تطبيق الويب إلى الشاشة الرئيسية من سفاري. لا يوجد ملف تثبيت للآيفون.</span><span class="lang-en">0:37 · adding the web app to the home screen from Safari. There is no iOS install file.</span></p>
+</div>
 
 <h2><span class="lang-ar">الأسئلة الشائعة</span><span class="lang-en">Common questions</span></h2>
+
 <div class="card">
   <table>
     <tr><th><span class="lang-ar inl">السؤال</span><span class="lang-en inl">Question</span></th><th><span class="lang-ar inl">الجواب</span><span class="lang-en inl">Answer</span></th></tr>
@@ -252,6 +377,23 @@ ares-install -d tv io.byoplayer.tv_0.9.41_all.ipk</code></pre>
   setLang(l); setTheme(t);
   document.getElementById('langbtn').onclick=function(){ setLang(root.getAttribute('lang')==='ar'?'en':'ar'); };
   document.getElementById('themebtn').onclick=function(){ setTheme(root.getAttribute('data-theme')==='light'?'dark':'light'); };
+})();
+
+(function(){
+  var devs=[].slice.call(document.querySelectorAll('.dev')),hint=document.getElementById('hint');
+  function pick(k,scroll){
+    devs.forEach(function(b){b.classList.toggle('on',b.getAttribute('data-dev')===k);});
+    [].forEach.call(document.querySelectorAll('.panel'),function(p){
+      var on=p.id==='p-'+k;p.classList.toggle('on',on);
+      if(!on){var v=p.querySelector('video');if(v&&!v.paused)v.pause();}
+    });
+    if(hint)hint.style.display=k?'none':'';
+    try{if(k)history.replaceState(null,'','#'+k);}catch(e){}
+    if(k&&scroll){var e=document.getElementById('p-'+k);if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'start'});}
+  }
+  devs.forEach(function(b){b.onclick=function(){pick(b.getAttribute('data-dev'),true);};});
+  var h=(location.hash||'').replace('#','');
+  if(h&&document.getElementById('p-'+h))pick(h,false);
 })();
 </script>
 </body></html>
