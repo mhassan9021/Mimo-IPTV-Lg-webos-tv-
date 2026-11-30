@@ -294,7 +294,7 @@ body.rtl #dialog.compact .switch .btn{margin:0 0 10px 10px}
 .hero .bg.sharp{opacity:.72}
 
 #ccbtn{display:none}
-#ctl{position:absolute;left:0;right:0;bottom:0;height:330px;padding:96px 70px 0 70px;background:linear-gradient(rgba(0,0,0,0.00),rgba(0,0,0,0.88) 45%);z-index:4}
+#ctl{position:absolute;left:0;right:0;bottom:0;height:350px;padding:96px 70px 0 70px;background:linear-gradient(rgba(0,0,0,0.00),rgba(0,0,0,0.88) 45%);z-index:4}
 #ctitle{font-size:40px;font-weight:700;white-space:nowrap;overflow:hidden}
 #cmeta{font-size:22px;color:#33d6c5;margin:4px 0 14px 0;height:28px}
 .cseek{display:block;width:100%;height:34px;padding:12px 0;border:0;background:none;border-radius:8px}
@@ -303,7 +303,7 @@ body.rtl #dialog.compact .switch .btn{margin:0 0 10px 10px}
 #cknob{position:absolute;top:-6px;width:20px;height:20px;margin-left:-10px;border-radius:10px;background:#fff;left:0}
 .cseek:focus{outline:none}
 .cseek:focus #cbar{height:12px}.cseek:focus #cfill{height:12px}.cseek:focus #cknob{top:-4px;width:28px;height:28px;margin-left:-14px;border-radius:14px}
-#ctime{font-size:22px;color:#c4c8d8;height:30px;margin-top:2px;position:relative}
+#ctime{font-size:38px;font-weight:700;color:#fff;height:48px;margin-top:2px;position:relative;text-shadow:0 2px 6px #000}
 #cdur{position:absolute;right:0;top:0}
 #cbtns{margin-top:10px}
 .cb{font-size:26px;padding:12px 26px;margin-right:16px;border:0;border-radius:40px;background:rgba(255,255,255,0.16);color:#fff}

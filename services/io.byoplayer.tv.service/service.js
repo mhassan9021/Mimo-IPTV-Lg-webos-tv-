@@ -31,6 +31,10 @@ service.register("subfetch",function(message){
   });
 });
 var phone=require("./phone");
-service.register("phoneStart",function(message){phone.start(function(r){if(r.error)message.respond({returnValue:false,error:r.error});else{r.returnValue=true;message.respond(r);}},(message.payload||{}).mode,(message.payload||{}).label);});
+var keep=null;
+function keepOn(){if(keep||!service.activityManager)return;try{service.activityManager.create("mimo-phone",function(act){keep=act;});}catch(e){}}
+function keepOff(){var k=keep;keep=null;try{if(k&&service.activityManager)service.activityManager.complete(k,function(){});}catch(e){}}
+phone.onstop=keepOff;
+service.register("phoneStart",function(message){keepOn();phone.start(function(r){if(r.error)message.respond({returnValue:false,error:r.error});else{r.returnValue=true;message.respond(r);}},(message.payload||{}).mode,(message.payload||{}).label);});
 service.register("phonePoll",function(message){var r=phone.poll((message.payload||{}).token);r.returnValue=true;message.respond(r);});
 service.register("phoneStop",function(message){phone.stop();message.respond({returnValue:true});});

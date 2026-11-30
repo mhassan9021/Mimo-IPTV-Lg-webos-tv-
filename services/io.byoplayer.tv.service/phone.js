@@ -63,9 +63,10 @@ function page(token){
   '<label>Password</label><input name="pass" autocapitalize="off" autocorrect="off" required>'+
   '<button type="submit">Send to TV</button></form><p>This page works only on your home Wi-Fi and only until you press Send. Nothing goes over the internet.</p></body></html>';
 }
-function stop(){if(S.timer){clearTimeout(S.timer);S.timer=null;}if(S.server){try{S.server.close();}catch(e){}S.server=null;}S.queue=[];}
+function stop(){if(module.exports.onstop)try{module.exports.onstop();}catch(e){}if(S.timer){clearTimeout(S.timer);S.timer=null;}if(S.server){try{S.server.close();}catch(e){}S.server=null;}S.queue=[];}
 function handler(q,r){
   var u=require("url").parse(q.url,true);
+  if(u.pathname==="/ping"){r.writeHead(204);return r.end();}
   if(q.method==="GET"&&u.pathname==="/"){
     if(u.query.t!==S.token){r.writeHead(403,{"content-type":"text/plain"});return r.end("Link expired. Scan the code on the TV again.");}
     r.writeHead(200,{"content-type":"text/html; charset=utf-8","cache-control":"no-store"});return r.end(page(S.token));
@@ -106,7 +107,10 @@ function start(cb,mode,label){
     srv.listen(port,"0.0.0.0",function(){
       S.server=srv;S.port=port;
       S.timer=setTimeout(stop,S.mode==="remote"?6*60*60*1000:600000);
-      cb({ip:ip,port:port,token:S.token,url:"http://"+ip+":"+port+"/?t="+S.token});
+      var res={ip:ip,port:port,token:S.token,url:"http://"+ip+":"+port+"/?t="+S.token},fin=false;
+      var done=function(ok,why){if(fin)return;fin=true;res.selfTest=ok;if(why)res.selfWhy=String(why).slice(0,80);cb(res);};
+      try{var rq=http.get({host:ip,port:port,path:"/ping",timeout:2500},function(rs){rs.resume();done(rs.statusCode===204||rs.statusCode===200);});
+        rq.on("timeout",function(){try{rq.abort();}catch(e){}done(false,"timeout");});rq.on("error",function(e){done(false,e.code||e.message);});}catch(e){done(false,e.message);}
     });
   };
   tryListen();

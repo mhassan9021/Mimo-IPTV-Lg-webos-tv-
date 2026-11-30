@@ -1077,7 +1077,7 @@ function tmdbPane(pane){
       var img=document.createElement("img");img.className="qr";
       try{var qr=qrcode(0,"M");qr.addData(r.url);qr.make();img.src=qr.createDataURL(7,14);}catch(e){}
       box.textContent="";box.appendChild(img);
-      st.tmdbPhone=true;
+      st.tmdbPhone=true;selfNote(box,r);
       var t=el("div","qrtext","");
       t.appendChild(el("p","","1. Phone on the same Wi-Fi as this TV."));
       t.appendChild(el("p","","2. Scan the code and paste the key."));
@@ -2449,6 +2449,7 @@ function savedDialog(title,line,key,tester){
     d.appendChild(res);
   });
 }
+function selfNote(parent,r){if(r&&r.selfTest===false){parent.appendChild(el("p","note",I18N.t("Warning: the TV could not reach its own helper page (")+(r.selfWhy||"blocked")+I18N.t("). The phone will not reach it either. Type the details on the TV instead.")));}}
 function phoneDialog(mode,onkey,label){
   showDialog(function(d){
     d.classList.add("compact");
@@ -2460,7 +2461,7 @@ function phoneDialog(mode,onkey,label){
     luna("phoneStart",{mode:mode||"",label:label||""},12000).then(function(r){
       var img=document.createElement("img");img.className="qr";
       try{var q=qrcode(0,"M");q.addData(r.url);q.make();img.src=q.createDataURL(8,16);}catch(e){}
-      box.textContent="";box.appendChild(img);
+      box.textContent="";box.appendChild(img);selfNote(box,r);
       var t=el("div","qrtext","");t.appendChild(el("p","","1. Connect your phone to the same Wi-Fi as this TV."));t.appendChild(el("p","","2. Scan the code (or open the address below)."));t.appendChild(el("p","",mode==="key"?"3. Paste it and press Send to TV.":"3. Fill in the form and press Send to TV."));t.appendChild(el("p","qrurl",r.url.replace(/\?t=.*/,"")+"  (private code in the QR)"));box.appendChild(t);
       st.phoneTimer=setInterval(function(){
         luna("phonePoll",{token:r.token},8000).then(function(x){
@@ -3063,8 +3064,8 @@ function play(items,idx){
   clearTimeout(player.loadT);
   if(!player.live){
     osd(I18N.t("Loading..."),true);
-    var clearLoad=function(){clearTimeout(player.loadT);};
-    v.onplaying=clearLoad;v.onloadeddata=clearLoad;
+    var clearLoad=function(){clearTimeout(player.loadT);var o=$("osd");if(o&&o.textContent===I18N.t("Loading...")){o.classList.add("fade");var cb=$("ccbtn");if(cb)cb.classList.add("fade");}};
+    v.onplaying=clearLoad;v.onloadeddata=clearLoad;v.addEventListener("timeupdate",function tu(){if(v.currentTime>0.3&&!v.paused){v.removeEventListener("timeupdate",tu);clearLoad();}});
     player.loadT=setTimeout(function(){
       var vv=$("video");
       if(vv&&vv.readyState<2)osd(I18N.t("This episode is not answering yet. Press Back and open it again."),true);
