@@ -86,3 +86,19 @@ html[dir="rtl"] .ctile .chid{right:auto;left:8px}
 html[dir="rtl"] #who .wn{margin-left:0;margin-right:5px}
 
 .rtl .passwrap .passbtn{margin-left:0;margin-right:10px}
+
+/* ---------- matches, right to left ---------- */
+body.rtl .mtrow .mth{justify-content:flex-start}
+body.rtl .mtacts .btn{margin-left:0;margin-right:12px}
+body.rtl .mtf .btn{margin-right:0;margin-left:12px}
+body.rtl .mtchip{margin-right:0;margin-left:10px}
+body.rtl .mtpager{flex-direction:row-reverse}
+body.rtl .mtcredit{text-align:right}
+
+/* ---------- TMDB key page ---------- */
+body.rtl .tml{margin-right:0;margin-left:40px}
+body.rtl .tmact .btn{margin:0 0 10px 12px}
+
+/* dialogs opened from a right-to-left page */
+body.rtl #dialog .dform{text-align:right}
+body.rtl #dialog h2,body.rtl #dialog p.note{text-align:right}

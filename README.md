@@ -18,6 +18,8 @@ A bring-your-own-playlist IPTV player for LG webOS TVs with a poster-driven stre
 - Home (cont.): Each row scrolls sideways, "See all" opens a full grid.
 - Detail page for movies and series with large poster, and plot, year, genre and rating when your Xtream provider supplies them.
 - Poster quality depends entirely on your playlist or provider: it uses the image link in `tvg-logo` (M3U) or the poster/cover fields (Xtream). Missing or broken images show the title on a coloured tile.
+- Matches tab: fixtures, live scores and results in Cairo time, with day filters (Today, Tomorrow, Next 7 days, Results, any day), competition chips, favourite teams and paging. Times are converted to Cairo time on the TV. Data comes from ESPN's public soccer scoreboard: free, no key, no account.
+- Settings > TMDB API key: its own page. Save, show/hide, test and remove the key, or send it from your phone with a QR code (valid 5 minutes, Refresh QR). The key stays on the TV and is sent only to TMDB. It is optional: it fills in cast, character names, ratings and trailers that your provider leaves blank.
 - Remote control navigation (arrows, OK, Back). Magic Remote pointer clicks also work.
 - Hold OK on a title for 0.6 s (or press Yellow/Red) to add or remove a favourite.
 - Player: OK pause/play, Up/Down changes channel on live, Left/Right seek 10 s on movies and episodes, Back closes.
@@ -28,7 +30,7 @@ A bring-your-own-playlist IPTV player for LG webOS TVs with a poster-driven stre
 1. On a PC, make a free LG developer account at https://webostv.developer.lge.com and install the webOS CLI: `npm i -g @webos-tools/cli`.
 2. On the TV, open the LG Content Store, install the **Developer Mode** app, sign in with that account, turn Dev Mode **on**, and note the TV's IP address and the passphrase shown (the TV restarts once).
 3. TV and PC must be on the same Wi-Fi. Register the TV: `ares-setup-device --add mytv -i "host=TV_IP" -i "port=9922" -i "username=prisoner"`, then `ares-novacom --device mytv --getkey` and type the passphrase.
-4. Install the package: `ares-install --device mytv dist/io.byoplayer.tv_0.9.33_all.ipk`
+4. Install the package: `ares-install --device mytv dist/io.byoplayer.tv_0.9.34_all.ipk`
 5. Launch: `ares-launch --device mytv io.byoplayer.tv`, or open **Mimo IPTV** from the TV's app list.
 6. The Dev Mode session runs for 1000 hours. Open the Developer Mode app now and then and press **Extend**, or installed dev apps are removed.
 
@@ -41,9 +43,10 @@ To rebuild the package after changes: `ares-package . -o dist --exclude test --e
 - Only tracks that the stream contains are offered. Embedded tracks in HLS (.m3u8) streams are switched through the bundled hls.js. For MP4/MKV files the app can only use what the TV's own player exposes to web apps, which varies by webOS version; the panel says so when nothing is reported.
 - If hls.js cannot play a stream the app falls back once to the TV's built-in player. The panel has an Engine switch to choose manually.
 
-## Known limits (version 0.9.33)
+## Known limits (version 0.9.34)
 - Not yet tested on a real LG TV. Remote focus feel, stream codecs (HEVC, AC3) and whether the TV allows requests to your provider's server must be confirmed on the TV.
 - No EPG/TV guide, no parental lock.
+- Matches data is ESPN's public soccer feed. It covers the main competitions (England, Spain, Italy, Germany, France, Netherlands, Portugal, Turkey, Saudi Pro League, CAF Champions League and Confederation Cup, the UEFA competitions, MLS and more) but not the Egyptian Premier League. Competitions outside the named list appear under "All competitions" with the name ESPN gives them. A day's list is cached on the TV for 10 minutes; press Refresh to pull the latest scores.
 - Playlists are re-downloaded on every launch.
 
 ## Branding

@@ -678,7 +678,7 @@ function appendRows(){
   rowState.n=end;
 }
 /* ---------- settings ---------- */
-var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["library","Library and sorting"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["about","About"],["exit","Exit"]];
+var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["tmdb","TMDB API key"],["library","Library and sorting"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["about","About"],["exit","Exit"]];
 var LANGS=[["","Automatic"],["ar","Arabic"],["en","English"],["fr","French"],["es","Spanish"],["tr","Turkish"],["de","German"],["it","Italian"]];
 var SORTS=[["provider","Provider order"],["added","Recently added"],["rating","Top rated"],["year","Year (newest first)"],["az","A to Z"]];
 var acctInfo={};
@@ -790,7 +790,119 @@ function cycle(parent,label,opts,cur,onset){
   };
   return b;
 }
+
+/* ---------- TMDB key page (own settings entry) ----------
+   The key is optional: without it the app uses only what the provider sends.
+   With it, titles the provider leaves bare get cast photos, character names,
+   ratings and trailers. It is stored on this TV and sent only to TMDB. */
+function tmdbStopPhone(){
+  if(st.phoneTimer){clearInterval(st.phoneTimer);st.phoneTimer=0;}
+  try{luna("phoneStop",{},3000).catch(function(){});}catch(e){}
+}
+function tmdbPane(pane){
+  tmdbStopPhone();
+  pane.textContent="";
+  pane.appendChild(el("h2","","TMDB API key"));
+  pane.appendChild(el("p","ssub","Add, edit or remove your TMDB key. It stays on this TV."));
+  var key=(Store.prefs().tmdbKey||"").replace(/^\s+|\s+$/g,"");
+  var wrap=el("div","tmwrap"),left=el("div","tml"),right=el("div","tmqr");
+  var c1=setCard(left,"What the key adds","Your provider sends the plot and genre only. A free TMDB key fills in cast photos, character names, ratings and trailers for the titles it leaves blank. Nothing is charged for it.");
+  var c2=setCard(left,"Your key");
+  var kmask=function(k){k=String(k||"");return k.length<=8?k.slice(0,2)+"\u2026"+k.slice(-2):k.slice(0,4)+"\u2026"+k.slice(-4);};
+  var status=el("p","ssub",key?(I18N.t("TMDB key saved (")+kmask(key)+")"):"No key saved yet.");
+  c2.appendChild(status);
+  var tin=document.createElement("input");
+  tin.className="f sinput";tin.id="f_tmdb";
+  tin.type=key?"password":"text";
+  tin.value=key;
+  tin.placeholder="Paste or type the TMDB key";
+  tin.autocapitalize="off";tin.autocomplete="off";
+  c2.appendChild(tin);
+  var res=el("p","ssub","");
+  var act=el("div","tmact");
+  sbtn(act,"Save key & refresh",function(){
+    var k=tin.value.replace(/^\s+|\s+$/g,"");
+    if(!k){setStatus("Type the key first.");return;}
+    Store.setPref("tmdbKey",k);
+    try{localStorage.removeItem("mimo.tmdb.v1");}catch(e){}
+    settingsPane("tmdb",pane);
+    var f=pane.querySelector("#f_tmdb");if(f)f.focus({preventScroll:true});
+    setStatus("TMDB key saved on this TV ("+mask(k)+").");
+  },"primary");
+  if(key)sbtn(act,"Remove key",function(){
+    Store.setPref("tmdbKey","");
+    try{localStorage.removeItem("mimo.tmdb.v1");}catch(e){}
+    settingsPane("tmdb",pane);
+    var fb=pane.querySelector(".btn");if(fb)fb.focus({preventScroll:true});
+    setStatus("TMDB key removed from this TV.");
+  });
+  sbtn(act,"Show / hide key",function(){
+    tin.type=(tin.type==="password")?"text":"password";
+    tin.focus({preventScroll:true});
+  });
+  if(key)sbtn(act,"Test key",function(){
+    res.textContent=I18N.t("Testing...");
+    testTmdb(key).then(function(m){res.textContent=m;});
+  });
+  c2.appendChild(act);
+  c2.appendChild(res);
+  c2.appendChild(el("p","ssub","Get a free key at themoviedb.org: sign up, then Settings > API > create a key. Nothing is charged."));
+
+  var q=setCard(right,"From your phone","Scan with your phone. Valid for 5 minutes; keep this page open.");
+  var box=el("div","tmqrbox");q.appendChild(box);
+  var msg=el("p","ssub","Starting...");box.appendChild(msg);
+  var refresh=null;
+  function startPhone(){
+    if(st.phoneTimer){clearInterval(st.phoneTimer);st.phoneTimer=0;}
+    box.textContent="";
+    var m2=el("p","ssub","Starting...");box.appendChild(m2);
+    luna("phoneStart",{mode:"key",label:"TMDB key"},12000).then(function(r){
+      var img=document.createElement("img");img.className="qr";
+      try{var qr=qrcode(0,"M");qr.addData(r.url);qr.make();img.src=qr.createDataURL(7,14);}catch(e){}
+      box.textContent="";box.appendChild(img);
+      var t=el("div","qrtext","");
+      t.appendChild(el("p","","1. Phone on the same Wi-Fi as this TV."));
+      t.appendChild(el("p","","2. Scan the code and paste the key."));
+      t.appendChild(el("p","","3. Send it: it lands here and is saved on the TV."));
+      t.appendChild(el("p","qrurl",r.url.replace(/\?t=.*/,"")+"  (private code in the QR)"));
+      box.appendChild(t);
+      var left2=Math.round(300000/1000);
+      var tick=el("p","ssub","");
+      box.appendChild(tick);
+      var paint=function(){tick.textContent=I18N.t("Valid for ")+Math.max(0,left2)+I18N.t(" more seconds.");};
+      paint();
+      st.phoneTimer=setInterval(function(){
+        left2-=2;
+        if(left2<=0){clearInterval(st.phoneTimer);st.phoneTimer=0;tick.textContent=I18N.t("Expired. Press Refresh QR.");return;}
+        paint();
+        luna("phonePoll",{token:r.token},8000).then(function(x){
+          if(x.expired){clearInterval(st.phoneTimer);st.phoneTimer=0;tick.textContent=I18N.t("Expired. Press Refresh QR.");return;}
+          if(!x.done)return;
+          clearInterval(st.phoneTimer);st.phoneTimer=0;
+          var got=(x.data&&x.data.key)||"";
+          if(!got){tick.textContent=I18N.t("The phone sent an empty answer. Try again.");return;}
+          Store.setPref("tmdbKey",got.replace(/^\s+|\s+$/g,""));
+          try{localStorage.removeItem("mimo.tmdb.v1");}catch(e){}
+          settingsPane("tmdb",pane);
+          var f=pane.querySelector("#f_tmdb");if(f)f.focus({preventScroll:true});
+          setStatus("TMDB key received from your phone and saved on this TV ("+mask(got)+"). It stays on the TV only.");
+        }).catch(function(){});
+      },2000);
+    },function(e){box.textContent="";box.appendChild(el("p","ssub","Could not start the phone page ("+((e&&e.message)||"helper failed")+"). Type the key on the TV instead."));});
+  }
+  if(svcOK()){
+    startPhone();
+    refresh=sbtn(q,"Refresh QR",function(){startPhone();});
+  }else{
+    box.textContent="";
+    box.appendChild(el("p","ssub","The phone entry needs the Mimo helper service on the TV, which is not available in this install. Type the key on the TV instead."));
+  }
+  wrap.appendChild(left);wrap.appendChild(right);
+  pane.appendChild(wrap);
+}
+
 function settingsPane(sec,pane){
+  if(sec!=="tmdb")tmdbStopPhone();
   pane.textContent="";
   var pr=Store.prefs();
   if(sec==="accounts"){
@@ -893,15 +1005,13 @@ function settingsPane(sec,pane){
     if(hasKey){var tres=el("p","ssub","");sbtn(ck,"Test key",function(){tres.textContent=I18N.t("Testing...");testSubdl(Store.prefs().subdlKey.trim()).then(function(m){tres.textContent=m;});});ck.appendChild(tres);}
     sbtn(ck,"Send key from phone (QR)",function(){phoneDialog("key",function(k){k=String(k||"").trim();if(!k){savedDialog("Nothing received","The phone page sent an empty key. Please try again.");return;}Store.setPref("subdlKey",k);settingsPane("playback",pane);savedDialog("Key saved","SubDL key received from your phone and saved on this TV ("+mask(k)+"). It stays on the TV only.",k);},"SubDL key");});
     if(hasKey)sbtn(ck,"Remove key",function(){Store.setPref("subdlKey","");settingsPane("playback",pane);});
-    var tc=setCard(pane,"Cast, ratings and trailers","Your provider sends the plot and genre only. A free TMDB key fills in cast photos, character names, ratings and trailers for the titles it leaves blank. The key is saved on this TV only.");
+    var tc=setCard(pane,"Cast, ratings and trailers","A free TMDB key fills in cast photos, character names, ratings and trailers for the titles your provider leaves blank. It has its own page in this menu.");
     var tKey=(Store.prefs().tmdbKey||"").trim();
     tc.appendChild(el("p","ssub","TMDB key: "+(tKey?"saved ("+mask(tKey)+")":"not set")));
-    var tin=document.createElement("input");tin.className="f sinput";tin.type="text";tin.placeholder=tKey?"Saved. Tap Remove key to change it":"Paste or type the TMDB key";tc.appendChild(tin);
-    sbtn(tc,"Save key",function(){var k=tin.value.trim();if(!k){setStatus("Type the key first.");return;}Store.setPref("tmdbKey",k);settingsPane("playback",pane);savedDialog("Key saved","TMDB key saved on this TV ("+mask(k)+").",k,testTmdb);},"primary");
-    if(tKey){var tst=el("p","ssub","");sbtn(tc,"Test key",function(){tst.textContent=I18N.t("Testing...");testTmdb(tKey).then(function(m){tst.textContent=m;});});tc.appendChild(tst);}
-    sbtn(tc,"Send key from phone (QR)",function(){phoneDialog("key",function(k){k=String(k||"").trim();if(!k){savedDialog("Nothing received","The phone page sent an empty key. Please try again.");return;}Store.setPref("tmdbKey",k);settingsPane("playback",pane);savedDialog("Key saved","TMDB key received from your phone and saved on this TV ("+mask(k)+"). It stays on the TV only.",k,testTmdb);},"TMDB key");});
-    if(tKey)sbtn(tc,"Remove key",function(){Store.setPref("tmdbKey","");settingsPane("playback",pane);});
-    tc.appendChild(el("p","ssub","Get a free key at themoviedb.org: sign up, then Settings > API > create a key. Nothing is charged."));
+    sbtn(tc,tKey?"Open TMDB key settings":"Add a TMDB key",function(){gotoSettings("tmdb");},"primary");
+  } else if(sec==="tmdb"){
+    tmdbPane(pane);
+    return;
   } else if(sec==="library"){
     pane.appendChild(el("h2","","Library and sorting"));
     var c=setCard(pane,"Sort titles","Applies to Home rows, categories and lists.");
@@ -980,9 +1090,10 @@ function settingsPage(){
 }
 function render(){
   I18N.apply();
+  if(st.tab!=="settings"){try{tmdbStopPhone();}catch(e){}}
   if(window.__pvStop)window.__pvStop();
   $("brand").textContent=APP_CONFIG.name;
-  var TABL={home:"Home",live:"Live TV",movies:"Movies",series:"Series",quran:"Quran",multi:"Multi Screen",search:"Search",sources:"Settings"};
+  var TABL={home:"Home",live:"Live TV",movies:"Movies",series:"Series",matches:"Matches",quran:"Quran",multi:"Multi Screen",search:"Search",sources:"Settings"};
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){if(!TABL[b.dataset.tab])return;var lb=I18N.t(TABL[b.dataset.tab]);if(b.dataset.ic){b.setAttribute("aria-label",lb);b.title=lb;}else{b.textContent=lb;}});
   var as0=activeSource(),who=$("who");who.textContent="";if(as0){who.appendChild(el("span","wl",I18N.t("User: ")));who.appendChild(el("span","wn",as0.name));}else who.textContent=I18N.t("No user yet");
   var fr=!!(as0&&as0.kind==="free");
@@ -992,6 +1103,7 @@ function render(){
   var nfb=document.getElementById("navfs");if(nfb){var onfs=!!(document.fullscreenElement||document.webkitFullscreenElement);var fl=onfs?I18N.t("Exit fullscreen"):I18N.t("Fullscreen");nfb.setAttribute("aria-label",fl);nfb.title=fl;}
   var c=$("content");c.textContent="";c.scrollTop=0;
   var t=st.tab;
+  if(t==="matches"){if(window.Matches)window.Matches.page(c);return;}
   if(t==="quran"){if(window.Quran)window.Quran.page(c);return;}
   if(t==="settings"){settingsPage();return;}
   if(t==="search"&&st.view!=="grid"){var si=searchPage();if(!st.noFocus)si.focus({preventScroll:true});return;}

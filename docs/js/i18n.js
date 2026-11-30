@@ -195,7 +195,7 @@ var AR3={
 "Scan this code with your phone to watch the trailer on YouTube.":"امسح هذا الرمز بكاميرا هاتفك لمشاهدة الإعلان على يوتيوب.",
 "Cast, ratings and trailers":"طاقم العمل والتقييم والإعلان",
 "Your provider sends the plot and genre only. A free TMDB key fills in cast photos, character names, ratings and trailers for the titles it leaves blank. The key is saved on this TV only.":"مزوّدك يرسل القصة والتصنيف فقط. مفتاح TMDB المجاني يضيف صور طاقم العمل وأسماء الشخصيات والتقييم والإعلان للعناوين التي لا تحتوي عليها. المفتاح يُحفظ على هذا التلفاز فقط.",
-"TMDB key: ":"مفتاح TMDB: ","Paste or type the TMDB key":"الصق أو اكتب مفتاح TMDB","TMDB key":"مفتاح TMDB",
+"TMDB key: ":"مفتاح TMDB: ","TMDB key saved (":"تم حفظ مفتاح TMDB (","Paste or type the TMDB key":"الصق أو اكتب مفتاح TMDB","TMDB key":"مفتاح TMDB",
 "Get a free key at themoviedb.org: sign up, then Settings > API > create a key. Nothing is charged.":"احصل على مفتاح مجاني من themoviedb.org: سجّل حساباً ثم Settings > API > أنشئ مفتاحاً. بدون أي دفع.",
 "TMDB key saved on this TV (":"تم حفظ مفتاح TMDB على هذا التلفاز (",
 "TMDB key received from your phone and saved on this TV (":"تم استلام مفتاح TMDB من هاتفك وحفظه على هذا التلفاز (",
@@ -203,6 +203,57 @@ var AR3={
 "Type the key first.":"اكتب المفتاح أولاً.","No key saved yet.":"لا يوجد مفتاح محفوظ بعد."
 };
 for(var k3 in AR3){if(!(k3 in AR))AR[k3]=AR3[k3];}
+
+/* 0.9.34: Matches section */
+var AR4={
+"Matches":"المباريات",
+"Fixtures, live scores and results. Times are Cairo time.":"المباريات والنتائج. كل الأوقات بتوقيت القاهرة.",
+"Today":"اليوم","Tomorrow":"غداً","Next 7 days":"الأيام السبعة القادمة","Results":"النتائج","Choose a day":"اختر يوماً",
+"My teams":"فرقي","Refresh":"تحديث","Top leagues":"أهم الدوريات","All competitions":"كل المسابقات",
+"Times are Cairo time":"الأوقات بتوقيت القاهرة","Data: ESPN":"البيانات: ESPN","Updated ":"آخر تحديث ",
+"Page ":"صفحة ","Previous":"السابق","Next":"التالي",
+"Loading the fixtures...":"جارٍ تحميل المباريات...",
+"Could not load the fixtures. Check the TV's internet, then press Refresh.":"تعذر تحميل المباريات. تحقق من إنترنت التلفاز ثم اضغط تحديث.",
+"Try again":"إعادة المحاولة",
+"No matches in this range.":"لا مباريات في هذا النطاق.",
+"No matches for the teams you follow in this range.":"لا مباريات لفرقك المتابعة في هذا النطاق.",
+"vs":"ضد","Cairo time":"بتوقيت القاهرة","Venue: ":"الملعب: ",
+"Finished":"انتهت","Not started":"لم تبدأ","Football":"كرة القدم",
+"Follow ":"متابعة ","Following ":"تتابع ","Stopped following ":"تم إلغاء متابعة ",
+"Search channels for ":"ابحث عن قنوات ","Close":"إغلاق",
+"No teams followed yet.":"لا فرق متابعة بعد.",
+"Follow a team from any match and its fixtures show up under My teams.":"تابع فريقاً من أي مباراة لتظهر مبارياته تحت «فرقي».",
+"Kick-off times are Cairo time. Days with no matches still open, empty.":"أوقات البداية بتوقيت القاهرة. الأيام بلا مباريات تُفتح فارغة."
+};
+for(var k4 in AR4){if(!(k4 in AR))AR[k4]=AR4[k4];}
+
+/* 0.9.34: TMDB key page */
+var AR5={
+"TMDB API key":"مفتاح TMDB",
+"Add, edit or remove your TMDB key. It stays on this TV.":"أضف أو عدّل أو احذف مفتاح TMDB. يبقى على هذا التلفاز.",
+"What the key adds":"ماذا يضيف المفتاح",
+"Your provider sends the plot and genre only. A free TMDB key fills in cast photos, character names, ratings and trailers for the titles it leaves blank. Nothing is charged for it.":"مزوّدك يرسل القصة والتصنيف فقط. مفتاح TMDB المجاني يضيف صور طاقم العمل وأسماء الشخصيات والتقييم والإعلان للعناوين التي لا تحتوي عليها. لا يوجد أي رسوم.",
+"Your key":"مفتاحك",
+"Save key & refresh":"حفظ المفتاح والتحديث",
+"Show / hide key":"إظهار / إخفاء المفتاح",
+"From your phone":"من هاتفك",
+"Scan with your phone. Valid for 5 minutes; keep this page open.":"امسح الرمز بهاتفك. صالح ٥ دقائق؛ أبقِ هذه الصفحة مفتوحة.",
+"Refresh QR":"تحديث الرمز",
+"1. Phone on the same Wi-Fi as this TV.":"١. الهاتف على نفس شبكة Wi-Fi للتلفاز.",
+"2. Scan the code and paste the key.":"٢. امسح الرمز والصق المفتاح.",
+"3. Send it: it lands here and is saved on the TV.":"٣. أرسله: يصل إلى هنا ويُحفظ على التلفاز.",
+"Valid for ":"صالح لمدة "," more seconds.":" ثانية إضافية.",
+"Expired. Press Refresh QR.":"انتهت الصلاحية. اضغط تحديث الرمز.",
+"The phone sent an empty answer. Try again.":"أرسل الهاتف رداً فارغاً. حاول مجدداً.",
+"TMDB key removed from this TV.":"تم حذف مفتاح TMDB من هذا التلفاز.",
+"TMDB key: ":"مفتاح TMDB: ",
+"Open TMDB key settings":"افتح إعدادات مفتاح TMDB",
+"Add a TMDB key":"أضف مفتاح TMDB",
+"A free TMDB key fills in cast photos, character names, ratings and trailers for the titles your provider leaves blank. It has its own page in this menu.":"مفتاح TMDB المجاني يضيف صور طاقم العمل وأسماء الشخصيات والتقييم والإعلان للعناوين التي لا تحتوي عليها. له صفحته الخاصة في هذه القائمة.",
+"The phone entry needs the Mimo helper service on the TV, which is not available in this install. Type the key on the TV instead.":"إدخال المفتاح من الهاتف يحتاج خدمة Mimo المساعدة على التلفاز، وهي غير متوفرة في هذه النسخة. اكتب المفتاح على التلفاز بدلاً من ذلك.",
+"Get a free key at themoviedb.org: sign up, then Settings > API > create a key. Nothing is charged.":"احصل على مفتاح مجاني من themoviedb.org: سجّل، ثم Settings > API > أنشئ مفتاحاً. بدون أي رسوم."
+};
+for(var k5 in AR5){if(!(k5 in AR))AR[k5]=AR5[k5];}
 
 
 var DAYS_AR=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
