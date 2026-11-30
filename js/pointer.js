@@ -91,6 +91,8 @@ function scrollBox(el,dx,dy){
   var n=el;
   while(n&&n.nodeType===1&&n!==document.body){
     var cs=getComputedStyle(n);
+    /* 0.9.44: poster rows (.strip) only scroll sideways; their hidden overflow must never swallow a vertical wheel */
+    if(dy&&!dx&&n.classList&&n.classList.contains("strip")){n=n.parentNode;continue;}
     if(dy&&(cs.overflowY==="auto"||cs.overflowY==="scroll"||cs.overflowY==="hidden")&&n.scrollHeight>n.clientHeight+4){n.scrollTop+=dy;return true;}
     if(dx&&(cs.overflowX==="auto"||cs.overflowX==="scroll"||cs.overflowX==="hidden")&&n.scrollWidth>n.clientWidth+4){n.scrollLeft+=dx;return true;}
     n=n.parentNode;
