@@ -579,11 +579,12 @@ function heroEl(it){
 function card(it,list,lazy){
   var b=el("button","card f"+(it.type==="live"?" land":""));b._lazy=!!lazy;
   var ph=el("div","ph",it.name||"");b.appendChild(ph);
+  if(it.type!=="live"){var phh=0,phn=String(it.name||"?");for(var phi=0;phi<phn.length;phi++)phh=(phh*31+phn.charCodeAt(phi))%360;ph.style.background="linear-gradient(160deg,hsl("+phh+",46%,32%),hsl("+((phh+40)%360)+",50%,15%))";ph.setAttribute("data-i",initials(phn));ph.className+=" phart";ph.textContent="";ph.appendChild(el("span","",it.name||""));}
   if(it.logo){var img=document.createElement("img");img.alt="";img.onload=function(){img.style.display="";if(ph.parentNode)ph.parentNode.removeChild(ph);};img.onerror=function(){img.style.display="none";};img.decoding="async";b._img=img;b._src=it.logo;if(!b._lazy){IQ.pending.push(b);setTimeout(pumpImgs,0);}b.appendChild(img);}
-  if(!it.logo&&(it.type==="series"||it.type==="movies")&&tmdbKey()){var im2=document.createElement("img");im2.alt="";im2.style.display="none";im2.onload=function(){im2.style.display="";if(ph.parentNode)ph.parentNode.removeChild(ph);};im2.onerror=function(){im2.style.display="none";};im2.decoding="async";b._img=im2;b._src="";b._needPoster=true;b._stage=1;b.appendChild(im2);}
+  if(!it.logo&&(it.type==="series"||it.type==="movies")){var im2=document.createElement("img");im2.alt="";im2.style.display="none";im2.onload=function(){im2.style.display="";if(ph.parentNode)ph.parentNode.removeChild(ph);};im2.onerror=function(){im2.style.display="none";};im2.decoding="async";b._img=im2;b._src="";b._needPoster=true;b._stage=1;b.appendChild(im2);}
   b.appendChild(el("div","t",it.name||""));
   if(Store.isFav(it)) b.appendChild(el("div","heart","\u2665"));
-  if(it.rating>0&&it.type!=="live")b.appendChild(el("div","badge","\u2605 "+it.rating.toFixed(1)));
+  if(it.rating>0&&it.rating<10&&it.type!=="live")b.appendChild(el("div","badge","\u2605 "+it.rating.toFixed(1)));
   var pr=Store.progressOf(it),pre="";
   if(it.type==="series"){var le=lastEpOf(it.name);if(le){pr={pos:le.pos||0,dur:le.dur||0};pre="S"+le.season+" E"+le.ep;}}
   if(pr&&pr.dur>0&&pr.pos>10&&pr.pos<pr.dur-30){var bar=el("div","bar"),i=document.createElement("i");i.style.width=Math.round(100*pr.pos/pr.dur)+"%";bar.appendChild(i);b.appendChild(bar);b.appendChild(el("div","mins",minsLabel(pr,pre)));}
@@ -634,6 +635,7 @@ function nextPoster(c){
     c._src="https://wsrv.nl/?w=360&url="+encodeURIComponent(c._src0);c._tries=0;
     setTimeout(function(){queueImg(c);pumpImgs();},50);return true;
   }
+  if(c._stage===2&&!tmdbKey())c._stage=3;
   if(c._stage===2&&tmdbKey()&&(it.type==="series"||it.type==="movies")){
     var nm=String(it.name||"").replace(/\s*[\(\[]\s*(19|20)\d\d\s*[\)\]]\s*$/,"").replace(/^\s+|\s+$/g,""),tv=it.type==="series",mk=(tv?"t|":"m|")+nm;
     var done=function(u){if(!u||!document.body.contains(c)){return;}c._src="https://image.tmdb.org/t/p/w342"+u;c._tries=0;queueImg(c);pumpImgs();};
@@ -646,7 +648,33 @@ function nextPoster(c){
     }).catch(function(){});
     return true;
   }
+  if(c._stage===3&&(it.type==="series"||it.type==="movies")&&/[A-Za-z]/.test(String(it.name||""))&&window.fetch){
+    wikiFilm(it,function(u){if(!u||!document.body.contains(c))return;c._src=u;c._tries=0;queueImg(c);pumpImgs();});
+    return true;
+  }
   return false;
+}
+/* 0.9.46: last resort poster with no key: the film or series page on Wikipedia. Accepted only when the page says film/series and, if the title has a year, the year matches. */
+function wikiFilm(it,cb){
+  var raw=String(it.name||""),ym=/(19|20)\d\d/.exec(raw),yr=ym?ym[0]:"";
+  var nm=raw.replace(/[\(\[][^\)\]]*[\)\]]/g," ").replace(/\b(4K|FHD|HD|UHD|1080p|720p|MULTI|ARABIC|AR|EN|SUB|DUB)\b/gi," ").replace(/\s+/g," ").replace(/^\s+|\s+$/g,"");
+  if(nm.length<3){cb("");return;}
+  var tv=it.type==="series",base=nm.replace(/ /g,"_"),tries=[base+(tv?"_(TV_series)":"_(film)"),base];
+  if(yr&&!tv)tries.unshift(base+"_("+yr+"_film)");
+  var ck="f|"+(tv?"t":"m")+"|"+nm+"|"+yr;
+  if(POSTERMEMO[ck]!==undefined){cb(POSTERMEMO[ck]);return;}
+  var disk={};try{disk=JSON.parse(localStorage.getItem("mimo.wikipf.v1")||"{}")||{};}catch(e){disk={};}
+  if(disk.hasOwnProperty(ck)){POSTERMEMO[ck]=disk[ck];cb(disk[ck]);return;}
+  var keep=function(u){try{var n=0,k;for(k in disk)if(disk.hasOwnProperty(k))n++;if(n>1500)disk={};disk[ck]=u;localStorage.setItem("mimo.wikipf.v1",JSON.stringify(disk));}catch(e){}};
+  var step=function(i){
+    if(i>=tries.length){POSTERMEMO[ck]="";keep("");cb("");return;}
+    fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(tries[i])+"?redirect=true").then(function(r){return r.ok?r.json():null;}).then(function(j){
+      var d=String(j&&j.description||""),ok=j&&j.type==="standard"&&j.thumbnail&&j.thumbnail.source&&/film|series|television|miniseries|sitcom/i.test(d);
+      if(ok&&yr&&/\b(19|20)\d\d\b/.test(d)&&d.indexOf(yr)<0)ok=false;
+      if(ok){var u=String(j.thumbnail.source).replace(/^http:/,"https:");POSTERMEMO[ck]=u;keep(u);cb(u);}else step(i+1);
+    }).catch(function(){step(i+1);});
+  };
+  step(0);
 }
 function pumpImgs(){
   /* drop loads whose card left the page; far-away loads keep their slot unless the queue is busy */

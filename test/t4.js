@@ -1,0 +1,11 @@
+const pp=require('/downloads/tvplayer/node_modules/puppeteer-core');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await pp.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.setViewport({width:1600,height:900});
+await p.goto('http://127.0.0.1:8100/index.html');
+await p.evaluate(()=>{localStorage.clear();localStorage.setItem('sources',JSON.stringify([{id:'s1',name:'T',kind:'xtream',server:'http://127.0.0.1:8099',user:'u',pass:'pw'}]));localStorage.setItem('active','"s1"');localStorage.setItem('prefs',JSON.stringify({lang:'en'}));});
+await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(7000);
+await p.evaluate(()=>{window.scrollTo(0,0);const c=document.getElementById('content');c.scrollTop=0;});await sleep(800);
+await p.screenshot({path:'/downloads/t4-home0.png'});
+console.log('errs',JSON.stringify(errs));
+await b.close();})();

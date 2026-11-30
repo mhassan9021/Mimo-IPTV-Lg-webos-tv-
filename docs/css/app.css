@@ -767,10 +767,18 @@ body.rtl #malert .btn{margin-right:0;margin-left:12px}
 .srail h2 .ico svg,.spane h2 .ico svg{width:34px;height:34px}
 
 /* 0.9.46: visible Back button for mouse and touch */
-#navback{position:absolute;left:262px;top:36px;height:52px;padding:0 18px 0 10px;border-radius:26px;border:0;background:#191c28;color:#dfe4f2;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:7;font-size:21px;font-weight:700}
+#navback{position:absolute;left:auto;right:262px;top:36px;width:52px;height:52px;padding:0;border-radius:26px;border:0;background:#191c28;color:#dfe4f2;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:7;font-size:21px;font-weight:700}
 #navback.hidden{display:none}
-#navback svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;margin-right:6px}
+#navback #navbacklab{display:none}
+#navback svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;margin:0}
 #navback:hover{background:#2a2f42;color:#fff}
 #navback:focus{outline:4px solid #8d6bff;background:#2a2f42;color:#fff}
-body.rtl #navback{padding:0 14px 0 22px}
-body.rtl #navback svg{margin-right:0;margin-left:6px;transform:scaleX(-1)}
+body.rtl #navback svg{transform:scaleX(-1)}
+
+/* 0.9.46: art behind Tonight tiles and a nicer no-poster tile */
+.tnc.tnart{text-shadow:0 2px 8px rgba(0,0,0,0.75)}
+.tnc.tnart .tns{color:#e3e6f2}
+.tnc.tnprayer.tnart .tnv{color:#fff}
+.card .ph.phart{overflow:hidden}
+.card .ph.phart:before{content:attr(data-i);position:absolute;left:0;right:0;top:18%;text-align:center;font-size:84px;font-weight:800;line-height:90px;color:rgba(255,255,255,0.16);letter-spacing:2px}
+.card .ph.phart span{position:relative;z-index:1}

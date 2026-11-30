@@ -42,7 +42,7 @@ function parseM3U(text){
   }
   return out;
 }
-function rate(r){var x=parseFloat(r);return (x>0&&x<=10)?x:0;}
+function rate(r){var x=parseFloat(r);return (x>0&&x<10)?x:0;}
 function normServer(s){
   s=(s||"").trim().replace(/\/+$/,"");
   if(!/^https?:\/\//i.test(s)) s="http://"+s;

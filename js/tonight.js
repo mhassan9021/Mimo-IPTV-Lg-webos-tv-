@@ -8,12 +8,31 @@
 function A(){return window.__app||{};}
 function el(t,c,x){var a=A();return a.el?a.el(t,c,x):document.createElement("div");}
 var armed=false,prayerArmed=false;
+/* 0.9.46: every tile gets a picture. All art here is drawn in the app (no logos, no downloads). */
+function svgUrl(x){return "url(\"data:image/svg+xml,"+encodeURIComponent(x)+"\")";}
+var SHADE="linear-gradient(rgba(0,0,0,0.10),rgba(0,0,0,0.62))";
+var ART_PRAYER=svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="272" height="150" viewBox="0 0 272 150"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1650"/><stop offset="0.55" stop-color="#7b3f9e"/><stop offset="1" stop-color="#ff9a56"/></linearGradient></defs><rect width="272" height="150" fill="url(#g)"/><circle cx="205" cy="98" r="30" fill="#ffd58a" opacity="0.95"/><circle cx="205" cy="98" r="44" fill="#ffd58a" opacity="0.18"/><path d="M44 30a9 9 0 1 0 8 13a7 7 0 0 1-8-13z" fill="#fff3c4"/><circle cx="70" cy="22" r="1.6" fill="#fff"/><circle cx="96" cy="40" r="1.3" fill="#fff"/><circle cx="30" cy="62" r="1.3" fill="#fff"/><g fill="#120d2b"><rect x="0" y="118" width="272" height="32"/><path d="M62 118v-34h10v34z"/><path d="M60 84l7-14l7 14z"/><path d="M92 118a30 30 0 0 1 60 0z"/><rect x="120" y="76" width="4" height="12"/><path d="M118 76l4-9l4 9z"/><path d="M152 118v-26h9v26z"/><path d="M150 92l5.5-12l5.5 12z"/><path d="M178 118a14 14 0 0 1 28 0z"/></g></svg>');
+var ART_STADIUM=svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="272" height="150" viewBox="0 0 272 150"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1d2e"/><stop offset="1" stop-color="#0f5a36"/></linearGradient><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="272" height="150" fill="url(#g)"/><path d="M20 0L70 100L0 100z" fill="url(#b)" opacity="0.45"/><path d="M252 0L202 100L272 100z" fill="url(#b)" opacity="0.45"/><circle cx="20" cy="6" r="5" fill="#fff"/><circle cx="252" cy="6" r="5" fill="#fff"/><path d="M0 150L40 78H232L272 150z" fill="#1d8a4f"/><g fill="none" stroke="#e8fff0" stroke-width="2" opacity="0.8"><path d="M40 78H232L272 150H0z"/><path d="M136 78V150"/><ellipse cx="136" cy="116" rx="30" ry="14"/></g><circle cx="136" cy="116" r="3" fill="#e8fff0"/></svg>');
+function hueOf(n){var h=0;n=String(n||"?");for(var i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))%360;return h;}
+function setArt(b,layer){b.style.backgroundImage=SHADE+","+layer;b.style.backgroundSize="cover";b.style.backgroundPosition="center";b.className+=" tnart";}
+function titleArt(b,name){var h=hueOf(name);b.style.backgroundImage=SHADE+",linear-gradient(150deg,hsl("+h+",48%,34%),hsl("+((h+40)%360)+",50%,16%))";b.className+=" tnart";}
+function posterArt(b,url,name){
+  titleArt(b,name);
+  if(!url)return;
+  var im=new Image();
+  im.onload=function(){b.style.backgroundImage=SHADE+",url(\""+String(url).replace(/"/g,"%22")+"\")";b.style.backgroundSize="cover";b.style.backgroundPosition="center top";};
+  im.src=url;
+}
+
 function card(value,title,sub,cls,fn){
   var b=el("button","tnc f"+(cls?" "+cls:""));
   if(value)b.appendChild(el("div","tnv",value));
   b.appendChild(el("div","tnt",title));
   if(sub)b.appendChild(el("div","tns",sub));
   b.onclick=fn;
+  if(cls&&cls.indexOf("tnprayer")>=0)setArt(b,ART_PRAYER);
+  else if(cls&&(cls.indexOf("tnlive")>=0||cls.indexOf("tnfix")>=0))setArt(b,ART_STADIUM);
+  else if(cls&&cls.indexOf("tncont")>=0)titleArt(b,title);
   return b;
 }
 function toMatches(){
@@ -88,9 +107,11 @@ function row(){
     if(n>=MAX)return;
     var pr=window.Store?Store.progressOf(it):null;
     var left=pr&&pr.dur?Math.max(1,Math.round((pr.dur-pr.pos)/60)):0;
-    strip.appendChild(card("\u25B6",it.name,left?left+I18N.t(" min left"):"","tncont",function(){
+    var cb=card("\u25B6",it.name,left?left+I18N.t(" min left"):"","tncont",function(){
       var a=A();if(a.openItem)a.openItem(it,[it]);
-    }));
+    });
+    posterArt(cb,it.logo||"",it.name);
+    strip.appendChild(cb);
     n++;
   });
   if(window.Matches&&window.Matches.ready&&window.Matches.ready()){
