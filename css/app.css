@@ -176,7 +176,7 @@ body.rtl #dialog.compact .switch .btn{margin:0 0 10px 10px}
 .settings{display:flex;height:1036px;padding:116px 48px 0 48px}.srail{margin-right:36px}
 .srail{width:380px;flex:0 0 auto}
 .srail h2{font-size:34px;margin-bottom:18px;padding-left:8px}
-.ritem{display:block;width:100%;text-align:left;font-size:25px;line-height:1.25;padding:12px 24px;margin-bottom:5px;border:0;border-radius:28px 8px 28px 8px;background:#161824;color:#c4c8d8}
+.ritem{display:block;width:100%;text-align:left;font-size:24px;line-height:1.2;padding:11px 22px;margin-bottom:4px;border:0;border-radius:28px 8px 28px 8px;background:#161824;color:#c4c8d8}
 .ritem.on{background:linear-gradient(90deg,#3b2f7a,#1f5f66);color:#fff;font-weight:700}
 .ritem:focus{outline:4px solid #fff;color:#fff}
 .spane{flex:1;overflow:hidden}
@@ -219,6 +219,25 @@ body.rtl #dialog.compact .switch .btn{margin:0 0 10px 10px}
 .tnc:focus{outline:5px solid #fff;transform:scale(1.06);z-index:5}
 .tnc:hover{outline:3px solid rgba(255,255,255,0.50);outline-offset:-3px}
 .tnc.tnload:hover{outline:0}
+
+/* 0.9.39: family profiles */
+.wp{color:#868ca1;font-size:16px}
+.prow{display:flex;align-items:center;margin:10px 0;padding:10px 14px;border-radius:12px;background:#151824}
+.prow.on{background:linear-gradient(90deg,#241f45,#14262a)}
+.pav{width:46px;height:46px;border-radius:12px;background:#2b2350;color:#fff;font-size:23px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-right:14px;flex:0 0 auto}
+.pinfo{flex:1;min-width:0}
+.pname{font-size:20px;font-weight:700;color:#fff}
+.psub{font-size:15px;color:#9aa0b4}
+.pacts{display:flex;align-items:center;flex:0 0 auto}
+.pacts .btn{font-size:16px;padding:8px 14px;margin-left:8px}
+.pnow{font-size:15px;color:#33d6c5;padding-left:8px}
+.pinpad{display:grid;grid-template-columns:repeat(3,1fr);grid-gap:14px;max-width:460px;margin-top:16px}
+.pinkey{font-size:30px;padding:18px 0;text-align:center}
+.pincancel{font-size:22px}
+.pindots{display:flex;margin:8px 0 2px}
+.pindot{width:22px;height:22px;border-radius:11px;background:#2a2f42;margin-right:14px}
+.pindot.on{background:#33d6c5}
+
 
 
 #dialog.eps{padding:50px 70px 20px 70px}

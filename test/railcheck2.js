@@ -1,0 +1,15 @@
+const pp=require('puppeteer-core');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await pp.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:1920,height:1080});
+await p.goto('http://127.0.0.1:8100/index.html');
+await p.evaluate(()=>{localStorage.clear();localStorage.setItem('sources',JSON.stringify([{id:'s1',name:'T',kind:'xtream',server:'http://127.0.0.1:8099',user:'u',pass:'pw'}]));localStorage.setItem('active','"s1"');localStorage.setItem('prefs',JSON.stringify({lang:'en'}));});
+await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(4000);
+const m=()=>p.evaluate(()=>{var it=[...document.querySelectorAll('.srail .ritem')];
+  return {n:it.length,h:it[0].offsetHeight,lastBottom:Math.round(it[it.length-1].getBoundingClientRect().bottom)};});
+await p.evaluate(()=>{document.querySelector('[data-tab=sources]').click();});await sleep(700);
+console.log('EN',JSON.stringify(await m()));
+await p.evaluate(()=>{var pr=JSON.parse(localStorage.getItem('prefs')||'{}');pr.lang='ar';localStorage.setItem('prefs',JSON.stringify(pr));window.__app.render();});await sleep(700);
+await p.evaluate(()=>{document.querySelector('[data-tab=sources]').click();});await sleep(700);
+console.log('AR',JSON.stringify(await m()));
+await p.screenshot({path:'/tmp/s34e-rail-ar.png'});
+await b.close();})();

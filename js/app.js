@@ -367,7 +367,7 @@ function applyPerf(){var p=Store.prefs(),light=p.perfMode==="light",b=document.b
 try{applyPerf();}catch(e){}
 function applyPrefs(){
   var raw=st.raw;if(!raw)return;
-  var pr=Store.prefs(),par=pr.parental&&pr.parental.on,sort=pr.sortBy||"provider",out={};
+  var pr=Store.prefs(),par=(pr.parental&&pr.parental.on)||profileKids(),sort=pr.sortBy||"provider",out={};
   ["live","movies","series"].forEach(function(t){
     var l=(raw[t]||[]).filter(function(i){return !par||!(ADULT.test(i.cat||"")||ADULT.test(i.name||""));});
     if(sort==="az")l=l.slice().sort(function(a,b){return String(a.name||"").localeCompare(String(b.name||""));});
@@ -678,7 +678,7 @@ function appendRows(){
   rowState.n=end;
 }
 /* ---------- settings ---------- */
-var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["prayer","Prayer times"],["library","Library and sorting"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["about","About"],["exit","Exit"]];
+var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["prayer","Prayer times"],["library","Library and sorting"],["profiles","Profiles"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["about","About"],["exit","Exit"]];
 var LANGS=[["","Automatic"],["ar","Arabic"],["en","English"],["fr","French"],["es","Spanish"],["tr","Turkish"],["de","German"],["it","Italian"]];
 var SORTS=[["provider","Provider order"],["added","Recently added"],["rating","Top rated"],["year","Year (newest first)"],["az","A to Z"]];
 var acctInfo={};
@@ -1023,9 +1023,188 @@ function phonePane(pane){
   card.appendChild(msg);
   phoneStartRemote(box,msg,btnWrap);
 }
+/* ---------- 0.9.39: family profiles ----------
+   Each profile keeps its own favourites, history and continue-watching on this
+   TV (the first profile keeps the keys it always had). A kids profile applies
+   the parental control filter, and cannot open the sections that change
+   accounts or the filters. A profile that has a PIN cannot be left without it,
+   so a child cannot walk out of the kids profile. */
+function profiles(){
+  var l=Store.prefs().profiles;
+  if(!l||!l.length){l=[{id:"main",name:"Everyone",kids:false,pin:""}];Store.setPref("profiles",l);}
+  return l;
+}
+function saveProfiles(l){Store.setPref("profiles",l);}
+function profileId(){
+  var id=Store.prefs().profile||"main",l=profiles(),i;
+  for(i=0;i<l.length;i++)if(l[i].id===id)return id;
+  return l[0].id;
+}
+function profile(){
+  var l=profiles(),id=profileId(),i;
+  for(i=0;i<l.length;i++)if(l[i].id===id)return l[i];
+  return l[0];
+}
+function profileName(){return profile().name||"Everyone";}
+function profileKids(){return !!profile().kids;}
+function setProfile(id){
+  Store.setPref("profile",id);
+  applyPrefs();
+  st.tab="home";st.view="rows";st.fromRows=false;
+  render();
+  setStatus(I18N.t("Profile: ")+profileName());
+}
+/* a number pad that works with the remote: arrows move, OK presses, digits on
+   the remote also type, Back cancels */
+function pinDialog(title,expected,onOk){
+  showDialog(function(d){
+    var f=el("div","dform pinform");
+    var h=el("h2","",title);f.appendChild(h);
+    var typed="";
+    var dots=el("div","pindots","");
+    var paint=function(){
+      dots.textContent="";
+      for(var i=0;i<4;i++)dots.appendChild(el("span","pindot"+(i<typed.length?" on":""),""));
+    };
+    paint();f.appendChild(dots);
+    var msg=el("p","ssub","");f.appendChild(msg);
+    var pad=el("div","pinpad");
+    var keys=["1","2","3","4","5","6","7","8","9","Clear","0","Cancel"];
+    keys.forEach(function(k){
+      var b=el("button","btn f pinkey"+(k==="Cancel"?" pincancel":""),I18N.t(k));
+      b.onclick=function(){
+        if(k==="Cancel"){closeDialog();return;}
+        if(k==="Clear"){typed="";paint();msg.textContent="";return;}
+        if(typed.length>=4)return;
+        typed+=k;paint();
+        if(typed.length===4){
+          if(typed===String(expected)){
+            closeDialog();
+            setTimeout(function(){if(onOk)onOk();},40);
+          }else{
+            typed="";paint();msg.textContent=I18N.t("Wrong PIN.");
+          }
+        }
+      };
+      pad.appendChild(b);
+    });
+    f.appendChild(pad);
+    d.appendChild(f);
+    pad.addEventListener("keydown",function(e){
+      var k=e.keyCode,idx=-1;
+      if(k>=49&&k<=57)idx=k-49;
+      else if(k===48||k===96)idx=10;
+      else if(k>=97&&k<=105)idx=k-97;
+      else if(k===8){e.preventDefault();typed=typed.slice(0,-1);paint();return;}
+      if(idx>=0){e.preventDefault();var bs=pad.querySelectorAll(".pinkey");if(bs[idx])bs[idx].click();}
+    });
+  },"pincard");
+}
+function switchProfile(id){
+  var cur=profile();
+  if(cur.id===id)return;
+  /* the PIN guards the profile you are leaving, not the one you enter: that is
+     what keeps a child inside a kids profile */
+  if(cur.pin)pinDialog(I18N.t("PIN for ")+cur.name,cur.pin,function(){setProfile(id);});
+  else setProfile(id);
+}
+function profilePane(pane){
+  pane.appendChild(el("h2","",I18N.t("Profiles")));
+  var kids=profileKids(),cur=profileId();
+  var head=setCard(pane,I18N.t("Who is watching"),I18N.t(kids?"This profile is a kids profile: adult content stays hidden and the sections that change accounts are locked.":"Each profile keeps its own favourites, history and continue-watching on this TV. A kids profile hides adult content the way Parental control does."));
+  if(kids&&!profile().pin){
+    var warn=el("p","ssub",I18N.t("This kids profile has no PIN, so the children can leave it. Set a PIN."));
+    warn.id="kidswarn";head.appendChild(warn);
+  }
+  profiles().forEach(function(pf){
+    var row=el("div","prow"+(pf.id===cur?" on":""));
+    row.appendChild(el("div","pav",String(pf.name||"?").charAt(0).toUpperCase()));
+    var t=el("div","pinfo");
+    t.appendChild(el("div","pname",pf.name||"?"));
+    t.appendChild(el("div","psub",(pf.kids?I18N.t("Kids"):I18N.t("Grown-up"))+(pf.pin?"  \u00B7  "+I18N.t("PIN set"):"")));
+    row.appendChild(t);
+    var acts=el("div","pacts");
+    if(pf.id!==cur)sbtn(acts,I18N.t("Use"),function(){switchProfile(pf.id);},"primary");
+    else acts.appendChild(el("span","pnow",I18N.t("Watching now")));
+    if(!kids){
+      sbtn(acts,pf.kids?I18N.t("Grown-up"):I18N.t("Kids"),function(){
+        var l=profiles(),i;
+        for(i=0;i<l.length;i++)if(l[i].id===pf.id)l[i].kids=!l[i].kids;
+        saveProfiles(l);applyPrefs();settingsPane("profiles",pane);
+        setStatus(pf.name+(l.filter(function(x){return x.id===pf.id;})[0].kids?" is a kids profile.":" is a grown-up profile."));
+      });
+      sbtn(acts,pf.pin?I18N.t("Change PIN"):I18N.t("Set PIN"),function(){
+        showDialog(function(d){
+          var f=el("div","dform pinform");
+          f.appendChild(el("h2","",I18N.t("New 4 digit PIN")));
+          var typed="",dots=el("div","pindots",""),msg=el("p","ssub","");
+          var paint=function(){dots.textContent="";for(var i=0;i<4;i++)dots.appendChild(el("span","pindot"+(i<typed.length?" on":""),""));};
+          paint();f.appendChild(dots);f.appendChild(msg);
+          var pad=el("div","pinpad");
+          ["1","2","3","4","5","6","7","8","9","Clear","0","Cancel"].forEach(function(k){
+            var b=el("button","btn f pinkey"+(k==="Cancel"?" pincancel":""),I18N.t(k));
+            b.onclick=function(){
+              if(k==="Cancel"){closeDialog();return;}
+              if(k==="Clear"){typed="";paint();return;}
+              if(typed.length>=4)return;
+              typed+=k;paint();
+              if(typed.length===4){
+                var l=profiles(),i;
+                for(i=0;i<l.length;i++)if(l[i].id===pf.id)l[i].pin=typed;
+                saveProfiles(l);closeDialog();
+                setTimeout(function(){settingsPane("profiles",pane);setStatus(I18N.t("PIN saved for ")+pf.name+".");},40);
+              }
+            };
+            pad.appendChild(b);
+          });
+          f.appendChild(pad);d.appendChild(f);
+          pad.addEventListener("keydown",function(e){
+            var k=e.keyCode,idx=-1;
+            if(k>=49&&k<=57)idx=k-49;else if(k===48||k===96)idx=10;else if(k>=97&&k<=105)idx=k-97;
+            else if(k===8){e.preventDefault();typed=typed.slice(0,-1);paint();return;}
+            if(idx>=0){e.preventDefault();var bs=pad.querySelectorAll(".pinkey");if(bs[idx])bs[idx].click();}
+          });
+        },"pincard");
+      });
+      if(pf.id!=="main"&&pf.id!==cur)sbtn(acts,I18N.t("Remove"),function(){
+        var l=profiles().filter(function(x){return x.id!==pf.id;});
+        saveProfiles(l);settingsPane("profiles",pane);setStatus(I18N.t("Profile removed: ")+pf.name+".");
+      });
+    }
+    row.appendChild(acts);
+    head.appendChild(row);
+  });
+  if(!kids){
+    var add=setCard(pane,I18N.t("Add a profile"),I18N.t("A second profile for the children, or one for each person. Favourites and history stay separate."));
+    var inp=document.createElement("input");inp.className="f sinput";inp.type="text";inp.placeholder=I18N.t("Profile name");inp.maxLength=18;add.appendChild(inp);
+    sbtn(add,I18N.t("Add"),function(){
+      var nm=String(inp.value||"").replace(/^\s+|\s+$/g,"").slice(0,18);
+      if(!nm){setStatus(I18N.t("Type a name first."));return;}
+      var l=profiles();
+      l.push({id:"p"+Date.now(),name:nm,kids:false,pin:""});
+      saveProfiles(l);settingsPane("profiles",pane);setStatus(I18N.t("Profile added: ")+nm+".");
+    },"primary");
+    var rn=setCard(pane,I18N.t("This profile"),"");
+    var rin=document.createElement("input");rin.className="f sinput";rin.type="text";rin.value=profileName();rin.maxLength=18;rn.appendChild(rin);
+    sbtn(rn,I18N.t("Rename"),function(){
+      var nm=String(rin.value||"").replace(/^\s+|\s+$/g,"").slice(0,18);
+      if(!nm){setStatus(I18N.t("Type a name first."));return;}
+      var l=profiles(),i;
+      for(i=0;i<l.length;i++)if(l[i].id===cur)l[i].name=nm;
+      saveProfiles(l);render();setStatus(I18N.t("Profile renamed."));
+    });
+  }
+}
+var KIDSLOCK=["accounts","add","parental","tmdb","phone","performance","library","free","speed","exit"];
 function settingsPane(sec,pane){
   if(sec!=="tmdb")tmdbStopPhone();
   pane.textContent="";
+  if(profileKids()&&KIDSLOCK.indexOf(sec)>=0){
+    pane.appendChild(el("h2","",I18N.t("Locked")));
+    var lk=setCard(pane,I18N.t("This profile cannot change this"),I18N.t("Switch to a grown-up profile to change accounts, filters or settings."));
+    sbtn(lk,I18N.t("Profiles"),function(){st.secNow="profiles";settingsPane("profiles",pane);},"primary");
+    return;
+  }
   var pr=Store.prefs();
   if(sec==="accounts"){
     pane.appendChild(el("h2","","Accounts"));
@@ -1146,6 +1325,8 @@ function settingsPane(sec,pane){
     var d=st.data;c.appendChild(el("p","ssub",(st.loaded?d.live.length+" channels, "+d.movies.length+" movies, "+d.series.length+" series loaded.":"Nothing loaded yet.")));
     var c3=setCard(pane,"Reload","Fetch the library again from your provider.");
     sbtn(c3,"Reload now",function(){var a=activeSource();if(a){st.tab="home";st.view="rows";render();loadSource(a,true);}});
+  } else if(sec==="profiles"){
+    profilePane(pane);
   } else if(sec==="parental"){
     pane.appendChild(el("h2","","Parental control"));
     var on=pr.parental&&pr.parental.on,c=setCard(pane,"Hide adult content",on?"On. Adult categories and titles are hidden everywhere, including search.":"Off. Hides categories and titles with adult words in the name.");
@@ -1222,7 +1403,7 @@ function render(){
   $("brand").textContent=APP_CONFIG.name;
   var TABL={home:"Home",live:"Live TV",movies:"Movies",series:"Series",matches:"Matches",quran:"Quran",multi:"Multi Screen",search:"Search",sources:"Settings"};
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){if(!TABL[b.dataset.tab])return;var lb=I18N.t(TABL[b.dataset.tab]);if(b.dataset.ic){b.setAttribute("aria-label",lb);b.title=lb;}else{b.textContent=lb;}});
-  var as0=activeSource(),who=$("who");who.textContent="";if(as0){who.appendChild(el("span","wl",I18N.t("User: ")));who.appendChild(el("span","wn",as0.name));}else who.textContent=I18N.t("No user yet");
+  var as0=activeSource(),who=$("who");who.textContent="";if(as0){who.appendChild(el("span","wl",I18N.t("User: ")));who.appendChild(el("span","wn",as0.name));who.appendChild(el("span","wp","  \u00B7  "+profileName()));}else who.textContent=I18N.t("No user yet");
   var fr=!!(as0&&as0.kind==="free");
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){if(b.dataset.tab==="movies"||b.dataset.tab==="series")b.style.display=fr?"none":"";});
   if(fr&&(st.tab==="movies"||st.tab==="series"))st.tab="home";
@@ -3188,7 +3369,7 @@ var sw15=$("sw_15");if(sw15)sw15.onclick=function(){hideSleepWarn();setSleep(15)
 var ngo=$("n_go");if(ngo)ngo.onclick=function(){stopNextUp();if(hasNext())play(player.items,player.idx+1);};
 var nno=$("n_no");if(nno)nno.onclick=function(){stopNextUp();};$("c_cc").onclick=function(){openTracks();};$("c_st").onclick=function(){openTracks("menu");};
 document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&$("dialog").contains(t)){$("dialog").scrollTop=0;}});
-window.__app={st:st,byName:byName,nameKey:nameKey,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem,contItems:contItems,openItem:openItem};
+window.__app={st:st,byName:byName,nameKey:nameKey,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem,contItems:contItems,openItem:openItem,applyPrefs:applyPrefs};
 start();
 })();
 

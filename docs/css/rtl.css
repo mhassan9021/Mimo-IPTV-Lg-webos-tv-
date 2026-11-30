@@ -107,3 +107,9 @@ body.rtl #dialog h2,body.rtl #dialog p.note{text-align:right}
 html[dir="rtl"] .tnc,body.rtl .tnc{margin-right:0;margin-left:16px;text-align:right}
 html[dir="rtl"] .tnrow h2 span,body.rtl .tnrow h2 span{margin-left:0;margin-right:12px}
 html[dir="rtl"] .tnc .tnv,body.rtl .tnc .tnv{text-align:right}
+
+/* profiles */
+body.rtl .pav{margin-right:0;margin-left:14px}
+body.rtl .pacts .btn{margin-left:0;margin-right:8px}
+body.rtl .pindot{margin-right:0;margin-left:12px}
+body.rtl .prow{flex-direction:row-reverse}
