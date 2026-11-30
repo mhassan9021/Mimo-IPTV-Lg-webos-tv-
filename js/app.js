@@ -3215,12 +3215,19 @@ function renderPage(t,keep){
       if(!findS.auto&&!findS.busy&&findS.results===null&&findS.q){findS.auto=true;setTimeout(function(){if(tpage==="find"&&!findS.busy&&findS.results===null){doSearch();renderTracks(true);}},0);}
       if(findS.busy)note("Searching MySubs"+(subEnv().key?" and SubDL":"")+"...");
       if(findS.msg)note(findS.msg);
-      var loadSub=function(r){
-        findS.msg="Loading...";renderTracks(true);
+      /* 0.9.57: a result that fails (bad file, empty zip) is skipped and the next results of the same language are tried, up to 4 in all */
+      var loadSub=function(r,tries,tried){
+        tried=tried||[r];tries=tries||1;
+        findS.msg="Loading..."+(tries>1?" (result "+tries+")":"");renderTracks(true);
         r.get().then(function(buf){return Tracks.addBuffer(buf,r.src+"  \u00B7  "+String(r.label||"subtitle").slice(0,48),r.lang);}).then(function(){
           var rows=Tracks.list().subs,last=rows[rows.length-1];if(last)Tracks.choose("sub",last);
           findS.msg="Loaded and switched on. Use Subtitle delay if the timing is off.";if(tpage==="find")renderTracks(true);
-        }).catch(function(e){findS.msg="Could not load: "+((e&&e.message)||"failed");if(tpage==="find")renderTracks(true);});
+        }).catch(function(e){
+          var nx=null,all=findS.results||[],i;
+          if(tries<4)for(i=0;i<all.length&&!nx;i++)if(all[i].lang===r.lang&&tried.indexOf(all[i])<0)nx=all[i];
+          if(nx){tried.push(nx);loadSub(nx,tries+1,tried);return;}
+          findS.msg="Could not load: "+((e&&e.message)||"failed")+(tries>1?" (tried "+tries+" results)":"");if(tpage==="find")renderTracks(true);
+        });
       };
       var subRow=function(r,extra){
         opt(Tracks.langName(r.lang)+"  \u00B7  "+(extra?extra+"  \u00B7  ":"")+(r.label||"subtitle")+(r.votes?"  \u00B7  \u2605 "+r.votes:"")+(r.dl?"  \u00B7  "+r.dl+" downloads":""),function(){loadSub(r);});

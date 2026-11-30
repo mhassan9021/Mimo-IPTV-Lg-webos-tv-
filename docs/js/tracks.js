@@ -18,6 +18,8 @@ function guessLang(url){var m=/[._-]([a-z]{2,3})(?:[._-][a-z0-9]+)?\.(?:srt|vtt)
 
 /* ---- subtitle text -> WebVTT ---- */
 function decode(buf){
+  var u8=new Uint8Array(buf);
+  if(u8.length>2&&((u8[0]===0xFF&&u8[1]===0xFE)||(u8[0]===0xFE&&u8[1]===0xFF))){try{return new TextDecoder(u8[0]===0xFF?"utf-16le":"utf-16be").decode(buf);}catch(e){}}
   try{return new TextDecoder("utf-8",{fatal:true}).decode(buf);}catch(e){}
   var tries=["windows-1256","windows-1252"],best="";
   for(var i=0;i<tries.length;i++){
@@ -30,9 +32,25 @@ function decode(buf){
   }
   return new TextDecoder("utf-8").decode(buf);
 }
+function assToVtt(text){
+  var lines=text.split("\n"),fmt=null,out="WEBVTT\n\n",n=0,i;
+  for(i=0;i<lines.length;i++){
+    var l=lines[i].replace(/^\s+|\s+$/g,"");
+    if(/^Format:/i.test(l)&&!fmt&&/Start/i.test(l)&&/Text/i.test(l)){fmt=l.slice(7).split(",").map(function(x){return x.replace(/^\s+|\s+$/g,"").toLowerCase();});continue;}
+    if(!/^Dialogue:/i.test(l)||!fmt)continue;
+    var parts=l.slice(9).split(","),nf=fmt.length;
+    var si=fmt.indexOf("start"),ei=fmt.indexOf("end"),ti=fmt.indexOf("text");
+    if(si<0||ei<0||ti<0)continue;
+    var body=parts.slice(ti).join(",").replace(/\{[^}]*\}/g,"").replace(/\\N/gi,"\n").replace(/\\h/g," ").replace(/^\s+|\s+$/g,"");
+    if(!body)continue;
+    n++;out+=n+"\n"+parts[si].replace(/^\s+|\s+$/g,"")+" --> "+parts[ei].replace(/^\s+|\s+$/g,"")+"\n"+body+"\n\n";
+  }
+  return out;
+}
 function toVtt(text){
   text=String(text).replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
   if(/^WEBVTT/.test(text))return text;
+  if(/\[Events\]/i.test(text)&&/^Dialogue:/im.test(text))return assToVtt(text);
   var out="WEBVTT\n\n",blocks=text.split(/\n{2,}/),n=0;
   blocks.forEach(function(b){
     var lines=b.split("\n").filter(function(x){return x.trim()!=="";});if(!lines.length)return;
@@ -95,12 +113,28 @@ function parseVtt(vtt){
 }
 /* A loaded subtitle is kept as plain cues and drawn only by our overlay. It is never given to the TV's player,
    so the TV cannot draw a second copy on top. Loading the same subtitle again reuses the one entry. */
+/* 0.9.57: providers such as SubDL send a .zip. Unpack it here and use the first .srt/.vtt/.ass/.ssa inside that
+   holds real cues. */
+function candidates(buf){
+  var u=new Uint8Array(buf);
+  if(u.length>4&&u[0]===0x50&&u[1]===0x4B){
+    var ents=Zip.entries(buf).filter(function(e){return /\.(srt|vtt|ass|ssa)$/i.test(e.name)&&!/\/$/.test(e.name)&&!/__MACOSX/.test(e.name);});
+    if(!ents.length)throw new Error("The zip has no .srt, .vtt or .ass file");
+    var rank=function(e){return /\.(srt|vtt)$/i.test(e.name)?0:1;};
+    ents.sort(function(a,b){return rank(a)-rank(b)||b.size-a.size;});
+    return ents.map(function(e){return function(){var d=e.get();return d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength);};});
+  }
+  if(u.length>4&&u[0]===0x52&&u[1]===0x61&&u[2]===0x72&&u[3]===0x21)throw new Error("This download is a RAR archive, which cannot be opened here. Try another result");
+  return [function(){return buf;}];
+}
 function addBuffer(buf,label,lang){
   if(!S.v)return Promise.reject(new Error("no video"));
-  var vtt=toVtt(decode(buf));
-  if(vtt.indexOf("-->")<0)return Promise.reject(new Error("Not a subtitle file"));
-  var cues=parseVtt(vtt);
-  if(!cues.length)return Promise.reject(new Error("Not a subtitle file"));
+  var cands,cues=null,ci,err=null;
+  try{cands=candidates(buf);}catch(e){return Promise.reject(e);}
+  for(ci=0;ci<cands.length&&!cues;ci++){
+    try{var vtt=toVtt(decode(cands[ci]()));if(vtt.indexOf("-->")>=0){var cc=parseVtt(vtt);if(cc.length)cues=cc;}}catch(e){err=e;}
+  }
+  if(!cues)return Promise.reject(new Error("Not a subtitle file"));
   var key=cues.length+"|"+cues[0].startTime+"|"+cues[cues.length-1].endTime+"|"+(cues[Math.floor(cues.length/2)].text||"").slice(0,40)+"|"+norm(lang);
   for(var i=0;i<S.side.length;i++)if(S.side[i].key===key){var ex=S.side.splice(i,1)[0];S.side.push(ex);if(S.onchange)S.onchange();return Promise.resolve(ex.track);}
   var tr={label:label||langName(lang)||"External subtitles",srclang:norm(lang)||"und",key:key,track:{__sidecar:true,cues:cues,kind:"subtitles"}};
