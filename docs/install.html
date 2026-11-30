@@ -159,20 +159,30 @@ ares-install -d tv io.byoplayer.tv_0.9.51_all.ipk</code></pre>
   <p class="sub"><span class="lang-ar">ملف WGT · للمستخدم المتقدم، يحتاج شهادة مطوّر مجانية</span><span class="lang-en">WGT file · advanced, needs a free developer certificate</span></p>
   <a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest/download/mimo-iptv-tizen-0.9.51-unsigned.wgt">&#11015; <span class="lang-ar inl">تنزيل ملف WGT</span><span class="lang-en inl">Download WGT</span></a>
   <div class="lang-ar">
+  <p><b>نفس الملف يعمل على كل تلفازات سامسونج (Tizen 6 وما بعده).</b> الملف غير موقّع عمداً، لذلك ستوقّعه بشهادتك المجانية. الخطوات:</p>
   <ol class="steps">
-    <li>الملف غير موقّع، وسامسونج لا تقبل التثبيت بدون توقيع. ستحتاج <b>Tizen Studio</b> على حاسوب وشهادة مطوّر مجانية من Samsung (Certificate Manager).</li>
-    <li>وقّع الملف بالشهادة، ثم ثبّته على التلفاز عبر <b>Developer Mode</b> في Tizen Studio واتصال <code>sdb</code> بنفس الشبكة.</li>
-    <li>الملف WGT مضغوط. فك ضغطه في مجلد، ثم وقّعه من الطرفية: <code>tizen package -t wgt -s اسم_الملف_الشخصي -- المجلد</code> ثم <code>sdb connect عنوان_IP_التلفاز</code> ثم <code>tizen install -n Mimo.wgt -t اسم_التلفاز</code>.</li>
+    <li><b>على التلفاز:</b> افتح Apps، واضغط على الريموت الأرقام <code>1 2 3 4 5</code>، فعّل <b>Developer mode</b>، واكتب عنوان IP الخاص بحاسوبك، ثم أعد تشغيل التلفاز.</li>
+    <li><b>على الحاسوب:</b> ثبّت <b>Tizen Studio</b> مجاناً من موقع Samsung. من Package Manager فعّل <b>TV Extensions</b> و<b>Samsung Certificate Extension</b>.</li>
+    <li>افتح <b>Certificate Manager</b> وأنشئ شهادة Samsung (سجّل بحساب Samsung مجاني). أضف رقم DUID للتلفاز عندما يُطلب.</li>
+    <li>في <b>Device Manager</b> أضف التلفاز بعنوان IP الخاص به وشغّل الاتصال. سيظهر الـ DUID هناك.</li>
+    <li>فك ضغط ملف WGT في مجلد (هو ملف zip). في Tizen Studio: File ثم Import ثم Tizen Project واختر المجلد.</li>
+    <li>اضغط بالزر الأيمن على المشروع: <b>Run As</b> ثم <b>Tizen Web Application</b>. يتثبت التطبيق على التلفاز ويفتح.</li>
   </ol>
-  <div class="note"><b>ملاحظة:</b> هذه الخطوة أطول من غيرها وسنضيف فيديو خاصاً بها. إن لم تكن مرتاحاً لها فاستخدم نسخة المتصفح أو جهاز أندرويد TV.</div>
+  <p>بديل بالأوامر: <code>tizen package -t wgt -s اسم_الملف_الشخصي -- المجلد</code> ثم <code>sdb connect عنوان_IP_التلفاز</code> ثم <code>tizen install -n Mimo.wgt -t اسم_التلفاز</code>.</p>
+  <div class="note"><b>ملاحظة:</b> هذه الخطوة أطول من غيرها. لو وجدتها صعبة فاستخدم نسخة المتصفح أو جهاز أندرويد TV. إن ظهر خطأ في التوقيع فغالباً DUID التلفاز غير مضاف في الشهادة.</div>
   </div>
   <div class="lang-en">
+  <p><b>The same file works on all Samsung TVs (Tizen 6 and newer).</b> It is unsigned on purpose, so you sign it with your own free certificate. Steps:</p>
   <ol class="steps">
-    <li>The file is unsigned and Samsung TVs reject unsigned packages. You need <b>Tizen Studio</b> on a computer and a free Samsung developer certificate (Certificate Manager).</li>
-    <li>Sign the WGT with your certificate, then deploy it to the TV through <b>Developer Mode</b> in Tizen Studio with <code>sdb</code> connected over the same network.</li>
-    <li>A WGT is a zip. Unzip it into a folder and sign that folder: <code>tizen package -t wgt -s YourProfile -- folder</code>, then <code>sdb connect TV_IP</code> and <code>tizen install -n Mimo.wgt -t TVname</code>. Your certificate must include the TV's DUID.</li>
+    <li><b>On the TV:</b> open Apps, press <code>1 2 3 4 5</code> on the remote, turn <b>Developer mode</b> On, type your computer's IP address, then restart the TV.</li>
+    <li><b>On your computer:</b> install <b>Tizen Studio</b> (free, from Samsung). In Package Manager turn on <b>TV Extensions</b> and <b>Samsung Certificate Extension</b>.</li>
+    <li>Open <b>Certificate Manager</b> and create a Samsung certificate (sign in with a free Samsung account). Add the TV's DUID when asked.</li>
+    <li>In <b>Device Manager</b> add the TV by its IP address and switch the connection on. The DUID shows there.</li>
+    <li>Unzip the WGT into a folder (it is a zip). In Tizen Studio: File, Import, Tizen Project, pick that folder.</li>
+    <li>Right-click the project: <b>Run As</b>, then <b>Tizen Web Application</b>. The app installs on the TV and opens.</li>
   </ol>
-  <div class="note"><b>Note:</b> This path is longer than the others and gets its own video. If it feels like too much, the browser version or an Android TV box is easier.</div>
+  <p>Command-line alternative: <code>tizen package -t wgt -s YourProfile -- folder</code>, then <code>sdb connect TV_IP</code>, then <code>tizen install -n Mimo.wgt -t TVname</code>.</p>
+  <div class="note"><b>Note:</b> This path is longer than the others. If it feels like too much, use the browser version or an Android TV box. A signing error usually means the TV's DUID is not in the certificate.</div>
   </div>
 </div>
 </div>
