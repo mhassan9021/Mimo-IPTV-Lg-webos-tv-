@@ -99,7 +99,7 @@ function cairoOf(t){
   var d=new Date(t+egyOffset(t)*3600000);
   return {y:d.getUTCFullYear(),mo:d.getUTCMonth(),da:d.getUTCDate(),wd:d.getUTCDay(),h:d.getUTCHours(),mi:d.getUTCMinutes()};
 }
-function hm(t){var c=cairoOf(t);return pad2(c.h)+":"+pad2(c.mi);}
+function hm(t){var c=cairoOf(t);return I18N.fmtHM(c.h,c.mi);}
 function todayTok(){var c=cairoOf(Date.now());return Date.UTC(c.y,c.mo,c.da);}
 function dkey(tok){var d=new Date(tok);return d.getUTCFullYear()+pad2(d.getUTCMonth()+1)+pad2(d.getUTCDate());}
 function dayLabel(tok){var d=new Date(tok),D=I18N.days(),MO=I18N.months();return D[d.getUTCDay()]+" "+d.getUTCDate()+" "+MO[d.getUTCMonth()];}

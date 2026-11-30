@@ -74,7 +74,7 @@ function row(){
   /* next prayer and how long is left */
   if(prayerReady()){
     var P=Prayer.state;
-    strip.appendChild(card(P.times[P.next.name]||"",I18N.t(P.next.name),P.left+I18N.t(" left"),"tnprayer",toPrayer));
+    strip.appendChild(card(P.times[P.next.name]?I18N.fmtHM(P.times[P.next.name]):"",I18N.t(P.next.name),P.left+I18N.t(" left"),"tnprayer",toPrayer));
     n++;
   }else if(window.Prayer&&!prayerArmed){
     prayerArmed=true;

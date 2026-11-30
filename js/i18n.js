@@ -2,6 +2,7 @@
    any string missing from AR shows in English, so nothing ever breaks. */
 (function(){
 var AR={
+"Time format":"تنسيق الوقت","Used for the clock, prayer times and match times.":"يُستخدم للساعة وأوقات الصلاة وأوقات المباريات.","Time":"الوقت","12-hour (AM/PM)":"12 ساعة (ص/م)","24-hour":"24 ساعة","Default":"الافتراضي","Device time, Cairo weather":"وقت الجهاز، طقس القاهرة","Make kids profile":"اجعله ملف أطفال","Make grown-up":"اجعله ملف كبار",
 /* top bar and tabs */
 "Home":"الرئيسية","Live TV":"البث المباشر","Movies":"أفلام","Series":"مسلسلات","Multi Screen":"تعدد الشاشات","Search":"بحث","Settings":"الإعدادات",
 "User: ":"المستخدم: ","No user yet":"لا يوجد مستخدم",
@@ -340,8 +341,20 @@ function apply(){var l=lang(),rtl=l==="ar";
   document.documentElement.lang=l;document.documentElement.dir="ltr";
   var a=document.getElementById("app");if(a)a.setAttribute("dir",rtl?"rtl":"ltr");
   if(document.body){document.body.classList.toggle("rtl",rtl);document.body.setAttribute("dir",rtl?"rtl":"ltr");}}
+
+/* 0.9.54: one place for time text. 12-hour (5:01 AM, Arabic 5:01 ص) or 24-hour, from Settings > Clock and weather. No seconds. */
+function fmtHM(x,mm){
+  var h,m;
+  if(typeof x==="number"){h=x;m=mm||0;}
+  else{var r=/(\d{1,2})\s*:\s*(\d{2})/.exec(String(x==null?"":x));if(!r)return String(x==null?"":x);h=+r[1];m=+r[2];}
+  var f="12";try{f=(window.Store&&Store.prefs().timeFmt)||"12";}catch(e){}
+  var mn=(m<10?"0":"")+m;
+  if(f==="24")return (h<10?"0":"")+h+":"+mn;
+  var ap=h>=12?(lang()==="ar"?"\u0645":"PM"):(lang()==="ar"?"\u0635":"AM"),h12=h%12;if(h12===0)h12=12;
+  return h12+":"+mn+" "+ap;
+}
 window.t=t;
-window.I18N={t:t,lang:lang,apply:apply,isRTL:function(){return lang()==="ar";},
+window.I18N={fmtHM:fmtHM,t:t,lang:lang,apply:apply,isRTL:function(){return lang()==="ar";},
   days:function(){return lang()==="ar"?DAYS_AR:DAYS_EN;},
   months:function(){return lang()==="ar"?MONS_AR:MONS_EN;}};
 apply();

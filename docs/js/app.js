@@ -261,12 +261,14 @@ function serverVariants(raw){
 /* The wait guard lives in memory only: a new app start or a new install never inherits it. It applies only after a real failed try in this session. */
 var G={last:0,sig:""},inflightX={};
 function loadXtream(src,probe){
-  var key=(probe?"p|":"f|")+String(src.server)+"|"+src.user+"|"+src.pass;
+  var key=(probe?"p|":(LD?"b|":"f|"))+String(src.server)+"|"+src.user+"|"+src.pass;
   if(inflightX[key])return inflightX[key];
   var pr=loadXtream0(src,probe),clr=function(){delete inflightX[key];};
   inflightX[key]=pr;pr.then(clr,clr);return pr;
 }
+var LD=null;function ldt(){return LD||st.data;}
 function loadXtream0(src,probe){
+  var T=ldt();
   var sig=String(src.server)+"|"+src.user+"|"+src.pass,now=Date.now(),cd=0,lt=G.last,ls=G.sig;
   try{cd=+localStorage.getItem("mimo.cool")||0;}catch(e){}
   if(now<cd)return Promise.reject(new Error("The provider blocked this TV for too many tries (HTTP 429). To be safe the app waits "+Math.ceil((cd-now)/60000)+" more minutes before it asks again. Meanwhile check the username (capital letters matter) with Show password."));
@@ -319,7 +321,7 @@ function loadXtream0(src,probe){
     var u=proven+"/get.php?username="+encodeURIComponent(src.user)+"&password="+encodeURIComponent(src.pass)+"&type=m3u_plus&output=ts";
     return sleep(800).then(function(){return getDiag(u,20000,1);}).then(function(d){
       var items=Parse.parseM3U(d.text);
-      if(items.length){items.forEach(function(it){st.data[it.type].push(it);});return true;}
+      if(items.length){items.forEach(function(it){T[it.type].push(it);});return true;}
       tried.push(maskUrl(u)+"  ->  "+diagText(d));return false;
     },function(e){note(u,e);return false;});
   };
@@ -346,10 +348,10 @@ function loadXtream0(src,probe){
     var seq=["get_live_categories","get_live_streams","get_vod_categories","get_vod_streams","get_series_categories","get_series"],res=[],k=0;
     var nxt=function(){if(k>=seq.length)return Promise.resolve();var a=seq[k++];return api(a).then(function(x){res.push(x);return nxt();});};
     return nxt().then(function(){
-      st.data.live=Parse.mapXtream(src,"live",res[0],res[1]);
-      st.data.movies=Parse.mapXtream(src,"movies",res[2],res[3]);
-      st.data.series=Parse.mapXtream(src,"series",res[4],res[5]);
-      if(!st.data.live.length&&!st.data.movies.length&&!st.data.series.length) throw {final:"Login works but the account has no channels, movies or series listed."};
+      T.live=Parse.mapXtream(src,"live",res[0],res[1]);
+      T.movies=Parse.mapXtream(src,"movies",res[2],res[3]);
+      T.series=Parse.mapXtream(src,"series",res[4],res[5]);
+      if(!T.live.length&&!T.movies.length&&!T.series.length) throw {final:"Login works but the account has no channels, movies or series listed."};
     });
   }).catch(function(e){if(e&&e.final)throw new Error(e.final);throw e;});
 }
@@ -379,14 +381,33 @@ function applyPrefs(){
   st.data=out;
 }
 var srcCache={};
-function loadSource(src,force){
+var diskTried={};
+function saveLib(src){try{if((src.kind==="xtream"||src.kind==="m3u")&&window.FileStore&&st.raw&&(st.raw.live.length+st.raw.movies.length+st.raw.series.length)>0)FileStore.put("lib."+src.id,JSON.stringify({sig:JSON.stringify(src),at:Date.now(),raw:st.raw}),function(){});}catch(e){}}
+function loadSource(src,force,bg){
+  /* 0.9.53: show the last saved library at once, then refresh quietly in the background */
+  if(!force&&!bg&&(src.kind==="xtream"||src.kind==="m3u")&&window.FileStore&&!diskTried[src.id]&&!(srcCache[src.id])){
+    diskTried[src.id]=1;
+    return new Promise(function(res){
+      FileStore.get("lib."+src.id,function(text){
+        var c=null;try{c=text?JSON.parse(text):null;}catch(e){c=null;}
+        if(c&&c.raw&&c.sig===JSON.stringify(src)&&Date.now()-c.at<7*86400000&&(c.raw.live.length+c.raw.movies.length+c.raw.series.length)>0){
+          clearTimeout(st.retryT);st.raw=c.raw;st.data={live:c.raw.live,movies:c.raw.movies,series:c.raw.series};_rowCache={};applyPrefs();st.lastError="";st.loaded=true;st.tab="home";st.view="rows";st.cat=null;
+          setStatus(st.data.live.length+" live, "+st.data.movies.length+" movies, "+st.data.series.length+" series (saved copy, refreshing). "+st.hint);render();focusHero();
+          res();loadSource(src,true,true);
+        } else {res(loadSource(src,force));}
+      });
+    });
+  }
   clearTimeout(st.retryT);try{live.cat="all";live.q="";live.shown=60;}catch(e){}
   if(!force&&src.kind!=="free"&&srcCache[src.id]&&srcCache[src.id].sig===JSON.stringify(src)&&Date.now()-srcCache[src.id].at<1800000){
     st.raw=srcCache[src.id].raw;st.data={live:st.raw.live,movies:st.raw.movies,series:st.raw.series};applyPrefs();st.lastError="";st.loaded=true;st.tab="home";st.view="rows";st.cat=null;
     setStatus(st.data.live.length+" live, "+st.data.movies.length+" movies, "+st.data.series.length+" series. "+st.hint);render();focusHero();return Promise.resolve();
   }
-  st.loaded=false;st.lastError="";st.data={live:[],movies:[],series:[]};st.view="rows";render();
-  setStatus("Loading "+src.name+"...");
+  var myLD=null;
+  if(bg){myLD=LD={live:[],movies:[],series:[]};}
+  else{LD=null;st.loaded=false;st.lastError="";st.data={live:[],movies:[],series:[]};st.view="rows";render();
+  setStatus("Loading "+src.name+"...");}
+  var T=myLD||st.data;
   if(src.kind==="free"){
     st.data={live:freeChans().map(function(c,i){return {id:"f-"+String(c.name).toLowerCase().replace(/[^a-z0-9]+/g,"-"),name:c.name,logo:c.logo||"",cat:c.cat||"News",type:"live",url:c.url};}),movies:[],series:[]};
     st.raw={live:st.data.live,movies:[],series:[]};applyPrefs();st.loaded=true;st.tab="home";st.view="rows";
@@ -415,17 +436,26 @@ function loadSource(src,force){
     var viaM3U=function(){return getDiag(src.url).then(function(d){
       var items=Parse.parseM3U(d.text);
       if(!items.length) throw new Error("No channels found. "+explainBad(d,"playlist"));
-      items.forEach(function(i){if(i._single)i.url=src.url;st.data[i.type].push(i);});
+      items.forEach(function(i){if(i._single)i.url=src.url;T[i.type].push(i);});
     });};
     if(xs){ /* provider link with username/password: use the Xtream API, it is more reliable */
       p=loadXtream(xs).catch(function(e1){
-        st.data={live:[],movies:[],series:[]};
+        T.live=[];T.movies=[];T.series=[];
         return viaM3U().catch(function(e2){throw new Error(e1.message);});
       });
     } else p=viaM3U();
   } else p=loadXtream(src);
+  if(bg){
+    return p.then(function(){
+      if(LD!==myLD){return;}
+      LD=null;var a0=activeSource();if(!a0||a0.id!==src.id)return;
+      st.raw={live:myLD.live,movies:myLD.movies,series:myLD.series};srcCache[src.id]={raw:st.raw,at:Date.now(),sig:JSON.stringify(src)};
+      _rowCache={};applyPrefs();saveLib(src);
+      setStatus(st.data.live.length+" live, "+st.data.movies.length+" movies, "+st.data.series.length+" series. "+st.hint);
+    }).catch(function(e){if(LD===myLD)LD=null;});
+  }
   return p.then(function(){
-    _rowCache={};st.raw={live:st.data.live,movies:st.data.movies,series:st.data.series};srcCache[src.id]={raw:st.raw,at:Date.now(),sig:JSON.stringify(src)};applyPrefs();
+    _rowCache={};st.raw={live:st.data.live,movies:st.data.movies,series:st.data.series};srcCache[src.id]={raw:st.raw,at:Date.now(),sig:JSON.stringify(src)};applyPrefs();saveLib(src);
     st.loaded=true;
     var d=st.data;
     st.tab="home";st.view="rows";
@@ -850,6 +880,22 @@ function rerender(pane,sec){
   var fs=Array.prototype.slice.call(pane.querySelectorAll(".f")),i=fs.indexOf(document.activeElement);
   settingsPane(sec,pane);
   if(i>=0){var n=pane.querySelectorAll(".f");if(n[Math.min(i,n.length-1)])n[Math.min(i,n.length-1)].focus({preventScroll:true});}
+}
+function cityArt(name,c){
+  var h=12;try{var pt=c?window.MimoClock.parts(c):{h:new Date().getHours()};h=pt.h;}catch(e){}
+  var hs=0,i;for(i=0;i<name.length;i++)hs=(hs*31+name.charCodeAt(i))%9973;
+  var night=h<5||h>=19,dusk=(h>=5&&h<7)||(h>=17&&h<19);
+  var top=night?"#0b1030":dusk?"#4a2c6b":"#2f7fd0",bot=night?"#26306b":dusk?"#f08a4b":"#8fd0f5";
+  var hue=hs%360,b1="hsl("+hue+",35%,"+(night?"14%":"22%")+")",b2="hsl("+((hue+40)%360)+",30%,"+(night?"20%":"30%")+")";
+  var g="<svg viewBox='0 0 200 100' preserveAspectRatio='xMidYMid slice' xmlns='http://www.w3.org/2000/svg'><defs><linearGradient id='s"+hs+"' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='"+top+"'/><stop offset='1' stop-color='"+bot+"'/></linearGradient></defs><rect width='200' height='100' fill='url(#s"+hs+")'/>";
+  g+=night?"<circle cx='"+(30+hs%140)+"' cy='22' r='9' fill='#f3f0d0'/>":"<circle cx='"+(30+hs%140)+"' cy='"+(dusk?58:24)+"' r='11' fill='"+(dusk?"#ffd7a0":"#fff3b0")+"'/>";
+  if(night)for(i=0;i<14;i++)g+="<circle cx='"+((hs*(i+3))%200)+"' cy='"+((hs*(i+7))%45)+"' r='0.9' fill='#fff'/>";
+  var x=0,seed=hs,w,ht;
+  while(x<200){seed=(seed*1103+12345)%32749;w=10+seed%14;seed=(seed*1103+12345)%32749;ht=22+seed%46;
+    g+="<rect x='"+x+"' y='"+(100-ht)+"' width='"+(w-1)+"' height='"+ht+"' fill='"+((x/w|0)%2?b1:b2)+"'/>";
+    if(night||dusk){for(var k=0;k<3;k++){seed=(seed*1103+12345)%32749;if(seed%3){g+="<rect x='"+(x+2+(seed%4)*2)+"' y='"+(100-ht+4+k*8)+"' width='2' height='3' fill='#ffd978'/>";}}}
+    x+=w;}
+  return g+"</svg>";
 }
 function setCard(parent,title,sub){var c=el("div","scard");if(title)c.appendChild(el("h3","",title));if(sub)c.appendChild(el("p","ssub",sub));parent.appendChild(c);return c;}
 function sbtn(parent,text,fn,cls){var b=el("button","btn f sm"+(cls?" "+cls:""),text);b.onclick=fn;parent.appendChild(b);return b;}
@@ -1411,12 +1457,25 @@ function settingsPane0(sec,pane){
     phonePane(pane);
   } else if(sec==="clock"){
     pane.appendChild(el("h2","","Clock and weather"));
+    var tf=setCard(pane,"Time format","Used for the clock, prayer times and match times.");
+    cycle(tf,"Time",[["12","12-hour (AM/PM)"],["24","24-hour"]],Store.prefs().timeFmt||"12",function(v){Store.setPref("timeFmt",v);try{window.MimoClock&&window.MimoClock.refresh();}catch(e){}settingsPane("clock",pane);});
     var cc=setCard(pane,"City for the clock","The top-right clock, date and temperature follow the city you pick. Default is your device time with Cairo weather.");
     var curC=String(Store.prefs().clockCity||"");
-    var pick=function(k){Store.setPref("clockCity",k);try{window.MimoClock&&window.MimoClock.refresh();}catch(e){}settingsPane("clock",pane);var fb=pane.querySelector(".btn");if(fb)fb.focus({preventScroll:true});};
-    sbtn(cc,(curC?"":"\u25CF  ")+I18N.t("Default (device time, Cairo weather)"),function(){pick("");},curC?"":"primary");
+    var pick=function(k){Store.setPref("clockCity",k);try{window.MimoClock&&window.MimoClock.refresh();}catch(e){}settingsPane("clock",pane);var fb=pane.querySelector(".ccard.on")||pane.querySelector(".ccard");if(fb)fb.focus({preventScroll:true});};
+    var cg=el("div","citygrid");cc.appendChild(cg);
     var cl2=window.MimoClock?window.MimoClock.cities():[];
-    cl2.forEach(function(c){sbtn(cc,(curC===c[0]?"\u25CF  ":"")+(I18N.lang()==="ar"?c[1]:c[0]),function(){pick(c[0]);},curC===c[0]?"primary":"");});
+    var mkCard=function(key,name,sub,c){
+      var b=el("button","ccard f"+(curC===key?" on":""));b.onclick=function(){pick(key);};
+      var art=el("div","cart");art.innerHTML=cityArt(name,c);b.appendChild(art);
+      b.appendChild(el("div","cname",name));
+      b.appendChild(el("div","csub",sub));
+      return b;
+    };
+    cg.appendChild(mkCard("",I18N.t("Default"),I18N.t("Device time, Cairo weather"),null));
+    cl2.forEach(function(c){
+      var pt=window.MimoClock.parts(c);
+      cg.appendChild(mkCard(c[0],I18N.lang()==="ar"?c[1]:c[0],I18N.fmtHM(pt.h,pt.m),c));
+    });
   } else if(sec==="prayer"){
     if(window.Prayer)window.Prayer.pane(pane);
     return;
@@ -1429,6 +1488,8 @@ function settingsPane0(sec,pane){
     sbtn(c3,"Reload now",function(){var a=activeSource();if(a){st.tab="home";st.view="rows";render();loadSource(a,true);}});
   } else if(sec==="profiles"){
     profilePane(pane);
+    /* 0.9.54: the "Kids" button is an action, not a state. Put Set PIN first so focus never opens on it. */
+    try{Array.prototype.forEach.call(pane.querySelectorAll(".pacts"),function(a){var bs=a.querySelectorAll("button"),kb=null,pb=null,i;for(i=0;i<bs.length;i++){var t=bs[i].textContent;if(t===I18N.t("Kids")||t===I18N.t("Grown-up"))kb=bs[i];else if(/PIN/.test(t)||t===I18N.t("Set PIN")||t===I18N.t("Change PIN"))pb=bs[i];}if(kb&&pb&&pb!==kb)a.insertBefore(pb,kb);if(kb){kb.textContent=kb.textContent===I18N.t("Kids")?I18N.t("Make kids profile"):I18N.t("Make grown-up");}});}catch(e){}
   } else if(sec==="parental"){
     pane.appendChild(el("h2","","Parental control"));
     var on=pr.parental&&pr.parental.on,c=setCard(pane,"Hide adult content",on?"On. Adult categories and titles are hidden everywhere, including search.":"Off. Hides categories and titles with adult words in the name.");
@@ -1694,7 +1755,7 @@ function normTxt(s){
 var live={cat:"all",q:"",shown:60,mode:"ch"};
 var epgC={},epgT=0,epgLast=0,epgBusy=false;
 function b64txt(s){try{return decodeURIComponent(escape(atob(s)));}catch(e){try{return atob(s);}catch(x){return String(s||"");}}}
-function hhmm(ts){var d=new Date(ts*1000),h=d.getHours(),m=d.getMinutes();return (h<10?"0":"")+h+":"+(m<10?"0":"")+m;}
+function hhmm(ts){var d=new Date(ts*1000);return I18N.fmtHM(d.getHours(),d.getMinutes());}
 function tileColor(name){var h=0,n=String(name||"?");for(var i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))%360;return "hsl("+h+",42%,30%)";}
 function initials(name){var w=String(name||"?").replace(/[^A-Za-z0-9\u0600-\u06FF ]/g," ").trim().split(/\s+/);var a=(w[0]||"?").charAt(0),b=w.length>1?w[1].charAt(0):"";return (a+b).toUpperCase();}
 function liveCats(){var m={},o=[];(st.data.live||[]).forEach(function(i){var c=i.cat||"Other";if(!(c in m)){m[c]=0;o.push(c);}m[c]++;});return o.map(function(c){return {k:"c:"+c,name:c,n:m[c]};});}
@@ -2605,7 +2666,8 @@ function mergeCast(base,tm){
 }
 function extrasFor(it,info,cb){
   var base={cast:Parse.castOf(info),rating:Parse.ratingOf(info),trailer:Parse.trailerOf(info)};
-  if(!tmdbKey()||(base.cast.length>0&&base.rating>0&&base.trailer)){cb(base);return;}
+  var noPh=base.cast.some(function(p){return !p.photo;});
+  if(!tmdbKey()||(base.cast.length>0&&!noPh&&base.rating>0&&base.trailer)){cb(base);return;}
   tmdbLookup(it,function(t){
     if(t){
       if(!base.cast.length)base.cast=t.cast;
@@ -3468,10 +3530,10 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
     return {h:h,m:m,dw:dw,dd:dd,mo:mo};
   }
   function tick(){D=I18N.days();M=I18N.months();var c=sel(),p=parts(c),h=p.h,m=p.m;
-    cl.textContent="";var t=el("div","ct",(h<10?"0":"")+h+":"+(m<10?"0":"")+m),dt=el("div","cd",(wx?wx+"  \u00B7  ":"")+(I18N.isRTL()?D[p.dw]+"\u060C "+p.dd+" "+M[p.mo]:D[p.dw]+", "+M[p.mo]+" "+p.dd));cl.appendChild(t);cl.appendChild(dt);}
+    cl.textContent="";var t=el("div","ct",I18N.fmtHM(h,m)),dt=el("div","cd",(wx?wx+"  \u00B7  ":"")+(I18N.isRTL()?D[p.dw]+"\u060C "+p.dd+" "+M[p.mo]:D[p.dw]+", "+M[p.mo]+" "+p.dd));cl.appendChild(t);cl.appendChild(dt);}
   function weather(){var c=sel(),w=c?{lat:c[3],lon:c[4],label:(I18N.lang()==="ar"?c[1]:c[0])}:(window.APP_CONFIG&&APP_CONFIG.weather);if(!w||!window.fetch)return;
     fetch("https://api.open-meteo.com/v1/forecast?latitude="+w.lat+"&longitude="+w.lon+"&current=temperature_2m").then(function(r){return r.json();}).then(function(j){var t=j&&j.current&&j.current.temperature_2m;if(typeof t==="number"){wx=Math.round(t)+"\u00B0 "+(w.label||"");tick();}}).catch(function(){});}
-  window.MimoClock={cities:function(){return CC;},refresh:function(){wx="";tick();weather();}};
+  window.MimoClock={parts:function(c){return parts(c);},cities:function(){return CC;},refresh:function(){wx="";tick();weather();}};
   tick();setInterval(tick,20000);weather();setInterval(weather,1800000);
 })();
 

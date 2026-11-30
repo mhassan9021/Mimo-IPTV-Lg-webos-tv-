@@ -194,7 +194,7 @@ function paintTable(box){
     try{if(window.Icons){var sv=Icons.svg(k.toLowerCase());if(sv)ic.appendChild(sv);}}catch(e){}
     r.appendChild(ic);
     r.appendChild(el("span","pname",I18N.t(k)));
-    r.appendChild(el("span","ptime",S.times[k]||"--:--"));
+    r.appendChild(el("span","ptime",S.times[k]?I18N.fmtHM(S.times[k]):"--:--"));
     r.appendChild(el("span","pleft",on&&S.left?S.left+I18N.t(" left"):"\u00A0"));
     tbl.appendChild(r);
   });
@@ -254,7 +254,7 @@ function prayerPane(pane){
   rd.onclick=function(){setP("prayerRamadan",ramadanOn()?0:1);A().render();};
   c3.appendChild(rd);
   if(S.times){
-    var iftar=el("p","ssub",I18N.t("Iftar at {i}, suhoor ends at {s}.").replace("{i}",S.times.Maghrib).replace("{s}",S.times.Fajr));
+    var iftar=el("p","ssub",I18N.t("Iftar at {i}, suhoor ends at {s}.").replace("{i}",I18N.fmtHM(S.times.Maghrib)).replace("{s}",I18N.fmtHM(S.times.Fajr)));
     c3.appendChild(iftar);
     if(ramadan()){
       var n=nextPrayer(),cd=el("p","ssub",(n?I18N.t("{p} in {t}").replace("{p}",I18N.t(n.name)).replace("{t}",S.left):""));
@@ -295,7 +295,7 @@ function paintStrip(){
   if(!S.times)return;
   var n=nextPrayer();
   if(!n)return;
-  var left=el("span","psl",I18N.t(n.name)+"  "+S.times[n.name]);
+  var left=el("span","psl",I18N.t(n.name)+"  "+I18N.fmtHM(S.times[n.name]));
   var right=el("span","psr",S.left+I18N.t(" left"));
   s.appendChild(left);s.appendChild(right);
 }
