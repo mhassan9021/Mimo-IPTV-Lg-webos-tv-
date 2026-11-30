@@ -1399,9 +1399,10 @@ function settingsPane0(sec,pane){
     pane.appendChild(el("h2","","Add account"));
     var c=setCard(pane,"Xtream login","Server, port, username and password from your provider.");
     sbtn(c,"Type on the TV",function(){addDialog("xtream");},"primary");
-    sbtn(c,"Type from phone (QR)",function(){phoneDialog();});
+    sbtn(c,"Fill from phone (QR)",function(){phoneDialog();});
     var c2=setCard(pane,"Playlist link","An M3U link from your provider.");
     sbtn(c2,"Add playlist link",function(){addDialog("m3u");});
+    if(svcOK())sbtn(c2,"Fill from phone (QR)",function(){phoneDialog("key",function(u){st.pendingUrl=u.trim();addDialog("m3u");},"Playlist link");});
     if(window.Stalker&&Stalker.nativeOK()){
       var c3=setCard(pane,"Stalker portal","Portal address and the MAC address your provider registered.");
       sbtn(c3,"Add Stalker portal",function(){addDialog("stalker");});
@@ -2381,7 +2382,7 @@ function phoneDialog(mode,onkey,label){
           clearInterval(st.phoneTimer);st.phoneTimer=0;
           if(mode==="key"){var got=(x.data&&x.data.key)||"";if(!got){msg.textContent=I18N.t("The phone sent an empty answer. Close this and try again.");return;}closeDialog();if(onkey)onkey(got);return;}
           var dd=x.data,src={name:dd.name||"My provider",kind:"xtream",server:joinServer(dd.server,dd.port),user:dd.user,pass:dd.pass};
-          Store.addSource(src);closeDialog();loadSource(src);
+          closeDialog();st.pendingX=src;addDialog("xtream");
         st.pollFail=0;}).catch(function(e){st.pollFail=(st.pollFail||0)+1;if(st.pollFail>=3){var pe=document.getElementById("phoneerr");if(!pe){pe=el("p","note","");pe.id="phoneerr";box.appendChild(pe);}pe.textContent=I18N.t("The helper on the TV is not answering (")+((e&&e.message)||"error")+"). Close this and try again.";}});
       },2000);
     },function(e){msg.textContent=I18N.t("Could not start: ")+((e&&e.message)||"helper failed")+". Type the details on the TV instead.";});
@@ -2397,9 +2398,10 @@ function addDialog(kind,edit){
     var bx=el("button","btn f"+(kind==="xtream"?" primary":""),"Xtream login (server, username, password)");bx.onclick=function(){addDialog("xtream",edit&&edit.kind==="xtream"?edit:null);};
     var bs=el("button","btn f"+(kind==="stalker"?" primary":""),"Stalker portal (portal URL + MAC)");bs.onclick=function(){addDialog("stalker",edit&&edit.kind==="stalker"?edit:null);};
     sw.appendChild(bm);sw.appendChild(bx);sw.appendChild(bs);d.appendChild(sw);
-    var ev=edit||{},sv=ev.server||"",pt="",mm=/^((?:https?:\/\/)?[^\/:]+)(?::(\d+))?(\/.*)?$/i.exec(sv);
+    var ev=edit||(kind==="xtream"&&st.pendingX)||{},sv=ev.server||"",pt="",mm=/^((?:https?:\/\/)?[^\/:]+)(?::(\d+))?(\/.*)?$/i.exec(sv);
     if(mm){sv=mm[1]+(mm[3]||"");pt=mm[2]||"";}
     field(d,"Name","f_name","text",ev.name||(kind==="m3u"?"My playlist":"My provider"));
+    if(!edit)st.pendingX=null;
     if(kind==="m3u"){field(d,"Playlist link (http...)","f_url","url",ev.url||st.pendingUrl||"");st.pendingUrl="";}
     else if(kind==="stalker"){field(d,"Portal address (http://host:port/c)","f_portal","url",ev.portal||"");field(d,"MAC address (as registered with your provider)","f_mac","text",ev.mac||"");}
     else{field(d,"Server (host or http://host)","f_server","url",sv);field(d,"Port (optional, e.g. 8080)","f_port","text",pt);field(d,"Username","f_user","text",ev.user||"");passField(d,"Password","f_pass",ev.pass||"");}
@@ -2425,7 +2427,7 @@ function addDialog(kind,edit){
           else tmsg.textContent=I18N.t("No login reply. User \"")+t.user+"\" (upper/lower case matters), password "+t.pass.length+" chars. Press Save and load for the full list of what was tried.";
         },function(e){tmsg.textContent=String((e&&e.message)||"failed").slice(0,420);});
       });
-      if(svcOK())btn(row,"Type from phone (QR)",function(){phoneDialog();});
+      if(svcOK())btn(row,"Fill from phone (QR)",function(){phoneDialog();});
     } else if(kind==="m3u"&&svcOK())btn(row,"Type link from phone (QR)",function(){phoneDialog("key",function(u){st.pendingUrl=u.trim();addDialog("m3u",edit);},"Playlist link");});
     btn(row,"Cancel",closeDialog);
     d.appendChild(row);

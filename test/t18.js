@@ -1,0 +1,17 @@
+const pp=require('/downloads/tvplayer/node_modules/puppeteer-core');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await pp.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+for(const L of ['en']){const p=await b.newPage();await p.setViewport({width:1600,height:900});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://127.0.0.1:8100/index.html');
+await p.evaluate((L)=>{localStorage.clear();localStorage.setItem('sources',JSON.stringify([{id:'s1',name:'T',kind:'xtream',server:'http://127.0.0.1:8099',user:'u',pass:'pw'}]));localStorage.setItem('active','"s1"');localStorage.setItem('prefs',JSON.stringify({lang:L}));},L);
+await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(3500);
+console.log(L,'clock',await p.evaluate(()=>document.querySelector('#clock .ct').textContent));
+await p.evaluate(()=>{var n=0;window.PalmServiceBridge=function(){var self=this;this.call=function(uri,params){var m=String(uri).split('/').pop();var r={returnValue:true};if(m==='phoneStart')r={returnValue:true,url:'http://192.168.1.20:8765/?t=abc123',token:'tok1'};if(m==='phonePoll'){n++;r=n<3?{returnValue:true,done:false}:{returnValue:true,done:true,data:{name:'Phone IPTV',server:'http://prov.example',port:'8080',user:'bob',pass:'secret1'}};}setTimeout(function(){self.onservicecallback(JSON.stringify(r));},30);};};});
+await p.evaluate(()=>{const a=window.__app;a.st.secNow='add';a.st.tab='settings';a.render();});await sleep(800);
+await p.screenshot({path:'/downloads/t18-add.png'});
+console.log(await p.evaluate(()=>[...document.querySelectorAll('.spane .btn')].map(x=>x.textContent).join(' | ')));
+await p.evaluate(()=>{[...document.querySelectorAll('.spane .btn')].find(x=>/Fill from phone/.test(x.textContent)).click();});await sleep(1200);
+await p.screenshot({path:'/downloads/t18-qr.png'});
+await sleep(8000);
+console.log(await p.evaluate(()=>({h:(document.querySelector('#dialog h2')||{}).textContent,f:['f_name','f_server','f_port','f_user','f_pass'].map(i=>document.getElementById(i)&&document.getElementById(i).value),srcs:JSON.parse(localStorage.getItem('sources')).length})));
+await p.screenshot({path:'/downloads/t18-filled.png'});
+await b.close();}})();

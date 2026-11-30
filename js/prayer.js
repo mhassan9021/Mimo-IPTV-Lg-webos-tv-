@@ -147,7 +147,7 @@ function showAdhan(name){
   S.shown=name;S.shownLang=I18N.lang();
   box.textContent="";
   var t=S.times[name]||"";
-  box.appendChild(el("div","adt",I18N.t(name)+"  "+t));
+  box.appendChild(el("div","adt",I18N.t(name)+"  "+(t?I18N.fmtHM(t):"")));
   box.appendChild(el("div","ads",playing()?I18N.t("It is prayer time. Pause what is playing?"):I18N.t("It is prayer time.")));
   var row=el("div","adr");
   if(playing()){
