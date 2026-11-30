@@ -2752,6 +2752,8 @@ function showDetail(it){
           var cb=tx.offsetTop+castBox.offsetTop+castBox.offsetHeight+22;
           if(cb>bottom)bottom=cb;
         }
+        /* the poster stands at the right of the text column: never place the strip over it */
+        var ab=ar.offsetTop+ar.offsetHeight+24;if(ab>bottom)bottom=ab;
         var room=1080-bottom-18;
         if(room<130){more.style.display="none";return;}
         more.style.display="block";

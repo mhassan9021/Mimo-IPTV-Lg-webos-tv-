@@ -279,7 +279,7 @@ body.rtl #dialog.compact .switch .btn{margin:0 0 10px 10px}
 .btn.danger{background:#d9344a;color:#fff}
 .btn.danger:focus{outline:4px solid #fff}
 
-.det .art{display:block;left:1380px;top:120px;width:360px;height:540px}
+.det .art{display:block;left:1380px;top:60px;width:333px;height:500px}
 .det .bg{filter:blur(30px) brightness(.4)}
 .det.sharp .bg{filter:blur(34px) brightness(.42)}
 .det .shade{background:linear-gradient(90deg,rgba(12,13,18,0.97) 0%,rgba(12,13,18,0.95) 42%,rgba(12,13,18,0.55) 72%,rgba(12,13,18,0.30) 100%),linear-gradient(0deg,rgba(12,13,18,0.97) 10%,rgba(12,13,18,0.00) 55%)}
