@@ -579,7 +579,8 @@ function heroEl(it){
 function card(it,list,lazy){
   var b=el("button","card f"+(it.type==="live"?" land":""));b._lazy=!!lazy;
   var ph=el("div","ph",it.name||"");b.appendChild(ph);
-  if(it.logo){var img=document.createElement("img");img.alt="";img.onload=function(){if(ph.parentNode)ph.parentNode.removeChild(ph);};img.onerror=function(){img.parentNode&&img.parentNode.removeChild(img);};img.decoding="async";b._img=img;b._src=it.logo;if(!b._lazy){IQ.pending.push(b);setTimeout(pumpImgs,0);}b.appendChild(img);}
+  if(it.logo){var img=document.createElement("img");img.alt="";img.onload=function(){img.style.display="";if(ph.parentNode)ph.parentNode.removeChild(ph);};img.onerror=function(){img.style.display="none";};img.decoding="async";b._img=img;b._src=it.logo;if(!b._lazy){IQ.pending.push(b);setTimeout(pumpImgs,0);}b.appendChild(img);}
+  if(!it.logo&&(it.type==="series"||it.type==="movies")&&tmdbKey()){var im2=document.createElement("img");im2.alt="";im2.style.display="none";im2.onload=function(){im2.style.display="";if(ph.parentNode)ph.parentNode.removeChild(ph);};im2.onerror=function(){im2.style.display="none";};im2.decoding="async";b._img=im2;b._src="";b._needPoster=true;b._stage=1;b.appendChild(im2);}
   b.appendChild(el("div","t",it.name||""));
   if(Store.isFav(it)) b.appendChild(el("div","heart","\u2665"));
   if(it.rating>0&&it.type!=="live")b.appendChild(el("div","badge","\u2605 "+it.rating.toFixed(1)));
@@ -597,6 +598,28 @@ function imgPri(c){
 }
 function imgDone(c){var i=IQ.active.indexOf(c);if(i>=0)IQ.active.splice(i,1);clearTimeout(c._qt);pumpImgs();}
 function queueImg(c){if(!c._src||c._img.src)return;if(IQ.pending.indexOf(c)<0&&IQ.active.indexOf(c)<0)IQ.pending.push(c);}
+var POSTERMEMO={};
+function nextPoster(c){
+  c._stage=(c._stage||0)+1;
+  var it=c._item||{};
+  if(c._stage===1&&c._src0){
+    c._src="https://wsrv.nl/?w=360&url="+encodeURIComponent(c._src0);c._tries=0;
+    setTimeout(function(){queueImg(c);pumpImgs();},50);return true;
+  }
+  if(c._stage===2&&tmdbKey()&&(it.type==="series"||it.type==="movies")){
+    var nm=String(it.name||"").replace(/\s*[\(\[]\s*(19|20)\d\d\s*[\)\]]\s*$/,"").replace(/^\s+|\s+$/g,""),tv=it.type==="series",mk=(tv?"t|":"m|")+nm;
+    var done=function(u){if(!u||!document.body.contains(c)){return;}c._src="https://image.tmdb.org/t/p/w342"+u;c._tries=0;queueImg(c);pumpImgs();};
+    if(POSTERMEMO[mk]!==undefined){done(POSTERMEMO[mk]);return !!POSTERMEMO[mk];}
+    if(nm.length<2)return false;
+    tmdbGet(tv?"/search/tv":"/search/movie",{query:nm}).then(function(j){
+      var r=(j&&j.results)||[],w=titleKey(nm),pk="";
+      for(var i=0;i<r.length&&!pk;i++){var q=r[i];if(!q.poster_path)continue;var ns=[q.title,q.name,q.original_title,q.original_name];for(var k=0;k<ns.length;k++)if(ns[k]&&titleKey(ns[k])===w){pk=q.poster_path;break;}}
+      POSTERMEMO[mk]=pk;done(pk);
+    }).catch(function(){});
+    return true;
+  }
+  return false;
+}
 function pumpImgs(){
   /* drop loads whose card left the page; far-away loads keep their slot unless the queue is busy */
   IQ.pending=IQ.pending.filter(function(c){return document.body.contains(c)&&!c._img.src;});
@@ -621,7 +644,10 @@ function pumpImgs(){
         if(!good){
           try{c._img.removeAttribute("src");}catch(e){}
           c._tries=(c._tries||0)+1;
-          if(c._tries<3&&document.body.contains(c)){setTimeout(function(){queueImg(c);pumpImgs();},700);return;}
+          if(!c._src0)c._src0=c._src;
+          /* 0.9.45: one retry, then fallbacks: an https copy of the image (pages on https block http covers), then the TMDB poster when a key is saved */
+          if(c._tries<2&&document.body.contains(c)){setTimeout(function(){queueImg(c);pumpImgs();},700);return;}
+          if(document.body.contains(c)&&nextPoster(c)){return;}
         }
         pumpImgs();
       };
@@ -637,7 +663,7 @@ function sLeftSet(strip,v){var m=strip.scrollWidth-strip.clientWidth;strip.scrol
 function lazyLoad(strip,reach){
   var lim=Math.max(strip.clientWidth||1920,1920)+(reach||0)+sLeft(strip);
   var cs=strip.children;
-  for(var i=0;i<cs.length;i++){var c=cs[i];if(c._img&&!c._img.src&&c._src){if(c.offsetLeft>lim&&i>8)break;if(IQ.pending.indexOf(c)<0&&IQ.active.indexOf(c)<0)IQ.pending.push(c);}}
+  for(var i=0;i<cs.length;i++){var c=cs[i];if(c._needPoster&&!c._pDone&&c.offsetLeft<=lim){c._pDone=1;c._item=c._item||null;nextPoster(c);}if(c._img&&!c._img.src&&c._src){if(c.offsetLeft>lim&&i>8)break;if(IQ.pending.indexOf(c)<0&&IQ.active.indexOf(c)<0)IQ.pending.push(c);}}
   pumpImgs();
 }
 function rowEl(def){
@@ -852,7 +878,7 @@ function tmdbPane(pane){
   c2.appendChild(res);
   c2.appendChild(el("p","ssub","Get a free key at themoviedb.org: sign up, then Settings > API > create a key. Nothing is charged."));
 
-  var q=setCard(right,"From your phone","Scan with your phone. Valid for 5 minutes; keep this page open.");
+  var q=svcOK()?setCard(right,"From your phone","Scan with your phone. Valid for 5 minutes; keep this page open."):setCard(right,"Type the key here","This browser version has no phone entry. Paste or type the key in the box on the left, then press Save key & refresh. Posters and details fill in after that.");
   var box=el("div","tmqrbox");q.appendChild(box);
   var msg=el("p","ssub","Starting...");box.appendChild(msg);
   var refresh=null;
@@ -899,8 +925,7 @@ function tmdbPane(pane){
     startPhone();
     refresh=sbtn(q,"Refresh QR",function(){startPhone();});
   }else{
-    box.textContent="";
-    box.appendChild(el("p","ssub","The phone entry needs the Mimo helper service on the TV, which is not available in this install. Type the key on the TV instead."));
+    box.parentNode&&box.parentNode.removeChild(box);
   }
   wrap.appendChild(left);wrap.appendChild(right);
   pane.appendChild(wrap);

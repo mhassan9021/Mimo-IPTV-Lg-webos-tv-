@@ -251,6 +251,8 @@ var AR5={
 "Add a TMDB key":"أضف مفتاح TMDB",
 "A free TMDB key fills in cast photos, character names, ratings and trailers for the titles your provider leaves blank. It has its own page in this menu.":"مفتاح TMDB المجاني يضيف صور طاقم العمل وأسماء الشخصيات والتقييم والإعلان للعناوين التي لا تحتوي عليها. له صفحته الخاصة في هذه القائمة.",
 "The phone entry needs the Mimo helper service on the TV, which is not available in this install. Type the key on the TV instead.":"إدخال المفتاح من الهاتف يحتاج خدمة Mimo المساعدة على التلفاز، وهي غير متوفرة في هذه النسخة. اكتب المفتاح على التلفاز بدلاً من ذلك.",
+"Type the key here":"اكتب المفتاح هنا",
+"This browser version has no phone entry. Paste or type the key in the box on the left, then press Save key & refresh. Posters and details fill in after that.":"نسخة المتصفح لا تحتوي على الإدخال من الهاتف. الصق المفتاح أو اكتبه في الخانة على اليسار ثم اضغط حفظ المفتاح وتحديث. بعدها تظهر الملصقات والتفاصيل.",
 "Get a free key at themoviedb.org: sign up, then Settings > API > create a key. Nothing is charged.":"احصل على مفتاح مجاني من themoviedb.org: سجّل، ثم Settings > API > أنشئ مفتاحاً. بدون أي رسوم."
 };
 for(var k5 in AR5){if(!(k5 in AR))AR[k5]=AR5[k5];}
