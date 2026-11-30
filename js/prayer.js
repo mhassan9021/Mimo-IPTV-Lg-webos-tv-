@@ -27,6 +27,7 @@ var CITIES=[
 ["Dubai","United Arab Emirates","دبي"],["Doha","Qatar","الدوحة"],["Kuwait City","Kuwait","الكويت"],["Amman","Jordan","عمّان"],
 ["Beirut","Lebanon","بيروت"],["Istanbul","Turkey","إسطنبول"],["London","United Kingdom","لندن"]
 ];
+var HMAR=["محرم","صفر","ربيع الأول","ربيع الآخر","جمادى الأولى","جمادى الآخرة","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"];
 var S={day:"",times:null,err:"",busy:false,next:null,left:"",hijri:null,timer:0};
 function city(){
   var c=P().prayerCity;
@@ -233,7 +234,7 @@ function prayerPane(pane){
   head.appendChild(cty);
   c1.appendChild(head);
   if(S.hijri&&S.hijri.day){
-    var hd=el("p","ssub",I18N.lang()==="ar"?(S.hijri.day+" "+S.hijri.month.ar+" "+S.hijri.year+" هـ"):(S.hijri.day+" "+S.hijri.month.en+" "+S.hijri.year+" AH"));
+    var hd=el("p","ssub",I18N.lang()==="ar"?(S.hijri.day+" "+(S.hijri.month.ar||HMAR[S.hijri.month.number-1]||S.hijri.month.en)+" "+S.hijri.year+" هـ"):(S.hijri.day+" "+S.hijri.month.en+" "+S.hijri.year+" AH"));
     hd.setAttribute("dir","auto");c1.appendChild(hd);
   }
   var table=el("div","");c1.appendChild(table);paintTable(table);
@@ -250,10 +251,10 @@ function prayerPane(pane){
   rd.onclick=function(){setP("prayerRamadan",ramadanOn()?0:1);A().render();};
   c3.appendChild(rd);
   if(S.times){
-    var iftar=el("p","ssub","Iftar at "+S.times.Maghrib+", suhoor ends at "+S.times.Fajr+".");
+    var iftar=el("p","ssub",I18N.t("Iftar at {i}, suhoor ends at {s}.").replace("{i}",S.times.Maghrib).replace("{s}",S.times.Fajr));
     c3.appendChild(iftar);
     if(ramadan()){
-      var n=nextPrayer(),cd=el("p","ssub",(n?I18N.t(n.name)+" in "+S.left:""));
+      var n=nextPrayer(),cd=el("p","ssub",(n?I18N.t("{p} in {t}").replace("{p}",I18N.t(n.name)).replace("{t}",S.left):""));
       c3.appendChild(cd);
     }
   }

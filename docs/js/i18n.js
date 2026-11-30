@@ -265,6 +265,8 @@ var AR6={
 "Test the banner now":"جرّب الشريط الآن",
 "Ramadan mode: on":"وضع رمضان: مفعّل","Ramadan mode: off":"وضع رمضان: متوقف",
 "Quran suggestions":"اقتراحات القرآن",
+"Iftar at {i}, suhoor ends at {s}.":"الإفطار في {i}، وينتهي السحور في {s}.",
+"{p} in {t}":"{p} خلال {t}",
 "The Egyptian General Authority is the default. Change it only if your mosque follows another calculation.":"الهيئة المصرية العامة للمساحة هي الافتراضية. غيّرها فقط إذا كان مسجدك يتبع حساباً آخر.",
 "Choose a city":"اختر مدينة",
 "Times are calculated for the city you pick, in Cairo time.":"تُحسب المواقيت للمدينة التي تختارها، بتوقيت القاهرة.",
