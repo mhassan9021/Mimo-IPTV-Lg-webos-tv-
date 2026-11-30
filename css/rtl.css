@@ -113,3 +113,9 @@ body.rtl .pav{margin-right:0;margin-left:14px}
 body.rtl .pacts .btn{margin-left:0;margin-right:8px}
 body.rtl .pindot{margin-right:0;margin-left:12px}
 body.rtl .prow{flex-direction:row-reverse}
+
+html[dir="rtl"] .ico,body.rtl .ico{margin-right:0;margin-left:12px}
+body.rtl .tab .ico{margin-left:8px}
+body.rtl .spane h2 .ico{margin-left:14px}
+body.rtl .ritem{direction:rtl}
+body.rtl .ritem{text-align:right}

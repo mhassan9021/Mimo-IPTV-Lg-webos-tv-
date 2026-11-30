@@ -745,3 +745,11 @@ body.rtl #adhan .btn{margin-right:0;margin-left:12px}
 body.rtl #malert{left:auto;right:50%;margin-left:0;margin-right:-380px}
 body.rtl #malert .btn{margin-right:0;margin-left:12px}
 
+
+/* 0.9.41 icons */
+.ico{display:inline-block;vertical-align:middle;width:26px;height:26px;margin-right:12px;margin-top:-3px}
+.ico svg{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab .ico{width:22px;height:22px;margin-right:8px;margin-top:-4px}
+.tab .ico svg{width:22px;height:22px}
+.srail h2 .ico,.spane h2 .ico{width:34px;height:34px;margin-right:14px;margin-top:-6px}
+.srail h2 .ico svg,.spane h2 .ico svg{width:34px;height:34px}

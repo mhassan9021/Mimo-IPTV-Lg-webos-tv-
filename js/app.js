@@ -1197,6 +1197,10 @@ function profilePane(pane){
 }
 var KIDSLOCK=["accounts","add","parental","tmdb","phone","performance","library","free","speed","exit"];
 function settingsPane(sec,pane){
+  settingsPane0(sec,pane);
+  try{var h=pane.querySelector("h2");if(h&&window.Icons&&Icons.has(sec))Icons.prepend(h,sec);}catch(e){}
+}
+function settingsPane0(sec,pane){
   if(sec!=="tmdb")tmdbStopPhone();
   pane.textContent="";
   if(profileKids()&&KIDSLOCK.indexOf(sec)>=0){
@@ -1388,6 +1392,7 @@ function settingsPage(){
   var cur=st.secNow||"accounts";
   SEC.forEach(function(x){
     var b=el("button","ritem f"+(x[0]===cur?" on":""),x[1]);
+    if(window.Icons){var tx=b.textContent;b.textContent="";Icons.prepend(b,x[0]);b.appendChild(el("span","rlab",tx));}
     var show=function(){st.secNow=x[0];Array.prototype.forEach.call(rail.querySelectorAll(".ritem"),function(r){r.classList.toggle("on",r===b);});settingsPane(x[0],pane);};
     b.onclick=function(){show();var f=pane.querySelector(".f");if(f)f.focus({preventScroll:true});};
     rail.appendChild(b);
@@ -1402,7 +1407,7 @@ function render(){
   if(window.__pvStop)window.__pvStop();
   $("brand").textContent=APP_CONFIG.name;
   var TABL={home:"Home",live:"Live TV",movies:"Movies",series:"Series",matches:"Matches",quran:"Quran",multi:"Multi Screen",search:"Search",sources:"Settings"};
-  Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){if(!TABL[b.dataset.tab])return;var lb=I18N.t(TABL[b.dataset.tab]);if(b.dataset.ic){b.setAttribute("aria-label",lb);b.title=lb;}else{b.textContent=lb;}});
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){if(!TABL[b.dataset.tab])return;var lb=I18N.t(TABL[b.dataset.tab]);if(b.dataset.ic){b.setAttribute("aria-label",lb);b.title=lb;}else{var ic=window.Icons&&Icons.svg(b.dataset.tab);b.textContent="";if(ic)b.appendChild(ic);b.appendChild(document.createTextNode(lb));}});
   var as0=activeSource(),who=$("who");who.textContent="";if(as0){who.appendChild(el("span","wl",I18N.t("User: ")));who.appendChild(el("span","wn",as0.name));who.appendChild(el("span","wp","  \u00B7  "+profileName()));}else who.textContent=I18N.t("No user yet");
   var fr=!!(as0&&as0.kind==="free");
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){if(b.dataset.tab==="movies"||b.dataset.tab==="series")b.style.display=fr?"none":"";});
