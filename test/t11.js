@@ -1,0 +1,12 @@
+const pp=require('/downloads/tvplayer/node_modules/puppeteer-core');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await pp.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:1366,height:768});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('http://127.0.0.1:8100/index.html');
+await p.evaluate(()=>{localStorage.clear();localStorage.setItem('sources',JSON.stringify([{id:'s1',name:'T',kind:'xtream',server:'http://127.0.0.1:8099',user:'u',pass:'pw'}]));localStorage.setItem('active','"s1"');localStorage.setItem('prefs',JSON.stringify({lang:'en'}));});
+await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(4000);
+await p.evaluate(()=>{const a=window.__app;const it=a.st.data.series[0];a.st.tab='series';a.render();window.__ep&&0;});
+const ok=await p.evaluate(()=>{const f=[...document.querySelectorAll('#content .card')][0];if(f){f.click();return 1}return 0});await sleep(2500);
+await p.evaluate(()=>{const b=[...document.querySelectorAll('#dialog button, .dlg button')].find(e=>/episode|play/i.test(e.textContent));if(b)b.click();});await sleep(2500);
+console.log('opened',ok,await p.evaluate(()=>document.querySelectorAll('.ep').length));
+console.log(JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('.ep')].slice(0,6).map(e=>{const s=e.querySelector('.epst').getBoundingClientRect(),d=e.querySelector('.epd').getBoundingClientRect();return [Math.round(s.right),Math.round(d.right),e.querySelector('.epst').textContent,e.querySelector('.epd').textContent]}))));
+await p.screenshot({path:'/downloads/t11-eps.png'});await b.close();})();
