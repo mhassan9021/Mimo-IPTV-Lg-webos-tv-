@@ -717,3 +717,12 @@ body.rtl .sedge.l .sg:after{transform:rotate(45deg);margin:-13px 0 0 -15px}
 #adhan .btn{font-size:22px;padding:12px 24px;margin-right:12px}
 body.rtl #adhan{left:auto;right:50%;margin-left:0;margin-right:-380px}
 body.rtl #adhan .btn{margin-right:0;margin-left:12px}
+/* 0.9.37: the match alert banner, same shape as the adhan one */
+#malert{position:absolute;left:50%;bottom:90px;width:760px;margin-left:-380px;background:#12181d;border:2px solid #33d6c5;border-radius:16px;padding:22px 26px;z-index:61;box-shadow:0 24px 70px rgba(0,0,0,0.7)}
+#malert .adt{font-size:34px;font-weight:800;color:#fff;margin-bottom:6px}
+#malert .ads{font-size:22px;color:#c4c8d8;margin-bottom:14px}
+#malert .adr{display:flex}
+#malert .btn{font-size:22px;padding:12px 24px;margin-right:12px}
+body.rtl #malert{left:auto;right:50%;margin-left:0;margin-right:-380px}
+body.rtl #malert .btn{margin-right:0;margin-left:12px}
+

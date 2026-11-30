@@ -292,6 +292,7 @@ function page(c){
   head.appendChild(tl);
   var acts=el("div","mtacts");
   acts.appendChild(fbtn("btn","My teams","a:teams",function(){teamsDialog();}));
+  acts.appendChild(fbtn("btn","Alerts","a:alerts",function(){alertsDialog();}));
   acts.appendChild(fbtn("btn","Refresh","a:refresh",function(){
     M.focusKey="a:refresh";M.loaded=false;M.err="";cacheClear();
     A().render();
@@ -481,5 +482,120 @@ function tonightInfo(){
   out.later.sort(function(x,y){return x.tok-y.tok;});
   return out;
 }
-window.Matches={page:page,load:load,state:M,tonight:tonightInfo,ready:function(){return !!M.loaded;},refresh:function(){cacheClear();M.loaded=false;}};
+/* ---------- match alerts ----------
+   While Mimo is open, one poll of today's scoreboard watches the teams he
+   follows and raises a banner when one kicks off, when a goal goes in and at
+   full time. A TV web app has no background push: nothing here runs unless
+   the app is open, and the panel says so. Alerts are off until he turns them
+   on. */
+var AKEY="mimo_match_alerts_v1";
+var AL={last:0,busy:false,shown:0};
+function alertsOn(){var o=prefs();return !!o.alerts;}
+function alWant(k){var o=prefs();return o[k]==null?true:!!o[k];}
+function alSnap(){try{var o=JSON.parse(localStorage.getItem(AKEY)||"{}");return o&&typeof o==="object"?o:{};}catch(e){return {};}}
+function alSave(o){try{localStorage.setItem(AKEY,JSON.stringify(o));}catch(e){}}
+function num(x){var n=parseInt(x,10);return isNaN(n)?0:n;}
+function alMine(e){var t=teams(),i;for(i=0;i<t.length;i++){if(t[i].id&&(t[i].id===e.h.id||t[i].id===e.a.id))return true;}return false;}
+function alPlaying(){var p=$("player");if(!p||p.classList.contains("hidden"))return false;var v=$("video");return !!(v&&!v.paused&&!v.ended);}
+function fetchFresh(tok,cb){
+  var k=dkey(tok),done=false,fin=function(err,ev){if(done)return;done=true;cb(err,ev);};
+  var to=setTimeout(function(){fin("timeout",null);},15000);
+  try{
+    fetch(API+k).then(function(r){return r.json();}).then(function(j){
+      clearTimeout(to);
+      var ev=((j&&j.events)||[]).map(compact);
+      if(ev.length)cachePut(k,ev);
+      fin(null,ev);
+    }).catch(function(){clearTimeout(to);fin("err",null);});
+  }catch(e){clearTimeout(to);fin("err",null);}
+}
+function hideAlert(){var b=$("malert");if(b)b.classList.add("hidden");}
+function showAlert(kind,e){
+  var box=$("malert");if(!box)return;
+  box.textContent="";
+  var sc=scoreText(e),lg=leagueName(e),DOT="  \u00B7  ";
+  var title="",sub="";
+  if(kind==="kick"){title=I18N.t("Kick-off");sub=e.h.n+"  "+I18N.t("vs")+"  "+e.a.n+(lg?DOT+lg:"");}
+  else if(kind==="goal"){title=I18N.t("Goal! ")+(sc||"");sub=e.h.n+"  "+I18N.t("vs")+"  "+e.a.n+(e.dc?DOT+e.dc:"");}
+  else{title=I18N.t("Full time")+(sc?" "+sc:"");sub=e.h.n+"  "+I18N.t("vs")+"  "+e.a.n+(lg?DOT+lg:"");}
+  var t1=el("div","adt",title);t1.setAttribute("dir","auto");
+  var t2=el("div","ads",sub);t2.setAttribute("dir","auto");
+  box.appendChild(t1);box.appendChild(t2);
+  var row=el("div","adr");
+  var ob=el("button","btn f primary",I18N.t("Open Matches"));
+  ob.onclick=function(){
+    hideAlert();
+    var a=A();
+    if(a.st){a.st.tab="matches";a.st.view="rows";a.st.fromRows=false;a.render();}
+  };
+  var db=el("button","btn f",I18N.t("Dismiss"));
+  db.onclick=hideAlert;
+  row.appendChild(ob);row.appendChild(db);
+  box.appendChild(row);
+  /* never over the adhan banner, and never steal focus from a running video */
+  var ad=$("adhan");
+  box.style.bottom=(ad&&!ad.classList.contains("hidden"))?"330px":"";
+  box.classList.remove("hidden");
+  if(!alPlaying()){try{ob.focus({preventScroll:true});}catch(x){}}
+  clearTimeout(AL.shown);
+  AL.shown=setTimeout(hideAlert,25000);
+}
+function alPoll(force){
+  if(!alertsOn()||!teams().length)return;
+  if(AL.busy)return;
+  var now=Date.now(),snap=alSnap();
+  var live=false,k;
+  for(k in snap)if(snap.hasOwnProperty(k)&&snap[k]&&snap[k].s==="in")live=true;
+  var wait=live?60000:300000;
+  if(!force&&AL.last&&now-AL.last<wait)return;
+  AL.last=now;
+  /* after a gap the app was closed: take stock without replaying old news */
+  var stale=!(snap.__t&&now-snap.__t<15*60000);
+  AL.busy=true;
+  fetchFresh(todayTok(),function(err,ev){
+    AL.busy=false;
+    if(err||!ev)return;
+    var next={__t:Date.now()},fired=null;
+    for(var i=0;i<ev.length;i++){
+      var e=ev[i];
+      if(!alMine(e))continue;
+      var p=snap[e.id];
+      if(p&&!stale){
+        if(alWant("alKick")&&p.s==="pre"&&e.s==="in")fired=fired||["kick",e];
+        else if(alWant("alGoal")&&p.s==="in"&&e.s==="in"&&(num(e.h.sc)>num(p.hs)||num(e.a.sc)>num(p.as)))fired=fired||["goal",e];
+        else if(alWant("alEnd")&&p.s==="in"&&e.s==="post")fired=fired||["end",e];
+      }
+      next[e.id]={s:e.s,hs:e.h.sc,as:e.a.sc};
+    }
+    alSave(next);
+    if(fired)showAlert(fired[0],fired[1]);
+  });
+}
+function alertsDialog(){
+  M.dlg=true;M.retFocus=document.activeElement;
+  dialog("compact",function(d){
+    var f=el("div","dform");
+    f.appendChild(el("h2","",I18N.t("Match alerts")));
+    f.appendChild(el("p","note",I18N.t("A banner appears over whatever is playing when a team you follow kicks off, scores or reaches full time. Alerts only work while Mimo IPTV is open: the TV app cannot be woken in the background.")));
+    var list=teams();
+    f.appendChild(el("p","mtline",list.length?(list.length===1?I18N.t("You follow 1 team."):I18N.t("You follow ")+list.length+I18N.t(" teams.")):I18N.t("You follow no teams yet. Follow one from any match.")));
+    var rows=[["alerts","Match alerts"],["alKick","Alert me when a followed team kicks off"],["alGoal","Alert me when a followed team scores"],["alEnd","Alert me at full time"]];
+    rows.forEach(function(r){
+      var on=(r[0]==="alerts")?alertsOn():alWant(r[0]);
+      var b=fbtn("row2",I18N.t(r[1])+"   \u2014   "+I18N.t(on?"On":"Off"),"",function(){
+        setPref(r[0],!on);
+        if(r[0]==="alerts"&&!on){AL.last=0;alPoll(true);}
+        alertsDialog();
+      });
+      b.setAttribute("dir","auto");
+      f.appendChild(b);
+    });
+    f.appendChild(fbtn("btn","My teams","",function(){teamsDialog();}));
+    f.appendChild(fbtn("btn","Close","",function(){closeMine();}));
+    d.appendChild(f);
+  });
+}
+window.Matches={page:page,load:load,state:M,alerts:alertsOn,poll:alPoll,tonight:tonightInfo,ready:function(){return !!M.loaded;},refresh:function(){cacheClear();M.loaded=false;}};
+setTimeout(function(){alPoll(true);},15000);
+setInterval(function(){alPoll();},60000);
 })();
