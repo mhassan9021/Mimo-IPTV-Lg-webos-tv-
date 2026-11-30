@@ -820,3 +820,6 @@ body.rtl #navback svg{transform:scaleX(-1)}
 /* 0.9.64: letterbox bars are pure black */
 html.playing,html.playing body,#player{background:#000!important}
 #player::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:#000}
+
+.codebox{font-family:Consolas,monospace;font-size:18px;line-height:22px;word-break:break-all;max-height:300px;overflow:hidden;background:#171b26;border-radius:10px;padding:12px 16px;margin:10px 0;color:#c4c8d8}
+.codeqr{margin:6px 0}

@@ -388,6 +388,7 @@ var srcCache={};
 var diskTried={};
 function saveLib(src){try{if((src.kind==="xtream"||src.kind==="m3u")&&window.FileStore&&st.raw&&(st.raw.live.length+st.raw.movies.length+st.raw.series.length)>0)FileStore.put("lib."+src.id,JSON.stringify({sig:JSON.stringify(src),at:Date.now(),raw:st.raw}),function(){});}catch(e){}}
 function loadSource(src,force,bg){
+  var myTok=0;
   /* 0.9.53: show the last saved library at once, then refresh quietly in the background */
   if(!force&&!bg&&(src.kind==="xtream"||src.kind==="m3u")&&window.FileStore&&!diskTried[src.id]&&!(srcCache[src.id])){
     diskTried[src.id]=1;
@@ -395,7 +396,7 @@ function loadSource(src,force,bg){
       FileStore.get("lib."+src.id,function(text){
         var c=null;try{c=text?JSON.parse(text):null;}catch(e){c=null;}
         if(c&&c.raw&&c.sig===JSON.stringify(src)&&Date.now()-c.at<7*86400000&&(c.raw.live.length+c.raw.movies.length+c.raw.series.length)>0){
-          clearTimeout(st.retryT);st.raw=c.raw;st.data={live:c.raw.live,movies:c.raw.movies,series:c.raw.series};_rowCache={};applyPrefs();st.lastError="";st.loaded=true;st.tab="home";st.view="rows";st.cat=null;
+          st.loadTok=(st.loadTok||0)+1;          clearTimeout(st.retryT);st.raw=c.raw;st.data={live:c.raw.live,movies:c.raw.movies,series:c.raw.series};_rowCache={};applyPrefs();st.lastError="";st.loaded=true;st.tab="home";st.view="rows";st.cat=null;
           setStatus(st.data.live.length+" live, "+st.data.movies.length+" movies, "+st.data.series.length+" series (saved copy, refreshing). "+st.hint);render();focusHero();
           res();loadSource(src,true,true);
         } else {res(loadSource(src,force));}
@@ -404,15 +405,17 @@ function loadSource(src,force,bg){
   }
   clearTimeout(st.retryT);try{live.cat="all";live.q="";live.shown=60;}catch(e){}
   if(!force&&src.kind!=="free"&&srcCache[src.id]&&srcCache[src.id].sig===JSON.stringify(src)&&Date.now()-srcCache[src.id].at<1800000){
+    st.loadTok=(st.loadTok||0)+1;
     st.raw=srcCache[src.id].raw;st.data={live:st.raw.live,movies:st.raw.movies,series:st.raw.series};applyPrefs();st.lastError="";st.loaded=true;st.tab="home";st.view="rows";st.cat=null;
     setStatus(st.data.live.length+" live, "+st.data.movies.length+" movies, "+st.data.series.length+" series. "+st.hint);render();focusHero();return Promise.resolve();
   }
   var myLD=null;
   if(bg){myLD=LD={live:[],movies:[],series:[]};}
-  else{LD=null;st.loaded=false;st.lastError="";st.data={live:[],movies:[],series:[]};st.view="rows";render();
+  else{myTok=st.loadTok=(st.loadTok||0)+1;LD=null;st.loaded=false;st.lastError="";st.data={live:[],movies:[],series:[]};st.view="rows";render();
   setStatus("Loading "+src.name+"...");}
   var T=myLD||st.data;
   if(src.kind==="free"){
+    st.loadTok=(st.loadTok||0)+1;
     st.data={live:freeChans().map(function(c,i){return {id:"f-"+String(c.name).toLowerCase().replace(/[^a-z0-9]+/g,"-"),name:c.name,logo:c.logo||"",cat:c.cat||"News",type:"live",url:c.url};}),movies:[],series:[]};
     st.raw={live:st.data.live,movies:[],series:[]};applyPrefs();st.loaded=true;st.tab="home";st.view="rows";
     setStatus(st.data.live.length+" free official channels. "+st.hint);render();focusHero();return Promise.resolve();
@@ -459,6 +462,7 @@ function loadSource(src,force,bg){
     }).catch(function(e){if(LD===myLD)LD=null;});
   }
   return p.then(function(){
+    if(myTok!==st.loadTok)return;
     _rowCache={};st.raw={live:st.data.live,movies:st.data.movies,series:st.data.series};srcCache[src.id]={raw:st.raw,at:Date.now(),sig:JSON.stringify(src)};applyPrefs();saveLib(src);
     st.loaded=true;
     var d=st.data;
@@ -467,6 +471,7 @@ function loadSource(src,force,bg){
     setStatus(d.live.length+" live, "+d.movies.length+" movies, "+d.series.length+" series. "+st.hint);
     render();focusHero();
   }).catch(function(e){
+    if(myTok!==st.loadTok)return;
     var m=(e&&e.name==="AbortError")?"Timed out after 40 seconds. The server is slow or blocked.":(e&&(e.message||e.final))||"Unknown error ("+String(e)+").";
     if(/^(Failed to fetch|NetworkError|Load failed|TypeError)/i.test(m)) m="Could not reach the server. Either the address is wrong, the TV is offline, or the provider blocks requests from apps (browser CORS block). Check the address first.";
     st.lastError=m;
@@ -1474,6 +1479,9 @@ function settingsPane0(sec,pane){
         settingsPane("accounts",pane);
       });
     });
+    var sc=setCard(pane,"Share my servers","Make a code with all your servers, to import on another TV or phone. It contains your logins.");
+    sbtn(sc,"Show code",function(){shareDialog();});
+    sbtn(sc,"Import code",function(){importDialog();});
   } else if(sec==="language"){
     pane.appendChild(el("h2","",I18N.t("Language")));
     var cl2=setCard(pane,I18N.t("Language"),I18N.t("Interface language. English stays the fallback for anything not yet translated."));
@@ -1490,6 +1498,8 @@ function settingsPane0(sec,pane){
       var c3=setCard(pane,"Stalker portal","Portal address and the MAC address your provider registered.");
       sbtn(c3,"Add Stalker portal",function(){addDialog("stalker");});
     }
+    var c4=setCard(pane,"Import servers from a code","Paste a code made by Share my servers on another device.");
+    sbtn(c4,"Import code",function(){importDialog();});
     if(hasFilePicker()){
       var c3=setCard(pane,"Playlist file","An .m3u or .m3u8 file saved on this device. Pick it here instead of typing a link.");
       sbtn(c3,"Choose file",function(){importPlaylistFile();});
@@ -2447,6 +2457,72 @@ function savedDialog(title,line,key,tester){
     if(key){var tb=btn(d,"Test the key now",function(){res.textContent=I18N.t("Testing...");(tester||testSubdl)(key).then(function(m){res.textContent=m;});},true);}
     btn(d,"OK",function(){closeDialog();var a=$("content");var f=document.querySelector("#content .f");if(f)f.focus({preventScroll:true});});
     d.appendChild(res);
+  });
+}
+/* 0.9.65: server list as a text code. MIMO1. + base64 of a small JSON list. It carries logins, so the screens warn. */
+function b64e(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function b64d(s){s=String(s).replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return decodeURIComponent(escape(atob(s)));}
+function exportList(){return Store.sources().filter(function(s){return s.kind==="xtream"||s.kind==="m3u"||s.kind==="stalker";});}
+function makeCode(){
+  var out=exportList().map(function(s){var o={n:s.name||"",k:s.kind};if(s.kind==="m3u")o.u=s.url;else if(s.kind==="stalker"){o.p=s.portal;o.m=s.mac;}else{o.s=s.server;o.a=s.user;o.w=s.pass;}return o;});
+  return out.length?"MIMO1."+b64e(JSON.stringify(out)):"";
+}
+function parseCode(txt){
+  var t=String(txt||"").replace(/\s+/g,"");var i=t.indexOf("MIMO1.");if(i<0)throw new Error("That is not a Mimo server code. It starts with MIMO1.");
+  var arr;try{arr=JSON.parse(b64d(t.slice(i+6)));}catch(e){throw new Error("The code is damaged or cut short. Copy it again, all of it.");}
+  if(!arr||!arr.length)throw new Error("The code has no servers in it.");
+  var res=[];
+  arr.slice(0,30).forEach(function(o){
+    if(!o||typeof o!=="object")return;var s={name:String(o.n||"Imported").slice(0,60),kind:o.k};
+    if(o.k==="m3u"){if(!/^https?:\/\//i.test(o.u||""))return;s.url=String(o.u).slice(0,2000);}
+    else if(o.k==="stalker"){if(!o.p||!o.m)return;s.portal=String(o.p).slice(0,500);s.mac=String(o.m).slice(0,40);}
+    else if(o.k==="xtream"){if(!o.s||!o.a||!o.w)return;s.server=String(o.s).slice(0,500);s.user=String(o.a).slice(0,200);s.pass=String(o.w).slice(0,200);}
+    else return;
+    res.push(s);});
+  if(!res.length)throw new Error("The code has no usable servers in it.");
+  return res;
+}
+function sameSrc(a,b){return a.kind===b.kind&&(a.kind==="m3u"?a.url===b.url:a.kind==="stalker"?(a.portal===b.portal&&a.mac===b.mac):(a.server===b.server&&a.user===b.user));}
+function importCode(txt){
+  var list=parseCode(txt),all=Store.sources(),added=0,skipped=0,keep=Store.active(),n=0;
+  list.forEach(function(s){
+    if(all.some(function(x){return sameSrc(x,s);})){skipped++;return;}
+    s.id="src"+Date.now()+"x"+(n++);all.push(s);added++;});
+  Store.saveSources(all);
+  if(keep&&all.some(function(x){return x.id===keep;}))Store.setActive(keep);else if(all.length)Store.setActive(all[0].id);
+  return {added:added,skipped:skipped};
+}
+function shareDialog(){
+  var code=makeCode();
+  showDialog(function(d){
+    d.classList.add("compact");
+    d.appendChild(el("h2","","Share my servers"));
+    if(!code){d.appendChild(el("p","note","There are no servers to share yet. Add an Xtream, playlist or Stalker account first."));btn(d,"Close",closeDialog,true);return;}
+    d.appendChild(el("p","note","This code contains your logins. Anyone who has it can use your accounts. Share it only with people you trust, and remember most providers allow one stream per account."));
+    var box=el("div","codebox",code);box.setAttribute("dir","ltr");d.appendChild(box);
+    var qb=el("div","codeqr","");d.appendChild(qb);
+    try{var q=qrcode(0,"L");q.addData(code);q.make();var img=document.createElement("img");img.className="qr";img.src=q.createDataURL(code.length>900?3:code.length>450?4:5,8);qb.appendChild(img);d.appendChild(el("p","ssub","Scan the picture with a phone to read the code, then copy it. On another device use Add account > Import servers from a code."));}catch(e){d.appendChild(el("p","ssub","The code is too long for a picture. Read it from the box above."));}
+    btn(d,"Close",closeDialog,true);
+  });
+}
+function importDialog(pre){
+  showDialog(function(d){
+    d.classList.add("compact");
+    d.appendChild(el("h2","","Import servers from a code"));
+    d.appendChild(el("p","note","Paste a code that starts with MIMO1. It adds the servers in it. Servers you already have are skipped."));
+    field(d,"Server code","f_code","text",pre||"");
+    var msg=el("p","note","");d.appendChild(msg);
+    var row=el("div","acts");d.appendChild(row);
+    btn(row,"Import",function(){
+      try{var r=importCode(($("f_code")||{}).value);
+        closeDialog();var a=activeSource();
+        savedDialog("Servers imported",r.added+" added"+(r.skipped?", "+r.skipped+" already there":"")+". Open Settings > Accounts and press Use this on the one you want.");
+        if(!a&&Store.sources()[0]){loadSource(Store.sources()[0]);}
+        if(st.secNow==="accounts"||st.secNow==="add"){try{settingsPane(st.secNow,document.querySelector(".spane")||document.body);}catch(e){}}
+      }catch(e){msg.textContent=I18N.t(e.message||"Could not read that code.");}
+    },true);
+    if(svcOK())btn(row,"Fill from phone (QR)",function(){phoneDialog("key",function(k){importDialog(String(k||"").trim());},"Server code");});
+    btn(row,"Cancel",closeDialog);
   });
 }
 function selfNote(parent,r){if(r&&r.selfTest===false){parent.appendChild(el("p","note",I18N.t("Warning: the TV could not reach its own helper page (")+(r.selfWhy||"blocked")+I18N.t("). The phone will not reach it either. Type the details on the TV instead.")));}}
