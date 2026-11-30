@@ -3116,6 +3116,63 @@ function playAudio(it){
   showCtl("c_pp");
 }
 /* ---------- play ---------- */
+/* 0.9.67: live channels try several ways to start, one after another, and say so when none works.
+   Order: hls.js on the .m3u8, the TV's own player on the .m3u8, then the same Xtream channel as .ts.
+   The way that worked is remembered per server. A silent black screen is never the end state. */
+function hostOf(u){var m=/^https?:\/\/([^\/]+)/i.exec(u||"");return m?m[1].toLowerCase():"";}
+function liveStages(url,eng){
+  var st2=[],isH=/\.m3u8(\?|$)/i.test(url),hlsOK=window.Hls&&Hls.isSupported()&&eng!=="native";
+  if(isH){
+    if(hlsOK)st2.push({k:"hls",url:url,mode:"hls"});
+    st2.push({k:"native",url:url,mode:"native"});
+    if(/\/live\/[^\/]+\/[^\/]+\/\d+\.m3u8(\?.*)?$/i.test(url))st2.push({k:"ts",url:url.replace(/\.m3u8(\?.*)?$/i,".ts"),mode:"native"});
+    var pref=(Store.prefs()["fmt:"+hostOf(url)]||"");
+    if(pref){st2.sort(function(a,b){return (a.k===pref?0:1)-(b.k===pref?0:1);});}
+  } else st2.push({k:"native",url:url,mode:"native"});
+  return st2;
+}
+function stageTeardown(v){
+  if(player.hls){try{player.hls.destroy();}catch(e){}player.hls=null;}
+  try{Tracks.end();}catch(e){}
+  try{v.pause();v.removeAttribute("src");v.load();}catch(e){}
+}
+function runStages(it,v){
+  var tok=(player.stTok=(player.stTok||0)+1),stages=player.stages,i=-1,t0=0,lastT=0,okT=0;
+  var host=hostOf(it.url);
+  var stop=function(){clearInterval(player.wd);player.wd=0;};
+  var fail=function(){
+    stop();player.stageNext=null;player.failed=true;stageTeardown(v);
+    var msg=I18N.t("This channel did not start. The server may not support this stream, or the account is in use on another device. Press OK to try again, or Back.");
+    try{var as=activeSource(),ui=as&&as.kind==="xtream"&&(acctInfo[as.id]||{}).ui;
+      if(ui&&ui.max_connections!=null)msg+="  ("+I18N.t("Connections")+": "+(ui.active_cons!=null?ui.active_cons:"?")+" / "+ui.max_connections+")";}catch(e){}
+    msg+="  "+I18N.t("If this is a 4K or HEVC channel, your TV may not be able to play it. Try an HD channel.");
+    osd(msg,true);
+  };
+  var next=function(){
+    if(tok!==player.stTok)return;
+    stop();i++;
+    if(i>=stages.length){fail();return;}
+    var s=stages[i];
+    if(i>0){stageTeardown(v);osd(cleanName(it.name)+"   ("+I18N.t("Trying another way to open this channel...")+")",true);}
+    if(s.mode==="hls"){
+      var h=new Hls();player.hls=h;
+      h.on(Hls.Events.ERROR,function(_,d){if(d&&d.fatal&&tok===player.stTok&&player.hls===h)next();});
+      h.loadSource(s.url);h.attachMedia(v);
+    } else {v.src=s.url;}
+    Tracks.begin(v,player.hls,it,function(){if(!$("tracks").classList.contains("hidden"))renderTracks(true);});
+    var q=v.play();if(q&&q.catch)q.catch(function(){});
+    t0=Date.now();lastT=v.currentTime||0;okT=0;
+    player.wd=setInterval(function(){
+      if(tok!==player.stTok){stop();return;}
+      var ct=v.currentTime||0;
+      if(ct>lastT+0.3&&!v.paused){okT++;lastT=ct;}
+      if(okT>=2){stop();if(i>0||Store.prefs()["fmt:"+host]){try{Store.setPref("fmt:"+host,s.k);}catch(e){}}return;}
+      if(Date.now()-t0>13000){next();}
+    },1000);
+  };
+  player.stageNext=next;
+  next();
+}
 function play(items,idx){
   if(idx<0||!items[idx])return;
   if(window.__pvStop)window.__pvStop();
@@ -3131,7 +3188,10 @@ function play(items,idx){
      its own audio element and gets a simple listening screen, so the video
      player's "cannot play" path never runs for it. */
   if(it.quran){playAudio(it);return;}
-  if(isHls&&eng!=="native"&&window.Hls&&Hls.isSupported()){
+  player.stages=null;player.failed=false;clearInterval(player.wd);
+  if(player.live&&!it.quran&&/^https?:/i.test(url))player.stages=liveStages(url,eng);
+  if(player.stages){runStages(it,v);}
+  else if(isHls&&eng!=="native"&&window.Hls&&Hls.isSupported()){
     player.hls=new Hls();player.hls.loadSource(url);player.hls.attachMedia(v);
     player.hls.on(Hls.Events.ERROR,function(_,d){
       if(!d.fatal)return;
@@ -3142,7 +3202,7 @@ function play(items,idx){
       } else osd("Cannot play this stream ("+d.type+")",true);
     });
   } else v.src=url;
-  Tracks.begin(v,player.hls,it,function(){if(!$("tracks").classList.contains("hidden"))renderTracks(true);});
+  if(!player.stages)Tracks.begin(v,player.hls,it,function(){if(!$("tracks").classList.contains("hidden"))renderTracks(true);});
   Store.touch(it);
   if(!player.live){
     var pr=Store.progressOf(it);
@@ -3166,7 +3226,7 @@ function play(items,idx){
       if(vv&&vv.readyState<2)osd(I18N.t("This episode is not answering yet. Press Back and open it again."),true);
     },15000);
   }
-  v.onerror=function(){clearTimeout(player.loadT);osd(I18N.t("Cannot play this stream."),true);};
+  v.onerror=function(){clearTimeout(player.loadT);if(player.stages&&player.stageNext){player.stageNext();return;}osd(I18N.t("Cannot play this stream."),true);};
 }
 function saveProgress(){
   var it=player.items[player.idx],v=$("video");
@@ -3180,7 +3240,7 @@ function saveProgress(){
   Store.touch(it,pos,v.duration);
   if(it.type==="series"||it.season||it.ep){if(v.currentTime>=v.duration*0.9||v.currentTime>v.duration-30){if(Store.watched(it)!==true)Store.setWatched(it,true);}}
 }
-function stopMedia(){scrubEnd();stopAudio();hideAudioScreen();if(player)player.audio=false;var v=$("video");clearInterval(player.progT);try{saveProgress();}catch(e){}Tracks.end();closeTracks();if(player.hls){try{player.hls.destroy();}catch(e){}player.hls=null;}try{v.pause();}catch(e){}v.removeAttribute("src");try{v.load();}catch(e){}}
+function stopMedia(){clearInterval(player.wd);player.wd=0;player.stTok=(player.stTok||0)+1;player.stageNext=null;scrubEnd();stopAudio();hideAudioScreen();if(player)player.audio=false;var v=$("video");clearInterval(player.progT);try{saveProgress();}catch(e){}Tracks.end();closeTracks();if(player.hls){try{player.hls.destroy();}catch(e){}player.hls=null;}try{v.pause();}catch(e){}v.removeAttribute("src");try{v.load();}catch(e){}}
 function closePlayer(){clearTimeout(player.sleepT);player.sleepAt=0;player.sleepM=0;hideCtl();stopMedia();refreshProgress();$("player").classList.add("hidden");try{pumpImgs();}catch(e){}restoreFocus();}
 function osd(t,keep){var o=$("osd"),c=$("ccbtn");o.textContent=t;o.classList.remove("fade");c.classList.remove("fade");clearTimeout(player.osdTimer);if(!keep)player.osdTimer=setTimeout(function(){o.classList.add("fade");c.classList.add("fade");},3500);}
 function refreshProgress(){if(st.view==="rows"&&st.tab==="home"){var y=$("content").scrollTop;render();$("content").scrollTop=y;}}
@@ -3624,7 +3684,7 @@ function playerKey(e){
     if(k===K.PLAY||k===K.PAUSE){togglePlay();showCtl("c_pp");return true;}
     if(k===K.RW||k===K.FF||k===K.LEFT||k===K.RIGHT){showCtl();if(!player.live)scrubStep((k===K.LEFT||k===K.RW)?-1:1);return true;}
     if(k===K.UP||k===K.DOWN){if(player.live||player.audio)listStep(k===K.UP?-1:1);showCtl();return true;}
-    if(k===K.ENTER){showCtl();return true;}
+    if(k===K.ENTER){if(player.failed){player.failed=false;play(player.items,player.idx);return true;}showCtl();return true;}
   }
   if(k===K.UP||k===K.DOWN){
     if(player.live||player.audio)listStep(k===K.UP?-1:1);

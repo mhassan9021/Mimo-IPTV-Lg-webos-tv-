@@ -1,0 +1,14 @@
+const pp=require('/downloads/tvplayer/node_modules/puppeteer-core');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await pp.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--autoplay-policy=no-user-gesture-required'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:1600,height:900});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('http://127.0.0.1:8100/index.html');
+await p.evaluate(()=>{localStorage.clear();localStorage.setItem('sources',JSON.stringify([{id:'s1',name:'T',kind:'xtream',server:'http://127.0.0.1:8099',user:'u',pass:'pw'}]));localStorage.setItem('active','"s1"');localStorage.setItem('prefs',JSON.stringify({lang:'en'}));});
+await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(3500);
+const st=()=>p.evaluate(()=>{const v=document.getElementById('video');return {ct:+v.currentTime.toFixed(1),paused:v.paused,osd:document.getElementById('osd').textContent.slice(0,80),stages:(window.__app.player.stages||[]).map(s=>s.k).join('>'),pref:JSON.parse(localStorage.getItem('prefs'))};});
+await p.evaluate(()=>window.__app.play([{id:'c1',name:'Chan1',type:'live',url:'http://127.0.0.1:8100/live/u/p/5.webm#.m3u8'}],0));
+await sleep(22000);console.log('ok chan',JSON.stringify(await st()));
+await p.evaluate(()=>window.__app.play([{id:'c2',name:'Chan2',type:'live',url:'http://127.0.0.1:8100/live/u/p/2.m3u8'}],0));
+await sleep(8000);console.log('bad chan 8s',JSON.stringify(await st()));
+await sleep(1);console.log('x',JSON.stringify(await st()));
+await p.screenshot({path:'/downloads/t28-fail.png'});
+await b.close();})();
