@@ -1,0 +1,14 @@
+const pp=require('/downloads/tvplayer/node_modules/puppeteer-core');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await pp.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+for(const L of ['en']){const p=await b.newPage();await p.setViewport({width:1600,height:900});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://127.0.0.1:8100/index.html');
+await p.evaluate((L)=>{localStorage.clear();localStorage.setItem('sources',JSON.stringify([{id:'s1',name:'T',kind:'xtream',server:'http://127.0.0.1:8099',user:'u',pass:'pw'}]));localStorage.setItem('active','"s1"');localStorage.setItem('prefs',JSON.stringify({lang:L}));},L);
+await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(3500);
+console.log(L,'clock',await p.evaluate(()=>document.querySelector('#clock .ct').textContent));
+await p.evaluate(()=>{const a=window.__app;a.st.secNow='clock';a.st.tab='settings';a.render();});await sleep(3500);
+console.log(await p.evaluate(()=>{const c=[...document.querySelectorAll('.ccard[data-city]')];return c.length+' cards, photos '+document.querySelectorAll('.cphoto').length+', in-view '+c.filter(b=>{const r=b.getBoundingClientRect();return r.top<900&&r.bottom>0}).length+' cache '+(localStorage.getItem('mimo.citypic.v1')||'').length}));
+await p.screenshot({path:'/downloads/t21-a.png'});
+await p.evaluate(()=>{const g=document.querySelector('.citygrid');let e=g;while(e&&e.scrollHeight<=e.clientHeight+5)e=e.parentElement;(e||document.scrollingElement).scrollTop+=700;});await sleep(2500);
+console.log(await p.evaluate(()=>'photos '+document.querySelectorAll('.cphoto').length));
+await p.screenshot({path:'/downloads/t21-b.png'});
+await b.close();}})();

@@ -656,7 +656,8 @@ body.rtl .qcard .qini{margin-right:0;margin-left:12px}
 .sedge.l .sg:after{transform:rotate(-135deg);margin:-13px 0 0 -7px}
 .sedge:hover .sg,.sedge:focus .sg{background:#fff;border-color:#fff}
 .sedge:hover .sg:after,.sedge:focus .sg:after{border-right-color:#0c0d12;border-top-color:#0c0d12}
-.sedge:focus{outline:4px solid #8d6bff;outline-offset:-2px;border-radius:56px}
+/* 0.9.58: no big oval around the row arrow. Hover and focus only turn the round button white. */
+.sedge:focus,.sedge:active{outline:0;box-shadow:none}
 body.rtl .sedge.r{right:auto;left:4px}
 body.rtl .sedge.l{left:auto;right:4px}
 body.rtl .sedge.r .sg:after{transform:rotate(-135deg);margin:-13px 0 0 -7px}
@@ -795,3 +796,5 @@ body.rtl #navback svg{transform:scaleX(-1)}
 .ccard:focus{outline:4px solid #8d6bff}
 .ccard:after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,0.65));pointer-events:none}
 .ccard .cname,.ccard .csub{z-index:1}
+.ccard .cphoto{position:absolute;left:0;top:0;width:196px;height:138px;background-size:cover;background-position:center;background-repeat:no-repeat}
+.ccard.on:after{box-shadow:inset 0 0 0 4px #33d6c5}

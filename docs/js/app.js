@@ -912,6 +912,54 @@ function rerender(pane,sec){
   settingsPane(sec,pane);
   if(i>=0){var n=pane.querySelectorAll(".f");if(n[Math.min(i,n.length-1)])n[Math.min(i,n.length-1)].focus({preventScroll:true});}
 }
+/* 0.9.58: real city photos from Wikipedia (the lead image of each city page, one small request for all cities).
+   The picture links are cached on the device for 30 days, a photo is loaded only when its card is on screen, and
+   the drawn skyline stays underneath as the fallback. Free, no key. Licences: see the credit line. */
+var CITYWIKI={"Tripoli":"Tripoli, Libya","New York":"New York City","Singapore":"Marina Bay, Singapore"};
+var CITYPIC={map:null,wait:null};
+function cityPicMap(){
+  if(CITYPIC.map)return Promise.resolve(CITYPIC.map);
+  if(CITYPIC.wait)return CITYPIC.wait;
+  var c=null;try{c=JSON.parse(localStorage.getItem("mimo.citypic.v1")||"null");}catch(e){}
+  if(c&&c.m&&c.t&&Date.now()-c.t<2592000000){CITYPIC.map=c.m;return Promise.resolve(c.m);}
+  var cl=window.MimoClock?window.MimoClock.cities():[],titles=[],back={},i;
+  for(i=0;i<cl.length;i++){var t=CITYWIKI[cl[i][0]]||cl[i][0];titles.push(t);back[t]=cl[i][0];}
+  if(!window.fetch||!titles.length)return Promise.resolve({});
+  CITYPIC.wait=fetch("https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=thumbnail&pithumbsize=320&redirects=1&format=json&origin=*&titles="+encodeURIComponent(titles.join("|")))
+    .then(function(r){return r.ok?r.json():null;}).then(function(j){
+      var m={},k,rd={};
+      if(!j||!j.query)return {};
+      (j.query.redirects||[]).forEach(function(x){rd[x.to]=x.from;});
+      for(k in j.query.pages){var p=j.query.pages[k],nm=back[p.title]||back[rd[p.title]];
+        if(nm&&p.thumbnail&&p.thumbnail.source)m[nm]=String(p.thumbnail.source).replace(/^http:/,"https:");}
+      if(Object.keys(m).length>10){CITYPIC.map=m;try{localStorage.setItem("mimo.citypic.v1",JSON.stringify({t:Date.now(),m:m}));}catch(e){}}
+      return m;
+    }).catch(function(){return {};}).then(function(m){CITYPIC.wait=null;return m;});
+  return CITYPIC.wait;
+}
+function cityPhotos(cg){
+  var busy=false,n=0;
+  var visible=function(b){var r=b.getBoundingClientRect(),h=window.innerHeight||1080;return r.bottom>-150&&r.top<h+150&&r.width>0;};
+  var run=function(){
+    if(busy)return;
+    if(!document.body.contains(cg)){document.removeEventListener("scroll",onScroll,true);document.removeEventListener("focusin",onScroll,true);return;}
+    var cards=cg.querySelectorAll(".ccard[data-city]"),todo=[],i;
+    for(i=0;i<cards.length;i++)if(!cards[i]._pic&&visible(cards[i]))todo.push(cards[i]);
+    if(!todo.length)return;
+    busy=true;
+    cityPicMap().then(function(m){
+      busy=false;
+      todo.forEach(function(b){
+        var u=m[b.getAttribute("data-city")];if(!u||b._pic)return;b._pic=1;
+        var im=new Image();im.onload=function(){var d=el("div","cphoto");d.style.backgroundImage="url("+u+")";var a=b.querySelector(".cart");if(a&&a.nextSibling)b.insertBefore(d,a.nextSibling);else b.appendChild(d);};
+        im.onerror=function(){};im.src=u;
+      });
+    });
+  };
+  var tm=0,onScroll=function(){clearTimeout(tm);tm=setTimeout(run,150);};
+  document.addEventListener("scroll",onScroll,true);document.addEventListener("focusin",onScroll,true);
+  setTimeout(run,300);
+}
 function cityArt(name,c){
   var h=12;try{var pt=c?window.MimoClock.parts(c):{h:new Date().getHours()};h=pt.h;}catch(e){}
   var hs=0,i;for(i=0;i<name.length;i++)hs=(hs*31+name.charCodeAt(i))%9973;
@@ -1498,6 +1546,7 @@ function settingsPane0(sec,pane){
     var cl2=window.MimoClock?window.MimoClock.cities():[];
     var mkCard=function(key,name,sub,c){
       var b=el("button","ccard f"+(curC===key?" on":""));b.onclick=function(){pick(key);};
+      if(c)b.setAttribute("data-city",c[0]);
       var art=el("div","cart");art.innerHTML=cityArt(name,c);b.appendChild(art);
       b.appendChild(el("div","cname",name));
       b.appendChild(el("div","csub",sub));
@@ -1508,6 +1557,8 @@ function settingsPane0(sec,pane){
       var pt=window.MimoClock.parts(c);
       cg.appendChild(mkCard(c[0],I18N.lang()==="ar"?c[1]:c[0],I18N.fmtHM(pt.h,pt.m),c));
     });
+    var crd=el("p","ssub",I18N.t("City photos: Wikipedia and Wikimedia Commons, by various photographers, under CC BY-SA or public domain licences. Credits are on each city's Wikipedia page."));crd.style.fontSize="16px";cc.appendChild(crd);
+    cityPhotos(cg);
   } else if(sec==="prayer"){
     if(window.Prayer)window.Prayer.pane(pane);
     return;
@@ -1569,6 +1620,7 @@ function settingsPane0(sec,pane){
     var vl=el("p","ssub","Version "+(APP_CONFIG.version||"")+shellNote);
     vl.style.fontWeight="700";c.appendChild(vl);
     c.appendChild(el("p","ssub","Developed by Mohamed A. Hassan"));
+    var pc=el("p","ssub",I18N.t("City photos: Wikipedia and Wikimedia Commons, by various photographers, under CC BY-SA or public domain licences. Credits are on each city's Wikipedia page."));pc.style.fontSize="18px";c.appendChild(pc);
     c.appendChild(el("p","ssub","Helper service: "+(svcOK()?"available (fetches with other User-Agents, phone entry)":"not available")));
   }
 }
