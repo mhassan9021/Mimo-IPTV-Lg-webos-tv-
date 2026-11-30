@@ -1,0 +1,14 @@
+const pp=require('/downloads/tvplayer/node_modules/puppeteer-core');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await pp.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+for(const L of ['en']){const p=await b.newPage();await p.setViewport({width:1600,height:900});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://127.0.0.1:8100/index.html');
+await p.evaluate((L)=>{localStorage.clear();localStorage.setItem('sources',JSON.stringify([{id:'s1',name:'T',kind:'xtream',server:'http://127.0.0.1:8099',user:'u',pass:'pw'}]));localStorage.setItem('active','"s1"');localStorage.setItem('prefs',JSON.stringify({lang:L}));},L);
+await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(3500);
+console.log(L,'clock',await p.evaluate(()=>document.querySelector('#clock .ct').textContent));
+await p.evaluate(()=>{const a=window.__app;a.st.tab='movies';a.render();});await sleep(600);
+await p.evaluate(()=>{const f=document.querySelector('#content .card');if(f)f.click();});await sleep(2000);
+await p.evaluate(()=>{var d=document.getElementById('dialog');d._extras({cast:[{name:'Martin Starr',role:"Lawrence 'Bodhi'",photo:''},{name:'Domenick Lombardozzi',role:'',photo:''},{name:'Vincent Piazza',role:'Vince Antonacci',photo:''},{name:'Jay Will',role:'Tyson Mitchell With A Very Long Character Name',photo:''},{name:'Alan C. Peterson',role:'',photo:''},{name:'Anna Sophia Aryanna Scicluna-Longname',role:'Joan',photo:''},{name:'Ben Barnes',role:'',photo:''}],rating:9,trailer:''});});
+await sleep(6000);
+console.log(JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('.castm')].map(m=>{const r=m.getBoundingClientRect();return [m.querySelector('.cn').textContent.slice(0,14),Math.round(r.height),Math.round(m.querySelector('.cn').getBoundingClientRect().top-r.top),Math.round(m.querySelector('.cr').getBoundingClientRect().top-r.top),!!m.querySelector('img')]}))));
+const el=await p.$('.castwrap');await el.screenshot({path:'/downloads/t20-cast.png'});
+await b.close();}})();

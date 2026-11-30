@@ -657,6 +657,37 @@ function wikiPhoto(name,cb){
   pr.then(cb);
 }
 
+/* 0.9.57: harder photo search for cast without a picture. Order: TMDB person search (when a key is saved), the
+   Wikipedia page of that name, then a Wikipedia search for "<name> actor". A hit must be a person with an acting job
+   and a title that contains the actor's last name. Misses are cached for the session. */
+var PPMEM={};
+function lastWord(n){var w=String(n||"").toLowerCase().replace(/[^a-z0-9\u0600-\u06FF ]+/g," ").split(/\s+/).filter(Boolean);return w.length?w[w.length-1]:"";}
+function wikiSearchPhoto(name,cb){
+  var lang=/[\u0600-\u06FF]/.test(name)?"ar":"en",lw=lastWord(name);
+  if(!window.fetch||!lw){cb("");return;}
+  fetch("https://"+lang+".wikipedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent(name+(lang==="en"?" actor":""))+"&gsrlimit=4&prop=pageimages%7Cdescription&piprop=thumbnail&pithumbsize=300&format=json&origin=*")
+    .then(function(r){return r.ok?r.json():null;}).then(function(j){
+      var ps=[],k;if(j&&j.query&&j.query.pages)for(k in j.query.pages)ps.push(j.query.pages[k]);
+      ps.sort(function(a,b){return a.index-b.index;});
+      for(var i=0;i<ps.length;i++){var p=ps[i];
+        if(p.thumbnail&&p.thumbnail.source&&String(p.title||"").toLowerCase().indexOf(lw)>=0&&WIKIJOB.test(String(p.description||"")))return String(p.thumbnail.source).replace(/^http:/,"https:");}
+      return "";
+    }).catch(function(){return "";}).then(cb);
+}
+function personPhoto(name,cb){
+  name=String(name||"").replace(/^\s+|\s+$/g,"");
+  if(PPMEM.hasOwnProperty(name)){if(PPMEM[name]&&PPMEM[name].then)PPMEM[name].then(cb);else cb(PPMEM[name]);return;}
+  var pr=new Promise(function(res){
+    var viaWiki=function(){wikiPhoto(name,function(u){if(u){res(u);return;}wikiSearchPhoto(name,res);});};
+    if(!tmdbKey()){viaWiki();return;}
+    tmdbGet("/search/person",{query:name,include_adult:"false"}).then(function(j){
+      var rs=(j&&j.results)||[],lw=lastWord(name),i;
+      for(i=0;i<rs.length&&i<5;i++)if(rs[i].profile_path&&lastWord(rs[i].name)===lw&&rs[i].known_for_department==="Acting"){res("https://image.tmdb.org/t/p/w185"+rs[i].profile_path);return;}
+      viaWiki();
+    },viaWiki);
+  }).then(function(u){PPMEM[name]=u||"";return u||"";});
+  PPMEM[name]=pr;pr.then(cb);
+}
 var POSTERMEMO={};
 function nextPoster(c){
   c._stage=(c._stage||0)+1;
@@ -2803,13 +2834,13 @@ function showDetail(it){
           var m=el("div","castm"),av=el("div","cav");
           var noPhoto=function(){av.textContent=initials(p.name);av.style.background=tileColor(p.name);};
           /* 0.9.46: no photo from the provider or TMDB? Ask Wikipedia (free, no key) and keep the initials until it answers. */
-          var wiki=function(){noPhoto();wikiPhoto(p.name,function(u){if(!u||!av.parentNode)return;var wi=document.createElement("img");wi.alt="";wi.onload=function(){av.textContent="";av.style.background="";av.appendChild(wi);};wi.src=u;});};
+          var wiki=function(){noPhoto();personPhoto(p.name,function(u){if(!u||!av.parentNode)return;var wi=document.createElement("img");wi.alt="";wi.onload=function(){av.textContent="";av.style.background="";av.appendChild(wi);};wi.src=u;});};
           if(p.photo){
             var pim=document.createElement("img");pim.alt="";pim.onerror=function(){if(pim.parentNode)pim.parentNode.removeChild(pim);wiki();};pim.src=p.photo;av.appendChild(pim);
           }else wiki();
           m.appendChild(av);
           m.appendChild(el("div","cn",p.name));
-          if(p.role)m.appendChild(el("div","cr",p.role));
+          var cr=el("div","cr",p.role||"\u00A0");if(p.role)cr.title=p.role;m.appendChild(cr);
           strip.appendChild(m);
         });
         castBox.style.display="block";
