@@ -816,3 +816,7 @@ body.rtl #navback svg{transform:scaleX(-1)}
 .epnext{font-size:19px;font-weight:700;color:#ffd166;margin-bottom:0}
 .ep.next{background:#1e2840}
 #dialog.eps .epmark{position:absolute;right:190px;top:46px;margin:0!important}
+
+/* 0.9.64: letterbox bars are pure black */
+html.playing,html.playing body,#player{background:#000!important}
+#player::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:#000}

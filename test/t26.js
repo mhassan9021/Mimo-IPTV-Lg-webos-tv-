@@ -1,0 +1,17 @@
+const pp=require('/downloads/tvplayer/node_modules/puppeteer-core');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await pp.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--autoplay-policy=no-user-gesture-required'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:1600,height:900});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('http://127.0.0.1:8100/index.html');
+await p.evaluate(()=>{localStorage.clear();localStorage.setItem('sources',JSON.stringify([{id:'s1',name:'T',kind:'xtream',server:'http://127.0.0.1:8099',user:'u',pass:'pw'}]));localStorage.setItem('active','"s1"');localStorage.setItem('prefs',JSON.stringify({lang:'en'}));});
+await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(4000);
+await p.evaluate(()=>{const a=window.__app;a.play([{id:'x1',name:'Test',type:'movie',url:'http://127.0.0.1:8100/test/tv.webm'}],0);});await sleep(2000);
+const v=()=>p.evaluate(()=>{const e=document.getElementById('video');return [e.paused,e.readyState,e.error&&e.error.code]});
+console.log('start',await v());
+await p.evaluate(()=>{const e=document.getElementById('video');e.pause();document.getElementById('video').play&&0;});
+const st0=await v();
+await p.mouse.click(800,400);await sleep(500);console.log('after click1',await v());
+await p.mouse.click(800,400);await sleep(500);console.log('after click2',await v());
+await p.evaluate(()=>{window.__app.player.live=false;});
+await p.mouse.move(800,500);await sleep(300);
+const r=await p.evaluate(()=>{const c=document.getElementById('ctl');return c.className+' '+(window.getComputedStyle(document.getElementById('player'),'::before').backgroundColor)});console.log(r);
+await p.screenshot({path:'/downloads/t26-player.png'});await b.close();})();

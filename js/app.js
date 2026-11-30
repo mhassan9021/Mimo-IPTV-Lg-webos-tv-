@@ -3706,6 +3706,14 @@ var sw15=$("sw_15");if(sw15)sw15.onclick=function(){hideSleepWarn();setSleep(15)
 var ngo=$("n_go");if(ngo)ngo.onclick=function(){stopNextUp();if(hasNext())play(player.items,player.idx+1);};
 var nno=$("n_no");if(nno)nno.onclick=function(){stopNextUp();};$("c_cc").onclick=function(){openTracks();};$("c_st").onclick=function(){openTracks("menu");};
 document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&$("dialog").contains(t)){$("dialog").scrollTop=0;}});
+/* 0.9.64: click / tap / pointer-OK on the picture pauses or resumes, like Netflix. Controls, the close button and the mouse bar are not the picture, so clicking them does nothing extra. Double click goes fullscreen where the browser allows it. */
+(function(){var pl=$("player"),ct=0;if(!pl)return;
+  pl.addEventListener("click",function(e){
+    var t=e.target;if(t!==pl&&t!==$("video")&&t.id!=="osd"&&t.id!=="ptitle"&&t.id!=="audioscr")return;
+    if(player.audio)return;
+    if(e.detail>=2){clearTimeout(ct);ct=0;var fs=$("m_fs");if(fs)fs.click();return;}
+    clearTimeout(ct);ct=setTimeout(function(){ct=0;togglePlay();showCtl(player.live?"c_pp":"c_seek");},230);
+  });})();
 window.__app={st:st,byName:byName,nameKey:nameKey,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem,contItems:contItems,openItem:openItem,applyPrefs:applyPrefs};
 start();
 })();
