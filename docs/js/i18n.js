@@ -260,6 +260,11 @@ for(var k5 in AR5){if(!(k5 in AR))AR[k5]=AR5[k5];}
 /* 0.9.35: prayer times */
 var AR6={
 "Prayer times":"مواقيت الصلاة",
+"Clock and weather":"الساعة والطقس",
+"Keep at least one grown-up profile. Add another profile first.":"يجب أن يبقى ملف شخصي واحد على الأقل للكبار. أضف ملفاً آخر أولاً.",
+"City for the clock":"مدينة الساعة",
+"The top-right clock, date and temperature follow the city you pick. Default is your device time with Cairo weather.":"الساعة والتاريخ ودرجة الحرارة في أعلى اليمين تتبع المدينة التي تختارها. الافتراضي هو وقت جهازك مع طقس القاهرة.",
+"Default (device time, Cairo weather)":"الافتراضي (وقت الجهاز، طقس القاهرة)",
 "Times for your city, in Cairo time. From the Aladhan API, free and without a key.":"مواقيت مدينتك، بتوقيت القاهرة. من واجهة Aladhan، مجانية وبلا مفتاح.",
 "Today":"اليوم","Reminder":"التنبيه","Ramadan":"رمضان","Calculation":"طريقة الحساب",
 "Adhan reminder: on":"تنبيه الأذان: مفعّل","Adhan reminder: off":"تنبيه الأذان: متوقف",

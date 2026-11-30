@@ -704,7 +704,7 @@ function appendRows(){
   rowState.n=end;
 }
 /* ---------- settings ---------- */
-var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["prayer","Prayer times"],["library","Library and sorting"],["profiles","Profiles"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["about","About"],["exit","Exit"]];
+var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["clock","Clock and weather"],["prayer","Prayer times"],["library","Library and sorting"],["profiles","Profiles"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["about","About"],["exit","Exit"]];
 var LANGS=[["","Automatic"],["ar","Arabic"],["en","English"],["fr","French"],["es","Spanish"],["tr","Turkish"],["de","German"],["it","Italian"]];
 var SORTS=[["provider","Provider order"],["added","Recently added"],["rating","Top rated"],["year","Year (newest first)"],["az","A to Z"]];
 var acctInfo={};
@@ -1057,6 +1057,9 @@ function phonePane(pane){
 function profiles(){
   var l=Store.prefs().profiles;
   if(!l||!l.length){l=[{id:"main",name:"Everyone",kids:false,pin:""}];Store.setPref("profiles",l);}
+  /* 0.9.46: there must always be one grown-up profile. Anyone already stuck with every profile set to Kids is healed here. */
+  var anyAdult=false,hi;for(hi=0;hi<l.length;hi++)if(!l[hi].kids)anyAdult=true;
+  if(!anyAdult){l[0].kids=false;l[0].pin="";Store.setPref("profiles",l);try{Store.setPref("profile",l[0].id);}catch(e){}}
   return l;
 }
 function saveProfiles(l){Store.setPref("profiles",l);}
@@ -1153,7 +1156,10 @@ function profilePane(pane){
     else acts.appendChild(el("span","pnow",I18N.t("Watching now")));
     if(!kids){
       sbtn(acts,pf.kids?I18N.t("Grown-up"):I18N.t("Kids"),function(){
-        var l=profiles(),i;
+        var l=profiles(),i,adults=0;
+        for(i=0;i<l.length;i++)if(!l[i].kids&&l[i].id!==pf.id)adults++;
+        var willKid=false;for(i=0;i<l.length;i++)if(l[i].id===pf.id)willKid=!l[i].kids;
+        if(willKid&&!adults){setStatus(I18N.t("Keep at least one grown-up profile. Add another profile first."));return;}
         for(i=0;i<l.length;i++)if(l[i].id===pf.id)l[i].kids=!l[i].kids;
         saveProfiles(l);applyPrefs();settingsPane("profiles",pane);
         setStatus(pf.name+(l.filter(function(x){return x.id===pf.id;})[0].kids?" is a kids profile.":" is a grown-up profile."));
@@ -1344,6 +1350,14 @@ function settingsPane0(sec,pane){
     return;
   } else if(sec==="phone"){
     phonePane(pane);
+  } else if(sec==="clock"){
+    pane.appendChild(el("h2","","Clock and weather"));
+    var cc=setCard(pane,"City for the clock","The top-right clock, date and temperature follow the city you pick. Default is your device time with Cairo weather.");
+    var curC=String(Store.prefs().clockCity||"");
+    var pick=function(k){Store.setPref("clockCity",k);try{window.MimoClock&&window.MimoClock.refresh();}catch(e){}settingsPane("clock",pane);var fb=pane.querySelector(".btn");if(fb)fb.focus({preventScroll:true});};
+    sbtn(cc,(curC?"":"\u25CF  ")+I18N.t("Default (device time, Cairo weather)"),function(){pick("");},curC?"":"primary");
+    var cl2=window.MimoClock?window.MimoClock.cities():[];
+    cl2.forEach(function(c){sbtn(cc,(curC===c[0]?"\u25CF  ":"")+(I18N.lang()==="ar"?c[1]:c[0]),function(){pick(c[0]);},curC===c[0]?"primary":"");});
   } else if(sec==="prayer"){
     if(window.Prayer)window.Prayer.pane(pane);
     return;
@@ -1438,6 +1452,7 @@ function render(){
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){if(b.dataset.tab==="movies"||b.dataset.tab==="series")b.style.display=fr?"none":"";});
   if(fr&&(st.tab==="movies"||st.tab==="series"))st.tab="home";
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){b.classList.toggle("on",b.dataset.tab===st.tab||(b.dataset.tab==="sources"&&st.tab==="settings"));});
+  try{var nbk=document.getElementById("navback");if(nbk){var showB=(st.tab!=="home"||st.view!=="rows");nbk.classList.toggle("hidden",!showB);var bl=document.getElementById("navbacklab");if(bl)bl.textContent=I18N.t("Back");if(!nbk._wired){nbk._wired=1;nbk.onclick=function(){var ev=document.createEvent("Event");ev.initEvent("keydown",true,true);ev.keyCode=Nav.KEY.BACK;ev.which=Nav.KEY.BACK;document.dispatchEvent(ev);};}}}catch(e){}
   var nfb=document.getElementById("navfs");if(nfb){var onfs=!!(document.fullscreenElement||document.webkitFullscreenElement);var fl=onfs?I18N.t("Exit fullscreen"):I18N.t("Fullscreen");nfb.setAttribute("aria-label",fl);nfb.title=fl;}
   var c=$("content");c.textContent="";c.scrollTop=0;
   var t=st.tab;
@@ -3371,12 +3386,25 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
 });
 
 /* ---------- clock and weather ---------- */
+/* 0.9.46: optional city. Default (nothing picked) is the old behaviour: device time, Cairo weather. */
 (function(){
   var cl=$("clock"),wx="",D=I18N.days(),M=I18N.months();
-  function tick(){var d=new Date(),h=d.getHours(),m=d.getMinutes();
-    cl.textContent="";var t=el("div","ct",(h<10?"0":"")+h+":"+(m<10?"0":"")+m),dt=el("div","cd",(wx?wx+"  \u00B7  ":"")+(I18N.isRTL()?D[d.getDay()]+"\u060C "+d.getDate()+" "+M[d.getMonth()]:D[d.getDay()]+", "+M[d.getMonth()]+" "+d.getDate()));cl.appendChild(t);cl.appendChild(dt);}
-  function weather(){var w=window.APP_CONFIG&&APP_CONFIG.weather;if(!w||!window.fetch)return;
+  var CC=[["Cairo","القاهرة","Africa/Cairo",30.04,31.24],["Alexandria","الإسكندرية","Africa/Cairo",31.2,29.92],["Mecca","مكة المكرمة","Asia/Riyadh",21.42,39.83],["Medina","المدينة المنورة","Asia/Riyadh",24.47,39.61],["Riyadh","الرياض","Asia/Riyadh",24.71,46.68],["Jeddah","جدة","Asia/Riyadh",21.54,39.17],["Dubai","دبي","Asia/Dubai",25.2,55.27],["Abu Dhabi","أبوظبي","Asia/Dubai",24.45,54.38],["Doha","الدوحة","Asia/Qatar",25.29,51.53],["Kuwait City","الكويت","Asia/Kuwait",29.38,47.99],["Manama","المنامة","Asia/Bahrain",26.23,50.59],["Muscat","مسقط","Asia/Muscat",23.59,58.41],["Baghdad","بغداد","Asia/Baghdad",33.31,44.37],["Amman","عمّان","Asia/Amman",31.95,35.93],["Beirut","بيروت","Asia/Beirut",33.89,35.5],["Damascus","دمشق","Asia/Damascus",33.51,36.29],["Jerusalem","القدس","Asia/Jerusalem",31.77,35.21],["Istanbul","إسطنبول","Europe/Istanbul",41.01,28.98],["Tripoli","طرابلس","Africa/Tripoli",32.89,13.19],["Tunis","تونس","Africa/Tunis",36.81,10.18],["Algiers","الجزائر","Africa/Algiers",36.75,3.06],["Casablanca","الدار البيضاء","Africa/Casablanca",33.57,-7.59],["Khartoum","الخرطوم","Africa/Khartoum",15.5,32.56],["London","لندن","Europe/London",51.51,-0.13],["Paris","باريس","Europe/Paris",48.86,2.35],["Berlin","برلين","Europe/Berlin",52.52,13.4],["Madrid","مدريد","Europe/Madrid",40.42,-3.7],["Rome","روما","Europe/Rome",41.9,12.5],["Moscow","موسكو","Europe/Moscow",55.76,37.62],["New York","نيويورك","America/New_York",40.71,-74.01],["Chicago","شيكاغو","America/Chicago",41.88,-87.63],["Los Angeles","لوس أنجلوس","America/Los_Angeles",34.05,-118.24],["Toronto","تورونتو","America/Toronto",43.65,-79.38],["Karachi","كراتشي","Asia/Karachi",24.86,67.0],["Delhi","دلهي","Asia/Kolkata",28.61,77.21],["Singapore","سنغافورة","Asia/Singapore",1.35,103.82],["Tokyo","طوكيو","Asia/Tokyo",35.68,139.69],["Sydney","سيدني","Australia/Sydney",-33.87,151.21]];
+  function sel(){var k="";try{k=String(Store.prefs().clockCity||"");}catch(e){}if(!k)return null;for(var i=0;i<CC.length;i++)if(CC[i][0]===k)return CC[i];return null;}
+  function parts(c){
+    var d=new Date(),h=d.getHours(),m=d.getMinutes(),dw=d.getDay(),dd=d.getDate(),mo=d.getMonth();
+    if(c){try{
+      var o=new Intl.DateTimeFormat("en-GB",{timeZone:c[2],hour12:false,year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric"}).format(d);
+      var x=/(\d+)\/(\d+)\/(\d+),?\s+(\d+):(\d+)/.exec(o);
+      if(x){dd=+x[1];mo=+x[2]-1;h=+x[4]%24;m=+x[5];dw=new Date(Date.UTC(+x[3],mo,dd)).getUTCDay();}
+    }catch(e){}}
+    return {h:h,m:m,dw:dw,dd:dd,mo:mo};
+  }
+  function tick(){var c=sel(),p=parts(c),h=p.h,m=p.m;
+    cl.textContent="";var t=el("div","ct",(h<10?"0":"")+h+":"+(m<10?"0":"")+m),dt=el("div","cd",(wx?wx+"  \u00B7  ":"")+(I18N.isRTL()?D[p.dw]+"\u060C "+p.dd+" "+M[p.mo]:D[p.dw]+", "+M[p.mo]+" "+p.dd));cl.appendChild(t);cl.appendChild(dt);}
+  function weather(){var c=sel(),w=c?{lat:c[3],lon:c[4],label:(I18N.lang()==="ar"?c[1]:c[0])}:(window.APP_CONFIG&&APP_CONFIG.weather);if(!w||!window.fetch)return;
     fetch("https://api.open-meteo.com/v1/forecast?latitude="+w.lat+"&longitude="+w.lon+"&current=temperature_2m").then(function(r){return r.json();}).then(function(j){var t=j&&j.current&&j.current.temperature_2m;if(typeof t==="number"){wx=Math.round(t)+"\u00B0 "+(w.label||"");tick();}}).catch(function(){});}
+  window.MimoClock={cities:function(){return CC;},refresh:function(){wx="";tick();weather();}};
   tick();setInterval(tick,20000);weather();setInterval(weather,1800000);
 })();
 

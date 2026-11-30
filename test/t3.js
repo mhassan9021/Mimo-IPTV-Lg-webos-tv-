@@ -1,0 +1,12 @@
+const pp=require('/downloads/tvplayer/node_modules/puppeteer-core');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await pp.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+const p=await b.newPage();p.on('console',m=>console.log('c',m.text()));
+await p.setViewport({width:1366,height:768});
+await p.goto('http://127.0.0.1:8100/index.html');
+await p.evaluate(()=>{localStorage.clear();localStorage.setItem('sources',JSON.stringify([{id:'s1',name:'T',kind:'xtream',server:'http://127.0.0.1:8099',user:'u',pass:'pw'}]));localStorage.setItem('active','"s1"');localStorage.setItem('prefs',JSON.stringify({lang:'en'}));});
+await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(3500);
+await p.evaluate(()=>{const a=window.__app;a.st.secNow='accounts';a.st.tab='settings';a.render();});await sleep(1000);
+console.log(await p.evaluate(()=>{const n=document.getElementById('navback');return [!!n.onclick,n._wired,Nav&&Nav.KEY&&Nav.KEY.BACK]}));
+await p.evaluate(()=>document.getElementById('navback').click());await sleep(800);
+console.log(await p.evaluate(()=>window.__app.st.tab));
+await b.close();})();

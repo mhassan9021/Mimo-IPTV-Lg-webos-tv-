@@ -173,7 +173,7 @@ body.rtl #dialog.compact .switch .btn{margin:0 0 10px 10px}
 .sp-credit{position:absolute;left:48px;bottom:40px;font-size:22px;color:#9aa0b6}
 
 /* settings */
-.settings{display:flex;height:1036px;padding:116px 48px 0 48px}.srail{margin-right:36px}
+.settings{display:flex;height:1036px;padding:116px 0 0 48px}.srail{margin-right:36px}
 .srail{width:380px;flex:0 0 auto}
 .srail h2{font-size:34px;margin-bottom:18px;padding-left:8px}
 .ritem{display:block;width:100%;text-align:left;font-size:24px;line-height:1.2;padding:11px 22px;margin-bottom:4px;border:0;border-radius:28px 8px 28px 8px;background:#161824;color:#c4c8d8}
@@ -492,8 +492,12 @@ body.rtl #credit{right:auto;left:56px}
 #tracks:not(.hidden)+#psig{display:block}
 /* desktop comfort: panels scroll with a mouse or touchpad */
 .settings{height:1036px}
-.spane{max-height:1036px;overflow-y:auto;padding-bottom:140px}
-#content::-webkit-scrollbar,.spane::-webkit-scrollbar{width:10px;height:10px}
+.spane{max-height:1036px;overflow-y:auto;padding-bottom:140px;padding-right:48px}
+body.rtl .settings{padding:116px 48px 0 0}
+body.rtl .spane{padding-right:0;padding-left:48px}
+body.rtl .tml{margin-right:0;margin-left:40px}
+#content::-webkit-scrollbar,.spane::-webkit-scrollbar{width:8px;height:8px}
+.spane::-webkit-scrollbar-track{background:transparent}
 #content::-webkit-scrollbar-thumb,.spane::-webkit-scrollbar-thumb{background:#2a2e3d;border-radius:6px}
 
 /* Right-to-left: side spacing that is written as a physical margin has to
@@ -711,7 +715,7 @@ body.rtl .sedge.l .sg:after{transform:rotate(45deg);margin:-13px 0 0 -15px}
 
 /* ---------- TMDB key page ---------- */
 .tmwrap{display:flex;align-items:flex-start}
-.tml{flex:1 1 auto;max-width:1000px;margin-right:40px}
+.tml{flex:1 1 auto;min-width:0;margin-right:40px}
 .tmqr{flex:0 0 440px}
 .tmact{display:flex;flex-wrap:wrap;margin-top:8px}
 .tmact .btn{margin:0 12px 10px 0}
@@ -723,12 +727,20 @@ body.rtl .sedge.l .sg:after{transform:rotate(45deg);margin:-13px 0 0 -15px}
 
 /* ---------- prayer times ---------- */
 .phead{display:flex;align-items:center;margin-bottom:10px}
-.ptbl{display:flex;flex-direction:column;margin-top:6px}
+.ptbl{display:flex;flex-wrap:wrap;margin:10px -7px 0 -7px}
+.ptile{box-sizing:border-box;width:calc(33.333% - 14px);margin:7px;padding:20px 12px 16px 12px;border-radius:18px;background:#141721;border:1px solid #232739;display:flex;flex-direction:column;align-items:center;text-align:center;color:#cfd3e6}
+.ptile.on{background:linear-gradient(135deg,#3b2f7a,#1f5f66);border-color:#7f6bff;color:#fff;box-shadow:0 10px 30px rgba(80,60,200,.25)}
+.pic{display:block;width:50px;height:50px;border-radius:25px;background:#1d2130;margin-bottom:10px;line-height:50px;color:#8f9bff}
+.ptile.on .pic{background:rgba(255,255,255,.16);color:#fff}
+.p-fajr .pic{color:#9fb4ff}.p-sunrise .pic{color:#ffb86b}.p-dhuhr .pic{color:#ffd24a}.p-asr .pic{color:#ffa45c}.p-maghrib .pic{color:#ff7e6b}.p-isha .pic{color:#b9a5ff}
+.ptile.on .pic{color:#fff}
+.pic .ico{display:block;width:28px;height:28px;margin:11px}
+.pic .ico svg{display:block;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pname{font-size:22px;font-weight:700}
+.ptime{font-size:34px;font-weight:800;letter-spacing:1px;margin:4px 0 6px 0;color:#fff}
 .prow{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;border-radius:10px;background:#141721;margin-bottom:6px;font-size:24px;color:#cfd3e6}
 .prow.on{background:linear-gradient(90deg,#3b2f7a,#1f5f66);color:#fff;font-weight:700}
-.pname{flex:1 1 auto}
-.ptime{font-size:24px;letter-spacing:1px;margin:0 18px}
-.pleft{font-size:18px;color:#d7dbff;white-space:nowrap}
+.pleft{font-size:17px;color:#d7dbff;white-space:nowrap;min-height:22px}
 #adhan{position:absolute;left:50%;bottom:90px;width:760px;margin-left:-380px;background:#171b26;border:2px solid #8d6bff;border-radius:16px;padding:22px 26px;z-index:60;box-shadow:0 24px 70px rgba(0,0,0,0.7)}
 #adhan .adt{font-size:34px;font-weight:800;color:#fff;margin-bottom:6px}
 #adhan .ads{font-size:22px;color:#c4c8d8;margin-bottom:14px}
@@ -753,3 +765,12 @@ body.rtl #malert .btn{margin-right:0;margin-left:12px}
 .tab .ico svg{width:22px;height:22px}
 .srail h2 .ico,.spane h2 .ico{width:34px;height:34px;margin-right:14px;margin-top:-6px}
 .srail h2 .ico svg,.spane h2 .ico svg{width:34px;height:34px}
+
+/* 0.9.46: visible Back button for mouse and touch */
+#navback{position:absolute;left:262px;top:36px;height:52px;padding:0 18px 0 10px;border-radius:26px;border:0;background:#191c28;color:#dfe4f2;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:7;font-size:21px;font-weight:700}
+#navback.hidden{display:none}
+#navback svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;margin-right:6px}
+#navback:hover{background:#2a2f42;color:#fff}
+#navback:focus{outline:4px solid #8d6bff;background:#2a2f42;color:#fff}
+body.rtl #navback{padding:0 14px 0 22px}
+body.rtl #navback svg{margin-right:0;margin-left:6px;transform:scaleX(-1)}

@@ -1,0 +1,12 @@
+const pp=require('/downloads/tvplayer/node_modules/puppeteer-core');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const W=+process.argv[2]||1366,H=+process.argv[3]||768,LANG=process.argv[4]||'en',SEC=process.argv[5]||'prayer',OUT=process.argv[6]||'/tmp/ps.png';
+(async()=>{const b=await pp.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.setViewport({width:W,height:H});
+await p.goto('http://127.0.0.1:8100/index.html');
+await p.evaluate((L)=>{localStorage.clear();localStorage.setItem('sources',JSON.stringify([{id:'s1',name:'T',kind:'xtream',server:'http://127.0.0.1:8099',user:'u',pass:'pw'}]));localStorage.setItem('active','"s1"');localStorage.setItem('prefs',JSON.stringify({lang:L}));},LANG);
+await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(3500);
+await p.evaluate((s)=>{const a=window.__app;a.st.secNow=s;a.st.tab='settings';a.st.view='rows';a.st.fromRows=false;a.render();},SEC);
+await sleep(2500);
+console.log(JSON.stringify(await p.evaluate(()=>{const sp=document.querySelector('.spane');const r=sp&&sp.getBoundingClientRect();return {labels:0,pane:r&&[r.left,r.right,sp.scrollHeight,sp.clientHeight],scale:getComputedStyle(document.getElementById('content')).transform,w:innerWidth};})),'errs',JSON.stringify(errs));
+await p.screenshot({path:OUT});await b.close();})();

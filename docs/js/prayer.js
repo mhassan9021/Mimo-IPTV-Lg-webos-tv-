@@ -189,10 +189,13 @@ function paintTable(box){
   var n=nextPrayer(),tbl=el("div","ptbl");
   KEYS.forEach(function(k){
     var on=n&&n.name===k;
-    var r=el("div","prow"+(on?" on":""));
+    var r=el("div","ptile"+(on?" on":"")+" p-"+k.toLowerCase());
+    var ic=el("span","pic","");
+    try{if(window.Icons){var sv=Icons.svg(k.toLowerCase());if(sv)ic.appendChild(sv);}}catch(e){}
+    r.appendChild(ic);
     r.appendChild(el("span","pname",I18N.t(k)));
     r.appendChild(el("span","ptime",S.times[k]||"--:--"));
-    if(on&&S.left)r.appendChild(el("span","pleft",S.left+I18N.t(" left")));
+    r.appendChild(el("span","pleft",on&&S.left?S.left+I18N.t(" left"):"\u00A0"));
     tbl.appendChild(r);
   });
   box.appendChild(tbl);

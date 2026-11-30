@@ -22,6 +22,13 @@ parental:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2
 free:'<circle cx="12" cy="12" r="2"/><path d="M7 7a7 7 0 0 0 0 10M17 7a7 7 0 0 1 0 10"/>',
 speed:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
 about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+fajr:'<path d="M3 19h18M7 19a5 5 0 0 1 10 0"/><path d="M9.5 3.5a4 4 0 1 0 4.5 5 3.2 3.2 0 0 1-4.5-5z"/><path d="M18 4v3.5M16.2 5.7h3.6"/>',
+sunrise:'<path d="M3 19h18M7 19a5 5 0 0 1 10 0"/><path d="M12 3v7M9.2 5.8L12 3l2.8 2.8"/>',
+dhuhr:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+asr:'<circle cx="8.5" cy="8.5" r="3.3"/><path d="M8.5 2.5V4M2.5 8.5H4M4.3 4.3l1 1M12.7 4.3l-1 1"/><path d="M8.5 20.5h9a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.4 1.4 3 3 0 0 0 .1 5.8z"/>',
+maghrib:'<path d="M3 19h18M7 19a5 5 0 0 1 10 0"/><path d="M12 3v7M9.2 7.2L12 10l2.8-2.8"/>',
+isha:'<path d="M19 14.5A8 8 0 1 1 9.5 5a6.6 6.6 0 0 0 9.5 9.5z"/><path d="M18 3v4M16 5h4"/>',
 exit:'<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>'
 };
 function svg(name){
