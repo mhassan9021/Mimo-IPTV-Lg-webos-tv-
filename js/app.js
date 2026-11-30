@@ -678,7 +678,7 @@ function appendRows(){
   rowState.n=end;
 }
 /* ---------- settings ---------- */
-var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["tmdb","TMDB API key"],["library","Library and sorting"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["about","About"],["exit","Exit"]];
+var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["tmdb","TMDB API key"],["prayer","Prayer times"],["library","Library and sorting"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["about","About"],["exit","Exit"]];
 var LANGS=[["","Automatic"],["ar","Arabic"],["en","English"],["fr","French"],["es","Spanish"],["tr","Turkish"],["de","German"],["it","Italian"]];
 var SORTS=[["provider","Provider order"],["added","Recently added"],["rating","Top rated"],["year","Year (newest first)"],["az","A to Z"]];
 var acctInfo={};
@@ -1011,6 +1011,9 @@ function settingsPane(sec,pane){
     sbtn(tc,tKey?"Open TMDB key settings":"Add a TMDB key",function(){gotoSettings("tmdb");},"primary");
   } else if(sec==="tmdb"){
     tmdbPane(pane);
+    return;
+  } else if(sec==="prayer"){
+    if(window.Prayer)window.Prayer.pane(pane);
     return;
   } else if(sec==="library"){
     pane.appendChild(el("h2","","Library and sorting"));

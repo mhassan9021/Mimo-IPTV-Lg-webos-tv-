@@ -255,6 +255,35 @@ var AR5={
 };
 for(var k5 in AR5){if(!(k5 in AR))AR[k5]=AR5[k5];}
 
+/* 0.9.35: prayer times */
+var AR6={
+"Prayer times":"مواقيت الصلاة",
+"Times for your city, in Cairo time. From the Aladhan API, free and without a key.":"مواقيت مدينتك، بتوقيت القاهرة. من واجهة Aladhan، مجانية وبلا مفتاح.",
+"Today":"اليوم","Reminder":"التنبيه","Ramadan":"رمضان","Calculation":"طريقة الحساب",
+"Adhan reminder: on":"تنبيه الأذان: مفعّل","Adhan reminder: off":"تنبيه الأذان: متوقف",
+"At prayer time a banner appears over whatever is playing and offers to pause it. Off until you turn it on.":"عند دخول الوقت يظهر شريط فوق ما يُعرض ويعرض إيقافه مؤقتاً. متوقف حتى تشغّله.",
+"Test the banner now":"جرّب الشريط الآن",
+"Ramadan mode: on":"وضع رمضان: مفعّل","Ramadan mode: off":"وضع رمضان: متوقف",
+"Quran suggestions":"اقتراحات القرآن",
+"The Egyptian General Authority is the default. Change it only if your mosque follows another calculation.":"الهيئة المصرية العامة للمساحة هي الافتراضية. غيّرها فقط إذا كان مسجدك يتبع حساباً آخر.",
+"Choose a city":"اختر مدينة",
+"Times are calculated for the city you pick, in Cairo time.":"تُحسب المواقيت للمدينة التي تختارها، بتوقيت القاهرة.",
+"Loading today's times...":"جارٍ تحميل مواقيت اليوم...",
+"No answer from the prayer time service.":"لا رد من خدمة مواقيت الصلاة.",
+"Could not reach the prayer time service. Check the TV's internet.":"تعذر الوصول إلى خدمة مواقيت الصلاة. تحقق من إنترنت التلفاز.",
+"It is prayer time. Pause what is playing?":"حان وقت الصلاة. أوقف ما يُعرض مؤقتاً؟",
+"It is prayer time.":"حان وقت الصلاة.",
+"Pause playback":"إيقاف مؤقت","Open Quran":"افتح القرآن","Dismiss":"إغلاق",
+"Paused for prayer":"أُوقف مؤقتاً للصلاة",
+"Fajr":"الفجر","Sunrise":"الشروق","Dhuhr":"الظهر","Asr":"العصر","Maghrib":"المغرب","Isha":"العشاء",
+" left":" متبقية"," min":" دقيقة"," h ":" ساعة ",
+"Method: ":"الطريقة: ","Egyptian General Authority":"الهيئة المصرية العامة للمساحة",
+"Muslim World League":"رابطة العالم الإسلامي","Umm al-Qura, Makkah":"أم القرى، مكة",
+"Islamic Society of North America":"الجمعية الإسلامية لأمريكا الشمالية","University of Islamic Sciences, Karachi":"جامعة العلوم الإسلامية، كراتشي",
+"Gulf Region":"منطقة الخليج","Kuwait":"الكويت","Qatar":"قطر","Diyanet, Turkey":"ديانت، تركيا"
+};
+for(var k6 in AR6){if(!(k6 in AR))AR[k6]=AR6[k6];}
+
 
 var DAYS_AR=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 var MONS_AR=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];

@@ -683,3 +683,19 @@ body.rtl .sedge.l .sg:after{transform:rotate(45deg);margin:-13px 0 0 -15px}
 .tmqr .ssub{font-size:19px}
 .tmqr .qrtext p{font-size:20px;line-height:27px;margin:6px 0}
 .tmqr .qrurl{font-size:17px!important;color:#9aa0b6;word-break:break-all}
+
+/* ---------- prayer times ---------- */
+.phead{display:flex;align-items:center;margin-bottom:10px}
+.ptbl{display:flex;flex-direction:column;margin-top:6px}
+.prow{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;border-radius:10px;background:#141721;margin-bottom:6px;font-size:24px;color:#cfd3e6}
+.prow.on{background:linear-gradient(90deg,#3b2f7a,#1f5f66);color:#fff;font-weight:700}
+.pname{flex:1 1 auto}
+.ptime{font-size:24px;letter-spacing:1px;margin:0 18px}
+.pleft{font-size:18px;color:#d7dbff;white-space:nowrap}
+#adhan{position:absolute;left:50%;bottom:90px;width:760px;margin-left:-380px;background:#171b26;border:2px solid #8d6bff;border-radius:16px;padding:22px 26px;z-index:60;box-shadow:0 24px 70px rgba(0,0,0,0.7)}
+#adhan .adt{font-size:34px;font-weight:800;color:#fff;margin-bottom:6px}
+#adhan .ads{font-size:22px;color:#c4c8d8;margin-bottom:14px}
+#adhan .adr{display:flex}
+#adhan .btn{font-size:22px;padding:12px 24px;margin-right:12px}
+body.rtl #adhan{left:auto;right:50%;margin-left:0;margin-right:-380px}
+body.rtl #adhan .btn{margin-right:0;margin-left:12px}
