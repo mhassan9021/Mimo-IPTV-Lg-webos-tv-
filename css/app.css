@@ -382,9 +382,10 @@ body.rtl #dialog.compact .switch .btn{margin:0 0 10px 10px}
 .gridwrap h2 span{margin-left:14px;font-size:24px;color:#9aa0b4;font-weight:400}
 #cat_sort{margin:6px 0 18px 0}
 .seeall{white-space:pre-line}
-#who{position:absolute;left:48px;top:76px;font-size:18px;color:#cfd3e6;background:rgba(141,107,255,0.25);padding:3px 12px;border-radius:12px;max-width:200px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:flex;align-items:center}
-#who .wl{flex:0 0 auto}
-#who .wn{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;direction:ltr;unicode-bidi:isolate;text-align:left;margin-left:5px}
+#who{position:absolute;left:48px;top:76px;line-height:24px;font-size:19px;color:#e6e8f5;background:rgba(141,107,255,0.25);padding:3px 6px 3px 14px;border-radius:16px;max-width:320px;overflow:hidden;white-space:nowrap;display:flex;align-items:center}
+#who .wn{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;direction:ltr;unicode-bidi:isolate;text-align:left}
+#who .wp{flex:0 0 auto;width:24px;height:24px;line-height:24px;margin-left:10px;border-radius:12px;background:#8d6bff;color:#fff;font-size:14px;font-weight:700;text-align:center}
+#who .wn:last-child{margin-right:8px}
 
 #dialog.catpick{padding:28px 56px;overflow:hidden;background:#0c0d14}
 .catpick .cphead h2{font-size:34px;margin:0 0 10px 0}

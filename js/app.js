@@ -1346,7 +1346,7 @@ function settingsPane0(sec,pane){
   } else if(sec==="language"){
     pane.appendChild(el("h2","",I18N.t("Language")));
     var cl2=setCard(pane,I18N.t("Language"),I18N.t("Interface language. English stays the fallback for anything not yet translated."));
-    cycle(cl2,I18N.t("Language"),[["en","English"],["ar","العربية"]],Store.prefs().lang||"en",function(v){Store.setPref("lang",v);I18N.apply();render();});
+    cycle(cl2,I18N.t("Language"),[["en","English"],["ar","العربية"]],Store.prefs().lang||"en",function(v){Store.setPref("lang",v);I18N.apply();if(window.MimoClock)MimoClock.refresh();render();});
   } else if(sec==="add"){
     pane.appendChild(el("h2","","Add account"));
     var c=setCard(pane,"Xtream login","Server, port, username and password from your provider.");
@@ -1504,7 +1504,7 @@ function render(){
   $("brand").textContent=APP_CONFIG.name;
   var TABL={home:"Home",live:"Live TV",movies:"Movies",series:"Series",matches:"Matches",quran:"Quran",multi:"Multi Screen",search:"Search",sources:"Settings"};
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){if(!TABL[b.dataset.tab])return;var lb=I18N.t(TABL[b.dataset.tab]);if(b.dataset.ic){b.setAttribute("aria-label",lb);b.title=lb;}else{var ic=window.Icons&&Icons.svg(b.dataset.tab);b.textContent="";if(ic)b.appendChild(ic);b.appendChild(document.createTextNode(lb));}});
-  var as0=activeSource(),who=$("who");who.textContent="";if(as0){who.appendChild(el("span","wl",I18N.t("User: ")));who.appendChild(el("span","wn",as0.name));who.appendChild(el("span","wp","  \u00B7  "+profileName()));}else who.textContent=I18N.t("No user yet");
+  var as0=activeSource(),who=$("who");who.textContent="";if(as0){who.appendChild(el("span","wn",as0.name));var pn=profileName(),np=1;try{np=profiles().length;}catch(e){}if(np>1||pn!=="Everyone"){var chip=el("span","wp",String(pn).charAt(0).toUpperCase());chip.title=pn;who.appendChild(chip);}}else who.textContent=I18N.t("No user yet");
   var fr=!!(as0&&as0.kind==="free");
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){if(b.dataset.tab==="movies"||b.dataset.tab==="series")b.style.display=fr?"none":"";});
   if(fr&&(st.tab==="movies"||st.tab==="series"))st.tab="home";
@@ -3449,7 +3449,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
 /* ---------- clock and weather ---------- */
 /* 0.9.46: optional city. Default (nothing picked) is the old behaviour: device time, Cairo weather. */
 (function(){
-  var cl=$("clock"),wx="",D=I18N.days(),M=I18N.months();
+  var cl=$("clock"),wx="",D,M;
   var CC=[["Cairo","القاهرة","Africa/Cairo",30.04,31.24],["Alexandria","الإسكندرية","Africa/Cairo",31.2,29.92],["Mecca","مكة المكرمة","Asia/Riyadh",21.42,39.83],["Medina","المدينة المنورة","Asia/Riyadh",24.47,39.61],["Riyadh","الرياض","Asia/Riyadh",24.71,46.68],["Jeddah","جدة","Asia/Riyadh",21.54,39.17],["Dubai","دبي","Asia/Dubai",25.2,55.27],["Abu Dhabi","أبوظبي","Asia/Dubai",24.45,54.38],["Doha","الدوحة","Asia/Qatar",25.29,51.53],["Kuwait City","الكويت","Asia/Kuwait",29.38,47.99],["Manama","المنامة","Asia/Bahrain",26.23,50.59],["Muscat","مسقط","Asia/Muscat",23.59,58.41],["Baghdad","بغداد","Asia/Baghdad",33.31,44.37],["Amman","عمّان","Asia/Amman",31.95,35.93],["Beirut","بيروت","Asia/Beirut",33.89,35.5],["Damascus","دمشق","Asia/Damascus",33.51,36.29],["Jerusalem","القدس","Asia/Jerusalem",31.77,35.21],["Istanbul","إسطنبول","Europe/Istanbul",41.01,28.98],["Tripoli","طرابلس","Africa/Tripoli",32.89,13.19],["Tunis","تونس","Africa/Tunis",36.81,10.18],["Algiers","الجزائر","Africa/Algiers",36.75,3.06],["Casablanca","الدار البيضاء","Africa/Casablanca",33.57,-7.59],["Khartoum","الخرطوم","Africa/Khartoum",15.5,32.56],["London","لندن","Europe/London",51.51,-0.13],["Paris","باريس","Europe/Paris",48.86,2.35],["Berlin","برلين","Europe/Berlin",52.52,13.4],["Madrid","مدريد","Europe/Madrid",40.42,-3.7],["Rome","روما","Europe/Rome",41.9,12.5],["Moscow","موسكو","Europe/Moscow",55.76,37.62],["New York","نيويورك","America/New_York",40.71,-74.01],["Chicago","شيكاغو","America/Chicago",41.88,-87.63],["Los Angeles","لوس أنجلوس","America/Los_Angeles",34.05,-118.24],["Toronto","تورونتو","America/Toronto",43.65,-79.38],["Karachi","كراتشي","Asia/Karachi",24.86,67.0],["Delhi","دلهي","Asia/Kolkata",28.61,77.21],["Singapore","سنغافورة","Asia/Singapore",1.35,103.82],["Tokyo","طوكيو","Asia/Tokyo",35.68,139.69],["Sydney","سيدني","Australia/Sydney",-33.87,151.21]];
   function sel(){var k="";try{k=String(Store.prefs().clockCity||"");}catch(e){}if(!k)return null;for(var i=0;i<CC.length;i++)if(CC[i][0]===k)return CC[i];return null;}
   function parts(c){
@@ -3461,7 +3461,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
     }catch(e){}}
     return {h:h,m:m,dw:dw,dd:dd,mo:mo};
   }
-  function tick(){var c=sel(),p=parts(c),h=p.h,m=p.m;
+  function tick(){D=I18N.days();M=I18N.months();var c=sel(),p=parts(c),h=p.h,m=p.m;
     cl.textContent="";var t=el("div","ct",(h<10?"0":"")+h+":"+(m<10?"0":"")+m),dt=el("div","cd",(wx?wx+"  \u00B7  ":"")+(I18N.isRTL()?D[p.dw]+"\u060C "+p.dd+" "+M[p.mo]:D[p.dw]+", "+M[p.mo]+" "+p.dd));cl.appendChild(t);cl.appendChild(dt);}
   function weather(){var c=sel(),w=c?{lat:c[3],lon:c[4],label:(I18N.lang()==="ar"?c[1]:c[0])}:(window.APP_CONFIG&&APP_CONFIG.weather);if(!w||!window.fetch)return;
     fetch("https://api.open-meteo.com/v1/forecast?latitude="+w.lat+"&longitude="+w.lon+"&current=temperature_2m").then(function(r){return r.json();}).then(function(j){var t=j&&j.current&&j.current.temperature_2m;if(typeof t==="number"){wx=Math.round(t)+"\u00B0 "+(w.label||"");tick();}}).catch(function(){});}
