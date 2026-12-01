@@ -463,12 +463,7 @@ function prayerPage(c){
   var ci=city();tt.appendChild(el("div","ppcity","\u25C9  "+cityLabel(ci)+(I18N.lang()==="ar"?"":" \u00B7 "+ci[1])));
   head.appendChild(tt);
   head.appendChild(el("div","ppmark l","\u263D"));
-  var acts=el("div","ppacts");
-  var bk=el("button","ppbtn f","\u2039");bk.setAttribute("aria-label",I18N.t("Back"));bk.title=I18N.t("Back");
-  bk.onclick=function(){var a=A();a.st.tab="quran";a.st.view="rows";a.render();};
-  var st2=el("button","ppbtn f","\u2699");st2.setAttribute("aria-label",I18N.t("Settings"));st2.title=I18N.t("Settings");
-  st2.onclick=function(){var a=A();if(a.gotoSettings)a.gotoSettings("prayer");};
-  acts.appendChild(bk);acts.appendChild(st2);head.appendChild(acts);
+  /* 0.9.88: no floating back or gear over the header. The remote BACK key returns to Quran. */
   w.appendChild(head);
   w.className="praypage pd-"+period();
 

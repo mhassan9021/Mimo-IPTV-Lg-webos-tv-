@@ -150,6 +150,8 @@ body.rtl #dialog.compact .switch .btn{margin:0 0 10px 10px}
 #clock{position:absolute;right:48px;top:24px;text-align:right}
 #clock .ct{font-size:34px;font-weight:700;line-height:38px}
 #clock .cd{font-size:19px;color:#c4c8d8}
+/* 0.9.88: the prayer page shows its own time and dates, so the top-bar clock is hidden there. */
+body.prayerpage #clock{display:none}
 .hero{height:760px}
 .hero .bg{top:0;right:0;bottom:0;left:0;transform:none;background-position:center 25%;}
 .hero .bg:not(.sharp){opacity:.35;top:0;right:0;bottom:0;left:0}
@@ -699,10 +701,10 @@ body.rtl .sedge.l .sg:after{transform:rotate(45deg);margin:-13px 0 0 -15px}
 .sres .row h2{font-size:32px}
 
 /* ---- 0.9.30: fullscreen in the top bar, close button at the top right ---- */
-#navfs{position:absolute;right:320px;top:36px;width:52px;height:52px;padding:0;border-radius:26px;border:0;background:#191c28;color:#dfe4f2;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:7}
+#navfs{padding:9px 15px;margin:0 2px;border-radius:22px;border:0;background:none;color:#dfe4f2;display:flex;align-items:center;justify-content:center;cursor:pointer}
 #navfs svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #navfs:hover{background:#2a2f42;color:#fff}
-#navfs:focus{outline:4px solid #8d6bff;background:#2a2f42;color:#fff}
+#navfs:focus{outline:none;background:#fff;color:#0c0d12;box-shadow:0 6px 20px rgba(0,0,0,0.45)}
 #player>#m_close{position:absolute;right:22px;top:18px;z-index:12;width:64px;height:64px;border-radius:50%;border:0;background:rgba(20,22,30,0.72);color:#fff;font-size:30px;line-height:1;cursor:pointer;display:none}
 #player>#m_close:hover{background:rgba(60,64,80,0.92)}
 /* 0.9.72: the X belongs to the bar, so it hides with it */
@@ -1222,10 +1224,6 @@ body.rtl .ppmark{left:auto;right:0}
 body.rtl .ppmark.l{right:auto;left:0}
 .ppttl h1{font-size:44px;font-weight:800;margin:0}
 .ppcity{font-size:21px;color:#a9b0c6;margin-top:6px}
-.ppacts{position:absolute;right:0;top:0;display:flex}
-body.rtl .ppacts{right:auto;left:0}
-.ppbtn{width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,0.10);color:#eceef5;font-size:26px;border:0;margin-left:12px;cursor:pointer}
-.ppbtn:focus{background:#8d6bff;color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,0.28);outline:0}
 .ppcard{display:flex;background:rgba(20,23,33,0.86);border:1px solid rgba(141,107,255,0.28);border-radius:24px;padding:30px 40px;margin:0 auto 26px;width:1180px;box-sizing:border-box}
 .ppl{flex:0 0 50%;padding-right:36px;border-right:1px solid rgba(255,255,255,0.12)}
 body.rtl .ppl{padding-right:0;padding-left:36px;border-right:0;border-left:1px solid rgba(255,255,255,0.12)}
@@ -1295,4 +1293,3 @@ body.rtl .ppnext .ppnxg{margin-right:0;margin-left:12px}
 .ppttl{display:inline-block;background:rgba(8,10,16,0.74);border:1px solid rgba(255,255,255,0.10);border-radius:20px;padding:10px 30px 12px}
 .ppttl h1{color:#eceef5}
 .ppcity{color:#c2c8db}
-.ppbtn{background:rgba(8,10,16,0.60);color:#eceef5}

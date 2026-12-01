@@ -1729,6 +1729,7 @@ function settingsPage(){
 function updBack(){var n=document.getElementById("navback");if(n)n.classList.toggle("hidden",!(st.view==="grid"&&st.tab!=="home"));}
 function render(){
   I18N.apply();
+  try{document.body.classList.toggle("prayerpage",st.tab==="prayer");}catch(e){}
   if(window.__prayTick&&st.tab!=="prayer"){clearInterval(window.__prayTick);window.__prayTick=0;}
   if(st.tab!=="settings"){try{tmdbStopPhone();}catch(e){}}
   if(window.__pvStop)window.__pvStop();
@@ -4194,6 +4195,7 @@ document.addEventListener("keydown",function(e){
     if(document.getElementById("multi")){closeMulti();return;}
     if(st.view==="grid"&&st.cat){backFromCat();return;}
     if(st.view==="grid"&&st.fromRows){st.view="rows";st.fromRows=false;render();restoreFocus();return;}
+    if(st.tab==="prayer"){st.tab="quran";st.view="rows";st.fromRows=false;render();restoreFocus();return;}
     if(st.tab!=="home"){st.tab="home";st.view="rows";st.fromRows=false;render();restoreFocus();return;}
     confirmExit();
   }
