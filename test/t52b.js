@@ -1,0 +1,21 @@
+const pp=require('/downloads/tvplayer/node_modules/puppeteer-core');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+const b=await pp.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--autoplay-policy=no-user-gesture-required'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:1600,height:900});
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://127.0.0.1:8100/index.html');
+await p.evaluate(()=>{localStorage.clear();localStorage.setItem('sources',JSON.stringify([{id:'s1',name:'T',kind:'xtream',server:'http://127.0.0.1:8099',user:'u',pass:'pw'}]));localStorage.setItem('active','"s1"');localStorage.setItem('prefs',JSON.stringify({lang:'en'}));});
+await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(4500);
+await p.evaluate(()=>{const a=window.__app;const m=a.st.data.movies[0];a.play([m],0);});await sleep(2500);
+await p.evaluate(()=>{window.__app.showCtl();});await sleep(300);
+await p.mouse.move(800,400);await sleep(400);
+console.log('BAR',JSON.stringify(await p.evaluate(()=>({bar:!!document.getElementById('mbar'),x:!!document.getElementById('m_close')}))));
+await p.evaluate(()=>{document.getElementById('c_as').click();});await sleep(600);
+await p.evaluate(()=>{const bs=document.querySelectorAll('#tracks .opt');for(let i=0;i<bs.length;i++){if(/Fill screen/.test(bs[i].textContent)){bs[i].click();break;}}});await sleep(700);
+console.log('TICKS',JSON.stringify(await p.evaluate(()=>Array.prototype.map.call(document.querySelectorAll('#tracks .opt'),e=>({t:e.textContent.trim(),on:e.classList.contains('on')})))));
+console.log('AK',JSON.stringify(await p.evaluate(()=>({pref:JSON.parse(localStorage.getItem('prefs')).aspect}))));
+await p.evaluate(()=>{document.getElementById('m_close').click();});await sleep(500);
+console.log('AFTER_X',JSON.stringify(await p.evaluate(()=>({open:!document.getElementById('tracks').classList.contains('hidden'),player:!document.getElementById('player').classList.contains('hidden')}))));
+await p.evaluate(()=>{document.getElementById('m_close').click();});await sleep(700);
+console.log('X_NO_PANEL',JSON.stringify(await p.evaluate(()=>({player:!document.getElementById('player').classList.contains('hidden')}))));
+console.log('ERRS',JSON.stringify(errs));await b.close();})();

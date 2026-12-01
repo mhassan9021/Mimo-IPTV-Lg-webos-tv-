@@ -95,6 +95,11 @@ video::cue{font-size:44px;line-height:1.25;color:#fff;background:rgba(0,0,0,.65)
 #tracks h3{font-size:30px;margin:22px 0 10px;color:#33d6c5}
 #tracks .opt{display:block;width:100%;text-align:left;font-size:26px;padding:12px 16px;margin:6px 0;border:0;border-radius:8px;background:#171b26;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tracks .opt.on{background:#2b2350}
+/* 0.9.74: every level of the player panel carries its own Back in the header */
+#tracks .thead{display:flex;align-items:center;margin:0 0 12px}
+#tracks .thead h3{margin:0;flex:1 1 auto}
+#tracks .thead .theadback{display:block;width:auto;flex:0 0 auto;margin:0 16px 0 0;padding:10px 20px;font-size:24px}
+body.rtl #tracks .thead .theadback{margin:0 0 0 16px}
 #tracks .opt:focus{outline:4px solid #8d6bff;background:#2a3047}
 #tracks .note{font-size:21px;color:#868ca1;margin:10px 0;white-space:normal;line-height:28px}
 #tracks input{display:block;width:100%;font-size:24px;padding:12px;border-radius:8px;border:2px solid #333b4f;background:#171b26;color:#fff;margin:8px 0}
@@ -304,6 +309,7 @@ body.rtl .sp-plat .pl svg{margin-right:0;margin-left:9px}
 
 .hero .bg{transition:none}
 .hero .bg.sharp{opacity:.72}
+.hero .bg.poster{opacity:.5}
 
 #ccbtn{display:none}
 #ctl{position:absolute;left:0;right:0;bottom:0;height:350px;padding:96px 70px 0 70px;background:linear-gradient(rgba(0,0,0,0.00),rgba(0,0,0,0.88) 45%);z-index:4}

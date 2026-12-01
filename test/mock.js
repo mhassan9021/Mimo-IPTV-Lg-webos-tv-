@@ -47,6 +47,6 @@ http.createServer((q,r)=>{const u=new URL(q.url,H);
     return J(r,{info:{plot:'Synthetic series plot from the mock server.',genre:'Comedy',releaseDate:'2023-01-01',rating:'8.1',cast:'Bob Odenkirk, Rhea Seehorn, Jonathan Banks, Giancarlo Esposito',youtube_trailer:'HqB7N5Wp0kE',backdrop_path:[]},episodes:{1:[{id:901,episode_num:1,title:'S1 E01 Pilot',container_extension:'mp4',info:{movie_image:'http://127.0.0.1:8100/test/s19-home.png',rating:'8.4',duration:'00:45:12',plot:'The crew meets for the first time and a small job turns into something much bigger than anyone planned for.'}},{id:902,episode_num:2,title:'Two',container_extension:'mp4',info:{rating:'7.9',duration:'3000'}}],2:[{id:903,episode_num:1,title:'Return',container_extension:'mp4'}]}});}
  }
  const m=/^\/(live|movie|series)\/[^/]+\/[^/]+\/\d+\.(\w+)$/.exec(u.pathname);
- if(m){r.writeHead(302,{location:H+'/media/'+(m[1]==='live'?'live.m3u8':'movie.mp4')});return r.end();}
+ if(m){const sid=+(m[0].match(/(\d+)\.\w+$/)||[])[1];r.writeHead(302,{location:H+'/media/'+(m[1]==='live'?'live.m3u8':(sid>=900?'movie600.mp4':'movie.mp4'))});return r.end();}
  r.writeHead(404);r.end();
 }).listen(PORT,'127.0.0.1',()=>console.log('mock on',PORT));

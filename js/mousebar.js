@@ -51,10 +51,14 @@ function build(){
   rw.onclick=function(){var a=A();if(a.seekBy)a.seekBy(-10);sync();};
   ff.onclick=function(){var a=A();if(a.seekBy)a.seekBy(10);sync();};
   mute.onclick=function(){var v=vid();if(!v)return;v.muted=!v.muted;sync();};
-  cl.onclick=function(){var a=A();if(a.closePlayer)a.closePlayer();};
+  /* 0.9.74: the X closes the open panel first and only then the player, so a
+     click on it never stops the film while a sheet is showing. */
+  cl.onclick=function(){var a=A(),tp=document.getElementById("tracks");
+    if(tp&&!tp.classList.contains("hidden")){if(a.closePanel)a.closePanel();return;}
+    if(a.closePlayer)a.closePlayer();};
   sl.onclick=function(){var a=A();if(a.openSleep)a.openSleep();};
   cc.onclick=function(){click("c_cc");};
-  asp.onclick=function(){click("c_st");};
+  asp.onclick=function(){var a=A();if(a.openAspect)a.openAspect();};
   fs.onclick=function(){
     try{
       if(document.fullscreenElement||document.webkitFullscreenElement){

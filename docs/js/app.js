@@ -588,9 +588,16 @@ function heroMeta(it,info){
   if(!bits.length&&it.cat)bits.push(it.cat);
   return bits.join("  \u00B7  ");
 }
+function heroBack(it,inf){
+  var b=inf&&(inf.backdrop_path||inf.poster_path);b=Array.isArray(b)?b[0]:b;
+  if(b)return b;
+  return (it&&(it.backdrop||it.logo||it.thumb))||"";
+}
 function heroEl(it){
   var h=el("div","hero"),bg=el("div","bg"),sh=el("div","shade"),info=el("div","info");
-  art(bg,it.logo);
+  var seed=heroBack(it,null);
+  art(bg,seed);
+  if(seed)bg.classList.add(it.backdrop?"sharp":"poster");
   h.appendChild(bg);h.appendChild(sh);
   info.appendChild(el("div","tag",it._resume?"Continue watching":it.type==="series"?"Featured series":it.type==="live"?"Live now":"Featured movie"));
   info.appendChild(el("h1","",it.name||""));
@@ -607,8 +614,9 @@ function heroEl(it){
   h.dataset.hero="1";
   var fill=function(inf){
     if(!inf||!h.parentNode)return;
-    var b=inf.backdrop_path;b=Array.isArray(b)?b[0]:b;
-    if(b){var im=new Image();im.onload=function(){art(bg,b);bg.classList.add("sharp");};im.src=b;}
+    var b=inf.backdrop_path;b=Array.isArray(b)?b[0]:b;var post=false;
+    if(!b){b=inf.poster_path;b=Array.isArray(b)?b[0]:b;post=!!b;}
+    if(b){var im=new Image();im.onload=function(){art(bg,b);bg.classList.add("sharp");if(post)bg.classList.add("poster");else bg.classList.remove("poster");};im.src=b;}
     meta.textContent=heroMeta(it,inf);
     plot.textContent=String(inf.plot||inf.description||"").slice(0,260);
   };
@@ -3228,10 +3236,13 @@ function runStages(it,v){
 function play(items,idx){
   if(idx<0||!items[idx])return;
   if(window.__pvStop)window.__pvStop();
+  /* 0.9.74: stop the old item while the player still points at it, so its own
+     position is saved to it and not carried into the episode being opened. */
+  stopMedia();
   player.items=items;player.idx=idx;stopNextUp();
   var it=items[idx],v=$("video");
   $("player").classList.remove("hidden");
-  stopMedia();applyAspect();try{v.playbackRate=1;v.preload="auto";}catch(e){}
+  applyAspect();try{v.playbackRate=1;v.preload="auto";}catch(e){}
   player.live=(it.type==="live");
   osd(cleanName(it.name)+(player.live?(items.length>1?"   (Up/Down: channel, Info: audio and subtitles)":"   (Info: audio and subtitles)"):"   (Up: audio and subtitles)"));
   var url=it.url,isHls=/\.m3u8(\?|$)/i.test(url),eng=Store.prefs().engine||"hlsjs";
@@ -3258,9 +3269,11 @@ function play(items,idx){
   } else v.src=url;
   if(!player.stages)Tracks.begin(v,player.hls,it,function(){if(!$("tracks").classList.contains("hidden"))renderTracks(true);});
   Store.touch(it);
+  player.startAt0=false;
   if(!player.live){
     var pr=Store.progressOf(it);
     if(pr&&pr.pos>20&&pr.dur>0&&pr.pos<pr.dur-60){player.pendingSeek=pr.pos;osd(it.name+"   ("+I18N.t("Resumed at")+" "+fmt(pr.pos)+")",true);}
+    else player.startAt0=true;
     player.progT=setInterval(saveProgress,5000);
     startVodWatch(v);
   }
@@ -3339,8 +3352,13 @@ function startVodWatch(v){
 (function(){
   var v=document.getElementById("video");if(!v)return;
   v.addEventListener("loadedmetadata",function(){
-    if(player.pendingSeek==null)return;
-    var t=player.pendingSeek;player.pendingSeek=null;
+    if(player.pendingSeek==null){
+      /* 0.9.74: a new item with no saved progress of its own starts at 00:00. The
+         element kept the old position when the next episode reused it. */
+      if(player.startAt0&&!player.live){player.startAt0=false;try{v.currentTime=0;}catch(e){}}
+      return;
+    }
+    var t=player.pendingSeek;player.pendingSeek=null;player.startAt0=false;
     try{v.currentTime=t;}catch(e){}
   });
   v.addEventListener("pause",function(){player.pauseAt=Date.now();});
@@ -3372,7 +3390,7 @@ function trackText(r,i,kind){
 }
 /* ---- player settings pages (inside the side panel) ---- */
 (function(){var tp=document.getElementById("tracks");if(tp)tp.addEventListener("focusin",function(e){var f=e.target;if(!f||f.tagName==="INPUT")return;var tt=f.offsetTop,h=f.offsetHeight;if(tt<tp.scrollTop+40)tp.scrollTop=Math.max(0,tt-60);else if(tt+h>tp.scrollTop+tp.clientHeight-40)tp.scrollTop=tt+h-tp.clientHeight+60;});})();
-var pickS=null,tpage="tracks",FIND_LANGS=["ar","en","fr","es","tr","de","it","pt","ru","fa","he","ur","hi","id","ms","nl","pl","sv","el","ro","zh","ja","ko","th","vi","cs","hu","bg","sr","hr","da","fi","no","uk","ku","bn"];
+var pickS=null,tpage="tracks",tstack=[],FIND_LANGS=["ar","en","fr","es","tr","de","it","pt","ru","fa","he","ur","hi","id","ms","nl","pl","sv","el","ro","zh","ja","ko","th","vi","cs","hu","bg","sr","hr","da","fi","no","uk","ku","bn"];
 var ASPECTS=[["fit","Fit (original shape)"],["fill","Fill screen (crop the edges)"],["stretch","Stretch to screen"],["zoom","Zoom 125%"],["16:9","Force 16:9"],["4:3","Force 4:3"]];
 var SPEEDS=[0.5,0.75,1,1.25,1.5,2],SLEEPS=[0,15,30,45,60,90,120,"ep"];
 var findS={lang:"",q:"",results:null,msg:"",busy:false,key:""};
@@ -3487,6 +3505,8 @@ function paintSleep(){
   var ms=document.getElementById("m_sleep");if(ms)ms.textContent="Sleep"+(lab1?" "+lab1:"");
 }
 function aspectKey(){var a=Store.prefs().aspect||"fit";return {contain:"fit",cover:"fill",fill:"stretch"}[a]||a;}
+/* 0.9.74: the sheet shows the applied key, the saved value keeps the older names */
+function aspectPref(k){return {fit:"contain",fill:"cover",stretch:"fill"}[k]||k;}
 /* Sizes the video box itself (the TV draws its video plane from the element's box; object-fit alone is not reliable on webOS) */
 function applyAspect(){
   var v=$("video"),a=aspectKey(),W=1920,H=1080,r=(v.videoWidth&&v.videoHeight)?v.videoWidth/v.videoHeight:16/9,w=W,h=H;
@@ -3506,17 +3526,18 @@ function applyAspect(){
 function stopPhonePoll(){clearInterval(player.phoneT);player.phoneT=0;try{if(svcOK())luna("phoneStop",{},3000).catch(function(){});}catch(e){}}
 function renderPage(t,keep){
   if(tpage!=="phone"&&player.phoneT)stopPhonePoll();
-  var a=document.activeElement,idx=keep?Array.prototype.indexOf.call(t.querySelectorAll(".f"),a):0;
+  var a=document.activeElement,idx=keep?Array.prototype.indexOf.call(t.querySelectorAll(".f"),a):1;
   t.textContent="";
   var v=$("video"),it=curItem();
-  var head=function(x){t.appendChild(el("h3","",x));};
+  var head=function(x){tracksHead(t,x);};
   var note=function(x){t.appendChild(el("div","note",x));};
   var opt=function(x,fn,on){var b=el("button","opt f"+(on?" on":""),x);b.onclick=fn;t.appendChild(b);return b;};
-  var go=function(p){return function(){tpage=p;renderTracks(false);};};
+  var go=function(p){return function(){tstack.push(tpage);tpage=p;renderTracks(false);};};
+  var navTo=function(p){tstack.push(tpage);tpage=p;renderTracks(false);};
   var cyc=function(label,list,cur,set,head){
     var i=0;for(var k=0;k<list.length;k++)if(String(list[k][0])===String(cur))i=k;
     var back=tpage;
-    opt(label+":   "+list[i][1]+"   \u25BE",function(){pickS={title:label,list:list,cur:cur,set:set,back:back,head:head};tpage="pick";renderTracks(false);});
+    opt(label+":   "+list[i][1]+"   \u25BE",function(){pickS={title:label,list:list,cur:cur,set:set,back:back,head:head};tstack.push(tpage);tpage="pick";renderTracks(false);});
   };
   if(tpage==="pick"){
     head(pickS.title);
@@ -3526,7 +3547,7 @@ function renderPage(t,keep){
     var fsel=null;
     vis.forEach(function(r){
       var on=String(r[0])===String(pickS.cur);
-      var bb=opt((on?"\u2713  ":"")+r[1],function(){pickS.set(r[0]);tpage=pickS.back;renderTracks(false);},on);
+      var bb=opt((on?"\u2713  ":"")+r[1],function(){pickS.set(r[0]);if(tstack.length)tstack.pop();tpage=pickS.back;renderTracks(false);},on);
       if(on)fsel=bb;
     });
     if(!showAll){var mb=opt("More ("+(L0.length-vis.length)+" more)  \u25BE",function(){pickS.all=true;renderTracks(false);});mb.id="pick_more";}
@@ -3540,7 +3561,7 @@ function renderPage(t,keep){
     opt("Find subtitles",go("find"));
     opt("Subtitle style",go("style"));
     opt("Subtitle delay:   "+(Tracks.getDelay()>0?"+":"")+Tracks.getDelay().toFixed(1)+" s",go("delay"));
-    cyc("Aspect ratio",ASPECTS,aspectKey(),function(x){Store.setPref("aspect",x);applyAspect();});
+    cyc("Aspect ratio",ASPECTS,aspectKey(),function(x){Store.setPref("aspect",aspectPref(x));applyAspect();});
     if(player.live)note("Playback speed is for movies and episodes.");
     else cyc("Playback speed",SPEEDS.map(function(x){return [x,x+"x"];}),v.playbackRate||1,function(x){v.playbackRate=+x;});
     var sm=sleepLeft();
@@ -3556,6 +3577,22 @@ function renderPage(t,keep){
       opt((on?"\u2713  ":"     ")+lab,function(){setSleep(x==="ep"?"ep":+x);renderTracks(false);});
     });
     var sl0=sleepLeft();if(sl0)note("Playback stops in about "+sl0+" min.");
+  } else if(tpage==="aspect"){
+    head("Aspect ratio");
+    note("Pick how the picture fills the screen. It applies the moment you choose.");
+    var ak=aspectKey();
+    ASPECTS.forEach(function(r){
+      var on=String(r[0])===String(ak);
+      opt((on?"\u2713  ":"     ")+r[1],function(){Store.setPref("aspect",aspectPref(r[0]));applyAspect();osd(I18N.t("Aspect ratio")+": "+r[1]);renderTracks(false);},on);
+    });
+    note("Fit keeps the whole picture. Fill and Zoom crop the edges to remove black bars.");
+  } else if(tpage==="cc"){
+    head("Subtitles");
+    var l2=Tracks.list(),any2=l2.subs.some(function(r){return r.on;});
+    opt((any2?"     ":"\u2713  ")+"Off",function(){Tracks.choose("sub",null);renderTracks(false);},!any2);
+    l2.subs.forEach(function(r,i){opt((r.on?"\u2713  ":"     ")+trackText(r,i,"Subtitles"),function(){Tracks.choose("sub",r);renderTracks(false);},r.on);});
+    if(!l2.subs.length)note("This stream has no subtitle tracks of its own. Open the full list to load one from a link.");
+    opt("More audio and subtitle options  \u25B8",function(){navTo("tracks");});
   } else if(tpage==="style"){
     head("Subtitle style");
     var S2=Tracks.STYLE,cur=Tracks.styleOf();
@@ -3649,7 +3686,7 @@ function renderPage(t,keep){
         alt.slice(0,30).forEach(function(r){subRow(r,"English");});
       }
       if(!subEnv().key)opt("Add a SubDL key (Settings > Playback)",function(){gotoSettings("playback");});
-      opt("Search another title (optional)",function(){tpage="findq";renderTracks(false);});
+      opt("Search another title (optional)",function(){navTo("findq");});
     }
     opt("Back to player settings",go("menu"));
   }
@@ -3658,12 +3695,12 @@ function renderPage(t,keep){
     note("Only for odd cases, for example when the provider's title is spelled differently.");
     var inq=document.createElement("input");inq.className="f";inq.type="text";inq.value=findS.q;inq.id="find_q";inq.placeholder=I18N.t("Title");inq.oninput=function(){findS.q=inq.value;};t.appendChild(inq);
     opt("Search",function(){findS.q=($("find_q")&&$("find_q").value)||findS.q;findS.results=null;findS.auto=false;findS.msg="";tpage="find";renderTracks(false);});
-    opt("Back",function(){tpage="find";renderTracks(false);});
+    opt("Back",function(){tracksBack();});
   }
   else if(tpage==="phone"){
     head("Send a subtitle link from your phone");
     var pm=el("div","note","Starting...");t.appendChild(pm);
-    var pb2=opt("Back",function(){stopPhonePoll();tpage="tracks";renderTracks(false);});
+    var pb2=opt("Back",function(){stopPhonePoll();tracksBack();});
     if(!svcOK()){pm.textContent=I18N.t("This needs the Mimo helper service on the TV, which is not available in this install.");}
     else luna("phoneStart",{mode:"key",label:"Subtitle link (.srt or .vtt)"},12000).then(function(r){
       if(tpage!=="phone")return;
@@ -3682,17 +3719,34 @@ function renderPage(t,keep){
     },function(e){pm.textContent=I18N.t("Could not start: ")+((e&&e.message)||"helper failed");});
   }
   /* 0.9.30: every page of this panel ends with a Back button. */
-  opt("Back",function(){if(tpage==="menu"||tpage==="tracks"){closeTracks();}else{tpage="menu";renderTracks(false);}});
+  opt("Back",function(){tracksBack();});
   var fs=t.querySelectorAll(".f"),f=fs[Math.max(0,Math.min(idx,fs.length-1))];if(f)f.focus({preventScroll:true});
 }
-function closeTracks(){tpage="tracks";if(player.phoneT)stopPhonePoll();var t=$("tracks");if(t&&!t.classList.contains("hidden")){t.classList.add("hidden");t.textContent="";}}
-function openTracks(page){var t=$("tracks");tpage=(typeof page==="string")?page:"tracks";t.classList.remove("hidden");renderTracks(false);}
+function tracksHead(t,x){
+  var hd=el("div","thead");
+  var bk=el("button","opt f theadback",(I18N.isRTL()?"\u203A":"\u2039")+"  "+I18N.t("Back"));
+  bk.onclick=function(){tracksBack();};
+  hd.appendChild(bk);
+  hd.appendChild(el("h3","",x));
+  t.appendChild(hd);
+}
+/* 0.9.74: one Back rule for the whole panel. It goes up one level and only
+   closes the panel at the top level, so Back and Esc never stop the film. */
+function tracksBack(){
+  var b=tstack.length?tstack.pop():null;
+  if(b){tpage=b;renderTracks(false);return;}
+  if(tpage==="pick"&&pickS){tpage=pickS.back||"menu";renderTracks(false);return;}
+  closeTracks();
+}
+function closeTracks(){tpage="tracks";tstack=[];if(player.phoneT)stopPhonePoll();var t=$("tracks");if(t&&!t.classList.contains("hidden")){t.classList.add("hidden");t.textContent="";}}
+function openTracks(page){var t=$("tracks");tstack=[];tpage=(typeof page==="string")?page:"tracks";t.classList.remove("hidden");renderTracks(false);}
 function renderTracks(keep){
   var t=$("tracks"),a=document.activeElement;
   if(keep&&a&&a.tagName==="INPUT")return;
   if(tpage!=="tracks"){renderPage(t,keep);return;}
-  var idx=keep?Array.prototype.indexOf.call(t.querySelectorAll(".f"),a):0;
+  var idx=keep?Array.prototype.indexOf.call(t.querySelectorAll(".f"),a):1;
   t.textContent="";
+  tracksHead(t,"Audio and subtitles");
   var l=Tracks.list();
   var opt=function(text,on,fn){var b=el("button","opt f"+(on?" on":""),(on?"\u2713  ":"")+text);b.onclick=fn;t.appendChild(b);return b;};
   t.appendChild(el("h3","","Audio"));
@@ -3711,15 +3765,15 @@ function renderTracks(keep){
     msg.textContent=I18N.t("Loading...");
     Tracks.addSidecar(u,"",Tracks.guessLang(u)).then(function(tr){msg.textContent=I18N.t("Added.");if(tr){var rows=Tracks.list().subs,m=rows.filter(function(x){return x.on===false;}).pop();var last=rows[rows.length-1];if(last)Tracks.choose("sub",last);}renderTracks(true);}).catch(function(e){msg.textContent=I18N.t("Could not load: ")+((e&&e.message)||"failed")+". The subtitle server may block this app.";});};
   t.appendChild(add);
-  var ph=el("button","opt f","Send link from phone (QR)");ph.onclick=function(){tpage="phone";renderTracks(false);};t.appendChild(ph);
+  var ph=el("button","opt f","Send link from phone (QR)");ph.onclick=function(){tstack.push(tpage);tpage="phone";renderTracks(false);};t.appendChild(ph);
   t.appendChild(msg);
   if(player.isHls){
     var eng=Store.prefs().engine||"hlsjs",usingHls=!!player.hls||(eng!=="native"&&!player.fellBack);
     t.appendChild(el("h3","","Player"));
     var eb=el("button","opt f","Player engine:   "+(player.hls?"Mimo player (hls.js)":"TV built-in player")+"   \u25BE");
-    eb.onclick=function(){pickS={title:"Player engine",list:[["hlsjs","Mimo player (hls.js, switches tracks)"],["native","TV built-in player"]],cur:player.hls?"hlsjs":"native",back:"tracks",set:function(v){if(v!==(player.hls?"hlsjs":"native")){Store.setPref("engine",v);play(player.items,player.idx);}}};tpage="pick";renderTracks(false);};t.appendChild(eb);
+    eb.onclick=function(){pickS={title:"Player engine",list:[["hlsjs","Mimo player (hls.js, switches tracks)"],["native","TV built-in player"]],cur:player.hls?"hlsjs":"native",back:"tracks",set:function(v){if(v!==(player.hls?"hlsjs":"native")){Store.setPref("engine",v);play(player.items,player.idx);}}};tstack.push(tpage);tpage="pick";renderTracks(false);};t.appendChild(eb);
   }
-  var more=el("button","opt f","Find subtitles / player settings");more.onclick=function(){tpage="find";renderTracks(false);};t.appendChild(more);
+  var more=el("button","opt f","Find subtitles / player settings");more.onclick=function(){tstack.push(tpage);tpage="find";renderTracks(false);};t.appendChild(more);
   var bk=el("button","opt f","Back");bk.onclick=function(){closeTracks();};t.appendChild(bk);
   t.appendChild(el("div","note","Your audio and subtitle language choice is remembered for next time. Back closes this panel."));
   var fs=t.querySelectorAll(".f"),f=fs[Math.max(0,Math.min(idx,fs.length-1))];if(f)f.focus({preventScroll:true});
@@ -3808,7 +3862,7 @@ function ctlKey(k){
 function playerKey(e){
   var v=$("video"),k=e.keyCode,tp=$("tracks"),ai=document.activeElement&&document.activeElement.tagName==="INPUT";
   if(!tp.classList.contains("hidden")){
-    if(k===K.BACK||k===K.ESC||(k===K.BKSP&&!ai)){if(tpage==='findq'){tpage='find';renderTracks(false);}else if(tpage==='pick'){tpage=pickS?pickS.back:'menu';renderTracks(false);}else if(tpage==='phone'){stopPhonePoll();tpage='tracks';renderTracks(false);}else if(tpage==='find'||tpage==='style'||tpage==='delay'||tpage==='info'||tpage==='sleep'){tpage='menu';renderTracks(false);}else closeTracks();return true;}
+    if(k===K.BACK||k===K.ESC||(k===K.BKSP&&!ai)){tracksBack();return true;}
     if(k===K.LEFT||k===K.RIGHT){if(ai)return false;Nav.move(k===K.LEFT?"left":"right");return true;}
     if(k===K.UP||k===K.DOWN){Nav.move(k===K.UP?"up":"down");return true;}
     return false;
@@ -3980,7 +4034,8 @@ if($("c_rs"))$("c_rs").onclick=function(){var v=$("video");if(player.live||!isFi
 var swk=$("sw_keep");if(swk)swk.onclick=function(){hideSleepWarn();setSleep(60);osd("Sleep timer snoozed: 1 hour more",true);};
 var sw15=$("sw_15");if(sw15)sw15.onclick=function(){hideSleepWarn();setSleep(15);osd("Sleep timer: 15 more minutes",true);};
 var ngo=$("n_go");if(ngo)ngo.onclick=function(){stopNextUp();if(hasNext())play(player.items,player.idx+1);};
-var nno=$("n_no");if(nno)nno.onclick=function(){stopNextUp();};$("c_cc").onclick=function(){openTracks();};$("c_st").onclick=function(){openTracks("menu");};
+var nno=$("n_no");if(nno)nno.onclick=function(){stopNextUp();};$("c_cc").onclick=function(){openTracks("cc");};
+var cas=$("c_as");if(cas)cas.onclick=function(){openTracks("aspect");};$("c_st").onclick=function(){openTracks("menu");};
 var csl=$("c_sl");if(csl)csl.onclick=function(){openTracks("sleep");};
 document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&$("dialog").contains(t)){$("dialog").scrollTop=0;}});
 /* 0.9.64: click / tap / pointer-OK on the picture pauses or resumes, like Netflix. Controls, the close button and the mouse bar are not the picture, so clicking them does nothing extra. Double click goes fullscreen where the browser allows it. */
@@ -3991,7 +4046,7 @@ document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==
     if(e.detail>=2){clearTimeout(ct);ct=0;var fs=$("m_fs");if(fs)fs.click();return;}
     clearTimeout(ct);ct=setTimeout(function(){ct=0;togglePlay();showCtl(player.live?"c_pp":"c_seek");},230);
   });})();
-window.__app={openSleep:function(){openTracks("sleep");},seekBy:seekBy,st:st,byName:byName,nameKey:nameKey,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem,contItems:contItems,openItem:openItem,applyPrefs:applyPrefs,episodesDialog:episodesDialog,vodReload:vodReload,catsOf:catsOf,catRow:catRow,openProviderCat:openProviderCat,showCtl:showCtl,hideCtl:hideCtl};
+window.__app={openSleep:function(){openTracks("sleep");},openAspect:function(){openTracks("aspect");},openCC:function(){openTracks("cc");},closePanel:closeTracks,seekBy:seekBy,st:st,byName:byName,nameKey:nameKey,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem,contItems:contItems,saveProgress:saveProgress,openItem:openItem,applyPrefs:applyPrefs,episodesDialog:episodesDialog,vodReload:vodReload,catsOf:catsOf,catRow:catRow,openProviderCat:openProviderCat,showCtl:showCtl,hideCtl:hideCtl};
 start();
 })();
 
