@@ -1209,3 +1209,50 @@ body.rtl .myhead{padding:126px 56px 30px;text-align:right}
 /* 0.9.83: a wide row's "View all" card was built portrait and stretched the
    whole strip, leaving a tall empty band under every Movies row. */
 .card.land.seeall{width:300px;height:186px;align-items:center;justify-content:center;text-align:center}
+
+/* ---- 0.9.85: the prayer screen. A night sky drawn in CSS, no photo shipped. ---- */
+.praypage{position:absolute;top:0;right:0;bottom:0;left:0;padding:122px 56px 40px;box-sizing:border-box;
+  background:radial-gradient(circle at 78% 18%,rgba(141,107,255,0.22),rgba(12,13,18,0) 46%),
+             radial-gradient(circle at 18% 76%,rgba(51,214,197,0.14),rgba(12,13,18,0) 44%),
+             linear-gradient(180deg,#0b0e18 0%,#0c0d12 60%,#090a10 100%)}
+.pphead{position:relative;text-align:center;margin-bottom:26px}
+.ppmark{position:absolute;left:0;top:8px;font-size:34px;color:#33d6c5}
+.ppmark.l{left:auto;right:0}
+body.rtl .ppmark{left:auto;right:0}
+body.rtl .ppmark.l{right:auto;left:0}
+.ppttl h1{font-size:44px;font-weight:800;margin:0}
+.ppcity{font-size:21px;color:#a9b0c6;margin-top:6px}
+.ppacts{position:absolute;right:0;top:0;display:flex}
+body.rtl .ppacts{right:auto;left:0}
+.ppbtn{width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,0.10);color:#eceef5;font-size:26px;border:0;margin-left:12px;cursor:pointer}
+.ppbtn:focus{background:#8d6bff;color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,0.28);outline:0}
+.ppcard{display:flex;background:rgba(20,23,33,0.86);border:1px solid rgba(141,107,255,0.28);border-radius:24px;padding:30px 40px;margin:0 auto 26px;width:1180px;box-sizing:border-box}
+.ppl{flex:0 0 50%;padding-right:36px;border-right:1px solid rgba(255,255,255,0.12)}
+body.rtl .ppl{padding-right:0;padding-left:36px;border-right:0;border-left:1px solid rgba(255,255,255,0.12)}
+.ppr{flex:1;padding-left:36px}
+body.rtl .ppr{padding-left:0;padding-right:36px}
+.pplab{font-size:20px;color:#9aa1b8;letter-spacing:1px}
+.pptime{font-size:74px;font-weight:800;line-height:1.05;margin:6px 0 4px;direction:ltr}
+.ppsub{font-size:22px;color:#c7cbdb}
+.ppsub2{font-size:22px;color:#9aa1b8;margin-top:4px}
+.ppnext{font-size:52px;font-weight:800;margin:6px 0 10px;color:#fff}
+.ppchip{display:inline-block;font-size:30px;font-weight:700;color:#0c0d12;background:#33d6c5;border-radius:14px;padding:8px 20px;direction:ltr}
+.ppadhan{display:block;margin-top:14px;font-size:21px;color:#c7cbdb;background:transparent;border:0;padding:0;cursor:pointer}
+.ppadhan:focus{color:#fff;box-shadow:0 0 0 3px rgba(141,107,255,0.5);border-radius:10px;outline:0}
+.pptiles{display:flex;width:1180px;margin:0 auto 24px}
+.pptile{flex:1;margin:0 9px;background:rgba(20,23,33,0.86);border:1px solid rgba(255,255,255,0.10);border-radius:18px;padding:16px 10px;text-align:center}
+.pptile:first-child{margin-left:0}
+.pptile:last-child{margin-right:0}
+.pptile.on{background:linear-gradient(160deg,rgba(141,107,255,0.92),rgba(141,107,255,0.55));border-color:rgba(255,255,255,0.35)}
+.ppg{font-size:22px;color:#33d6c5}
+.pptile.on .ppg{color:#fff}
+.ppn{font-size:21px;color:#c7cbdb;margin-top:4px}
+.pptile.on .ppn{color:#fff}
+.ppv{font-size:34px;font-weight:800;margin-top:4px;direction:ltr;white-space:nowrap}
+.ppdua{display:flex;align-items:center;width:1180px;margin:0 auto;background:rgba(20,23,33,0.86);border:1px solid rgba(51,214,197,0.30);border-radius:18px;padding:16px 24px;box-sizing:border-box}
+.pporn{flex:0 0 34px;height:34px;border:2px solid rgba(51,214,197,0.55);border-radius:8px}
+.pporn.r{margin-left:18px}
+.pporn.l{margin-right:18px}
+.ppdm{flex:1;text-align:center}
+.ppdua1{font-size:26px;line-height:1.5;color:#eceef5}
+.ppdua2{font-size:18px;color:#9aa1b8;margin-top:4px}

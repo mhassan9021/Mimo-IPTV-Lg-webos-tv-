@@ -326,6 +326,9 @@ function prayerPane(pane){
   pane.textContent="";
   pane.appendChild(el("h2","","Prayer times"));
   pane.appendChild(el("p","ssub","Times for your city, in Cairo time. From the Aladhan API, free and without a key."));
+  var op=el("button","btn f sm primary","Open the prayer screen");
+  op.onclick=function(){A().st.tab="prayer";A().st.view="rows";A().render();};
+  pane.appendChild(op);
   var wrap=el("div","tmwrap"),left=el("div","tml"),right=el("div","tmqr");
   var c1=setCardL(left,"Today");
   var head=el("div","phead");
@@ -397,7 +400,112 @@ function paintStrip(){
   s.appendChild(left);s.appendChild(right);
 }
 
-window.Prayer={pane:prayerPane,tick:tick,load:load,state:S,show:showAdhan,hide:hideAdhan,isRamadan:ramadan};
+
+/* ---------- 0.9.85: the prayer screen ----------
+   One screen, built from what this file already holds: the same timings, the
+   same next-prayer maths, the same adhan switch. No new request, no new file,
+   no image: the night behind it is a CSS gradient, and the countdown interval
+   exists only while the screen is open. */
+var GREG_M=["January","February","March","April","May","June","July","August","September","October","November","December"];
+var GREG_MAR=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+var GREG_D=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+var GREG_DAR=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+var ARA=[["Fajr","الفجر"],["Sunrise","الشروق"],["Dhuhr","الظهر"],["Asr","العصر"],["Maghrib","المغرب"],["Isha","العشاء"]];
+function arName(k){for(var i=0;i<ARA.length;i++)if(ARA[i][0]===k)return I18N.lang()==="ar"?ARA[i][1]:k;return k;}
+function p2(n){return (n<10?"0":"")+n;}
+function gregLine(){
+  var c=cairoNow(),dow=new Date(Date.UTC(c.y,c.mo,c.da)).getUTCDay(),ar=I18N.lang()==="ar";
+  return (ar?GREG_DAR[dow]:GREG_D[dow])+", "+c.da+" "+(ar?GREG_MAR[c.mo]:GREG_M[c.mo])+" "+c.y;
+}
+function hijriLine(){
+  if(!S.hijri||!S.hijri.day)return "";
+  var ar=I18N.lang()==="ar";
+  var m=ar?(S.hijri.month.ar||HMAR[S.hijri.month.number-1]):S.hijri.month.en;
+  return S.hijri.day+" "+m+" "+S.hijri.year+(ar?" هـ":" AH");
+}
+function clockNow(){var c=cairoNow();return p2(c.h)+":"+p2(c.mi);}
+function leftSecs(){
+  var n=nextPrayer();if(!n)return -1;
+  return Math.max(0,Math.floor((n.at-nowMins())*60));
+}
+function cdText(){
+  var d=leftSecs();if(d<0)return "--:--:--";
+  return p2(Math.floor(d/3600))+":"+p2(Math.floor((d%3600)/60))+":"+p2(d%60);
+}
+function prayerPage(c){
+  if(window.__prayTick){clearInterval(window.__prayTick);window.__prayTick=0;}
+  var w=el("div","praypage");
+  var head=el("div","pphead");
+  head.appendChild(el("div","ppmark","\u263D"));
+  var tt=el("div","ppttl");tt.appendChild(el("h1","",I18N.t("Prayer times")));
+  var ci=city();tt.appendChild(el("div","ppcity","\u25C9  "+cityLabel(ci)+(I18N.lang()==="ar"?"":" \u00B7 "+ci[1])));
+  head.appendChild(tt);
+  head.appendChild(el("div","ppmark l","\u263D"));
+  var acts=el("div","ppacts");
+  var bk=el("button","ppbtn f","\u2039");bk.setAttribute("aria-label",I18N.t("Back"));bk.title=I18N.t("Back");
+  bk.onclick=function(){var a=A();a.st.tab="quran";a.st.view="rows";a.render();};
+  var st2=el("button","ppbtn f","\u2699");st2.setAttribute("aria-label",I18N.t("Settings"));st2.title=I18N.t("Settings");
+  st2.onclick=function(){var a=A();if(a.gotoSettings)a.gotoSettings("prayer");};
+  acts.appendChild(bk);acts.appendChild(st2);head.appendChild(acts);
+  w.appendChild(head);
+
+  var card=el("div","ppcard");
+  var l=el("div","ppl"),r=el("div","ppr");
+  l.appendChild(el("div","pplab","\u25F7  "+I18N.t("Local time")));
+  var big=el("div","pptime",""),cd=el("div","ppsub","");
+  l.appendChild(big);l.appendChild(cd);l.appendChild(el("div","ppsub2",""));
+  r.appendChild(el("div","pplab",I18N.t("Next prayer")));
+  var n0=nextPrayer();
+  r.appendChild(el("div","ppnext","\u263D  "+arName(n0?n0.name:"Fajr")));
+  var chip=el("div","ppchip","\u25F7  "+cdText());
+  r.appendChild(chip);
+  var ad=el("button","ppadhan f",adhanOn()?("\u25C9  "+I18N.t("Adhan reminder: on")):("\u25CB  "+I18N.t("Adhan reminder: off")));
+  ad.onclick=function(){setP("prayerAdhan",adhanOn()?0:1);ad.textContent=adhanOn()?("\u25C9  "+I18N.t("Adhan reminder: on")):("\u25CB  "+I18N.t("Adhan reminder: off"));};
+  r.appendChild(ad);
+  card.appendChild(l);card.appendChild(r);w.appendChild(card);
+
+  var tiles=el("div","pptiles"),tileEls={};
+  for(var i=0;i<ARA.length;i++){
+    (function(k){
+      var t=el("div","pptile");
+      t.appendChild(el("div","ppg","\u263D"));
+      t.appendChild(el("div","ppn",arName(k)));
+      var tv=el("div","ppv",S.times?I18N.fmtHM(S.times[k]):"--:--");
+      t.appendChild(tv);
+      tileEls[k]=t;tiles.appendChild(t);
+    })(ARA[i][0]);
+  }
+  w.appendChild(tiles);
+
+  var dua=el("div","ppdua");
+  dua.appendChild(el("div","pporn l",""));
+  var dm=el("div","ppdm");
+  var dt=el("div","ppdua1","اللهم إني أسألك الهدى والتقى والعفاف والغنى");dt.setAttribute("dir","rtl");
+  dm.appendChild(dt);
+  if(I18N.lang()!=="ar")dm.appendChild(el("div","ppdua2",I18N.t("O Allah, grant me guidance, piety, chastity and freedom from need.")));
+  dua.appendChild(dm);dua.appendChild(el("div","pporn r",""));
+  w.appendChild(dua);
+
+  c.appendChild(w);
+
+  var paint=function(){
+    big.textContent=clockNow();
+    cd.textContent=gregLine();
+    l.querySelector(".ppsub2").textContent=hijriLine();
+    var n=nextPrayer();
+    r.querySelector(".ppnext").textContent="\u263D  "+arName(n?n.name:"Fajr");
+    chip.textContent="\u25F7  "+cdText();
+    for(var k in tileEls){if(tileEls.hasOwnProperty(k)){
+      var on=(n&&k===n.name);
+      tileEls[k].className="pptile"+(on?" on":"");
+    }}
+  };
+  paint();
+  window.__prayTick=setInterval(paint,1000);
+  if(!S.times&&!S.busy)load(function(){var a=A();if(a.st&&a.st.tab==="prayer")a.render();});
+}
+
+window.Prayer={pane:prayerPane,page:prayerPage,tick:tick,load:load,state:S,show:showAdhan,hide:hideAdhan,isRamadan:ramadan};
 /* the minute clock: one timer for the countdown and the reminder */
 S.timer=setInterval(tick,20000);
 setTimeout(function(){load(function(){});},4000);

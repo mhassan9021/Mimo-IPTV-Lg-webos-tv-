@@ -280,6 +280,10 @@ function renderRadio(pane){
 function quranPage(c){
   var w=el("div","settings quran"),rail=el("div","srail"),pane=el("div","spane");
   rail.appendChild(el("h2","","Quran"));
+  /* 0.9.85: the prayer screen opens from here, so the bar keeps seven items. */
+  var pb=el("button","ritem f",I18N.t("Prayer times"));
+  pb.onclick=function(){A().st.tab="prayer";A().st.view="rows";A().render();};
+  rail.appendChild(pb);
   var secs=[["reciters","Reciters"],["radio","Quran radio"]];
   if(Q.sub==="surahs")secs=[["reciters","Reciters"],["radio","Quran radio"]];
   var railBtns=[];

@@ -1729,6 +1729,7 @@ function settingsPage(){
 function updBack(){var n=document.getElementById("navback");if(n)n.classList.toggle("hidden",!(st.view==="grid"&&st.tab!=="home"));}
 function render(){
   I18N.apply();
+  if(window.__prayTick&&st.tab!=="prayer"){clearInterval(window.__prayTick);window.__prayTick=0;}
   if(st.tab!=="settings"){try{tmdbStopPhone();}catch(e){}}
   if(window.__pvStop)window.__pvStop();
   $("brand").textContent=APP_CONFIG.name;
@@ -1745,6 +1746,7 @@ function render(){
   var t=st.tab;
   if(t==="matches"){if(window.Matches)window.Matches.page(c);return;}
   if(t==="quran"){if(window.Quran)window.Quran.page(c);return;}
+  if(t==="prayer"){if(window.Prayer)window.Prayer.page(c);return;}
   if(t==="settings"){settingsPage();return;}
   if(t==="search"&&st.view!=="grid"){var si=searchPage();if(!st.noFocus)si.focus({preventScroll:true});return;}
   if(t==="favs"){st.tab="home";t="home";}
