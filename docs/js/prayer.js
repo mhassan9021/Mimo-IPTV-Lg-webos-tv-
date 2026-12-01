@@ -432,6 +432,28 @@ function cdText(){
   var d=leftSecs();if(d<0)return "--:--:--";
   return p2(Math.floor(d/3600))+":"+p2(Math.floor((d%3600)/60))+":"+p2(d%60);
 }
+
+/* Six small vector glyphs, one per prayer, drawn to match the light of its own
+   hour. Inline SVG with currentColor: no bitmap, no request, nothing shipped. */
+var PG={
+ Fajr:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.6 3.4a8.6 8.6 0 1 0 5 15.4 9.6 9.6 0 0 1-5-15.4z" fill="currentColor"/><circle cx="18.4" cy="5.6" r="1.05" fill="currentColor"/><circle cx="20.4" cy="9.2" r=".75" fill="currentColor"/></svg>',
+ Sunrise:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 18.4h18.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7.2 18.4a4.8 4.8 0 0 1 9.6 0z" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5.6v3"/><path d="M5.4 8.2l1.7 1.7"/><path d="M18.6 8.2l-1.7 1.7"/></g></svg>',
+ Dhuhr:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.7" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 2.6v2.3M12 19.1v2.3M2.6 12h2.3M19.1 12h2.3M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7"/></g></svg>',
+ Asr:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.4" cy="9.6" r="4.1" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9.4 2.9v1.8M3 9.6h1.8M4.9 5.1l1.3 1.3M13.9 5.1l-1.3 1.3"/></g><path d="M2.6 18.4h18.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M15.2 18.4a3.4 3.4 0 0 1 6.2 0z" fill="currentColor"/></svg>',
+ Maghrib:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 16.2h18.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7.4 16.2a4.6 4.6 0 0 1 9.2 0z" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 6.4v2.2"/><path d="M6.2 8.8l1.6 1.6"/><path d="M17.8 8.8l-1.6 1.6"/></g></svg>',
+ Isha:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.4 3.8a7.6 7.6 0 1 0 5.2 12.8 8.6 8.6 0 0 1-5.2-12.8z" fill="currentColor"/><circle cx="18.2" cy="5.2" r="1.05" fill="currentColor"/><circle cx="20.6" cy="9.6" r=".8" fill="currentColor"/><circle cx="16.4" cy="9.2" r=".55" fill="currentColor"/></svg>'
+};
+var PCLS={Fajr:"g-fajr",Sunrise:"g-sunrise",Dhuhr:"g-dhuhr",Asr:"g-asr",Maghrib:"g-maghrib",Isha:"g-isha"};
+function period(){
+  if(!S.times)return "isha";
+  var n=nowMins(),f=minsOf(S.times.Fajr),sr=minsOf(S.times.Sunrise),dh=minsOf(S.times.Dhuhr),as=minsOf(S.times.Asr),mg=minsOf(S.times.Maghrib),is=minsOf(S.times.Isha);
+  if(n<f||n>=is)return "isha";
+  if(n<sr)return "fajr";
+  if(n<dh)return "sunrise";
+  if(n<as)return "dhuhr";
+  if(n<mg)return "asr";
+  return "maghrib";
+}
 function prayerPage(c){
   if(window.__prayTick){clearInterval(window.__prayTick);window.__prayTick=0;}
   var w=el("div","praypage");
@@ -448,6 +470,7 @@ function prayerPage(c){
   st2.onclick=function(){var a=A();if(a.gotoSettings)a.gotoSettings("prayer");};
   acts.appendChild(bk);acts.appendChild(st2);head.appendChild(acts);
   w.appendChild(head);
+  w.className="praypage pd-"+period();
 
   var card=el("div","ppcard");
   var l=el("div","ppl"),r=el("div","ppr");
@@ -456,7 +479,7 @@ function prayerPage(c){
   l.appendChild(big);l.appendChild(cd);l.appendChild(el("div","ppsub2",""));
   r.appendChild(el("div","pplab",I18N.t("Next prayer")));
   var n0=nextPrayer();
-  r.appendChild(el("div","ppnext","\u263D  "+arName(n0?n0.name:"Fajr")));
+  var nx=el("div","ppnext","");nx.innerHTML='<span class="ppnxg">'+PG[(n0?n0.name:"Fajr")]+'</span>'+arName(n0?n0.name:"Fajr");r.appendChild(nx);
   var chip=el("div","ppchip","\u25F7  "+cdText());
   r.appendChild(chip);
   var ad=el("button","ppadhan f",adhanOn()?("\u25C9  "+I18N.t("Adhan reminder: on")):("\u25CB  "+I18N.t("Adhan reminder: off")));
@@ -468,7 +491,7 @@ function prayerPage(c){
   for(var i=0;i<ARA.length;i++){
     (function(k){
       var t=el("div","pptile");
-      t.appendChild(el("div","ppg","\u263D"));
+      var g=el("div","ppg "+PCLS[k],"");g.innerHTML=PG[k];t.appendChild(g);
       t.appendChild(el("div","ppn",arName(k)));
       var tv=el("div","ppv",S.times?I18N.fmtHM(S.times[k]):"--:--");
       t.appendChild(tv);
@@ -493,8 +516,9 @@ function prayerPage(c){
     cd.textContent=gregLine();
     l.querySelector(".ppsub2").textContent=hijriLine();
     var n=nextPrayer();
-    r.querySelector(".ppnext").textContent="\u263D  "+arName(n?n.name:"Fajr");
+    var nx2=r.querySelector(".ppnext");nx2.innerHTML='<span class="ppnxg">'+PG[(n?n.name:"Fajr")]+'</span>'+arName(n?n.name:"Fajr");
     chip.textContent="\u25F7  "+cdText();
+    var pd="praypage pd-"+period();if(w.className!==pd)w.className=pd;
     for(var k in tileEls){if(tileEls.hasOwnProperty(k)){
       var on=(n&&k===n.name);
       tileEls[k].className="pptile"+(on?" on":"");

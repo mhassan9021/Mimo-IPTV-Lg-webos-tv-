@@ -1256,3 +1256,23 @@ body.rtl .ppr{padding-left:0;padding-right:36px}
 .ppdm{flex:1;text-align:center}
 .ppdua1{font-size:26px;line-height:1.5;color:#eceef5}
 .ppdua2{font-size:18px;color:#9aa1b8;margin-top:4px}
+
+/* ---- 0.9.86: each prayer tile carries the light of its own hour, and the page
+   takes the light of the hour it is now. Vectors and gradients only. ---- */
+.ppg svg{width:28px;height:28px;display:block;margin:0 auto}
+.ppg.g-fajr{color:#8f9dff}
+.ppg.g-sunrise{color:#ffd479}
+.ppg.g-dhuhr{color:#ffe98a}
+.ppg.g-asr{color:#ffb35c}
+.ppg.g-maghrib{color:#ff8a5c}
+.ppg.g-isha{color:#a7b8ff}
+.pptile.on .ppg{color:#fff}
+.praypage.pd-fajr{background:radial-gradient(circle at 76% 16%,rgba(96,110,220,0.28),rgba(8,10,22,0) 48%),radial-gradient(circle at 20% 78%,rgba(51,214,197,0.10),rgba(8,10,22,0) 46%),linear-gradient(180deg,#0a0f26 0%,#0a0c18 62%,#07080f 100%)}
+.praypage.pd-sunrise{background:radial-gradient(circle at 78% 20%,rgba(255,212,121,0.20),rgba(10,12,20,0) 46%),radial-gradient(circle at 22% 74%,rgba(141,107,255,0.16),rgba(10,12,20,0) 46%),linear-gradient(180deg,#141a2c 0%,#0e111c 58%,#090a10 100%)}
+.praypage.pd-dhuhr{background:radial-gradient(circle at 50% 8%,rgba(255,233,138,0.18),rgba(10,12,20,0) 44%),radial-gradient(circle at 80% 80%,rgba(51,214,197,0.14),rgba(10,12,20,0) 46%),linear-gradient(180deg,#101625 0%,#0c0f18 60%,#08090f 100%)}
+.praypage.pd-asr{background:radial-gradient(circle at 74% 24%,rgba(255,179,92,0.22),rgba(10,12,20,0) 46%),radial-gradient(circle at 18% 76%,rgba(141,107,255,0.16),rgba(10,12,20,0) 44%),linear-gradient(180deg,#181420 0%,#0f0f18 60%,#08080e 100%)}
+.praypage.pd-maghrib{background:radial-gradient(circle at 72% 34%,rgba(255,138,92,0.24),rgba(10,12,20,0) 46%),radial-gradient(circle at 24% 80%,rgba(141,107,255,0.18),rgba(10,12,20,0) 46%),linear-gradient(180deg,#1d1220 0%,#110f19 58%,#08080e 100%)}
+.praypage.pd-isha{background:radial-gradient(circle at 78% 18%,rgba(141,107,255,0.22),rgba(12,13,18,0) 46%),radial-gradient(circle at 18% 76%,rgba(51,214,197,0.14),rgba(12,13,18,0) 44%),linear-gradient(180deg,#0b0e18 0%,#0c0d12 60%,#090a10 100%)}
+.ppnext .ppnxg{display:inline-block;width:44px;height:44px;vertical-align:-8px;margin-right:12px;color:#33d6c5}
+.ppnext .ppnxg svg{width:44px;height:44px}
+body.rtl .ppnext .ppnxg{margin-right:0;margin-left:12px}
