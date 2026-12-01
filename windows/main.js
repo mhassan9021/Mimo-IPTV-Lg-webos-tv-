@@ -64,7 +64,17 @@ ipcMain.on('mimo:gpu', (e, v) => {
 });
 
 app.whenReady().then(() => {
-  Menu.setApplicationMenu(Menu.buildFromTemplate([
+  /* macOS needs its own application menu for Quit, Hide and About; Windows
+     only shows View and Help. */
+  const menus = [];
+  if (process.platform === 'darwin') {
+    menus.push({ label: app.getName(), submenu: [
+      { role: 'about' }, { type: 'separator' },
+      { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' },
+      { type: 'separator' }, { role: 'quit' }
+    ]});
+  }
+  menus.push(
     { label: 'View', submenu: [
       { label: 'Full screen (F11)', accelerator: 'F11', click: toggleFull },
       { label: 'Reload', accelerator: 'CmdOrCtrl+R', role: 'reload' },
@@ -79,7 +89,8 @@ app.whenReady().then(() => {
       { label: 'Mimo IPTV ' + pkg.version, enabled: false },
       { label: 'Settings > About shows the same version', enabled: false }
     ]}
-  ]));
+  );
+  Menu.setApplicationMenu(Menu.buildFromTemplate(menus));
   globalShortcut.register('F11', toggleFull);
   create();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) create(); });

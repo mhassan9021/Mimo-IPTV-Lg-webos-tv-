@@ -1,17 +1,20 @@
 {
   "name": "mimo-iptv-desktop",
-  "version": "0.9.70",
+  "version": "0.9.71",
   "description": "Mimo IPTV desktop wrapper",
   "main": "main.js",
   "author": "mhassan9021",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis --publish never"
+    "dist": "electron-builder --win nsis --publish never",
+    "dist:win": "electron-builder --win nsis --publish never",
+    "dist:mac": "electron-builder --mac dmg --publish never"
   },
   "devDependencies": {
     "electron": "31.7.7",
-    "electron-builder": "24.13.3"
+    "electron-builder": "24.13.3",
+    "@electron/universal": "1.5.1"
   },
   "build": {
     "appId": "io.byoplayer.tv.desktop",
@@ -19,8 +22,11 @@
     "files": ["main.js", "preload.js", "app/**/*"],
     "directories": { "output": "out" },
     "win": {
-      "target": ["nsis"],
-      "artifactName": "Mimo-IPTV-Setup-${version}.exe"
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "nsis", "arch": ["ia32"] }
+      ],
+      "artifactName": "Mimo-IPTV-Setup-${version}-${arch}.exe"
     },
     "nsis": {
       "oneClick": false,
@@ -29,6 +35,15 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Mimo IPTV"
+    },
+    "mac": {
+      "target": [
+        { "target": "dmg", "arch": ["universal"] }
+      ],
+      "category": "public.app-category.entertainment",
+      "icon": "app/assets/icon512.png",
+      "identity": null,
+      "artifactName": "Mimo-IPTV-${version}-macOS.dmg"
     }
   }
 }
