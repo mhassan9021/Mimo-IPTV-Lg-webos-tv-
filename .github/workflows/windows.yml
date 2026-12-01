@@ -43,7 +43,11 @@ jobs:
         run: gh release upload "${{ github.ref_name }}" windows/out/*.exe --clobber
 
   macos:
-    runs-on: macos-latest
+    # 0.9.74: macos-latest now resolves to an arm64 image, and those runners were
+    # not being handed out (job cancelled after 15 minutes: "not acquired by
+    # Runner of type hosted"). macos-15 is the Intel image, which is free and
+    # builds the same universal DMG.
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
