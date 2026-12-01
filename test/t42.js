@@ -1,0 +1,24 @@
+const pp=require('/downloads/tvplayer/node_modules/puppeteer-core');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+const b=await pp.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--autoplay-policy=no-user-gesture-required'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:1920,height:1080});
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://127.0.0.1:8100/index.html');
+await p.evaluate(()=>{localStorage.clear();localStorage.setItem('sources',JSON.stringify([{id:'s1',name:'T',kind:'xtream',server:'http://127.0.0.1:8099',user:'u',pass:'pw'}]));localStorage.setItem('active','"s1"');localStorage.setItem('prefs',JSON.stringify({lang:'en'}));});
+await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(5000);
+const id=await p.evaluate(()=>window.__app.st.data.movies[0].id);
+await p.evaluate(i=>{const h={};h['|'+JSON.parse(localStorage.getItem('active'))+'|'+i]={pos:1500,dur:6300};
+  h[i]={pos:1500,dur:6300};localStorage.setItem('history',JSON.stringify(h));},id);
+await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(5000);
+console.log('CW',JSON.stringify(await p.evaluate(()=>{const rows=[].slice.call(document.querySelectorAll('.row'));const r=rows.find(x=>/Continue/.test(x.textContent));
+ if(!r)return {none:true,rows:rows.map(x=>x.querySelector('h2')?x.querySelector('h2').textContent:'')};
+ const c=r.querySelector('.card');const cr=c.getBoundingClientRect();const g=s=>{const e=c.querySelector(s);if(!e)return null;const b2=e.getBoundingClientRect();return [Math.round(b2.top-cr.top),Math.round(b2.right-cr.right)];};
+ return {h:r.querySelector('h2').textContent,card:Math.round(cr.height),t:g('.t'),mins:g('.mins'),bar:g('.bar'),txt:c.querySelector('.t').textContent};})));
+await p.evaluate(()=>{const r=[].slice.call(document.querySelectorAll('.row')).find(x=>/Continue/.test(x.textContent));if(r){const c=r.querySelector('.card');c.focus();}});
+await sleep(500);await p.screenshot({path:'/downloads/t42-cw.png'});
+await p.evaluate(()=>{localStorage.setItem('prefs',JSON.stringify({lang:'ar'}));});
+await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(5000);
+await p.screenshot({path:'/downloads/t42-ar.png'});
+console.log('AR',JSON.stringify(await p.evaluate(()=>{const c=document.querySelector('.row .card');const r=c.getBoundingClientRect();
+ const t=c.querySelector('.t').getBoundingClientRect();return {dir:document.body.className,align:getComputedStyle(c.querySelector('.t')).textAlign,tRight:Math.round(r.right-t.right)};})));
+console.log('ERRS',JSON.stringify(errs));await b.close();})();

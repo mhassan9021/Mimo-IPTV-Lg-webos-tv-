@@ -3,7 +3,7 @@
 (function(){
 var AR={
 /* 0.9.68 */
-"Movie categories":"فئات الأفلام","Series categories":"فئات المسلسلات","All movies":"كل الأفلام","All series":"كل المسلسلات",
+"Start over":"من البداية","Movie categories":"فئات الأفلام","Series categories":"فئات المسلسلات","All movies":"كل الأفلام","All series":"كل المسلسلات",
 "Resumed at":"تم الاستئناف من","Reconnecting to the stream...":"جارٍ إعادة الاتصال بالبث...","The stream stopped answering. Reconnecting...":"توقف البث عن الاستجابة. جارٍ إعادة الاتصال...",
 "If this is a 4K or HEVC channel, your TV may not be able to play it. Try an HD channel.":"لو القناة 4K أو HEVC ممكن التلفزيون ما يشغلهاش. جرّب قناة HD.",
 "This channel did not start. The server may not support this stream, or the account is in use on another device. Press OK to try again, or Back.":"لم تبدأ هذه القناة. قد لا يدعم السيرفر هذا البث، أو الحساب مستخدم على جهاز آخر. اضغط موافق للمحاولة مرة أخرى، أو رجوع.","Trying another way to open this channel...":"جاري تجربة طريقة أخرى لفتح القناة...",
