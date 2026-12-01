@@ -170,25 +170,42 @@ function show(){
   }
   sync();schedule();
 }
+/* 0.9.79: a TV has no mouse, but an LG magic remote does move a pointer, and
+   that used to raise this bar on top of the remote's own bar: the same controls
+   drawn twice, one over the other. On the TV platforms the remote bar is the
+   only one, and this one never appears. */
+function onTV(){
+  try{
+    if(window.webOS||window.tizen)return true;
+    if(window.MimoNative&&window.MimoNative.isTV)return true;
+    if(/web0S|webOS|SMART-TV|Tizen|BRAVIA|Android TV|AFT[A-Z]/i.test(navigator.userAgent||""))return true;
+  }catch(e){}
+  return false;
+}
+var TV=onTV();
 /* Only a real mouse turns this on. A TV remote sends keys, never mousemove. */
 function onMouse(e){
+  if(TV)return;
   if(e&&e.pointerType&&e.pointerType!=="mouse")return;
   hasMouse=true;
   if(playerOpen())show();
 }
+/* the remote bar is the one that owns the screen on a TV */
+function hide(){hasMouse=false;if(bar)bar.classList.remove("on");}
+window.__mbarHide=hide;
 document.addEventListener("mousemove",onMouse,true);
 document.addEventListener("pointerdown",function(e){
-  if(!hasMouse)return;
+  if(TV||!hasMouse)return;
   if(playerOpen()&&!bar)build();
 },true);
 /* Keep the bar in step with the player without touching the remote path. */
 setInterval(function(){
-  if(!hasMouse)return;
+  if(TV||!hasMouse)return;
   if(playerOpen()){if(!bar)build();else sync();}
 },900);
 document.addEventListener("keydown",function(){
   if(bar)bar.classList.remove("on");
   var c=document.getElementById("ctl");if(c)c.style.display="";
 },true);
-window.MouseBar={show:show,sync:sync};
+window.MouseBar={show:show,sync:sync,hide:hide};
 })();

@@ -98,7 +98,7 @@ var AR={
 "English":"الإنجليزية","French":"الفرنسية","German":"الألمانية","Italian":"الإيطالية","Spanish":"الإسبانية","Turkish":"التركية",
 "Watch fullscreen":"مشاهدة بملء الشاشة","Watch free channels":"مشاهدة القنوات المجانية","Official free stream":"بث مجاني رسمي",
 /* misc states and messages */
-"Loading...":"جارٍ التحميل...","Nothing in this section.":"لا شيء في هذا القسم.","Nothing here.":"لا شيء هنا.","Could not load: ":"تعذر التحميل: ","Could not start: ":"تعذر البدء: ","Retry now":"إعادة المحاولة الآن",
+"Loading...":"جارٍ التحميل...","Buffering...":"جارٍ التحميل...","Nothing in this section.":"لا شيء في هذا القسم.","Nothing here.":"لا شيء هنا.","Could not load: ":"تعذر التحميل: ","Could not start: ":"تعذر البدء: ","Retry now":"إعادة المحاولة الآن",
 "Added.":"تمت الإضافة.","Press again to remove":"اضغط مجدداً للإزالة","No episodes listed.":"لا حلقات معروضة.","Title":"العنوان","OK":"OK","Cancel":"إلغاء","http://...":"http://...",
 "Enter a link starting with http:// or https://":"أدخل رابطاً يبدأ بـ http:// أو https://",
 "No login reply. User \"":"لا رد من تسجيل الدخول. المستخدم \"","\" (upper/lower case matters), password ":"\" (حالة الأحرف مهمة)، كلمة المرور "," chars. Press Save and load for the full list of what was tried.":" حرفاً. اضغط حفظ وتحميل لقائمة كل ما جُرّب.",
