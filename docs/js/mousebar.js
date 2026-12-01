@@ -15,6 +15,18 @@ function vid(){
 }
 function playerOpen(){var p=document.getElementById("player");return p&&!p.classList.contains("hidden");}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+/* 0.9.74: the bar draws its own icons. The unicode media glyphs were still
+   being taken over by the Windows emoji font and came out blue, so nothing in
+   this bar depends on a font any more. */
+var SVG='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">';
+var ICONS={
+  prev:SVG+'<path d="M7 5v14M19 5.6L9.5 12 19 18.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  next:SVG+'<path d="M17 5v14M5 5.6L14.5 12 5 18.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  play:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M7 4.5L20 12 7 19.5z" fill="currentColor"/></svg>',
+  pause:SVG+'<path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>',
+  close:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  full:'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
 function click(id){var b=document.getElementById(id);if(b)b.click();}
 function fmt(s){s=Math.max(0,Math.floor(s||0));var m=Math.floor(s/60),r=s%60;return m+":"+(r<10?"0":"")+r;}
 
@@ -25,9 +37,9 @@ function build(){
   seek=document.createElement("input");seek.type="range";seek.className="mseek";seek.min=0;seek.max=1000;seek.value=0;seek.tabIndex=-1;
   bar.appendChild(seek);
   var row=el("div","mrow");
-  var pv=el("button","mnav","\u23EE\uFE0E");pv.id="m_pv";pv.title="Previous";pv.tabIndex=-1;row.appendChild(pv);
-  var pp=el("button",null,"\u275A\u275A");pp.id="m_pp";pp.tabIndex=-1;row.appendChild(pp);
-  var nx=el("button","mnav","\u23ED\uFE0E");nx.id="m_nx";nx.title="Next";nx.tabIndex=-1;row.appendChild(nx);
+  var pv=el("button","mnav","");pv.innerHTML=ICONS.prev;pv.id="m_pv";pv.title="Previous";pv.tabIndex=-1;row.appendChild(pv);
+  var pp=el("button",null,"");pp.innerHTML=ICONS.pause;pp.id="m_pp";pp.tabIndex=-1;row.appendChild(pp);
+  var nx=el("button","mnav","");nx.innerHTML=ICONS.next;nx.id="m_nx";nx.title="Next";nx.tabIndex=-1;row.appendChild(nx);
   var rw=el("button",null,"\u21BA10");rw.id="m_rw";rw.title="Back 10 seconds";rw.tabIndex=-1;row.appendChild(rw);
   var ff=el("button",null,"\u21BB10");ff.id="m_ff";ff.title="Forward 10 seconds";ff.tabIndex=-1;row.appendChild(ff);
   liveEl=el("span","mlive","LIVE");liveEl.style.display="none";row.appendChild(liveEl);
@@ -38,9 +50,9 @@ function build(){
   var sl=el("button",null,"Sleep");sl.id="m_sleep";sl.tabIndex=-1;row.appendChild(sl);
   var cc=el("button",null,"CC");cc.id="m_cc";cc.tabIndex=-1;row.appendChild(cc);
   var asp=el("button",null,"Aspect");asp.id="m_asp";asp.tabIndex=-1;row.appendChild(asp);
-  var fs=el("button",null,"\u26F6");fs.id="m_fs";fs.tabIndex=-1;row.appendChild(fs);
+  var fs=el("button",null,"");fs.innerHTML=ICONS.full;fs.id="m_fs";fs.tabIndex=-1;row.appendChild(fs);
   row.appendChild(el("span","msp"));
-  var cl=el("button",null,"\u2715");cl.id="m_close";cl.tabIndex=-1;
+  var cl=el("button",null,"");cl.innerHTML=ICONS.close;cl.id="m_close";cl.tabIndex=-1;
   bar.appendChild(row);
   p.appendChild(bar);
   p.appendChild(cl);
@@ -126,12 +138,16 @@ function sync(){
     seek.value=Math.round(v.currentTime/v.duration*1000);
     timeEl.textContent=fmt(v.currentTime)+" / "+fmt(v.duration);
   }
-  var pp=document.getElementById("m_pp");if(pp)pp.textContent=v.paused?"\u25B6\uFE0E":"\u275A\u275A";
+  var pp=document.getElementById("m_pp");if(pp)pp.innerHTML=v.paused?ICONS.play:ICONS.pause;
   var mu=document.getElementById("m_mute");if(mu)mu.textContent=(v.muted||v.volume===0)?"Unmute":"Mute";
   if(vol)vol.value=Math.round((v.muted?0:v.volume)*100);
   var pvb=document.getElementById("m_pv"),nxb=document.getElementById("m_nx");
-  if(pvb)pvb.disabled=!(a.canPrev&&a.canPrev());
-  if(nxb)nxb.disabled=!(a.canNext&&a.canNext());
+  /* 0.9.74: an episode opened from Continue Watching is a one-item list, so
+     these two had nothing to do and looked dead. Hide them when there is no
+     other item, instead of showing a button that does nothing. */
+  var hp=!!(a.canPrev&&a.canPrev()),hn=!!(a.canNext&&a.canNext());
+  if(pvb){pvb.disabled=!hp;pvb.style.display=hp?"":"none";}
+  if(nxb){nxb.disabled=!hn;nxb.style.display=hn?"":"none";}
   buildQuality();
 }
 function schedule(){

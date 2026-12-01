@@ -591,13 +591,29 @@ function heroMeta(it,info){
 function heroBack(it,inf){
   var b=inf&&(inf.backdrop_path||inf.poster_path);b=Array.isArray(b)?b[0]:b;
   if(b)return b;
-  return (it&&(it.backdrop||it.logo||it.thumb))||"";
+  if(!it)return "";
+  if(it.backdrop)return it.backdrop;
+  if(it.logo)return it.logo;
+  if(it.thumb)return it.thumb;
+  /* 0.9.74: a Continue Watching episode often has no art of its own. Reuse the
+     art the same show already has elsewhere before giving up on a picture. */
+  var show=it.show||"";
+  if(show){
+    var p2=seriesLogoFor(show);if(p2)return p2;
+    var h=Store.history();
+    for(var i=0;i<h.length;i++){if(h[i].show===show&&(h[i].thumb||h[i].logo))return h[i].thumb||h[i].logo;}
+    var a=st.data.series||[];
+    for(i=0;i<a.length;i++){if(a[i].logo&&nameKey(a[i].name)===nameKey(show))return a[i].logo;}
+  }
+  var m=st.data.movies||[];
+  for(var j=0;j<m.length;j++){if(m[j].logo&&nameKey(m[j].name)===nameKey(it.name||""))return m[j].logo;}
+  return "";
 }
 function heroEl(it){
   var h=el("div","hero"),bg=el("div","bg"),sh=el("div","shade"),info=el("div","info");
   var seed=heroBack(it,null);
   art(bg,seed);
-  if(seed)bg.classList.add(it.backdrop?"sharp":"poster");
+  if(seed)bg.classList.add(it.backdrop?"sharp":"poster");else bg.classList.add("artless");
   h.appendChild(bg);h.appendChild(sh);
   info.appendChild(el("div","tag",it._resume?"Continue watching":it.type==="series"?"Featured series":it.type==="live"?"Live now":"Featured movie"));
   info.appendChild(el("h1","",it.name||""));
@@ -3501,8 +3517,8 @@ function paintSleep(){
   if(mb)mb.textContent=t?t:"Sleep";
   /* 0.9.73: the clock button shows the timer that is running */
   var sl1=sleepLeft(),lab1=player.sleepM==="ep"?"end":(sl1?sl1+"m":"");
-  var cs=$("c_sl");if(cs)cs.textContent="\u23F1\uFE0E"+(lab1?" "+lab1:"");
-  var ms=document.getElementById("m_sleep");if(ms)ms.textContent="Sleep"+(lab1?" "+lab1:"");
+  var cs=$("c_sl");if(cs)cs.innerHTML=CLOCK_SVG+(lab1?'<span class="slv">'+lab1+"</span>":"");
+  var ms=document.getElementById("m_sleep");if(ms)ms.innerHTML=CLOCK_SVG.replace('width="24" height="24"','width="18" height="18"')+(lab1?'<span class="slv">'+lab1+"</span>":'<span class="slv">Sleep</span>');
 }
 function aspectKey(){var a=Store.prefs().aspect||"fit";return {contain:"fit",cover:"fill",fill:"stretch"}[a]||a;}
 /* 0.9.74: the sheet shows the applied key, the saved value keeps the older names */
@@ -3529,7 +3545,7 @@ function renderPage(t,keep){
   var a=document.activeElement,idx=keep?Array.prototype.indexOf.call(t.querySelectorAll(".f"),a):1;
   t.textContent="";
   var v=$("video"),it=curItem();
-  var head=function(x){tracksHead(t,x);};
+  var head=function(x,icon){tracksHead(t,x,icon);};
   var note=function(x){t.appendChild(el("div","note",x));};
   var opt=function(x,fn,on){var b=el("button","opt f"+(on?" on":""),x);b.onclick=fn;t.appendChild(b);return b;};
   var go=function(p){return function(){tstack.push(tpage);tpage=p;renderTracks(false);};};
@@ -3569,7 +3585,7 @@ function renderPage(t,keep){
     if(sm)note("Playback stops in about "+sm+" min.");
     opt("Stream information",go("info"));
   } else if(tpage==="sleep"){
-    head("Sleep timer");
+    head("Sleep timer",CLOCK_SVG);
     note("The picture stops when the timer runs out.");
     SLEEPS.forEach(function(x){
       var lab=x==="ep"?"End of episode":(x?x+" minutes":"Off");
@@ -3722,12 +3738,18 @@ function renderPage(t,keep){
   opt("Back",function(){tracksBack();});
   var fs=t.querySelectorAll(".f"),f=fs[Math.max(0,Math.min(idx,fs.length-1))];if(f)f.focus({preventScroll:true});
 }
-function tracksHead(t,x){
+/* 0.9.74: one drawn clock, used by the Sleep sheet header and the bar button */
+var CLOCK_SVG='<svg class="clk" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.4V12l3.2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function tracksHead(t,x,icon){
   var hd=el("div","thead");
   var bk=el("button","opt f theadback",(I18N.isRTL()?"\u203A":"\u2039")+"  "+I18N.t("Back"));
   bk.onclick=function(){tracksBack();};
   hd.appendChild(bk);
-  hd.appendChild(el("h3","",x));
+  var ti=el("div","theadtitle");
+  if(icon)ti.innerHTML=icon;
+  var h3=el("h3","",x);
+  ti.appendChild(h3);
+  hd.appendChild(ti);
   t.appendChild(hd);
 }
 /* 0.9.74: one Back rule for the whole panel. It goes up one level and only

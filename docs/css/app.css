@@ -100,6 +100,13 @@ video::cue{font-size:44px;line-height:1.25;color:#fff;background:rgba(0,0,0,.65)
 #tracks .thead h3{margin:0;flex:1 1 auto}
 #tracks .thead .theadback{display:block;width:auto;flex:0 0 auto;margin:0 16px 0 0;padding:10px 20px;font-size:24px}
 body.rtl #tracks .thead .theadback{margin:0 0 0 16px}
+#tracks .thead .theadtitle{display:flex;align-items:center}
+#tracks .thead .theadtitle .clk{margin:0 12px 0 0;color:#33d6c5}
+body.rtl #tracks .thead .theadtitle .clk{margin:0 0 0 12px}
+#c_sl .clk{vertical-align:-5px}
+#c_sl .slv,#m_sleep .slv{margin-left:6px;font-size:20px;font-weight:700}
+#m_sleep{display:inline-flex;align-items:center}
+#m_sleep .clk{margin-right:6px}
 #tracks .opt:focus{outline:4px solid #8d6bff;background:#2a3047}
 #tracks .note{font-size:21px;color:#868ca1;margin:10px 0;white-space:normal;line-height:28px}
 #tracks input{display:block;width:100%;font-size:24px;padding:12px;border-radius:8px;border:2px solid #333b4f;background:#171b26;color:#fff;margin:8px 0}
@@ -310,6 +317,8 @@ body.rtl .sp-plat .pl svg{margin-right:0;margin-left:9px}
 .hero .bg{transition:none}
 .hero .bg.sharp{opacity:.72}
 .hero .bg.poster{opacity:.5}
+/* 0.9.74: a hero with no picture at all still gets a backdrop, never a black panel */
+.hero .bg.artless{background:radial-gradient(120% 90% at 78% 6%, #2b2350 0%, #171b26 46%, #0c0d12 100%);opacity:1}
 
 #ccbtn{display:none}
 #ctl{position:absolute;left:0;right:0;bottom:0;height:350px;padding:96px 70px 0 70px;background:linear-gradient(rgba(0,0,0,0.00),rgba(0,0,0,0.88) 45%);z-index:4}
