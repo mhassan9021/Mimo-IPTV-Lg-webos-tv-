@@ -23,7 +23,7 @@ html,body{width:1920px;height:1080px;background:#0c0d12;color:#eceef5;font-famil
 .hero .meta{font-size:24px;color:#c4c8d8;margin-bottom:30px}
 .btn{display:inline-block;font-size:28px;font-weight:700;padding:16px 38px;border-radius:10px;border:0;background:#2a2e3d;color:#fff;margin-right:18px}
 .btn.primary{background:#fff;color:#0c0d12}
-.btn:focus,.btn.focus{outline:5px solid #8d6bff;background:#fff;color:#0c0d12;transform:scale(1.05)}
+.btn:focus,.btn.focus{outline:none;box-shadow:0 0 0 4px #8d6bff;background:#fff;color:#0c0d12;transform:scale(1.05)}
 /* rows */
 .rows{padding-bottom:60px}
 .row{margin:0 0 14px 0}
@@ -39,7 +39,12 @@ html,body{width:1920px;height:1080px;background:#0c0d12;color:#eceef5;font-famil
 .card.land .t{opacity:1;padding:20px 12px 10px;text-align:center}
 .card:focus .t,.card.focus .t{opacity:1}
 .card .heart{position:absolute;top:8px;right:10px;font-size:28px;color:#ff6b8a;text-shadow:0 0 6px #000}
-.card:focus,.card.focus{outline:5px solid #fff;transform:scale(1.1);z-index:5;}
+/* 0.9.68: Netflix-style focus: the card lifts a little, gets a thin white edge
+   and a soft glow instead of a hard white box around the four corners. */
+.card:focus,.card.focus{outline:none;transform:scale(1.08);z-index:5;border-radius:10px;
+  box-shadow:0 0 0 3px rgba(255,255,255,0.95),0 16px 40px rgba(0,0,0,0.78),0 0 44px rgba(141,107,255,0.28);
+  transition:transform .12s ease-out,box-shadow .12s ease-out}
+.card{transition:transform .12s ease-out,box-shadow .12s ease-out}
 .seeall{display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;background:#1b1e29;white-space:normal;text-align:center;padding:20px}
 /* grid view */
 .gridwrap{padding:110px 56px 80px 56px}
@@ -127,7 +132,7 @@ body.rtl #dialog.compact .switch .btn{margin:0 0 10px 10px}
 #tabs{display:flex;align-items:center;background:rgba(22,24,36,0.80);border:1px solid rgba(255,255,255,0.13);border-radius:40px;padding:8px 12px;box-shadow:0 8px 30px rgba(0,0,0,0.53)}
 .tab{font-size:21px;padding:9px 22px;margin:0 2px}
 .tab.on{background:#8d6bff;color:#fff}
-.tab:focus,.tab.focus{background:#fff;color:#0c0d12;outline:3px solid #8d6bff}
+.tab:focus,.tab.focus{background:#fff;color:#0c0d12;outline:none;box-shadow:0 6px 20px rgba(0,0,0,0.45)}
 .tab.ic{padding:9px 15px}
 .tab.ic svg{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #clock{position:absolute;right:48px;top:24px;text-align:right}
@@ -144,7 +149,7 @@ body.rtl #dialog.compact .switch .btn{margin:0 0 10px 10px}
 .hero .plot{font-size:23px;line-height:32px;color:#d8dbe8;max-height:128px;overflow:hidden;margin-bottom:26px;white-space:normal}
 .btn.pill{font-size:24px;padding:12px 30px;border-radius:40px;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.27);color:#fff}
 .btn.pill.primary{background:#fff;color:#0c0d12}
-.btn.pill:focus,.btn.pill.focus{background:#fff;color:#0c0d12;outline:4px solid #8d6bff}
+.btn.pill:focus,.btn.pill.focus{background:#fff;color:#0c0d12;outline:none;box-shadow:0 0 0 4px #8d6bff}
 .rows .card{width:172px;height:258px}
 .rows .card.land{width:262px;height:148px}
 .rows h2{font-size:26px}
@@ -167,8 +172,8 @@ body.rtl #dialog.compact .switch .btn{margin:0 0 10px 10px}
 .sp-name span{background:linear-gradient(90deg,#8d6bff,#33d6c5);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sp-tag{font-size:30px;color:#c4c8d8;margin-top:10px}
 .sp-line{width:420px;height:4px;margin:56px auto 18px;background:rgba(255,255,255,0.13);border-radius:4px;overflow:hidden}
-.sp-line i{display:block;width:40%;height:100%;background:linear-gradient(90deg,#8d6bff,#33d6c5);border-radius:4px;animation:spl 1.3s ease-in-out infinite}
-@keyframes spl{0%{margin-left:-40%}100%{margin-left:100%}}
+.sp-line i{display:block;width:40%;height:100%;background:linear-gradient(90deg,#8d6bff,#33d6c5);border-radius:4px;transform:translate3d(-110%,0,0);animation:spl 1.4s cubic-bezier(0.45,0,0.55,1) infinite;will-change:transform;backface-visibility:hidden}
+@keyframes spl{0%{transform:translate3d(-110%,0,0)}100%{transform:translate3d(260%,0,0)}}
 .sp-load{font-size:22px;color:#868ca1}
 .sp-credit{position:absolute;left:48px;bottom:40px;font-size:22px;color:#9aa0b6}
 
@@ -247,7 +252,7 @@ body.rtl #dialog.compact .switch .btn{margin:0 0 10px 10px}
 .stab:focus{outline:none;background:#fff;color:#0c0d12}.stab.on:focus{background:#fff;color:#3b2f7a}
 .eplist{height:680px;overflow:hidden;position:relative}
 .ep{display:block;position:relative;width:1780px;height:132px;margin:0 0 10px 0;padding:0;border:0;border-radius:12px;background:#171b26;color:#fff;text-align:left;overflow:hidden}
-.ep:focus{outline:4px solid #8d6bff;background:#2a3047}
+.ep:focus{outline:none;box-shadow:0 0 0 3px #8d6bff;background:#2a3047}
 .epi{position:absolute;left:0;top:0;width:70px;height:132px;line-height:132px;text-align:center;font-size:30px;color:#868ca1}
 .epth{position:absolute;left:70px;top:8px;width:208px;height:116px;border-radius:8px;background-color:#1b1e29;background-size:cover;background-position:center}
 .epm{position:absolute;left:300px;top:10px;width:1100px}
@@ -370,7 +375,7 @@ body.rtl #dialog.compact .switch .btn{margin:0 0 10px 10px}
 .ltab{flex:1;border:0;border-radius:28px;background:transparent;color:#cfd3e6;font-size:24px}
 .ltab.on{background:#8d6bff;color:#fff}
 .ltab:focus{outline:none;background:#fff;color:#0c0d12}
-.ltab.on:focus{background:#8d6bff;color:#fff;outline:3px solid #fff}
+.ltab.on:focus{background:#8d6bff;color:#fff;outline:none;box-shadow:0 0 0 3px rgba(255,255,255,0.90)}
 .pvname{font-size:32px;font-weight:700;margin-top:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pvcat{font-size:22px;color:#868ca1;margin-top:4px}
 .pvnow{font-size:23px;color:#33d6c5;margin-top:14px;min-height:30px;line-height:30px}
@@ -434,7 +439,7 @@ body.rtl #dialog.compact .switch .btn{margin:0 0 10px 10px}
 .lbars i:nth-child(3){height:18px;animation-delay:.3s}
 @keyframes lbar{0%,100%{transform:scaleY(0.4)}50%{transform:scaleY(1)}}
 body.pf-nomotion .lbars i{animation:none}
-.lrow2:focus{outline:4px solid #8d6bff;background:#242a3b}
+.lrow2:focus{outline:none;box-shadow:0 0 0 3px #8d6bff;background:#242a3b}
 .lg2{position:absolute;left:52px;top:12px;width:72px;height:72px;border-radius:14px;background:#f2f4fa;color:#3a4160;font-size:26px;font-weight:700;line-height:72px;text-align:center;overflow:hidden}
 .lg2 img{width:72px;height:72px;object-fit:contain}
 .lt2{position:absolute;left:142px;right:70px;top:16px}
@@ -458,7 +463,7 @@ body.pf-nomotion .lbars i{animation:none}
 .msv{height:404px}
 
 .pf-nozoom .card:focus,.pf-nozoom .card.focus,.pf-nozoom .btn:focus,.pf-nozoom .btn.focus{transform:none}
-.pf-noglow .card:focus,.pf-noglow .card.focus{outline-width:4px}
+.pf-noglow .card:focus,.pf-noglow .card.focus{box-shadow:0 0 0 2px rgba(255,255,255,0.95)}
 .pf-noglow *{box-shadow:none !important;text-shadow:none !important}
 .pf-nomotion *{transition:none !important;animation:none !important}
 .pf-light .hero .bg{transform:none}
@@ -569,7 +574,7 @@ body.rtl #mbar .mrow{direction:ltr}
 
 /* ---- player title line and next-episode countdown ---- */
 #ptitle{position:absolute;left:34px;right:34px;bottom:126px;z-index:7;color:#f2f2f4;font-size:26px;font-weight:700;text-shadow:0 2px 10px rgba(0,0,0,0.85);pointer-events:none;display:none}
-#nextup{position:absolute;right:38px;bottom:150px;z-index:8;background:rgba(0,0,0,0.82);border:1px solid rgba(255,255,255,0.18);border-radius:12px;padding:20px 24px;min-width:340px;color:#fff}
+#nextup{position:absolute;right:38px;bottom:250px;z-index:8;background:rgba(0,0,0,0.82);border:1px solid rgba(255,255,255,0.18);border-radius:12px;padding:20px 24px;min-width:340px;color:#fff}
 #nextup .nlabel{font-size:24px;font-weight:700;margin-bottom:14px}
 #nextup .nacts{display:flex}
 #nextup button{font:inherit;font-size:20px;padding:10px 20px;margin-right:12px;border-radius:8px;border:0;background:#e50914;color:#fff;cursor:pointer}
@@ -578,7 +583,7 @@ body.rtl #mbar .mrow{direction:ltr}
 
 #psleep{position:absolute;left:34px;right:34px;bottom:100px;z-index:7;color:#cfd3e6;font-size:20px;font-weight:600;text-shadow:0 2px 8px rgba(0,0,0,0.85);pointer-events:none;display:none}
 
-#sleepwarn{position:absolute;right:38px;bottom:150px;z-index:9;background:rgba(0,0,0,0.88);border:1px solid rgba(255,255,255,0.18);border-radius:12px;padding:20px 24px;min-width:340px;color:#fff}
+#sleepwarn{position:absolute;right:38px;bottom:250px;z-index:9;background:rgba(0,0,0,0.88);border:1px solid rgba(255,255,255,0.18);border-radius:12px;padding:20px 24px;min-width:340px;color:#fff}
 #sleepwarn .nlabel{font-size:23px;font-weight:700;margin-bottom:14px}
 #sleepwarn .nacts{display:flex}
 #sleepwarn button{font:inherit;font-size:20px;padding:10px 20px;border-radius:8px;border:0;background:#e50914;color:#fff;cursor:pointer;margin-right:12px}
@@ -823,3 +828,37 @@ html.playing,html.playing body,#player{background:#000!important}
 
 .codebox{font-family:Consolas,monospace;font-size:18px;line-height:22px;word-break:break-all;max-height:300px;overflow:hidden;background:#171b26;border-radius:10px;padding:12px 16px;margin:10px 0;color:#c4c8d8}
 .codeqr{margin:6px 0}
+
+/* ---- 0.9.68: Netflix-style player controls: title top-left, one big
+   play/pause in the middle, a thin red progress bar, white round icons ---- */
+#ctl{left:0;right:0;top:0;bottom:0;height:auto;padding:0;background:none;z-index:4;pointer-events:none}
+#ctl::before{content:"";position:absolute;left:0;right:0;top:0;height:280px;background:linear-gradient(rgba(0,0,0,0.80),rgba(0,0,0,0));pointer-events:none}
+#ctl::after{content:"";position:absolute;left:0;right:0;bottom:0;height:330px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,0.88) 58%);pointer-events:none}
+#ctop{position:absolute;left:64px;right:64px;top:40px;z-index:2}
+#ctitle{font-size:38px;font-weight:800;white-space:nowrap;overflow:hidden;text-shadow:0 2px 12px rgba(0,0,0,0.85)}
+#cmeta{font-size:22px;color:#c9c9cf;margin:6px 0 0 0;height:28px;text-shadow:0 2px 8px rgba(0,0,0,0.85)}
+#cbot{position:absolute;left:64px;right:64px;bottom:40px;z-index:2}
+#ctime{font-size:22px;font-weight:700;color:#ececef;height:30px;margin:0;position:relative;text-shadow:0 2px 6px #000}
+#cdur{position:absolute;right:0;top:0}
+#ctl .cseek{pointer-events:auto;height:26px;padding:10px 0}
+#cbar{height:5px;border-radius:3px;background:rgba(255,255,255,0.32)}
+#cfill{height:5px;border-radius:3px;background:#e50914;width:0}
+#cknob{top:-7px;width:19px;height:19px;margin-left:-9px;border-radius:10px;background:#e50914;left:0;opacity:0;transition:opacity .15s}
+.cseek:focus #cbar{height:9px}.cseek:focus #cfill{height:9px}
+.cseek:focus #cknob{opacity:1;top:-9px;width:23px;height:23px;margin-left:-11px;border-radius:12px}
+#cbtns{display:flex;align-items:center;margin-top:14px}
+.cb.ic{width:62px;height:62px;padding:0;margin:0 10px 0 0;border:0;border-radius:50%;background:none;color:#f2f2f5;font-size:25px;line-height:62px;text-align:center;pointer-events:auto}
+.cb.ic:focus{outline:none;background:rgba(255,255,255,0.22);color:#fff}
+.csp{flex:1}
+.cbig{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;border:0;border-radius:50%;background:rgba(0,0,0,0.42);color:#fff;font-size:52px;line-height:150px;text-align:center;z-index:3;pointer-events:auto}
+.cbig:focus{outline:none;background:#e50914;color:#fff}
+#player.ctl-on #ptitle{opacity:0}
+body.rtl .cb.ic{margin:0 0 0 10px}
+
+/* ---- 0.9.68: every category is one press away on Movies and Series ---- */
+.catrow .catstrip{padding-bottom:8px}
+.cchip{flex:0 0 auto;font:inherit;font-size:21px;font-weight:700;color:#e7e9f2;background:#20242f;border:0;border-radius:30px;padding:12px 24px;margin:0 12px 0 0;white-space:nowrap}
+.cchip:focus{outline:none;background:#fff;color:#0c0d12}
+body.rtl .cchip{margin:0 0 0 12px}
+.epleft{font-size:19px;color:#9aa0b6;margin-top:2px}
+.eplft{color:#9aa0b6;font-size:19px;margin-left:10px}

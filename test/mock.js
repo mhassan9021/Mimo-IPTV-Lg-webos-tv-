@@ -1,7 +1,7 @@
 // Local mock IPTV server for testing only: M3U + Xtream API with synthetic placeholder entries.
 const http=require('http'),fs=require('fs'),path=require('path');
 const PORT=+process.env.PORT||8099, H='http://127.0.0.1:'+PORT;
-const cats=['News','Sports','Kids'], vcats=['Action','Drama'], scats=['Comedy'];
+const cats=['News','Sports','Kids'], vcats=['Action','Drama','Kids VOD'], scats=['Comedy','Drama Series'];
 const pal=[['#ff7e5f','#6a1b9a'],['#36d1dc','#5b247a'],['#f7971e','#b21f1f'],['#56ab2f','#134e5e'],['#614385','#516395'],['#ee0979','#ff6a00']];
 const svg=(t,n)=>{const [c1,c2]=pal[n%pal.length];return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="600" height="900" fill="url(#g)"/><circle cx="300" cy="330" r="150" fill="#ffffff22"/><text x="300" y="640" font-size="64" fill="#fff" text-anchor="middle" font-family="Arial" font-weight="700">${t}</text><text x="300" y="710" font-size="30" fill="#ffffffcc" text-anchor="middle" font-family="Arial">PLACEHOLDER ART</text></svg>`;};
 function m3u(){let s='#EXTM3U\n';
@@ -23,9 +23,17 @@ http.createServer((q,r)=>{const u=new URL(q.url,H);
   if(a==='get_live_categories') return J(r,cats.map((n,i)=>({category_id:String(i),category_name:n})));
   if(a==='get_live_streams') return J(r,Array.from({length:30},(_,i)=>({stream_id:100+i,name:'XLive '+(i+1),stream_icon:H+'/logo/L'+i+'.svg',category_id:String(i%3)})));
   if(a==='get_vod_categories') return J(r,vcats.map((n,i)=>({category_id:String(i),category_name:n})));
-  if(a==='get_vod_streams') return J(r,Array.from({length:20},(_,i)=>({stream_id:200+i,name:'XMovie '+(i+1),stream_icon:H+'/logo/M'+i+'.svg',category_id:String(i%2),container_extension:'mp4',rating:String((i*37%90)/10),added:String(1700000000+i*1000)})));
+  /* 0.9.68: a category the flat list leaves out (Kids VOD) and a per-category
+     request, so the category browser can be tested. */
+  if(a==='get_vod_streams'){const cid=u.searchParams.get('category_id');
+   if(cid==='2') return J(r,Array.from({length:4},(_,i)=>({stream_id:400+i,name:'Kids Movie '+(i+1),stream_icon:H+'/logo/M'+i+'.svg',category_id:'2',container_extension:'mp4',rating:'7.0',added:'1700000000'})));
+   const all=Array.from({length:20},(_,i)=>({stream_id:200+i,name:'XMovie '+(i+1),stream_icon:H+'/logo/M'+i+'.svg',category_id:String(i%2),container_extension:'mp4',rating:String((i*37%90)/10),added:String(1700000000+i*1000)}));
+   return J(r,cid?all.filter(x=>x.category_id===cid):all);}
   if(a==='get_series_categories') return J(r,scats.map((n,i)=>({category_id:String(i),category_name:n})));
-  if(a==='get_series') return J(r,Array.from({length:8},(_,i)=>({series_id:300+i,name:i===1?'Breaking Bad':'XSeries '+(i+1),cover:H+'/logo/S'+i+'.svg',category_id:'0',rating:String(5+i/2),last_modified:String(1700000000+i*5000)})));
+  if(a==='get_series'){const cid=u.searchParams.get('category_id');
+   if(cid==='1') return J(r,Array.from({length:3},(_,i)=>({series_id:500+i,name:'Drama Series '+(i+1),cover:H+'/logo/S'+i+'.svg',category_id:'1',rating:'8.0',last_modified:'1700000000'})));
+   const all=Array.from({length:8},(_,i)=>({series_id:300+i,name:i===1?'Breaking Bad':'XSeries '+(i+1),cover:H+'/logo/S'+i+'.svg',category_id:'0',rating:String(5+i/2),last_modified:String(1700000000+i*5000)}));
+   return J(r,cid?all.filter(x=>x.category_id===cid):all);}
   if(a==='get_vod_info'){
     const vid=u.searchParams.get('vod_id');
     /* 0.9.33: 200 carries the full provider detail set (cast, rating, trailer);

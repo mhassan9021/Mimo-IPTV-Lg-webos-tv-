@@ -25,11 +25,11 @@ function build(){
   seek=document.createElement("input");seek.type="range";seek.className="mseek";seek.min=0;seek.max=1000;seek.value=0;seek.tabIndex=-1;
   bar.appendChild(seek);
   var row=el("div","mrow");
-  var pv=el("button","mnav","Previous");pv.id="m_pv";pv.tabIndex=-1;row.appendChild(pv);
+  var pv=el("button","mnav","\u23EE");pv.id="m_pv";pv.title="Previous";pv.tabIndex=-1;row.appendChild(pv);
   var pp=el("button",null,"\u275A\u275A");pp.id="m_pp";pp.tabIndex=-1;row.appendChild(pp);
-  var nx=el("button","mnav","Next");nx.id="m_nx";nx.tabIndex=-1;row.appendChild(nx);
-  var rw=el("button",null,"-10 s");rw.id="m_rw";rw.tabIndex=-1;row.appendChild(rw);
-  var ff=el("button",null,"+10 s");ff.id="m_ff";ff.tabIndex=-1;row.appendChild(ff);
+  var nx=el("button","mnav","\u23ED");nx.id="m_nx";nx.title="Next";nx.tabIndex=-1;row.appendChild(nx);
+  var rw=el("button",null,"\u21BA10");rw.id="m_rw";rw.title="Back 10 seconds";rw.tabIndex=-1;row.appendChild(rw);
+  var ff=el("button",null,"\u21BB10");ff.id="m_ff";ff.title="Forward 10 seconds";ff.tabIndex=-1;row.appendChild(ff);
   liveEl=el("span","mlive","LIVE");liveEl.style.display="none";row.appendChild(liveEl);
   timeEl=el("span","mtime","0:00 / 0:00");row.appendChild(timeEl);
   var mute=el("button",null,"Mute");mute.id="m_mute";mute.tabIndex=-1;row.appendChild(mute);
