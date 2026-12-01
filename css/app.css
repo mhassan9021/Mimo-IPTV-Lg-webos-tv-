@@ -1018,3 +1018,13 @@ body.rtl #tracks .thead .theadback{margin:0 16px 0 0}
 body.rtl #adhan .adcard{padding:96px 120px 0 0;text-align:right}
 body.rtl #adhan .adsw{margin-right:0;margin-left:18px}
 body.rtl #adhan .adswlab{left:auto;right:12px}
+
+/* 0.9.78: every filter or control row sits in its own panel, never naked on the
+   page background. The row scrolls inside the panel instead of running past the frame. */
+.mtf,.mtchips,.qchips,.catstrip{background:#12151f;border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:12px 16px;box-sizing:border-box;max-width:100%}
+.mtf{overflow-x:auto;overflow-y:hidden;margin-bottom:14px}
+.mtchips{height:auto;min-height:66px;overflow-x:auto;overflow-y:hidden;align-items:center;margin-bottom:14px;white-space:nowrap}
+.mtchips::-webkit-scrollbar,.catstrip::-webkit-scrollbar{height:6px}
+.mtchips::-webkit-scrollbar-thumb,.catstrip::-webkit-scrollbar-thumb{background:#2a2e3d;border-radius:6px}
+.qchips{margin:14px 0 0}
+.catstrip{overflow-x:auto;overflow-y:hidden}
