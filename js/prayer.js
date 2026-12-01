@@ -141,16 +141,58 @@ function playing(){
   var v=$("video");
   return !!(v&&!v.paused&&!v.ended&&v.currentTime>0);
 }
-function showAdhan(name){
+var MOSQUE_ART='<svg viewBox="0 0 1920 760" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">'+
+'<path fill-rule="evenodd" fill="rgba(255,255,255,0.20)" d="M1452 150 a64 64 0 1 0 0 128 a64 64 0 1 0 0 -128 Z M1486 176 a50 50 0 1 1 0 100 a50 50 0 1 1 0 -100 Z"/>'+
+'<g fill="rgba(255,255,255,0.13)">'+
+'<rect x="662" y="330" width="36" height="430" rx="8"/><path d="M680 262 l28 64 h-56 z"/>'+
+'<rect x="648" y="392" width="64" height="14" rx="5"/><rect x="648" y="440" width="64" height="10" rx="5"/>'+
+'<rect x="1222" y="330" width="36" height="430" rx="8"/><path d="M1240 262 l28 64 h-56 z"/>'+
+'<rect x="1208" y="392" width="64" height="14" rx="5"/><rect x="1208" y="440" width="64" height="10" rx="5"/>'+
+'<rect x="800" y="520" width="320" height="240"/>'+
+'<path d="M800 520 a160 160 0 0 1 320 0 z"/>'+
+'<rect x="954" y="322" width="12" height="46" rx="4"/>'+
+'<path d="M960 300 a14 14 0 1 1 0 28 a14 14 0 1 1 0 -28 Z"/>'+
+'<path d="M700 566 a60 60 0 0 1 120 0 z"/><rect x="700" y="566" width="120" height="194"/>'+
+'<path d="M1100 566 a60 60 0 0 1 120 0 z"/><rect x="1100" y="566" width="120" height="194"/>'+
+'</g>'+
+'<g fill="rgba(255,255,255,0.09)">'+
+'<path d="M884 760 v-96 a44 44 0 0 1 88 0 v96 z"/>'+
+'<path d="M1032 760 v-96 a44 44 0 0 1 88 0 v96 z"/>'+
+'<path d="M940 460 a20 20 0 0 1 40 0 v34 h-40 z"/>'+
+'</g>'+
+'<rect x="0" y="752" width="1920" height="8" fill="rgba(255,255,255,0.10)"/>'+
+'</svg>';
+var ADTH=[["night","Night sky"],["dawn","Dawn"],["green","Green dome"]];
+function adhanThemeKey(){
+  var k="night";try{k=Store.prefs().adhanTheme||"night";}catch(e){}
+  var ok=false;for(var i=0;i<ADTH.length;i++){if(ADTH[i][0]===k)ok=true;}
+  return ok?k:"night";
+}
+function showAdhan(name,preview){
   var box=$("adhan");
   if(!box)return;
-  S.shown=name;S.shownLang=I18N.lang();
+  S.shown=preview?null:name;S.shownLang=I18N.lang();
   box.textContent="";
+  box.className="full adth-"+adhanThemeKey();
+  var art=el("div","adart");art.innerHTML=MOSQUE_ART;box.appendChild(art);
+  var card=el("div","adcard");
   var t=S.times[name]||"";
-  box.appendChild(el("div","adt",I18N.t(name)+"  "+(t?I18N.fmtHM(t):"")));
-  box.appendChild(el("div","ads",playing()?I18N.t("It is prayer time. Pause what is playing?"):I18N.t("It is prayer time.")));
+  card.appendChild(el("div","adt",(preview?I18N.t("Preview")+"   \u00B7   ":"")+I18N.t(name)+(t?"   "+I18N.fmtHM(t):"")));
+  card.appendChild(el("div","ads",preview?I18N.t("This is how the prayer banner looks. The background you pick is used for the real one too."):(playing()?I18N.t("It is prayer time. Pause what is playing?"):I18N.t("It is prayer time."))));
+  card.appendChild(el("div","adl",I18N.t("Choose a background")));
+  var th=el("div","adthrow");
+  ADTH.forEach(function(k){
+    var b=el("button","adsw f adsw-"+k[0]+(adhanThemeKey()===k[0]?" on":""),I18N.t(k[1]));
+    b.onclick=function(){
+      try{Store.setPref("adhanTheme",k[0]);}catch(e){}
+      showAdhan(name,preview);
+      var f=box.querySelector(".adsw.on");if(f)f.focus({preventScroll:true});
+    };
+    th.appendChild(b);
+  });
+  card.appendChild(th);
   var row=el("div","adr");
-  if(playing()){
+  if(!preview&&playing()){
     var pb=el("button","btn f primary","Pause playback");
     pb.onclick=function(){
       try{var v=$("video");if(v)v.pause();}catch(e){}
@@ -159,15 +201,16 @@ function showAdhan(name){
     };
     row.appendChild(pb);
   }
-  var qb=el("button","btn f","Open Quran");
-  qb.onclick=function(){hideAdhan();var a=A();if(a.st){a.st.tab="quran";a.st.view="rows";a.st.fromRows=false;a.render();}};
-  row.appendChild(qb);
-  var db=el("button","btn f","Dismiss");
-  db.onclick=hideAdhan;
-  row.appendChild(db);
-  box.appendChild(row);
+  if(!preview){
+    var qb=el("button","btn f","Open Quran");
+    qb.onclick=function(){hideAdhan();var a=A();if(a.st){a.st.tab="quran";a.st.view="rows";a.st.fromRows=false;a.render();}};
+    row.appendChild(qb);
+  }
+  var db=el("button","btn f"+(preview?" primary":""),preview?I18N.t("Close"):I18N.t("Dismiss"));
+  db.onclick=hideAdhan;row.appendChild(db);
+  card.appendChild(row);box.appendChild(card);
   box.classList.remove("hidden");
-  try{pb&&pb.focus?pb.focus({preventScroll:true}):row.querySelector(".f").focus({preventScroll:true});}catch(e){}
+  try{(row.querySelector(".f")||db).focus({preventScroll:true});}catch(e){}
 }
 function hideAdhan(){
   var box=$("adhan");
@@ -247,7 +290,7 @@ function prayerPane(pane){
   c2.appendChild(ad);
   c2.appendChild(el("p","ssub","At prayer time a banner appears over whatever is playing and offers to pause it. Off until you turn it on."));
   var tb=el("button","btn f sm","Test the banner now");
-  tb.onclick=function(){showAdhan(S.next?S.next.name:"Maghrib");};
+  tb.onclick=function(){showAdhan(S.next?S.next.name:"Maghrib",true);};
   c2.appendChild(tb);
   var c3=setCardL(right,"Ramadan");
   var rd=el("button","btn f sm"+(ramadanOn()?" primary":""),ramadanOn()?"Ramadan mode: on":"Ramadan mode: off");
