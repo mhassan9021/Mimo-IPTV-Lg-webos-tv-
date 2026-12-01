@@ -25,9 +25,9 @@ function build(){
   seek=document.createElement("input");seek.type="range";seek.className="mseek";seek.min=0;seek.max=1000;seek.value=0;seek.tabIndex=-1;
   bar.appendChild(seek);
   var row=el("div","mrow");
-  var pv=el("button","mnav","\u23EE");pv.id="m_pv";pv.title="Previous";pv.tabIndex=-1;row.appendChild(pv);
+  var pv=el("button","mnav","\u23EE\uFE0E");pv.id="m_pv";pv.title="Previous";pv.tabIndex=-1;row.appendChild(pv);
   var pp=el("button",null,"\u275A\u275A");pp.id="m_pp";pp.tabIndex=-1;row.appendChild(pp);
-  var nx=el("button","mnav","\u23ED");nx.id="m_nx";nx.title="Next";nx.tabIndex=-1;row.appendChild(nx);
+  var nx=el("button","mnav","\u23ED\uFE0E");nx.id="m_nx";nx.title="Next";nx.tabIndex=-1;row.appendChild(nx);
   var rw=el("button",null,"\u21BA10");rw.id="m_rw";rw.title="Back 10 seconds";rw.tabIndex=-1;row.appendChild(rw);
   var ff=el("button",null,"\u21BB10");ff.id="m_ff";ff.title="Forward 10 seconds";ff.tabIndex=-1;row.appendChild(ff);
   liveEl=el("span","mlive","LIVE");liveEl.style.display="none";row.appendChild(liveEl);
@@ -42,14 +42,14 @@ function build(){
   row.appendChild(el("span","msp"));
   var cl=el("button",null,"\u2715");cl.id="m_close";cl.tabIndex=-1;
   bar.appendChild(row);
-  p.appendChild(cl);
   p.appendChild(bar);
+  p.appendChild(cl);
 
   pp.onclick=function(){click("c_pp");sync();};
   pv.onclick=function(){var a=A();if(a.prevItem)a.prevItem();sync();};
   nx.onclick=function(){var a=A();if(a.nextItem)a.nextItem();sync();};
-  rw.onclick=function(){click("c_rw");};
-  ff.onclick=function(){click("c_ff");};
+  rw.onclick=function(){var a=A();if(a.seekBy)a.seekBy(-10);sync();};
+  ff.onclick=function(){var a=A();if(a.seekBy)a.seekBy(10);sync();};
   mute.onclick=function(){var v=vid();if(!v)return;v.muted=!v.muted;sync();};
   cl.onclick=function(){var a=A();if(a.closePlayer)a.closePlayer();};
   sl.onclick=function(){click("c_st");};
@@ -136,7 +136,7 @@ function schedule(){
     if(!bar)return;
     if(bar.matches(":hover"))return schedule();
     bar.classList.remove("on");
-    var ctl2=document.getElementById("ctl");if(ctl2)ctl2.style.display="";
+    if(A().hideCtl)A().hideCtl();
   },3500);
 }
 function show(){
@@ -144,7 +144,7 @@ function show(){
   if(!build())return;
   if(!bar.classList.contains("on")){
     bar.classList.add("on");
-    var ctl=document.getElementById("ctl");if(ctl)ctl.style.display="none";
+    if(A().hideCtl)A().hideCtl();
     var f=document.activeElement;
     if(f&&f!==document.body)lastFocus=f;
   }
@@ -168,6 +168,7 @@ setInterval(function(){
 },900);
 document.addEventListener("keydown",function(){
   if(bar)bar.classList.remove("on");
+  var c=document.getElementById("ctl");if(c)c.style.display="";
 },true);
 window.MouseBar={show:show,sync:sync};
 })();

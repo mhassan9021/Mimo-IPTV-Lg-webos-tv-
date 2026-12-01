@@ -571,7 +571,9 @@ body.rtl #mbar .mrow{direction:ltr}
 #cfill{background:#e50914}
 #mbar{padding:22px 32px 26px;background:linear-gradient(rgba(0,0,0,0) 0%,rgba(0,0,0,0.30) 35%,rgba(0,0,0,0.88) 100%)}
 #mbar .mseek{accent-color:#8d6bff;height:24px;margin-bottom:12px}
-#mbar button,#mbar select{background:transparent;color:#e9e9ec;font-size:24px;padding:6px 12px;border-radius:8px;margin-right:10px;border:0}
+#mbar button,#mbar select{background:transparent;color:#fff;font-size:24px;padding:6px 12px;border-radius:8px;margin-right:10px;border:0}
+/* 0.9.72: keep the media glyphs text, never the blue emoji font */
+#mbar button,#ctl .cb,#ctl .cbig{font-variant-emoji:text}
 #mbar button:hover,#mbar select:hover{background:rgba(255,255,255,0.12);color:#fff}
 #mbar .mvol{accent-color:#8d6bff;height:20px}
 #mbar .mtime{color:#e9e9ec;font-size:19px}
@@ -685,7 +687,8 @@ body.rtl .sedge.l .sg:after{transform:rotate(45deg);margin:-13px 0 0 -15px}
 #navfs:focus{outline:4px solid #8d6bff;background:#2a2f42;color:#fff}
 #player>#m_close{position:absolute;right:22px;top:18px;z-index:12;width:64px;height:64px;border-radius:50%;border:0;background:rgba(20,22,30,0.72);color:#fff;font-size:30px;line-height:1;cursor:pointer;display:none}
 #player>#m_close:hover{background:rgba(60,64,80,0.92)}
-#mbar.on~#m_close,#player:hover>#m_close{display:block}
+/* 0.9.72: the X belongs to the bar, so it hides with it */
+#mbar.on~#m_close{display:block}
 
 /* ---------- matches ---------- */
 .mtc{padding:104px 56px 0 56px}
