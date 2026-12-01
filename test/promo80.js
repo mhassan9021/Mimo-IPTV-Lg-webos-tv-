@@ -8,7 +8,7 @@ await p.evaluate(()=>{localStorage.clear();
  localStorage.setItem('active','"s1"');localStorage.setItem('prefs',JSON.stringify({lang:'ar'}));});
 await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(7000);
 // the row arrows are pointer-hover furniture; a still for a post reads cleaner without them
-await p.addStyleTag({content:'.sedge{display:none!important}'});
+await p.addStyleTag({content:'.sedge{display:none!important}#content .row{overflow:hidden!important}'});
 // 1 home: nudge the content so the poster queue pumps, then back to the top
 await p.evaluate(()=>{const c=document.getElementById('content');c.scrollTop=300;c.dispatchEvent(new Event('scroll'));});
 await sleep(2500);
@@ -27,6 +27,7 @@ await p.evaluate(()=>{const c=document.getElementById('content');c.scrollTop=300
 await sleep(2000);
 await p.evaluate(()=>{const c=document.getElementById('content');c.scrollTop=0;c.dispatchEvent(new Event('scroll'));
  [].forEach.call(document.querySelectorAll('.row .strip,.row .cards,.row [class*=strip]'),x=>{x.scrollLeft=0;});
+ [].forEach.call(document.querySelectorAll('.lrow2'),(r,i)=>{if(i>6)r.style.display='none';});
  if(document.activeElement)document.activeElement.blur();});
 await sleep(1400);
 await p.screenshot({path:'/downloads/promo-2-live-ar.png'});

@@ -36,7 +36,7 @@ http.createServer((q,r)=>{const u=new URL(q.url,H);
   if(u.searchParams.get('password')!=='pw') return J(r,{user_info:{auth:0}});
   if(!a) return J(r,{user_info:{auth:1,status:'Active'}});
   if(a==='get_live_categories') return J(r,cats.map((n,i)=>({category_id:String(i),category_name:PM?['أخبار','رياضة','أطفال'][i]:n})));
-  if(a==='get_live_streams') return J(r,Array.from({length:30},(_,i)=>({stream_id:100+i,name:PM?LNAMES[cats[i%3]][Math.floor(i/3)%4]:'XLive '+(i+1),stream_icon:H+'/logo/L'+i+'.svg',category_id:String(i%3)})));
+  if(a==='get_live_streams') return J(r,Array.from({length:PM?7:30},(_,i)=>({stream_id:100+i,name:PM?LNAMES[cats[i%3]][Math.floor(i/3)%4]:'XLive '+(i+1),stream_icon:H+'/logo/L'+i+'.svg',category_id:String(i%3)})));
   if(a==='get_vod_categories') return J(r,vcats.map((n,i)=>({category_id:String(i),category_name:PM?['أكشن','دراما','أطفال'][i]:n})));
   /* 0.9.68: a category the flat list leaves out (Kids VOD) and a per-category
      request, so the category browser can be tested. */
