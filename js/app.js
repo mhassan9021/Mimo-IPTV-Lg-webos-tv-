@@ -2767,7 +2767,8 @@ function episodesDialog(it,focusEp){
     if(focusEp!=null){for(var fe=0;fe<eps.length;fe++){if(eps[fe].id===focusEp){cur=eps[fe].season;focusIdx=fe;break;}}}
     showDialog(function(d){
       d.classList.add("eps");
-      d.appendChild(el("h2","",it.name));
+      var epHd=el("div","ephead");d.appendChild(epHd);
+      var hb=el("button","f epback",I18N.t("Back"));hb.onclick=closeDialog;epHd.appendChild(hb);epHd.appendChild(el("h2","",it.name));
       if(!eps.length){d.appendChild(el("div","row2","No episodes listed."));btn(d,"Back",closeDialog);return;}
       var ce=eps[contIdx],cuet=ce?(I18N.t(contWhy)+(contWhy==="Start"?"":": ")+(contWhy==="Start"?"":"S"+ce.season+" E"+(ce.ep<10?"0":"")+ce.ep)):"";
       if(cuet&&contWhy!=="Start")d.appendChild(el("div","epcue",cuet));
@@ -2816,7 +2817,7 @@ function episodesDialog(it,focusEp){
       redraw=draw;
       var snapT=null;box.addEventListener("scroll",function(){clearTimeout(snapT);snapT=setTimeout(function(){var r=Math.round(box.scrollTop/142)*142;if(Math.abs(r-box.scrollTop)>1)box.scrollTop=r;if(box.scrollLeft)box.scrollLeft=0;},150);});
       draw();
-      var bb=btn(d,"Back",closeDialog);bb.className+=" epback";bb.parentNode.insertBefore(bb,tabs.nextSibling);d.appendChild(el("div","hints","OK  Play        Hold OK  Watched on/off        BACK  Return"));
+      d.appendChild(el("div","hints","OK  Play        Hold OK  Watched on/off        BACK  Return"));
       setTimeout(function(){var f0=null,al=box.querySelectorAll(".ep");for(var z=0;z<al.length;z++){if(al[z]._idx===focusIdx)f0=al[z];}if(!f0)f0=al[0];if(f0)f0.focus({preventScroll:true});},30);
     });
     /* Real episode names: only fetch when at least one episode is missing a

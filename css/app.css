@@ -953,3 +953,35 @@ body.rtl .row .card .t{text-align:right}
 .eppct{flex:0 0 auto;font-size:18px;font-weight:800;color:#7be8dc}
 /* the sleep sheet rows read like a choice list, with a tick on the current one */
 #tracks .opt.on{color:#7be8dc}
+
+/* 0.9.76: episode list scrolls to the last episode, rows wrap inside the frame,
+   the dialog header carries a quiet Back on the left in both languages. */
+.eplist{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;max-height:680px}
+.eplist::-webkit-scrollbar{width:8px}
+.eplist::-webkit-scrollbar-thumb{background:#2a2e3d;border-radius:6px}
+.ep{width:100%;box-sizing:border-box}
+.epm{left:300px;right:300px;width:auto}
+.epp,.ept{white-space:normal;overflow-wrap:break-word;word-wrap:break-word}
+.ephead{display:flex;align-items:center;margin:0 0 10px}
+.ephead h2{margin:0;flex:1 1 auto}
+#dialog.eps .ephead .epback{position:static;right:auto;top:auto;left:auto;flex:0 0 auto;order:0;display:inline-block;background:transparent;border:0;box-shadow:none;color:#aeb4c6;font-size:24px;font-weight:600;padding:8px 18px 8px 6px;margin:0 22px 0 0!important;border-radius:8px}
+.ephead .epback:focus{outline:3px solid #8d6bff;outline-offset:2px;background:transparent;color:#fff}
+.ephead .epback:hover{background:transparent;color:#fff}
+body.rtl .ephead{flex-direction:row-reverse}
+body.rtl #dialog.eps .ephead .epback{margin:0 0 0 22px!important;padding:8px 6px 8px 18px}
+body.rtl .ep{text-align:right}
+body.rtl .epi{left:auto;right:0}
+body.rtl .epth{left:auto;right:70px}
+body.rtl .epm{right:300px;left:300px}
+body.rtl .epr2{right:auto;left:28px}
+body.rtl .epst{right:auto;left:150px;text-align:left}
+body.rtl .epd{right:auto;left:0;text-align:left}
+body.rtl .epw{unicode-bidi:isolate}
+/* back control sits at the left edge of every page, quiet, in both languages */
+#navback{left:36px;right:auto;background:transparent;color:#c9cfe0}
+#navback:hover,#navback:focus{background:#22263a;color:#fff}
+body.rtl #navback{left:36px;right:auto}
+#tracks .thead .theadback{background:transparent;border:0;box-shadow:none;color:#cfd4e4}
+#tracks .thead .theadback:focus{outline:3px solid #8d6bff;background:transparent;color:#fff}
+body.rtl #tracks .thead{flex-direction:row-reverse}
+body.rtl #tracks .thead .theadback{margin:0 16px 0 0}

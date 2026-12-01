@@ -88,14 +88,22 @@ function backKey(){
   }catch(e){}
 }
 function scrollBox(el,dx,dy){
-  var n=el;
-  while(n&&n.nodeType===1&&n!==document.body){
-    var cs=getComputedStyle(n);
-    /* 0.9.44: poster rows (.strip) only scroll sideways; their hidden overflow must never swallow a vertical wheel */
-    if(dy&&!dx&&n.classList&&n.classList.contains("strip")){n=n.parentNode;continue;}
-    if(dy&&(cs.overflowY==="auto"||cs.overflowY==="scroll"||cs.overflowY==="hidden")&&n.scrollHeight>n.clientHeight+4){n.scrollTop+=dy;return true;}
-    if(dx&&(cs.overflowX==="auto"||cs.overflowX==="scroll"||cs.overflowX==="hidden")&&n.scrollWidth>n.clientWidth+4){n.scrollLeft+=dx;return true;}
-    n=n.parentNode;
+  /* 0.9.76: two passes. A real scroll container (auto/scroll) always wins over a
+     clipped card, so a row whose text overflows can never swallow the wheel. */
+  var modes=[["auto","scroll"],["hidden"]],pass,n,cs,ov;
+  for(pass=0;pass<2;pass++){
+    n=el;
+    while(n&&n.nodeType===1&&n!==document.body){
+      cs=getComputedStyle(n);
+      /* 0.9.44: poster rows (.strip) only scroll sideways; their hidden overflow must never swallow a vertical wheel */
+      if(dy&&!dx&&n.classList&&n.classList.contains("strip")){n=n.parentNode;continue;}
+      ov=dy?cs.overflowY:cs.overflowX;
+      if(ov===modes[pass][0]||ov===modes[pass][1]){
+        if(dy&&n.scrollHeight>n.clientHeight+4){n.scrollTop+=dy;return true;}
+        if(dx&&n.scrollWidth>n.clientWidth+4){n.scrollLeft+=dx;return true;}
+      }
+      n=n.parentNode;
+    }
   }
   return false;
 }
