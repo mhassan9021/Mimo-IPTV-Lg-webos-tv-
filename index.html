@@ -48,14 +48,22 @@
 <div id="dialog" class="hidden"></div>
 <div id="player" class="hidden"><video id="video" autoplay></video><audio id="audio" preload="none"></audio><div id="audioscr" class="hidden"><div class="aname"></div><div class="asub">Live recitation</div><div class="ahint">Press Back to stop</div></div><div id="osd"></div><div id="ptitle"></div><div id="psleep"></div><div id="sleepwarn" class="hidden"><div class="nlabel"></div><div class="nacts"><button class="f" id="sw_keep">Snooze 1 hour</button><button class="f" id="sw_15">15 more minutes</button></div></div><div id="nextup" class="hidden"><div class="nlabel"></div><div class="nacts"><button class="f" id="n_go">Play now</button><button class="f" id="n_no">Cancel</button></div></div><button id="ccbtn" class="f">Audio &amp; subtitles</button><div id="subtxt"><span id="subin" dir="auto"></span></div><div id="tracks" class="hidden"></div><div id="psig">Mimo IPTV · Developed by Mohamed A. Hassan</div>
 <div id="ctl" class="hidden">
+<button id="c_back" class="cback" aria-label="Back"><svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true" focusable="false"><path d="M15 4.6L7.6 12 15 19.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div id="ctop"><div id="ctitle"></div><div id="cmeta"></div></div>
+<div id="cchips">
+<button id="ch_audio" class="chip" aria-label="Audio"><span class="chk">Audio</span><span class="chv" id="ch_audio_v"></span></button>
+<button id="ch_subs" class="chip" aria-label="Subtitles"><span class="chk">Subtitles</span><span class="chv" id="ch_subs_v"></span></button>
+<button id="ch_next" class="chip" aria-label="Next episode"><span class="chv" id="ch_next_v">Next episode</span></button>
+</div>
 <button id="c_big" class="cbig" aria-label="Play">&#9654;&#65038;</button>
 <div id="cbot">
-<div id="ctime"><span id="ccur">0:00</span><span id="cdur">0:00</span></div>
+<button id="c_pp" class="cb ic" aria-label="Pause">&#9654;&#65038;</button>
+<span id="ctime"><span id="ccur">0:00</span></span>
 <button id="c_seek" class="cseek" tabindex="-1"><div id="cbar"><div id="cfill"></div><div id="cknob"></div><div id="cscrub"></div></div></button>
-<div id="cbtns"><button id="c_pv" class="cb ic" aria-label="Previous"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M7 5v14M19 5.6L9.5 12 19 18.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="c_rw" class="cb ic" aria-label="Back 10 seconds">&#8634;10</button><button id="c_pp" class="cb ic" aria-label="Pause">&#9654;&#65038;</button><button id="c_ff" class="cb ic" aria-label="Forward 10 seconds">&#8635;10</button><button id="c_rs" class="cb ic" aria-label="Start over">&#10226;</button><button id="c_nx" class="cb ic" aria-label="Next"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M17 5v14M5 5.6L14.5 12 5 18.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="csp"></span><button id="c_cc" class="cb ic" aria-label="Audio and subtitles">CC</button><button id="c_st" class="cb ic" aria-label="Settings">&#9881;</button><button id="c_as" class="cb ic" aria-label="Aspect ratio">&#9974;</button><button id="c_sl" class="cb ic" aria-label="Sleep timer">&#9201;&#65038;</button></div>
+<span id="cdur">0:00</span>
+<div id="cbtns"><button id="c_pv" class="cb ic" aria-label="Previous"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M7 5v14M19 5.6L9.5 12 19 18.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="c_rw" class="cb ic" aria-label="Back 10 seconds">&#8634;10</button><button id="c_ff" class="cb ic" aria-label="Forward 10 seconds">&#8635;10</button><button id="c_rs" class="cb ic" aria-label="Start over">&#10226;</button><button id="c_nx" class="cb ic" aria-label="Next"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M17 5v14M5 5.6L14.5 12 5 18.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="c_cc" class="cb ic" aria-label="Audio and subtitles">CC</button><button id="c_st" class="cb ic" aria-label="Settings">&#9881;</button><button id="c_as" class="cb ic" aria-label="Aspect ratio">&#9974;</button><button id="c_sl" class="cb ic" aria-label="Sleep timer">&#9201;&#65038;</button></div>
 </div>
-</div></div>
+</div>
 <script src="js/config.js"></script>
 <script src="js/hls.min.js"></script>
 <script src="js/qr.js"></script>

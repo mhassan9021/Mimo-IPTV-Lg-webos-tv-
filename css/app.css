@@ -1075,3 +1075,36 @@ body.dlgopen #top{display:none}
 .seasons::-webkit-scrollbar{height:0}
 .epcap{position:static;flex:0 0 auto;margin-left:26px}
 body.rtl .epcap{margin-left:0;margin-right:26px}
+
+/* ---- 0.9.80: the player bar follows the reference he sent. A back arrow top
+   left, one row of chips (audio, subtitles, next episode) above a single thin
+   bar: play/pause, elapsed, the track, the total. Nothing else while a title
+   plays, and the whole thing fades when the remote is idle. ---- */
+#ctl::before{height:200px}
+#ctop{display:none}
+.cbig{display:none}
+#c_back{position:absolute;left:52px;top:38px;width:64px;height:64px;padding:0;border:0;border-radius:32px;background:rgba(14,16,24,0.55);color:#fff;line-height:64px;text-align:center;pointer-events:auto;z-index:3}
+#c_back:focus{outline:none;background:#fff;color:#0c0d12;box-shadow:0 0 0 4px rgba(141,107,255,0.9)}
+#cchips{position:absolute;left:64px;right:64px;bottom:148px;display:flex;align-items:center;z-index:3;pointer-events:none}
+.chip{display:none;pointer-events:auto;align-items:center;height:56px;padding:0 26px;margin:0 14px 0 0;border-radius:28px;border:1px solid rgba(255,255,255,0.22);background:rgba(14,16,24,0.66);color:#fff;font:inherit;font-size:21px;font-weight:700;line-height:1;white-space:nowrap}
+.chip.on{display:inline-flex}
+.chip .chk{color:rgba(255,255,255,0.60);margin-right:10px;font-weight:600}
+.chip:focus{outline:none;background:#fff;color:#0c0d12;border-color:#fff;box-shadow:0 0 0 4px rgba(141,107,255,0.9)}
+.chip:focus .chk{color:rgba(12,13,18,0.62)}
+#cbot{display:flex;align-items:center;height:58px;left:64px;right:64px;bottom:46px}
+#cbot>*{align-self:center;margin-top:0;margin-bottom:0}
+#c_pp{flex:0 0 auto;width:58px;height:58px;line-height:56px;margin:0;font-size:23px}
+#ctime{flex:0 0 auto;display:flex;align-items:center;height:58px;line-height:1;font-size:22px;font-weight:700;color:#ececef;margin:0 20px;min-width:56px;text-shadow:0 2px 6px #000}
+#c_seek{flex:1 1 auto;margin:0}
+#cdur{position:static;flex:0 0 auto;display:flex;align-items:center;height:58px;line-height:1;font-size:22px;font-weight:700;color:#b9bdcf;margin:0 0 0 20px;text-shadow:0 2px 6px #000}
+#cbtns{margin:0 0 0 22px}
+#c_rw,#c_ff,#c_rs,#c_cc,#c_as,#c_sl{display:none!important}
+#ctl .cb.ic{width:52px;height:52px;line-height:50px;font-size:20px;background:none;border:0;color:#dfe1ea}
+#ctl .cb.ic:focus{outline:none;background:#fff;color:#0c0d12;border:0;box-shadow:0 0 0 4px rgba(141,107,255,0.9)}
+body.rtl #cchips{direction:rtl}
+body.rtl .chip{margin:0 0 0 14px}
+body.rtl #c_back{left:auto;right:52px}
+body.rtl #ctime{margin:0 20px}
+/* the information line clears the back arrow while the bar is up */
+#player.ctl-on #osd{padding-left:148px}
+body.rtl #player.ctl-on #osd{padding-left:56px;padding-right:148px}
