@@ -52,7 +52,7 @@ function build(){
   ff.onclick=function(){var a=A();if(a.seekBy)a.seekBy(10);sync();};
   mute.onclick=function(){var v=vid();if(!v)return;v.muted=!v.muted;sync();};
   cl.onclick=function(){var a=A();if(a.closePlayer)a.closePlayer();};
-  sl.onclick=function(){click("c_st");};
+  sl.onclick=function(){var a=A();if(a.openSleep)a.openSleep();};
   cc.onclick=function(){click("c_cc");};
   asp.onclick=function(){click("c_st");};
   fs.onclick=function(){
