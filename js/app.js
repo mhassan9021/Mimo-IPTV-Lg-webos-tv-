@@ -985,14 +985,25 @@ function cityPhotos(cg){
       busy=false;
       todo.forEach(function(b){
         var u=m[b.getAttribute("data-city")];if(!u||b._pic)return;b._pic=1;
-        var im=new Image();im.onload=function(){var d=el("div","cphoto");d.style.backgroundImage="url("+u+")";var a=b.querySelector(".cart");if(a&&a.nextSibling)b.insertBefore(d,a.nextSibling);else b.appendChild(d);};
-        im.onerror=function(){};im.src=u;
+        /* 0.9.75: a 196x138 tile does not need the full photograph. Wikimedia
+           originals are several megabytes each, which is what made the grid
+           stutter while scrolling; the 220px thumbnail is the same picture. */
+        var paint=function(src){var d=el("div","cphoto");d.style.backgroundImage="url("+src+")";var a=b.querySelector(".cart");if(a&&a.nextSibling)b.insertBefore(d,a.nextSibling);else b.appendChild(d);};
+        var th=cityThumb(u),im=new Image();
+        im.onload=function(){paint(th||u);};
+        im.onerror=function(){if(!th)return;var im2=new Image();im2.onload=function(){paint(u);};im2.src=u;};
+        im.src=th||u;
       });
     });
   };
   var tm=0,onScroll=function(){clearTimeout(tm);tm=setTimeout(run,150);};
   document.addEventListener("scroll",onScroll,true);document.addEventListener("focusin",onScroll,true);
   setTimeout(run,300);
+}
+function cityThumb(u){
+  var m=/^(https?:\/\/upload\.wikimedia\.org\/wikipedia\/[^\/]+)\/([0-9a-f])\/([0-9a-f]{2})\/([^\/]+)$/.exec(String(u||""));
+  if(!m)return "";
+  return m[1]+"/thumb/"+m[2]+"/"+m[3]+"/"+m[4]+"/220px-"+m[4];
 }
 function cityArt(name,c){
   var h=12;try{var pt=c?window.MimoClock.parts(c):{h:new Date().getHours()};h=pt.h;}catch(e){}
