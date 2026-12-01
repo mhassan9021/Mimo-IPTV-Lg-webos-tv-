@@ -25,7 +25,7 @@ const st1=await p.evaluate(()=>{const box=document.getElementById('adhan');const
 console.log('PREVIEW',JSON.stringify(st1),'clicked',clicked,'before',JSON.stringify(before));
 await p.screenshot({path:'/downloads/t62-adhan-night.png'});
 // pick the green theme
-await p.evaluate(()=>{document.querySelector('#adhan .adsw-green').click();});
+await p.evaluate(()=>{document.querySelector('#adhan .adsw-mamluk').click();});
 await sleep(800);
 const st2=await p.evaluate(()=>{const box=document.getElementById('adhan');
  return{cls:box.className,theme:(function(){try{return Store.prefs().adhanTheme;}catch(e){return 'err';}})(),
