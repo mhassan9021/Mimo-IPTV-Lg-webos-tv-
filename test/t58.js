@@ -37,7 +37,7 @@ async function run(lang,tag){
       lastRight:rr?Math.round(rr.right):null,dialogLeft:Math.round(dr.left),dialogRight:Math.round(dr.right),
       backLeft:bkr?Math.round(bkr.left):null,backRight:bkr?Math.round(bkr.right):null,backBg:bcs?bcs.backgroundColor:null,backRadius:bcs?bcs.borderRadius:null,
       titleLeft:h2r?Math.round(h2r.left):null,titleRight:h2r?Math.round(h2r.right):null,
-      pWhite:pcs?pcs.whiteSpace:null,pScrollW:pEl?pEl.scrollWidth:null,pClientW:pEl?pEl.clientWidth:null,
+      pWhite:pcs?pcs.whiteSpace:null,rowH:Math.round((document.querySelector('#dialog .ep')||{getBoundingClientRect:()=>({height:0})}).getBoundingClientRect().height),barW:Math.round((document.querySelector('#dialog .epbar')||{getBoundingClientRect:()=>({width:0})}).getBoundingClientRect().width),rowW:Math.round((document.querySelector('#dialog .ep')||{getBoundingClientRect:()=>({width:0})}).getBoundingClientRect().width),pScrollW:pEl?pEl.scrollWidth:null,pClientW:pEl?pEl.clientWidth:null,
       backText:bk?bk.textContent.trim():null};});
   // wheel over the list
   const box=await p.$('#dialog .eplist');

@@ -1028,3 +1028,13 @@ body.rtl #adhan .adswlab{left:auto;right:12px}
 .mtchips::-webkit-scrollbar-thumb,.catstrip::-webkit-scrollbar-thumb{background:#2a2e3d;border-radius:6px}
 .qchips{margin:14px 0 0}
 .catstrip{overflow-x:auto;overflow-y:hidden}
+
+/* 0.9.78: the episode progress track runs the full row width with the percentage
+   outside it, and a row is tall enough for its own content so the time-left line
+   is never sliced and the last row is never cut by the list. */
+.ep{height:auto;min-height:158px}
+.epi{height:158px;line-height:158px}
+.epr2{height:158px;line-height:158px}
+.epbrow{max-width:none;margin:8px 0 3px 0}
+.epbar{margin-right:12px}
+.eplist{padding-bottom:14px}
