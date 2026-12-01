@@ -862,3 +862,40 @@ body.rtl .cb.ic{margin:0 0 0 10px}
 body.rtl .cchip{margin:0 0 0 12px}
 .epleft{font-size:19px;color:#9aa0b6;margin-top:2px}
 .eplft{color:#9aa0b6;font-size:19px;margin-left:10px}
+
+/* ---- 0.9.69: bigger posters, the title under the poster and a small rating
+   badge, the way the reference he sent looks. Posters fill the card, the
+   caption sits below it, and the row is taller so two rows fill the screen. ---- */
+.row .card{width:242px;height:414px;background:none;overflow:visible;border-radius:0}
+.row .card>img{height:360px;border-radius:12px}
+.row .card>.ph{height:360px;border-radius:12px}
+.row .card .t{top:368px;bottom:auto;left:2px;right:2px;padding:0;background:none;opacity:1;
+  font-size:20px;line-height:24px;max-height:48px;white-space:normal;overflow:hidden;color:#e6e8f1;text-align:left}
+.row .card .bar{bottom:auto;top:353px;border-radius:0 0 5px 5px;left:2px;right:2px}
+.row .card .mins{bottom:auto;top:310px}
+.row .card:focus .mins{bottom:auto;top:310px}
+.row .card .badge{left:10px;top:10px}
+.row .seeall{height:360px;border-radius:12px;background:#1b1e29;margin-top:0}
+.row .card.land{width:300px;height:186px}
+.row .card.land>img{height:186px;border-radius:12px}
+.row .card.land>.ph{height:186px;border-radius:12px}
+.row .card.land .t{top:auto;bottom:0;left:0;right:0;padding:20px 12px 10px;max-height:90px;
+  background:linear-gradient(rgba(0,0,0,0.00),rgba(0,0,0,0.87));text-align:center}
+.row .strip{padding:18px 56px 26px 56px}
+.row .card:focus,.row .card.focus{transform:scale(1.06)}
+
+/* 0.9.69: the focus ring belongs on the poster, never on the caption under it */
+.row .card:focus,.row .card.focus{box-shadow:none}
+.row .card:focus>img,.row .card.focus>img,.row .card:focus>.ph,.row .card.focus>.ph{
+  box-shadow:0 0 0 3px rgba(255,255,255,0.95),0 16px 40px rgba(0,0,0,0.78)}
+.pf-noglow .row .card:focus>img,.pf-noglow .row .card.focus>img,.pf-noglow .row .card:focus>.ph,.pf-noglow .row .card.focus>.ph{
+  box-shadow:0 0 0 2px rgba(255,255,255,0.95)}
+
+/* 0.9.69: the hero is shorter, so a full row of the bigger posters is visible
+   under it without scrolling */
+.hero{height:500px}
+.hero .art{top:70px;width:250px;height:375px}
+.hero .info{top:120px;width:1010px}
+.hero h1{font-size:58px;line-height:66px;max-height:132px;margin-bottom:12px}
+.hero .meta{font-size:23px;margin-bottom:22px}
+.hero .tag{margin-bottom:10px}
