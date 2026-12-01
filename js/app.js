@@ -529,7 +529,7 @@ function rowDefs(tab){
     var res=histAll.filter(resumable);
     if(res.length)defs.push({title:"Continue Watching",items:res,wide:true,first:true});
     var ml=Store.favItems().filter(function(h){return h.type!=="live";});
-    if(ml.length)defs.push({title:"My List",items:ml});
+    if(ml.length)defs.push({title:"My List",items:ml,plain:true});
     var done=histAll.filter(function(h){return !resumable(h);});
     if(done.length)defs.push({title:"Recently watched",items:done});
     return defs;
@@ -642,9 +642,11 @@ function movieMeta(it,info){
   var m=String(du||"").match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
   if(m){var hh=parseInt(m[1],10),mm=parseInt(m[2],10);du=(hh>0?hh+"h ":"")+(mm>0||hh===0?mm+"m":"");}
   else if(du&&!/[a-z]/i.test(du))du="";
-  if(g)bits.push(g);
+  /* 0.9.84: a mixed-script line reverses itself in Arabic. Keep the genre only
+     when it is Latin; an Arabic genre would drag the numbers out of order. */
+  if(g&&!/[^\x00-\x7F]/.test(g))bits.push(g);
   if(y)bits.push(y);
-  if(du)bits.push(du.trim());
+  if(du)bits.push(du.trim().replace(/ /g,"\u00A0"));
   return bits.join("  \u00B7  ");
 }
 function heroEl(it){
@@ -655,7 +657,7 @@ function heroEl(it){
   h.appendChild(bg);h.appendChild(sh);
   info.appendChild(el("div","tag",it._resume?"Continue watching":it.type==="series"?"Featured series":it.type==="live"?"Live now":"Featured movie"));
   info.appendChild(el("h1","",it.name||""));
-  var meta=el("div","meta",it.type==="movies"?movieMeta(it,it._info):heroMeta(it,it._info));if(it.type==="movies")meta.setAttribute("dir","ltr");var plot=el("div","plot",(it._info&&(it._info.plot||it._info.description))||"");
+  var meta=el("div","meta",it.type==="movies"?movieMeta(it,it._info):heroMeta(it,it._info));if(it.type==="movies"){meta.style.direction="ltr";meta.style.unicodeBidi="isolate";}var plot=el("div","plot",(it._info&&(it._info.plot||it._info.description))||"");
   if(it.type==="movies"){
     var tg=[];
     var now=Date.now();
@@ -685,7 +687,7 @@ function heroEl(it){
   else{var u=infoReq(it);if(u)fetchT(u,15000).then(function(r){return r.json();}).then(function(j){var inf=j&&j.info;if(inf){it._info=inf;fill(inf);}}).catch(function(){});}
   return h;
 }
-function card(it,list,lazy,wide,first){
+function card(it,list,lazy,wide,first,plain){
   var b=el("button","card f"+((it.type==="live"||st.tab==="movies"||wide)?" land":""));b._lazy=!!lazy;
   var ph=el("div","ph",it.name||"");b.appendChild(ph);
   if(it.type!=="live"){var phh=0,phn=String(it.name||"?");for(var phi=0;phi<phn.length;phi++)phh=(phh*31+phn.charCodeAt(phi))%360;ph.style.background="linear-gradient(160deg,hsl("+phh+",46%,32%),hsl("+((phh+40)%360)+",50%,15%))";ph.setAttribute("data-i",initials(phn));ph.className+=" phart";ph.textContent="";ph.appendChild(el("span","",it.name||""));}
@@ -696,7 +698,7 @@ function card(it,list,lazy,wide,first){
   if(it.rating>0&&it.rating<10&&it.type!=="live")b.appendChild(el("div","badge","\u2605 "+it.rating.toFixed(1)));
   var pr=Store.progressOf(it),pre="";
   if(it.type==="series"){var le=lastEpOf(it.name);if(le){pr={pos:le.pos||0,dur:le.dur||0};pre="S"+le.season+" E"+le.ep;}}
-  if(pr&&pr.dur>0&&pr.pos>10&&pr.pos<pr.dur-30){var bar=el("div","bar"),i=document.createElement("i");i.style.width=Math.round(100*pr.pos/pr.dur)+"%";bar.appendChild(i);b.appendChild(bar);b.appendChild(el("div","mins",minsLabel(pr,pre)));if(first&&st.tab==="my"){var mn=b.querySelector(".mins");if(mn)mn.textContent=mn.textContent+"  \u00B7  "+I18N.t("Start next episode");}}
+  if(!plain&&pr&&pr.dur>0&&pr.pos>10&&pr.pos<pr.dur-30){var bar=el("div","bar"),i=document.createElement("i");i.style.width=Math.round(100*pr.pos/pr.dur)+"%";bar.appendChild(i);b.appendChild(bar);b.appendChild(el("div","mins",minsLabel(pr,pre)));if(first&&st.tab==="my"){var mn=b.querySelector(".mins");if(mn)mn.textContent=mn.textContent+"  \u00B7  "+I18N.t("Start next episode");}}
   b._item=it;
   b.onclick=function(){rememberFocus();openItem(it,list);};
   return b;
@@ -865,34 +867,19 @@ function lazyLoad(strip,reach){
   pumpImgs();
 }
 function rowEl(def){
-  var r=el("section","row"),h=el("h2","",def.title);h.appendChild(el("span","",String(def.items.length)));r.appendChild(h);
+  var r=el("section","row"),h=el("h2","",def.title);
+  r.appendChild(h);
   var s=el("div","strip"),shown=def.items.slice(0,ROW_MAX);
   var canAll=def.items.length&&!(shown[0]&&shown[0].type==="live");
   function mkMore(){var m=el("button","card f seeall"+((def.wide||st.tab==="movies")?" land":""),I18N.t("View all\n")+def.items.length);m._catTitle=def.title;
     m.onclick=function(){rememberFocus();openCat(def.title,def.items);};return m;}
-  shown.forEach(function(it,ix){s.appendChild(card(it,shown,true,def.wide,def.first&&ix===0));});lazyLoad(s,0);
+  shown.forEach(function(it,ix){s.appendChild(card(it,shown,true,def.wide,def.first&&ix===0,def.plain));});lazyLoad(s,0);
   s.addEventListener("focusin",function(e){lazyLoad(s,(e.target.offsetLeft||0)+1500);});
   if(canAll){
     s.appendChild(mkMore());
   }
   r.appendChild(s);
-  /* 0.9.29: an arrow at each end of the row says there is more that way.
-     It appears only while that direction still has cards, and a click moves
-     the row one screenful. Nothing moves on its own. */
-  var eR=el("button","sedge r",""),eL=el("button","sedge l","");
-  eR.appendChild(el("span","sg",""));eL.appendChild(el("span","sg",""));
-  eR.title=I18N.t("More");eR.setAttribute("aria-label",I18N.t("More"));
-  eL.title=I18N.t("Back");eL.setAttribute("aria-label",I18N.t("Back"));
-  var upd=function(){
-    var max=s.scrollWidth-s.clientWidth,l=sLeft(s);
-    eR.classList.toggle("on",max>16&&l<max-16);
-    eL.classList.toggle("on",max>16&&l>16);
-  };
-  eR.onclick=function(){sLeftSet(s,Math.min(sLeft(s)+Math.round(s.clientWidth*0.8),s.scrollWidth-s.clientWidth));upd();};
-  eL.onclick=function(){sLeftSet(s,Math.max(0,sLeft(s)-Math.round(s.clientWidth*0.8)));upd();};
-  s.addEventListener("scroll",upd);
-  r.appendChild(eR);r.appendChild(eL);
-  setTimeout(upd,80);setTimeout(upd,600);
+  /* 0.9.84: the row arrow circles are gone; the remote moves a row by itself. */
   return r;
 }
 function appendRows(){
