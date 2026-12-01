@@ -2087,7 +2087,7 @@ function livePageC(c){
   var sWrap=el("div","lsearch");
   var si=document.createElement("input");
   si.className="f lq";si.id="live_q";si.type="text";
-  si.setAttribute("placeholder","Search channels");
+  si.setAttribute("placeholder",I18N.t("Search channels"));
   si.value=live.q||"";
   var sClear=el("button","btn f sm lqclear","\u2715");
   sWrap.appendChild(si);sWrap.appendChild(sClear);colA.appendChild(sWrap);
@@ -2172,7 +2172,7 @@ function livePage(c){
   var bar=el("div","livebar");w.appendChild(bar);
   var db=el("button","btn f lbtn primary","Category: "+catLabel()+"   \u25BE");db.id="live_cat";db.onclick=function(){rememberFocus();liveCatDialog();};bar.appendChild(db);
   var sbi=document.createElement("input");
-  sbi.className="f lbtn lq";sbi.id="live_q";sbi.type="text";sbi.setAttribute("placeholder","Search channels");sbi.value=live.q||"";
+  sbi.className="f lbtn lq";sbi.id="live_q";sbi.type="text";sbi.setAttribute("placeholder",I18N.t("Search channels"));sbi.value=live.q||"";
   sbi.oninput=function(){live.q=sbi.value;if(normTxt(live.q).replace(/\s+/g,"")){live.mode="ch";if(live.cat==="fav")live.cat="all";}live.shown=60;render();var f2=$("live_q");if(f2){f2.focus({preventScroll:true});}};
   bar.appendChild(sbi);
   if(live.q){var cl=el("button","btn f lbtn","Clear search");cl.onclick=function(){live.q="";live.shown=60;render();var f=$("live_cat");if(f)f.focus({preventScroll:true});};bar.appendChild(cl);}
@@ -3125,8 +3125,8 @@ function showDetail(it){
       var y=(info.releasedate||info.releaseDate||info.year||it.year||"").toString().slice(0,4);if(y)bits.push(y);
       if(info.genre)bits.push(String(info.genre));
       if(info.duration)bits.push(String(info.duration));
-      var r=Parse.ratingOf(info),lab="IMDb";
-      if(!(r>0)&&d._state.tmdbRating>0){r=d._state.tmdbRating;lab="TMDB";}
+      var r=Parse.ratingOf(info),lab=I18N.t("IMDb");
+      if(!(r>0)&&d._state.tmdbRating>0){r=d._state.tmdbRating;lab=I18N.t("TMDB");}
       if(r>0)bits.push("\u2605 "+r.toFixed(1)+"/10 "+lab);
       meta.textContent=bits.join(" \u00B7 ");
     };

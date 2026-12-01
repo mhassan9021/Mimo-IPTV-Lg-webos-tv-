@@ -90,7 +90,7 @@ var AR={
 "Added to favourites: ":"أضيف إلى المفضلة: ","Removed from favourites: ":"أزيل من المفضلة: ",
 "♡  Add to favourites":"♡  إضافة إلى المفضلة","♥  In favourites (OK to remove)":"♥  في المفضلة (OK للإزالة)",
 /* player, tracks, subtitles */
-"Subtitles":"الترجمة","Audio language":"لغة الصوت","Subtitles from a link (.srt or .vtt)":"ترجمة من رابط (.srt أو .vtt)","Load subtitles":"تحميل الترجمة","Find subtitles / player settings":"البحث عن ترجمة / إعدادات المشغل",
+"Subtitles":"الترجمة","IMDb":"تقييم","TMDB":"تقييم","Audio language":"لغة الصوت","Subtitles from a link (.srt or .vtt)":"ترجمة من رابط (.srt أو .vtt)","Load subtitles":"تحميل الترجمة","Find subtitles / player settings":"البحث عن ترجمة / إعدادات المشغل",
 "SubDL key: ":"مفتاح SubDL: ","This stream has no subtitle tracks. You can load a .srt or .vtt file from a link below.":"هذا البث بلا مسارات ترجمة. يمكنك تحميل ملف .srt أو .vtt من رابط أدناه.",
 "No audio choice reported: the stream has one audio track, or this TV's player does not expose track switching.":"لا خيار صوت متاح: البث له مسار صوتي واحد، أو مشغل هذا التلفاز لا يتيح تبديل المسارات.",
 "Your audio and subtitle language choice is remembered for next time. Back closes this panel.":"يُحفظ اختيارك للغة الصوت والترجمة للمرة القادمة. زر الرجوع يغلق هذه اللوحة.",

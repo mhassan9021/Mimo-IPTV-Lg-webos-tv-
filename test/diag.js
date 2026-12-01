@@ -1,0 +1,10 @@
+const pp=require('/downloads/tvplayer/node_modules/puppeteer-core');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await pp.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+const p=await b.newPage();await p.setViewport({width:1920,height:1080});
+p.on('requestfailed',r=>console.log('FAIL',r.url().slice(0,70),r.failure()&&r.failure().errorText));
+await p.goto('http://127.0.0.1:8100/index.html');
+await p.evaluate(()=>{localStorage.clear();localStorage.setItem('sources',JSON.stringify([{id:'s1',name:'اشتراكي',kind:'xtream',server:'http://127.0.0.1:8099',user:'u',pass:'pw'}]));localStorage.setItem('active','"s1"');localStorage.setItem('prefs',JSON.stringify({lang:'ar'}));});
+await p.goto('http://127.0.0.1:8100/index.html?nogate');await sleep(6000);
+console.log(JSON.stringify(await p.evaluate(()=>{const im=[].slice.call(document.querySelectorAll('.row .card img')).slice(0,4);
+ return {n:document.querySelectorAll('.row .card img').length,im:im.map(x=>({src:x.src.slice(0,55),cw:x.complete,w:x.naturalWidth,op:getComputedStyle(x).opacity}))};})));
+await b.close();})();

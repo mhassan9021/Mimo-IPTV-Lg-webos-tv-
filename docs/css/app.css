@@ -1110,3 +1110,6 @@ body.rtl #ctime{margin:0 20px}
 /* the information line clears the back arrow while the bar is up */
 #player.ctl-on #osd{padding-left:148px}
 body.rtl #player.ctl-on #osd{padding-left:56px;padding-right:148px}
+/* ---- 0.9.81: the More Like This strip shows the title under the poster ---- */
+.det .mstrip .card{height:252px}
+.det .mstrip .card>img{height:196px;border-radius:10px}
