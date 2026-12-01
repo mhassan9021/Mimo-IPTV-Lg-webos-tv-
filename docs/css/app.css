@@ -1205,3 +1205,7 @@ body.rtl .hero .meta .mtag{margin-left:0;margin-right:26px}
 .myhead+.rows .row:first-child h2{margin-top:0}
 .myhead h1{font-size:46px;font-weight:800}
 body.rtl .myhead{padding:126px 56px 30px;text-align:right}
+
+/* 0.9.83: a wide row's "View all" card was built portrait and stretched the
+   whole strip, leaving a tall empty band under every Movies row. */
+.card.land.seeall{width:300px;height:186px;align-items:center;justify-content:center;text-align:center}

@@ -655,7 +655,7 @@ function heroEl(it){
   h.appendChild(bg);h.appendChild(sh);
   info.appendChild(el("div","tag",it._resume?"Continue watching":it.type==="series"?"Featured series":it.type==="live"?"Live now":"Featured movie"));
   info.appendChild(el("h1","",it.name||""));
-  var meta=el("div","meta",it.type==="movies"?movieMeta(it,it._info):heroMeta(it,it._info)),plot=el("div","plot",(it._info&&(it._info.plot||it._info.description))||"");
+  var meta=el("div","meta",it.type==="movies"?movieMeta(it,it._info):heroMeta(it,it._info));if(it.type==="movies")meta.setAttribute("dir","ltr");var plot=el("div","plot",(it._info&&(it._info.plot||it._info.description))||"");
   if(it.type==="movies"){
     var tg=[];
     var now=Date.now();
@@ -868,7 +868,7 @@ function rowEl(def){
   var r=el("section","row"),h=el("h2","",def.title);h.appendChild(el("span","",String(def.items.length)));r.appendChild(h);
   var s=el("div","strip"),shown=def.items.slice(0,ROW_MAX);
   var canAll=def.items.length&&!(shown[0]&&shown[0].type==="live");
-  function mkMore(){var m=el("button","card f seeall"+(def.wide?" land":""),I18N.t("View all\n")+def.items.length);m._catTitle=def.title;
+  function mkMore(){var m=el("button","card f seeall"+((def.wide||st.tab==="movies")?" land":""),I18N.t("View all\n")+def.items.length);m._catTitle=def.title;
     m.onclick=function(){rememberFocus();openCat(def.title,def.items);};return m;}
   shown.forEach(function(it,ix){s.appendChild(card(it,shown,true,def.wide,def.first&&ix===0));});lazyLoad(s,0);
   s.addEventListener("focusin",function(e){lazyLoad(s,(e.target.offsetLeft||0)+1500);});
