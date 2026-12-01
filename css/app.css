@@ -1171,13 +1171,15 @@ body.rtl .epm{padding:2px 24px 0 0}
    filling the right of the frame with no border. Purple marks the focus. ---- */
 #dialog.ser{background:#0b0d14;padding:0}
 .serwrap{position:absolute;left:0;top:0;right:0;bottom:0}
-.serart{position:absolute;right:0;top:0;width:60%;height:100%;background-color:#10131c;background-size:cover;background-position:center}
+.serart{position:absolute;right:0;top:0;width:60%;height:100%;background-color:#10131c;background-size:cover;background-position:center;filter:brightness(0.86) saturate(0.94)}
 .serart::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(90deg,#0b0d14 0%,rgba(11,13,20,0.72) 18%,rgba(11,13,20,0) 52%)}
 body.rtl .serart{right:auto;left:0}
 body.rtl .serart::after{background:linear-gradient(270deg,#0b0d14 0%,rgba(11,13,20,0.72) 18%,rgba(11,13,20,0) 52%)}
 .serleft{position:absolute;left:70px;top:60px;width:660px;z-index:2}
 body.rtl .serleft{left:auto;right:70px}
-.serlogo{font-size:54px;font-weight:800;line-height:1.05;margin-bottom:16px}
+.serlogo{font-size:54px;font-weight:800;line-height:1.05;margin-bottom:16px;overflow-wrap:break-word}
+.serlogo.long{font-size:44px}
+.serlogo.xlong{font-size:36px}
 .sermeta{font-size:21px;color:#b9bfd2}
 .serep{font-size:30px;font-weight:700;margin-top:24px;line-height:1.2}
 .serplot{font-size:21px;color:#c3c8d8;line-height:1.45;margin-top:10px;max-width:660px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -1187,3 +1189,19 @@ body.rtl .serleft{left:auto;right:70px}
 .sbtn:focus{outline:none;background:#8d6bff;color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,0.25)}
 #dialog.ser .epact{background:rgba(255,255,255,0.10)}
 #dialog.ser .epact:focus{background:#8d6bff;color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,0.25)}
+
+/* 0.9.83: the footer hint sat straight on the still and vanished into it. Give
+   it its own plate so it stays readable on any artwork, and keep it inside the
+   frame on both sides. */
+#dialog.ser .hints,#dialog.eps .hints{position:absolute;left:70px;bottom:22px;z-index:5;background:rgba(11,13,20,0.82);padding:8px 16px;border-radius:10px;margin:0}
+body.rtl #dialog.ser .hints,body.rtl #dialog.eps .hints{left:auto;right:70px}
+/* 0.9.83: Movies billboard tags, on the metadata line, low contrast, not buttons. */
+.hero .meta .mtag{display:inline-block;font-size:19px;color:#cfd3e2;margin-left:26px;opacity:.85}
+body.rtl .hero .meta .mtag{margin-left:0;margin-right:26px}
+
+/* 0.9.83: My section. The next-episode line under the first Continue Watching
+   card, and a slightly taller wide card so the progress bar and the line fit. */
+.myhead{padding:126px 56px 30px}
+.myhead+.rows .row:first-child h2{margin-top:0}
+.myhead h1{font-size:46px;font-weight:800}
+body.rtl .myhead{padding:126px 56px 30px;text-align:right}

@@ -2,7 +2,7 @@
    any string missing from AR shows in English, so nothing ever breaks. */
 (function(){
 var AR={
-"More Episodes":"المزيد من الحلقات","More Like This":"مشابه لهذا","Seasons":"مواسم","Season":"موسم","episodes":"حلقة",
+"My":"قائمتي","Continue Watching":"متابعة المشاهدة","My List":"قائمتي","Start next episode":"ابدأ الحلقة التالية","Recently watched":"شوهد مؤخراً","More Episodes":"المزيد من الحلقات","More Like This":"مشابه لهذا","Seasons":"مواسم","Season":"موسم","episodes":"حلقة",
 /* 0.9.68 */
 "Start over":"من البداية","Movie categories":"فئات الأفلام","Series categories":"فئات المسلسلات","All movies":"كل الأفلام","All series":"كل المسلسلات",
 "Resumed at":"تم الاستئناف من","Reconnecting to the stream...":"جارٍ إعادة الاتصال بالبث...","The stream stopped answering. Reconnecting...":"توقف البث عن الاستجابة. جارٍ إعادة الاتصال...",
