@@ -90,8 +90,8 @@ function backKey(){
 function scrollBox(el,dx,dy){
   /* 0.9.76: two passes. A real scroll container (auto/scroll) always wins over a
      clipped card, so a row whose text overflows can never swallow the wheel. */
-  var modes=[["auto","scroll"],["hidden"]],pass,n,cs,ov;
-  for(pass=0;pass<2;pass++){
+  var modes=[["auto","scroll"]],pass,n,cs,ov;
+  for(pass=0;pass<1;pass++){
     n=el;
     while(n&&n.nodeType===1&&n!==document.body){
       cs=getComputedStyle(n);

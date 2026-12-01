@@ -520,9 +520,12 @@ body.rtl #credit{right:auto;left:56px}
 #psig{position:absolute;right:48px;bottom:26px;width:724px;text-align:center;font-size:18px;color:#7f87a1;z-index:6;display:none}
 #tracks:not(.hidden)+#psig{display:block}
 /* desktop comfort: panels scroll with a mouse or touchpad */
-.settings{height:1080px;padding-top:150px}
+.settings{position:fixed;top:0;left:0;width:1920px;height:1080px;box-sizing:border-box;padding:150px 0 0 48px}
 .spane{max-height:920px;overflow-y:auto;overflow-x:hidden;padding-bottom:120px;padding-right:48px}
 body.rtl .settings{padding:150px 48px 0 0}
+.srail{overflow-y:auto;max-height:880px;padding-bottom:12px}
+.srail::-webkit-scrollbar{width:8px}
+.srail::-webkit-scrollbar-thumb{background:#2a2e3d;border-radius:6px}
 body.rtl .spane{padding-right:0;padding-left:48px}
 body.rtl .tml{margin-right:0;margin-left:40px}
 #content::-webkit-scrollbar,.spane::-webkit-scrollbar{width:8px;height:8px}
