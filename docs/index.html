@@ -77,4 +77,29 @@
 <script src="js/quran.js"></script>
 <script src="js/pointer.js"></script>
 <script src="js/mousebar.js"></script>
+<script>
+/* 0.9.76: the app is a fixed 1920x1080 stage. On a window that is smaller (a
+   laptop at 125% scaling, a resized window) the stage used to be clipped at the
+   right, which showed up as a dark strip beside the video. Scale the stage to
+   the real window and centre it instead. On a 1920x1080 TV this is scale(1). */
+(function(){
+  var W=1920,H=1080;
+  function fit(){
+    var vw=document.documentElement.clientWidth||window.innerWidth||W;
+    var vh=document.documentElement.clientHeight||window.innerHeight||H;
+    var s=Math.min(vw/W,vh/H);if(!(s>0)||s>1)s=1;
+    var st=document.body.style;
+    st.transformOrigin="top left";
+    st.transform=(s===1)?"":"scale("+s+")";
+    st.position="fixed";
+    st.left=Math.round((vw-W*s)/2)+"px";
+    st.top=Math.round((vh-H*s)/2)+"px";
+    window.__stageScale=s;
+  }
+  window.addEventListener("resize",fit);
+  window.addEventListener("orientationchange",fit);
+  if(document.readyState!=="loading")fit();else document.addEventListener("DOMContentLoaded",fit);
+  window.__stageFit=fit;
+})();
+</script>
 </body></html>
