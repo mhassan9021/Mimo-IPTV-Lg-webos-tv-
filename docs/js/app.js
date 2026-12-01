@@ -3351,6 +3351,7 @@ function play(items,idx){
     player.progT=setInterval(saveProgress,5000);
     startVodWatch(v);
   }
+  player.loading=!player.live;
   var p=v.play();if(p&&p.catch)p.catch(function(){});
   showCtl(player.live?"c_pp":"c_seek");
   /* 0.9.31: while a title is opening the screen is black; say what is happening
@@ -3358,7 +3359,7 @@ function play(items,idx){
   clearTimeout(player.loadT);
   if(!player.live){
     osd(I18N.t("Loading..."),true);
-    var clearLoad=function(){clearTimeout(player.loadT);var o=$("osd");if(o&&o.textContent===I18N.t("Loading...")){o.classList.add("fade");var cb=$("ccbtn");if(cb)cb.classList.add("fade");}};
+    var clearLoad=function(){player.loading=false;clearTimeout(player.loadT);var o=$("osd");if(o&&o.textContent===I18N.t("Loading...")){o.classList.add("fade");var cb=$("ccbtn");if(cb)cb.classList.add("fade");}};
     v.onplaying=clearLoad;v.onloadeddata=clearLoad;v.addEventListener("timeupdate",function tu(){if(v.currentTime>0.3&&!v.paused){v.removeEventListener("timeupdate",tu);clearLoad();}});
     player.loadT=setTimeout(function(){
       var vv=$("video");
@@ -3368,6 +3369,10 @@ function play(items,idx){
       }
     },15000);
   }
+  /* 0.9.79: a stream that goes quiet mid-episode used to freeze the picture with
+     no word at all. Say it is buffering, and take the word back when frames move. */
+  v.onwaiting=function(){if(player.live||player.audio||player.loading)return;osd(I18N.t("Buffering..."),true);};
+  v.onplaying=function(){player.loading=false;if(!player.live){var o2=$("osd");if(o2&&o2.textContent===I18N.t("Buffering...")){o2.classList.add("fade");var c2=$("ccbtn");if(c2)c2.classList.add("fade");}}};
   v.onerror=function(){clearTimeout(player.loadT);if(player.stages&&player.stageNext){player.stageNext();return;}
     if(!player.live&&!player.audio&&(player.lastPos>1||v.currentTime>1)){vodReload(player.lastPos||v.currentTime,I18N.t("The stream stopped answering. Reconnecting..."));return;}
     osd(I18N.t("Cannot play this stream."),true);};
@@ -3909,12 +3914,19 @@ function updateCtl(){
   $("cfill").style.width=(d&&!player.live?Math.min(100,100*c/d):0)+"%";$("cknob").style.left=(d&&!player.live?Math.min(100,100*c/d):0)+"%";
   $("c_pp").textContent=v.paused?"\u25B6":"\u275A\u275A";
   var bg0=$("c_big");if(bg0)bg0.textContent=v.paused?"\u25B6":"\u275A\u275A";
+  /* 0.9.79: before the first frame arrives the player is loading, not paused.
+     Drawing the pause glyph over a black screen said "paused" when it was not. */
+  var loading=!!player.loading;
+  $("c_pp").style.visibility=loading?"hidden":"";
+  if(bg0)bg0.style.visibility=loading?"hidden":"";
   var vod=!player.live;
   $("c_seek").style.display=vod?"block":"none";$("ctime").style.display=vod?"block":"none";
   $("c_rw").style.display=vod?"inline-block":"none";$("c_ff").style.display=vod?"inline-block":"none";
   $("c_nx").style.display=(hasNext()||(it.quran&&canNext()))?"inline-block":"none";
 }
 function showCtl(focusId){
+  /* one bar only: the mouse bar steps aside whenever the remote bar opens */
+  if(window.__mbarHide)window.__mbarHide();
   var was=ctl.vis;ctl.vis=true;$("ctl").classList.remove("hidden");paintTitle();var pl0=$("player");if(pl0)pl0.classList.add("ctl-on");updateCtl();
   clearInterval(ctl.tick);ctl.tick=setInterval(updateCtl,500);
   clearTimeout(ctl.t);ctl.t=setTimeout(hideCtl,5000);
