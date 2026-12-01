@@ -1267,20 +1267,32 @@ body.rtl .ppr{padding-left:0;padding-right:36px}
 .ppg.g-maghrib{color:#ff8a5c}
 .ppg.g-isha{color:#a7b8ff}
 .pptile.on .ppg{color:#fff}
-.praypage.pd-fajr{background:radial-gradient(circle at 74% 12%,rgba(150,120,255,0.42),rgba(20,16,60,0) 52%),linear-gradient(180deg,#1a1140 0%,#241a56 46%,#120e2c 100%)}
-.praypage.pd-sunrise{background:radial-gradient(circle at 78% 10%,rgba(255,196,120,0.55),rgba(60,36,40,0) 54%),linear-gradient(180deg,#6b3f3a 0%,#4a2e38 48%,#241a26 100%)}
-.praypage.pd-dhuhr{background:radial-gradient(circle at 50% 0%,rgba(190,225,255,0.60),rgba(40,60,100,0) 56%),linear-gradient(180deg,#3d5f92 0%,#2c4468 50%,#141d2e 100%)}
-.praypage.pd-asr{background:radial-gradient(circle at 76% 14%,rgba(255,196,90,0.60),rgba(70,50,20,0) 56%),linear-gradient(180deg,#6b5122 0%,#4a3818 50%,#201a10 100%)}
-.praypage.pd-maghrib{background:radial-gradient(circle at 72% 26%,rgba(255,124,70,0.62),rgba(80,24,30,0) 58%),linear-gradient(180deg,#8a2c26 0%,#5e1c22 48%,#240d12 100%)}
+.praypage.pd-fajr{background:radial-gradient(circle at 74% 12%,rgba(140,118,225,0.40),rgba(20,16,60,0) 52%),linear-gradient(180deg,#191338 0%,#221b4c 46%,#110e28 100%)}
+.praypage.pd-sunrise{background:radial-gradient(circle at 78% 10%,rgba(238,196,142,0.50),rgba(60,36,40,0) 54%),linear-gradient(180deg,#5e3c38 0%,#43303a 48%,#221a24 100%)}
+.praypage.pd-dhuhr{background:radial-gradient(circle at 50% 0%,rgba(184,214,240,0.52),rgba(40,60,100,0) 56%),linear-gradient(180deg,#33507c 0%,#263a58 50%,#131b29 100%)}
+.praypage.pd-asr{background:radial-gradient(circle at 76% 14%,rgba(236,196,120,0.54),rgba(70,50,20,0) 56%),linear-gradient(180deg,#5e4a28 0%,#42331c 50%,#1d1810 100%)}
+.praypage.pd-maghrib{background:radial-gradient(circle at 72% 26%,rgba(232,138,104,0.54),rgba(80,24,30,0) 58%),linear-gradient(180deg,#75302f 0%,#512329 48%,#200e12 100%)}
 .praypage.pd-isha{background:radial-gradient(circle at 78% 16%,rgba(120,110,220,0.22),rgba(6,8,18,0) 50%),linear-gradient(180deg,#080b16 0%,#0a0d18 55%,#05060b 100%)}
 .ppnext .ppnxg{display:inline-block;width:44px;height:44px;vertical-align:-8px;margin-right:12px;color:#33d6c5}
 .ppnext .ppnxg svg{width:44px;height:44px}
 body.rtl .ppnext .ppnxg{margin-right:0;margin-left:12px}
 /* 0.9.87: the cards take a tint of the same hour, so the whole screen reads as
    that time of day and not only the edges. The filled tile keeps its purple. */
-.praypage.pd-fajr .ppcard,.praypage.pd-fajr .ppdua{background:rgba(26,20,58,0.88);border-color:rgba(150,120,255,0.34)}
-.praypage.pd-sunrise .ppcard,.praypage.pd-sunrise .ppdua{background:rgba(62,40,42,0.88);border-color:rgba(255,196,120,0.34)}
-.praypage.pd-dhuhr .ppcard,.praypage.pd-dhuhr .ppdua{background:rgba(28,46,72,0.88);border-color:rgba(190,225,255,0.34)}
-.praypage.pd-asr .ppcard,.praypage.pd-asr .ppdua{background:rgba(60,46,22,0.88);border-color:rgba(255,196,90,0.34)}
-.praypage.pd-maghrib .ppcard,.praypage.pd-maghrib .ppdua{background:rgba(66,26,30,0.88);border-color:rgba(255,124,70,0.34)}
-.praypage.pd-isha .ppcard,.praypage.pd-isha .ppdua{background:rgba(16,19,32,0.90);border-color:rgba(141,107,255,0.28)}
+.praypage.pd-fajr .ppcard{background:rgba(26,20,58,0.88);border-color:rgba(150,120,255,0.34)}
+.praypage.pd-sunrise .ppcard{background:rgba(52,40,42,0.88);border-color:rgba(238,196,142,0.30)}
+.praypage.pd-dhuhr .ppcard{background:rgba(26,38,58,0.90);border-color:rgba(184,214,240,0.30)}
+.praypage.pd-asr .ppcard{background:rgba(52,42,24,0.90);border-color:rgba(236,196,120,0.30)}
+.praypage.pd-maghrib .ppcard{background:rgba(54,28,32,0.90);border-color:rgba(232,138,104,0.30)}
+.praypage.pd-isha .ppcard{background:rgba(16,19,32,0.90);border-color:rgba(141,107,255,0.28)}
+
+/* 0.9.87: on the light hours the text outside the cards has to darken or it
+   disappears. The dua stays on one neutral dark card in every period. */
+.ppdua{background:rgba(16,18,26,0.92);border-color:rgba(51,214,197,0.28)}
+
+
+/* 0.9.87: the title and city sit on their own dark plate, so the page can be as
+   bright as its hour needs and the words stay white and readable. */
+.ppttl{display:inline-block;background:rgba(8,10,16,0.74);border:1px solid rgba(255,255,255,0.10);border-radius:20px;padding:10px 30px 12px}
+.ppttl h1{color:#eceef5}
+.ppcity{color:#c2c8db}
+.ppbtn{background:rgba(8,10,16,0.60);color:#eceef5}
