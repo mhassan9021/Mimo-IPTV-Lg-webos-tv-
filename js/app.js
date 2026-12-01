@@ -3359,7 +3359,7 @@ function play(items,idx){
   clearTimeout(player.loadT);
   if(!player.live){
     osd(I18N.t("Loading..."),true);
-    var clearLoad=function(){player.loading=false;clearTimeout(player.loadT);var o=$("osd");if(o&&o.textContent===I18N.t("Loading...")){o.classList.add("fade");var cb=$("ccbtn");if(cb)cb.classList.add("fade");}};
+    var clearLoad=function(){player.loading=false;clearTimeout(player.loadT);fadeOsd();};
     v.onplaying=clearLoad;v.onloadeddata=clearLoad;v.addEventListener("timeupdate",function tu(){if(v.currentTime>0.3&&!v.paused){v.removeEventListener("timeupdate",tu);clearLoad();}});
     player.loadT=setTimeout(function(){
       var vv=$("video");
@@ -3372,7 +3372,7 @@ function play(items,idx){
   /* 0.9.79: a stream that goes quiet mid-episode used to freeze the picture with
      no word at all. Say it is buffering, and take the word back when frames move. */
   v.onwaiting=function(){if(player.live||player.audio||player.loading)return;osd(I18N.t("Buffering..."),true);};
-  v.onplaying=function(){player.loading=false;if(!player.live){var o2=$("osd");if(o2&&o2.textContent===I18N.t("Buffering...")){o2.classList.add("fade");var c2=$("ccbtn");if(c2)c2.classList.add("fade");}}};
+  v.onplaying=function(){player.loading=false;fadeOsd();};
   v.onerror=function(){clearTimeout(player.loadT);if(player.stages&&player.stageNext){player.stageNext();return;}
     if(!player.live&&!player.audio&&(player.lastPos>1||v.currentTime>1)){vodReload(player.lastPos||v.currentTime,I18N.t("The stream stopped answering. Reconnecting..."));return;}
     osd(I18N.t("Cannot play this stream."),true);};
@@ -3458,6 +3458,16 @@ function closePlayer(){
     var sv={type:"series",id:"s"+it0.seriesId,seriesId:it0.seriesId,name:it0.show||it0.showName||it0.name,logo:it0.logo||""};
     setTimeout(function(){try{episodesDialog(sv,it0.id);}catch(e){restoreFocus();}},40);return;}
   restoreFocus();
+}
+/* 0.9.79: an information line that is asked to stay used to stay for ever if
+   the call that was supposed to clear it never matched its exact words, and the
+   leftovers sat at the top of the picture like a ghost title. Anything that is
+   not an error now clears as soon as frames are moving. */
+function fadeOsd(){
+  var o=$("osd");if(!o)return;
+  var tx=o.textContent||"";
+  if(/Cannot|not answering|Reconnecting|wrong|expired/i.test(tx))return;
+  o.classList.add("fade");var c=$("ccbtn");if(c)c.classList.add("fade");
 }
 function osd(t,keep){var o=$("osd"),c=$("ccbtn");o.textContent=t;o.classList.remove("fade");c.classList.remove("fade");clearTimeout(player.osdTimer);if(!keep)player.osdTimer=setTimeout(function(){o.classList.add("fade");c.classList.add("fade");},3500);}
 function refreshProgress(){if(st.view==="rows"&&st.tab==="home"){var y=$("content").scrollTop;render();$("content").scrollTop=y;}}
@@ -3932,7 +3942,7 @@ function showCtl(focusId){
   clearTimeout(ctl.t);ctl.t=setTimeout(hideCtl,5000);
   if(!was||focusId){var f=$(focusId||(player.live?"c_pp":"c_seek"));if(f)f.focus({preventScroll:true});}
 }
-function hideCtl(){ctl.vis=false;clearInterval(ctl.tick);clearTimeout(ctl.t);$("ctl").classList.add("hidden");var pt0=$("ptitle");if(pt0)pt0.style.display="none";var pl1=$("player");if(pl1)pl1.classList.remove("ctl-on");if(document.activeElement&&document.activeElement.blur&&$("ctl").contains(document.activeElement))document.activeElement.blur();}
+function hideCtl(){if(!$("video").paused)fadeOsd();ctl.vis=false;clearInterval(ctl.tick);clearTimeout(ctl.t);$("ctl").classList.add("hidden");var pt0=$("ptitle");if(pt0)pt0.style.display="none";var pl1=$("player");if(pl1)pl1.classList.remove("ctl-on");if(document.activeElement&&document.activeElement.blur&&$("ctl").contains(document.activeElement))document.activeElement.blur();}
 function togglePlay(){var v=$("video");if(v.paused)v.play();else v.pause();updateCtl();}
 (function(){var b=document.getElementById("c_big");if(b)b.onclick=function(){togglePlay();showCtl();};})();
 function ctlKey(k){
