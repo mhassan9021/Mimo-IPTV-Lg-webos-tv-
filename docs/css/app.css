@@ -1089,6 +1089,7 @@ body.rtl .epcap{margin-left:0;margin-right:26px}
 .chip{display:none;pointer-events:auto;align-items:center;height:56px;padding:0 26px;margin:0 14px 0 0;border-radius:28px;border:1px solid rgba(255,255,255,0.22);background:rgba(14,16,24,0.66);color:#fff;font:inherit;font-size:21px;font-weight:700;line-height:1;white-space:nowrap}
 .chip.on{display:inline-flex}
 .chip .chk{color:rgba(255,255,255,0.60);margin-right:10px;font-weight:600}
+.chip .chv{unicode-bidi:plaintext}
 .chip:focus{outline:none;background:#fff;color:#0c0d12;border-color:#fff;box-shadow:0 0 0 4px rgba(141,107,255,0.9)}
 .chip:focus .chk{color:rgba(12,13,18,0.62)}
 #cbot{display:flex;align-items:center;height:58px;left:64px;right:64px;bottom:46px}
@@ -1103,6 +1104,7 @@ body.rtl .epcap{margin-left:0;margin-right:26px}
 #ctl .cb.ic:focus{outline:none;background:#fff;color:#0c0d12;border:0;box-shadow:0 0 0 4px rgba(141,107,255,0.9)}
 body.rtl #cchips{direction:rtl}
 body.rtl .chip{margin:0 0 0 14px}
+body.rtl .chip .chk{margin-right:0;margin-left:10px}
 body.rtl #c_back{left:auto;right:52px}
 body.rtl #ctime{margin:0 20px}
 /* the information line clears the back arrow while the bar is up */
