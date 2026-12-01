@@ -2456,7 +2456,7 @@ document.addEventListener("focusin",function(e){
 
 /* ---------- dialogs ---------- */
 function showDialog(build,cls){
-  var d=$("dialog");d.textContent="";d.className=cls||"";build(d);d.classList.remove("hidden");
+  var d=$("dialog");d.textContent="";d.className=cls||"";document.body.classList.add("dlgopen");build(d);d.classList.remove("hidden");
   var f=Nav.focusables()[0];if(f)f.focus({preventScroll:true});
 }
 function exitApp(){if(window.webOS&&webOS.platformBack)webOS.platformBack();else if(window.tizen&&tizen.application){try{tizen.application.getCurrentApplication().exit();}catch(e){window.close();}}else if(andOK())window.MimoNative.exit();else window.close();}
@@ -2473,7 +2473,12 @@ function confirmExit(){
     setTimeout(function(){ex.focus({preventScroll:true});},30);
   });
 }
-function closeDialog(){if(st.phoneTimer){clearInterval(st.phoneTimer);st.phoneTimer=0;try{luna("phoneStop",{},3000).catch(function(){});}catch(e){}}var d=$("dialog");d.classList.add("hidden");d.textContent="";restoreFocus();}
+function closeDialog(){var d0=$("dialog");document.body.classList.remove("dlgopen");if(st.phoneTimer){clearInterval(st.phoneTimer);st.phoneTimer=0;try{luna("phoneStop",{},3000).catch(function(){});}catch(e){}}
+  /* 0.9.78: a dialog can name where Back should go. The episode list uses it to
+     return to the series page it was opened from, instead of dropping the viewer
+     all the way out to the grid. */
+  var hk=d0._onBack;if(hk&&!d0.classList.contains("hidden")){d0._onBack=null;hk();return;}
+  var d=d0;d.classList.add("hidden");d.textContent="";restoreFocus();}
 function field(d,label,id,type,val){d.appendChild(el("label","",label));var i=document.createElement("input");i.className="f";i.id=id;i.type=type||"text";i.value=val||"";i.autocapitalize="off";i.autocomplete="off";d.appendChild(i);return i;}
 function passSync(){var i=$("f_pass");if(!i)return;var on=i.type==="text",els=document.querySelectorAll("[data-passtog]");for(var k=0;k<els.length;k++){els[k].textContent=els[k].getAttribute("data-passtog")==="long"?(on?"Hide password":"Show password"):(on?"Hide":"Show");}}
 function passToggle(){var i=$("f_pass");if(!i)return;i.type=i.type==="password"?"text":"password";passSync();}
@@ -2730,27 +2735,44 @@ function fmtDur(x){x=String(x||"");var m=/^(\d+):(\d+)(?::(\d+))?$/.exec(x);if(m
    key) and cache them on the TV; with no confident match the row falls back
    to "<Series name> - S1 E01". */
 function normShowName(s){s=String(s||"").toLowerCase();try{s=s.normalize("NFD").replace(/[\u0300-\u036f]/g,"");}catch(e){}return s.replace(/\([^)]*\)/g," ").replace(/[^\w\u0600-\u06FF]+/g," ").replace(/\s+/g," ").replace(/^ | $/g,"");}
-function lookupEpTitles(showName,done){
-  var KEY="mimo.epttl.v1",cache={};try{cache=JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(e){}
+function cleanSummary(h){
+  var s=String(h||"").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#0?39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/\s+/g," ").replace(/^ | $/g,"");
+  if(s.length>260)s=s.slice(0,257).replace(/[ ,;:.\-]*$/,"")+"\u2026";
+  return s;
+}
+function tvmazeBase(){return window.__tvmazeBase||"https://api.tvmaze.com";}
+/* 0.9.78: one free lookup per series fills the three things the provider leaves
+   empty: the real episode name, a plot line and a still for each episode. TVMaze
+   needs no key and no account. The answer is cached on the TV for a week, so a
+   series is asked once and the list opens instantly after that. */
+function lookupEpData(showName,done){
+  var KEY="mimo.epttl.v2",cache={};try{cache=JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(e){}
   var q=normShowName(showName),hit=q&&cache[q],now=Date.now();
   if(hit&&(now-hit.ts<(hit.map?7*864e5:864e5))){done(hit.map||null);return;}
   if(!q){done(null);return;}
   var save=function(map){cache[q]={ts:now,map:map};try{var ks=Object.keys(cache);if(ks.length>40){ks.sort(function(a,b){return (cache[a].ts||0)-(cache[b].ts||0);});for(var i=0;i<ks.length-40;i++)delete cache[ks[i]];}localStorage.setItem(KEY,JSON.stringify(cache));}catch(e){}};
-  fetchT("https://api.tvmaze.com/search/shows?q="+encodeURIComponent(showName),12000).then(function(r){return r.json();}).then(function(list){
+  fetchT(tvmazeBase()+"/search/shows?q="+encodeURIComponent(showName),12000).then(function(r){return r.json();}).then(function(list){
     var show=null;
     if(list&&list.length){
       for(var i=0;i<list.length;i++){var nm=normShowName(list[i]&&list[i].show&&list[i].show.name);if(nm&&(nm===q||nm.indexOf(q)>=0||q.indexOf(nm)>=0)){show=list[i].show;break;}}
       if(!show&&list.length===1)show=list[0].show;
     }
     if(!show||!show.id){save(null);done(null);return;}
-    return fetchT("https://api.tvmaze.com/shows/"+show.id+"/episodes",12000).then(function(r){return r.json();}).then(function(eps){
-      var map={};(eps||[]).forEach(function(x){if(x&&x.season!=null&&x.number!=null&&x.name)map[x.season+"x"+x.number]=x.name;});
+    return fetchT(tvmazeBase()+"/shows/"+show.id+"/episodes",12000).then(function(r){return r.json();}).then(function(eps){
+      var map={};(eps||[]).forEach(function(x){
+        if(!x||x.season==null||x.number==null)return;
+        var o={};
+        if(x.name&&!/^\s*(episode|ep)\s*\d+\s*$/i.test(x.name))o.n=x.name;
+        var sm=cleanSummary(x.summary);if(sm)o.s=sm;
+        if(x.image&&(x.image.medium||x.image.original))o.i=x.image.original||x.image.medium;
+        if(o.n||o.s||o.i)map[x.season+"x"+x.number]=o;
+      });
       var has=Object.keys(map).length>0;save(has?map:null);done(has?map:null);
     });
   }).catch(function(){done(null);});
 }
 function epFallbackTitle(seriesName,e){var t=seriesName+" - S"+e.season+" E"+(e.ep<10?"0":"")+e.ep;return t;}
-function episodesDialog(it,focusEp){
+function episodesDialog(it,focusEp,fromDetail){
   var src=activeSource();setStatus("Loading episodes...");
   fetchT(Parse.xtreamApi(src,"get_series_info","&series_id="+encodeURIComponent(it.seriesId))).then(function(r){return r.json();}).then(function(info){
     var eps=Parse.mapEpisodes(src,info);setStatus(st.hint);var ii=(info&&info.info)||{};eps.forEach(function(e){e.show=it.name;if(!e.logo)e.logo=it.logo||"";e.tmdb=ii.tmdb||ii.tmdb_id||it.tmdb||"";e.imdb=ii.imdb_id||it.imdb||"";});
@@ -2767,27 +2789,49 @@ function episodesDialog(it,focusEp){
     if(focusEp!=null){for(var fe=0;fe<eps.length;fe++){if(eps[fe].id===focusEp){cur=eps[fe].season;focusIdx=fe;break;}}}
     showDialog(function(d){
       d.classList.add("eps");
+      if(fromDetail)d._onBack=function(){showDetail(it);};
       var epHd=el("div","ephead");d.appendChild(epHd);
-      var hb=el("button","f epback",I18N.t("Back"));hb.onclick=closeDialog;epHd.appendChild(hb);epHd.appendChild(el("h2","",it.name));
-      if(!eps.length){d.appendChild(el("div","row2","No episodes listed."));btn(d,"Back",closeDialog);return;}
+      var hb=el("button","f epback",(document.documentElement.dir==="rtl"||document.body.classList.contains("rtl")?"\u203A":"\u2039")+"  "+I18N.t("Back"));hb.onclick=function(){closeDialog();};epHd.appendChild(hb);
+      var h2=el("h2","",it.name||"");h2.title=it.name||"";epHd.appendChild(h2);
+      /* 0.9.78: no top-level nav on this screen. Inside a show the screen carries
+         the show's own header: Back, the name, and the season row. The app tabs
+         stay on the home screens where they belong. */
+      if(!eps.length){d.appendChild(el("div","row2","No episodes listed."));btn(d,"Back",function(){closeDialog();});return;}
       var ce=eps[contIdx],cuet=ce?(I18N.t(contWhy)+(contWhy==="Start"?"":": ")+(contWhy==="Start"?"":"S"+ce.season+" E"+(ce.ep<10?"0":"")+ce.ep)):"";
       if(cuet&&contWhy!=="Start")d.appendChild(el("div","epcue",cuet));
-      var tabs=el("div","seasons");d.appendChild(tabs);
+      var row2=el("div","eprow2");
+      var tabs=el("div","seasons");row2.appendChild(tabs);
+      var cap=el("div","epcap","");row2.appendChild(cap);
+      d.appendChild(row2);
       var box=el("div","eplist");d.appendChild(box);
       var draw=function(){
         tabs.textContent="";box.textContent="";box.scrollTop=0;
-        var focusEl=null;
-        seasons.forEach(function(sn){var b=el("button","stab f"+(sn===cur?" on":""),"Season "+sn);b.onclick=function(){cur=sn;draw();var f=box.querySelector(".ep");if(f)f.focus({preventScroll:true});};tabs.appendChild(b);});
+        var focusEl=null,cnt=0;
+        eps.forEach(function(e){if(e.season===cur)cnt++;});
+        cap.textContent=I18N.t("Season")+" "+cur+"  \u00B7  "+cnt+" "+I18N.t("episodes");
+        seasons.forEach(function(sn){
+          /* 0.9.78: a season only changes on OK. The focused pill keeps its own
+             fill and takes a white ring, so moving the cursor across the row can
+             never be mistaken for having picked that season. */
+          var b=el("button","stab f"+(sn===cur?" on":""),I18N.t("Season")+" "+sn);
+          b.onclick=function(){cur=sn;draw();var f=box.querySelector(".ep");if(f)f.focus({preventScroll:true});};
+          tabs.appendChild(b);
+        });
         var n=0;
         eps.forEach(function(e,i){
           if(e.season!==cur)return;n++;
+          var num=e.ep||n;
           var c=el("button","ep f");
-          c.appendChild(el("div","epi",String(n)));
-          var th=el("div","epth");art(th,e.thumb||it.logo);c.appendChild(th);
+          var th=el("div","epth");
+          /* still first, then a numbered tile: never the same show logo on every
+             row, which reads as a broken list */
+          if(e.thumb){art(th,e.thumb);}
+          else{th.className+=" noimg";th.appendChild(el("span","epthn",String(num)));}
+          c.appendChild(th);
           var mid=el("div","epm");
-          mid.appendChild(el("div","epl","S"+e.season+" E"+(e.ep<10?"0":"")+e.ep));
-          mid.appendChild(el("div","ept",e.epName||epFallbackTitle(it.name,e)));
-          if(e.plot)mid.appendChild(el("div","epp",e.plot));
+          mid.appendChild(el("div","epl"+(e.epName?"":" solo"),I18N.t("Episode")+" "+num));
+          if(e.epName){var ttl=el("div","ept",e.epName);ttl.setAttribute("dir","auto");mid.appendChild(ttl);}
+          if(e.plot){var pl=el("div","epp",e.plot);pl.setAttribute("dir","auto");mid.appendChild(pl);}
           c.appendChild(mid);
           var rt=el("div","epr2","");
           var rv=+e.rating;
@@ -2795,7 +2839,7 @@ function episodesDialog(it,focusEp){
           rt.appendChild(el("span","epd",e.dur?fmtDur(e.dur):""));
           c.appendChild(rt);
           var es=epState(e);
-          if(es.w){c.className+=" seen";mid.firstChild.appendChild(el("span","epw"," \u00B7 Watched"));}
+          if(es.w){c.className+=" seen";mid.firstChild.appendChild(el("span","epw"," \u00B7 "+I18N.t("Watched")));}
           else if(es.f>0.01){
             var pc0=Math.min(100,Math.round(es.f*100));
             var brow=el("div","epbrow");
@@ -2808,28 +2852,30 @@ function episodesDialog(it,focusEp){
           if(i===focusIdx)focusEl=c;
           c._toggle=function(){Store.setWatched(e,!epState(e).w);var y=box.scrollTop,fi=i;focusIdx=fi;draw();box.scrollTop=y;var nb=box.querySelectorAll(".ep");for(var q=0;q<nb.length;q++){if(nb[q]._idx===fi){nb[q].focus({preventScroll:true});break;}}};
           c._idx=i;
-          c.onclick=function(){player.ret={series:it,epId:e.id,eps:eps};closeDialog();play(eps,i);};
+          c.onclick=function(){d._onBack=null;player.ret={series:it,epId:e.id,eps:eps};closeDialog();play(eps,i);};
           c.onfocus=function(){var q=box;while(q){if(q.scrollLeft)q.scrollLeft=0;q=q.parentNode;}var t=c.offsetTop,h=c.offsetHeight;if(t<box.scrollTop)box.scrollTop=t-6;else if(t+h>box.scrollTop+box.clientHeight)box.scrollTop=t+h-box.clientHeight+6;};
           box.appendChild(c);
         });
         if(focusEl){var tt=focusEl.offsetTop-6;box.scrollTop=Math.max(0,tt);}
       };
       redraw=draw;
-      var snapT=null;box.addEventListener("scroll",function(){clearTimeout(snapT);snapT=setTimeout(function(){var r=Math.round(box.scrollTop/142)*142;if(Math.abs(r-box.scrollTop)>1)box.scrollTop=r;if(box.scrollLeft)box.scrollLeft=0;},150);});
+      var snapT=null;box.addEventListener("scroll",function(){clearTimeout(snapT);snapT=setTimeout(function(){var r0=box.querySelector(".ep"),step=(r0?r0.offsetHeight:158)+10;var r=Math.round(box.scrollTop/step)*step;if(Math.abs(r-box.scrollTop)>1)box.scrollTop=r;if(box.scrollLeft)box.scrollLeft=0;},150);});
       draw();
-      d.appendChild(el("div","hints","OK  Play        Hold OK  Watched on/off        BACK  Return"));
+      d.appendChild(el("div","hints",fromDetail?I18N.t("OK  Play        Hold OK  Watched on/off        BACK  Back to the series"):I18N.t("OK  Play        Hold OK  Watched on/off        BACK  Return")));
       setTimeout(function(){var f0=null,al=box.querySelectorAll(".ep");for(var z=0;z<al.length;z++){if(al[z]._idx===focusIdx)f0=al[z];}if(!f0)f0=al[0];if(f0)f0.focus({preventScroll:true});},30);
     });
-    /* Real episode names: only fetch when at least one episode is missing a
-       real title, and only repaint if this dialog is still open. */
-    if(eps.some(function(e){return !e.epName;})){
-      lookupEpTitles(it.name,function(map){
+    /* Real names, plot lines and stills: only asked for when the provider left
+       one of them empty, and only repainted if this list is still on screen. */
+    if(eps.some(function(e){return !e.epName||!e.plot||!e.thumb;})){
+      lookupEpData(it.name,function(map){
         if(!map)return;
         var changed=false;
         eps.forEach(function(e){
-          if(e.epName)return;
-          var t=map[e.season+"x"+e.ep];
-          if(t){e.epName=t;e.title=t;var epn=e.ep?(" E"+e.ep):"";e.name=("S"+e.season+epn+"  "+t).replace(/\s+/g," ");changed=true;}
+          var x=map[e.season+"x"+e.ep];
+          if(!x)return;
+          if(!e.epName&&x.n){e.epName=x.n;e.title=x.n;var epn=e.ep?(" E"+e.ep):"";e.name=("S"+e.season+epn+"  "+x.n).replace(/\s+/g," ");changed=true;}
+          if(!e.plot&&x.s){e.plot=x.s;changed=true;}
+          if(!e.thumb&&x.i){e.thumb=x.i;changed=true;}
         });
         var dlg=$("dialog");
         if(changed&&dlg&&!dlg.classList.contains("hidden")&&dlg.classList.contains("eps")&&redraw)redraw();
@@ -3026,7 +3072,7 @@ function showDetail(it){
     meta=el("div","meta",typeLabel(it.type)+(it.cat?" \u00B7 "+it.cat:""));tx.appendChild(meta);
     plot=el("div","plot","");plot.setAttribute("dir","auto");tx.appendChild(plot);
     var prg=Store.progressOf(it),canRes=it.type!=="series"&&prg&&prg.dur>0&&prg.pos>10&&prg.pos<prg.dur-30;
-    playBtn=btn(tx,it.type==="series"?"Episodes":(canRes?"Resume":"Play"),function(){if(it.type==="series"){episodesDialog(it);}else{closeDialog();playWithCtx(it);}},true);
+    playBtn=btn(tx,it.type==="series"?"Episodes":(canRes?"Resume":"Play"),function(){if(it.type==="series"){episodesDialog(it,null,true);}else{closeDialog();playWithCtx(it);}},true);
     /* Trailer sits next to Play and only appears when a trailer id is known,
        so no title ever shows a button that does nothing. */
     trailerBtn=el("button","btn f trailer","\u25B6  "+I18N.t("Trailer"));
@@ -4080,7 +4126,7 @@ document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==
     if(e.detail>=2){clearTimeout(ct);ct=0;var fs=$("m_fs");if(fs)fs.click();return;}
     clearTimeout(ct);ct=setTimeout(function(){ct=0;togglePlay();showCtl(player.live?"c_pp":"c_seek");},230);
   });})();
-window.__app={openSleep:function(){openTracks("sleep");},openAspect:function(){openTracks("aspect");},openCC:function(){openTracks("cc");},closePanel:closeTracks,seekBy:seekBy,st:st,byName:byName,nameKey:nameKey,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem,contItems:contItems,saveProgress:saveProgress,openItem:openItem,applyPrefs:applyPrefs,episodesDialog:episodesDialog,vodReload:vodReload,catsOf:catsOf,catRow:catRow,openProviderCat:openProviderCat,showCtl:showCtl,hideCtl:hideCtl};
+window.__app={openSleep:function(){openTracks("sleep");},openAspect:function(){openTracks("aspect");},openCC:function(){openTracks("cc");},closePanel:closeTracks,seekBy:seekBy,st:st,byName:byName,nameKey:nameKey,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem,contItems:contItems,saveProgress:saveProgress,openItem:openItem,applyPrefs:applyPrefs,episodesDialog:episodesDialog,showDetail:showDetail,vodReload:vodReload,catsOf:catsOf,catRow:catRow,openProviderCat:openProviderCat,showCtl:showCtl,hideCtl:hideCtl};
 start();
 })();
 

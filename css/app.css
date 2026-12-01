@@ -970,7 +970,6 @@ body.rtl .row .card .t{text-align:right}
 #dialog.eps .ephead .epback{position:static;right:auto;top:auto;left:auto;flex:0 0 auto;order:0;display:inline-block;background:transparent;border:0;box-shadow:none;color:#aeb4c6;font-size:24px;font-weight:600;padding:8px 18px 8px 6px;margin:0 22px 0 0!important;border-radius:8px}
 .ephead .epback:focus{outline:3px solid #8d6bff;outline-offset:2px;background:transparent;color:#fff}
 .ephead .epback:hover{background:transparent;color:#fff}
-body.rtl .ephead{flex-direction:row-reverse}
 body.rtl #dialog.eps .ephead .epback{margin:0 0 0 22px!important;padding:8px 6px 8px 18px}
 body.rtl .ep{text-align:right}
 body.rtl .epi{left:auto;right:0}
@@ -1038,3 +1037,41 @@ body.rtl #adhan .adswlab{left:auto;right:12px}
 .epbrow{max-width:none;margin:8px 0 3px 0}
 .epbar{margin-right:12px}
 .eplist{padding-bottom:14px}
+
+/* 0.9.78: the episode list. The header keeps Back at the left and lets a long
+   show name shorten with an ellipsis instead of running off the frame; the
+   season on screen is stated once, at the right of that header, and a season
+   pill only changes on OK, so a focused pill can never be read as the chosen
+   one. Rows carry the episode number once, in the teal label, and the still
+   takes the space the old number gutter wasted. */
+#dialog.eps .ephead h2{font-size:40px;line-height:1.15;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.epcap{flex:0 0 auto;font-size:22px;color:#868ca1;margin-left:26px;white-space:nowrap}
+body.rtl .epcap{margin-left:0;margin-right:26px}
+.stab{border:2px solid transparent}
+.stab.on{background:#8d6bff;color:#fff}
+.stab:focus{outline:none;background:#242a3b;color:#fff;border-color:#fff;box-shadow:0 0 0 4px rgba(141,107,255,0.55)}
+.stab.on:focus{background:#8d6bff;color:#fff;border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,0.32)}
+.epth{left:12px;top:14px;width:220px;height:130px}
+.epm{left:250px;right:300px}
+body.rtl .epth{left:auto;right:12px}
+body.rtl .epm{left:300px;right:250px}
+.epth.noimg{background:linear-gradient(135deg,#232838,#171b26);text-align:center;line-height:130px}
+.epthn{font-size:40px;font-weight:800;color:#49506b}
+.epl.solo{font-size:27px;color:#e6e8f1;margin-top:8px}
+.epl.solo .epw{font-size:20px;color:#7be8dc}
+.ep:focus{box-shadow:0 0 0 3px #8d6bff,0 0 26px rgba(141,107,255,0.35);background:#2b3350}
+.ep.next:focus{background:#2b3350}
+.eplist::-webkit-scrollbar{width:6px}
+.eplist::-webkit-scrollbar-thumb{background:#232838;border-radius:3px}
+.eplist::-webkit-scrollbar-track{background:transparent}
+
+/* 0.9.78: the top-level nav has no place on a screen that is inside a show.
+   A full-frame dialog is one of those screens: it carries its own Back, its own
+   title and its own controls, so the app bar is put away while one is open. */
+body.dlgopen #top{display:none}
+#dialog.eps .ephead{align-items:center}
+.eprow2{display:flex;align-items:center;margin:0 0 12px}
+.seasons{flex:1 1 auto;min-width:0;display:flex;white-space:nowrap;overflow-x:auto;overflow-y:hidden;padding:6px 0}
+.seasons::-webkit-scrollbar{height:0}
+.epcap{position:static;flex:0 0 auto;margin-left:26px}
+body.rtl .epcap{margin-left:0;margin-right:26px}
