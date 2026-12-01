@@ -928,3 +928,11 @@ body.rtl .row .card .t{text-align:right}
 .cbig:focus{outline:none;background:#8d6bff;border-color:#fff;box-shadow:0 0 0 5px rgba(51,214,197,0.55)}
 #ctime{font-size:21px;font-weight:700;color:#e9eaf2}
 #cdur{color:#b9bdcf}
+
+/* ---- 0.9.73: episode progress is a bar under the text, not a loose label ---- */
+.epbrow{display:flex;align-items:center;margin:7px 0 2px 0;max-width:560px}
+.epbar{flex:1 1 auto;height:6px;border-radius:3px;background:rgba(255,255,255,0.22);margin-right:10px}
+.epbar div{height:6px;border-radius:3px;background:linear-gradient(90deg,#8d6bff,#33d6c5)}
+.eppct{flex:0 0 auto;font-size:18px;font-weight:800;color:#7be8dc}
+/* the sleep sheet rows read like a choice list, with a tick on the current one */
+#tracks .opt.on{color:#7be8dc}

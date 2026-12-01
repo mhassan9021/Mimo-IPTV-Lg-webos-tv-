@@ -2759,11 +2759,14 @@ function episodesDialog(it,focusEp){
           rt.appendChild(el("span","epd",e.dur?fmtDur(e.dur):""));
           c.appendChild(rt);
           var es=epState(e);
-          if(es.w){c.className+=" seen";mid.firstChild.appendChild(el("span","epw"," \u00B7 Watched"));rt.appendChild(el("span","eplft","100%"));}
+          if(es.w){c.className+=" seen";mid.firstChild.appendChild(el("span","epw"," \u00B7 Watched"));}
           else if(es.f>0.01){
-            var pb=el("div","epprog","");var pi=el("div","");pi.style.width=Math.min(100,Math.round(es.f*100))+"%";pb.appendChild(pi);c.appendChild(pb);
+            var pc0=Math.min(100,Math.round(es.f*100));
+            var brow=el("div","epbrow");
+            var pb=el("div","epbar");var pi=el("div","");pi.style.width=pc0+"%";pb.appendChild(pi);brow.appendChild(pb);
+            brow.appendChild(el("span","eppct",pc0+"%"));
+            mid.appendChild(brow);
             mid.appendChild(el("div","epleft",minsLabel(es,"")));
-            rt.appendChild(el("span","eplft",Math.round(es.f*100)+"%"));
           }
           if(i===contIdx&&contWhy!=="Watched all"){c.className+=" next";mid.insertBefore(el("div","epnext",contWhy==="Resume"?"Resume here":"Next up"),mid.firstChild);}
           if(i===focusIdx)focusEl=c;
@@ -2778,7 +2781,6 @@ function episodesDialog(it,focusEp){
       redraw=draw;
       var snapT=null;box.addEventListener("scroll",function(){clearTimeout(snapT);snapT=setTimeout(function(){var r=Math.round(box.scrollTop/142)*142;if(Math.abs(r-box.scrollTop)>1)box.scrollTop=r;if(box.scrollLeft)box.scrollLeft=0;},150);});
       draw();
-      var msw=btn(d,"Mark season watched / unwatched",function(){var all=true;eps.forEach(function(e){if(e.season===cur&&!epState(e).w)all=false;});eps.forEach(function(e){if(e.season===cur)Store.setWatched(e,!all);});draw();var f=box.querySelector(".ep");if(f)f.focus({preventScroll:true});});msw.className+=" epmark";msw.parentNode.insertBefore(msw,tabs.nextSibling);
       var bb=btn(d,"Back",closeDialog);bb.className+=" epback";bb.parentNode.insertBefore(bb,tabs.nextSibling);d.appendChild(el("div","hints","OK  Play        Hold OK  Watched on/off        BACK  Return"));
       setTimeout(function(){var f0=null,al=box.querySelectorAll(".ep");for(var z=0;z<al.length;z++){if(al[z]._idx===focusIdx)f0=al[z];}if(!f0)f0=al[0];if(f0)f0.focus({preventScroll:true});},30);
     });
@@ -3479,6 +3481,10 @@ function paintSleep(){
   e.textContent=t;e.style.display=t?"block":"none";
   var mb=$("m_sleep");
   if(mb)mb.textContent=t?t:"Sleep";
+  /* 0.9.73: the clock button shows the timer that is running */
+  var sl1=sleepLeft(),lab1=player.sleepM==="ep"?"end":(sl1?sl1+"m":"");
+  var cs=$("c_sl");if(cs)cs.textContent="\u23F1\uFE0E"+(lab1?" "+lab1:"");
+  var ms=document.getElementById("m_sleep");if(ms)ms.textContent="Sleep"+(lab1?" "+lab1:"");
 }
 function aspectKey(){var a=Store.prefs().aspect||"fit";return {contain:"fit",cover:"fill",fill:"stretch"}[a]||a;}
 /* Sizes the video box itself (the TV draws its video plane from the element's box; object-fit alone is not reliable on webOS) */
@@ -3541,6 +3547,15 @@ function renderPage(t,keep){
     cyc("Sleep timer",SLEEPS.map(function(x){return [x,x==="ep"?"End of episode":(x?x+" minutes":"Off")];}),player.sleepM||0,function(x){setSleep(x==="ep"?"ep":+x);});
     if(sm)note("Playback stops in about "+sm+" min.");
     opt("Stream information",go("info"));
+  } else if(tpage==="sleep"){
+    head("Sleep timer");
+    note("The picture stops when the timer runs out.");
+    SLEEPS.forEach(function(x){
+      var lab=x==="ep"?"End of episode":(x?x+" minutes":"Off");
+      var on=String(player.sleepM||0)===String(x);
+      opt((on?"\u2713  ":"     ")+lab,function(){setSleep(x==="ep"?"ep":+x);renderTracks(false);});
+    });
+    var sl0=sleepLeft();if(sl0)note("Playback stops in about "+sl0+" min.");
   } else if(tpage==="style"){
     head("Subtitle style");
     var S2=Tracks.STYLE,cur=Tracks.styleOf();
@@ -3793,7 +3808,7 @@ function ctlKey(k){
 function playerKey(e){
   var v=$("video"),k=e.keyCode,tp=$("tracks"),ai=document.activeElement&&document.activeElement.tagName==="INPUT";
   if(!tp.classList.contains("hidden")){
-    if(k===K.BACK||k===K.ESC||(k===K.BKSP&&!ai)){if(tpage==='findq'){tpage='find';renderTracks(false);}else if(tpage==='pick'){tpage=pickS?pickS.back:'menu';renderTracks(false);}else if(tpage==='phone'){stopPhonePoll();tpage='tracks';renderTracks(false);}else if(tpage==='find'||tpage==='style'||tpage==='delay'||tpage==='info'){tpage='menu';renderTracks(false);}else closeTracks();return true;}
+    if(k===K.BACK||k===K.ESC||(k===K.BKSP&&!ai)){if(tpage==='findq'){tpage='find';renderTracks(false);}else if(tpage==='pick'){tpage=pickS?pickS.back:'menu';renderTracks(false);}else if(tpage==='phone'){stopPhonePoll();tpage='tracks';renderTracks(false);}else if(tpage==='find'||tpage==='style'||tpage==='delay'||tpage==='info'||tpage==='sleep'){tpage='menu';renderTracks(false);}else closeTracks();return true;}
     if(k===K.LEFT||k===K.RIGHT){if(ai)return false;Nav.move(k===K.LEFT?"left":"right");return true;}
     if(k===K.UP||k===K.DOWN){Nav.move(k===K.UP?"up":"down");return true;}
     return false;
@@ -3966,6 +3981,7 @@ var swk=$("sw_keep");if(swk)swk.onclick=function(){hideSleepWarn();setSleep(60);
 var sw15=$("sw_15");if(sw15)sw15.onclick=function(){hideSleepWarn();setSleep(15);osd("Sleep timer: 15 more minutes",true);};
 var ngo=$("n_go");if(ngo)ngo.onclick=function(){stopNextUp();if(hasNext())play(player.items,player.idx+1);};
 var nno=$("n_no");if(nno)nno.onclick=function(){stopNextUp();};$("c_cc").onclick=function(){openTracks();};$("c_st").onclick=function(){openTracks("menu");};
+var csl=$("c_sl");if(csl)csl.onclick=function(){openTracks("sleep");};
 document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&$("dialog").contains(t)){$("dialog").scrollTop=0;}});
 /* 0.9.64: click / tap / pointer-OK on the picture pauses or resumes, like Netflix. Controls, the close button and the mouse bar are not the picture, so clicking them does nothing extra. Double click goes fullscreen where the browser allows it. */
 (function(){var pl=$("player"),ct=0;if(!pl)return;
@@ -3975,7 +3991,7 @@ document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==
     if(e.detail>=2){clearTimeout(ct);ct=0;var fs=$("m_fs");if(fs)fs.click();return;}
     clearTimeout(ct);ct=setTimeout(function(){ct=0;togglePlay();showCtl(player.live?"c_pp":"c_seek");},230);
   });})();
-window.__app={seekBy:seekBy,st:st,byName:byName,nameKey:nameKey,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem,contItems:contItems,openItem:openItem,applyPrefs:applyPrefs,episodesDialog:episodesDialog,vodReload:vodReload,catsOf:catsOf,catRow:catRow,openProviderCat:openProviderCat,showCtl:showCtl,hideCtl:hideCtl};
+window.__app={openSleep:function(){openTracks("sleep");},seekBy:seekBy,st:st,byName:byName,nameKey:nameKey,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem,contItems:contItems,openItem:openItem,applyPrefs:applyPrefs,episodesDialog:episodesDialog,vodReload:vodReload,catsOf:catsOf,catRow:catRow,openProviderCat:openProviderCat,showCtl:showCtl,hideCtl:hideCtl};
 start();
 })();
 
