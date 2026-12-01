@@ -141,16 +141,112 @@ function playing(){
   var v=$("video");
   return !!(v&&!v.paused&&!v.ended&&v.currentTime>0);
 }
-function showAdhan(name){
+var ART_OTTO='<svg viewBox="0 0 1920 760" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">'+
+'<g fill="rgba(255,255,255,0.15)">'+
+'<rect x="470" y="250" width="16" height="510"/><path d="M478 196 l15 54 h-30 z"/><rect x="460" y="306" width="36" height="10" rx="4"/><rect x="460" y="372" width="36" height="10" rx="4"/>'+
+'<rect x="622" y="300" width="13" height="460"/><path d="M628 254 l12 46 h-24 z"/><rect x="614" y="350" width="30" height="8" rx="3"/>'+
+'<rect x="1285" y="300" width="13" height="460"/><path d="M1291 254 l12 46 h-24 z"/><rect x="1276" y="350" width="30" height="8" rx="3"/>'+
+'<rect x="1434" y="250" width="16" height="510"/><path d="M1442 196 l15 54 h-30 z"/><rect x="1424" y="306" width="36" height="10" rx="4"/><rect x="1424" y="372" width="36" height="10" rx="4"/>'+
+'<path d="M700 526 a72 62 0 0 1 144 0 z"/><rect x="700" y="526" width="144" height="234"/>'+
+'<path d="M1076 526 a72 62 0 0 1 144 0 z"/><rect x="1076" y="526" width="144" height="234"/>'+
+'<rect x="800" y="470" width="320" height="290"/>'+
+'<path d="M800 470 a160 152 0 0 1 320 0 z"/>'+
+'<rect x="848" y="462" width="224" height="26" rx="8"/>'+
+'<rect x="956" y="272" width="8" height="58"/><circle cx="960" cy="264" r="11"/>'+
+'</g>'+
+'<g fill="rgba(255,255,255,0.10)"><path d="M892 760 v-118 a68 68 0 0 1 136 0 v118 z"/></g>'+
+'</svg>';
+var ART_MAM='<svg viewBox="0 0 1920 760" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">'+
+'<g fill="rgba(255,255,255,0.15)">'+
+'<rect x="724" y="440" width="472" height="320"/>'+
+'<path d="M760 440 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 z"/>'+
+'<rect x="604" y="250" width="64" height="510"/>'+
+'<rect x="588" y="336" width="96" height="16" rx="4"/><rect x="588" y="428" width="96" height="16" rx="4"/>'+
+'<path d="M636 176 q40 46 0 74 q-40 -28 0 -74 z"/><rect x="632" y="150" width="8" height="30"/>'+
+'<rect x="1252" y="250" width="64" height="510"/>'+
+'<rect x="1236" y="336" width="96" height="16" rx="4"/><rect x="1236" y="428" width="96" height="16" rx="4"/>'+
+'<path d="M1284 176 q40 46 0 74 q-40 -28 0 -74 z"/><rect x="1280" y="150" width="8" height="30"/>'+
+'</g>'+
+'<g fill="rgba(255,255,255,0.10)">'+
+'<path d="M880 760 v-210 q80 -110 160 0 v210 z"/>'+
+'<rect x="800" y="500" width="24" height="60" rx="12"/><rect x="1096" y="500" width="24" height="60" rx="12"/>'+
+'</g>'+
+'</svg>';
+var ART_GULF='<svg viewBox="0 0 1920 760" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">'+
+'<g fill="rgba(255,255,255,0.15)">'+
+'<rect x="812" y="540" width="296" height="220"/>'+
+'<path d="M690 540 Q960 288 1230 540 Q960 470 690 540 Z"/>'+
+'<rect x="952" y="300" width="16" height="40" rx="6"/>'+
+'<path d="M1306 200 a52 52 0 1 0 0 104 a52 52 0 1 0 0 -104 Z M1334 222 a40 40 0 1 1 0 80 a40 40 0 1 1 0 -80 Z" fill-rule="evenodd"/>'+
+'<rect x="1340" y="300" width="22" height="460" rx="8"/>'+
+'<rect x="1322" y="360" width="58" height="12" rx="5"/>'+
+'</g>'+
+'<g fill="rgba(255,255,255,0.10)">'+
+'<path d="M900 760 v-140 q60 -80 120 0 v140 z"/>'+
+'<rect x="742" y="596" width="46" height="164" rx="6"/><rect x="1132" y="596" width="46" height="164" rx="6"/>'+
+'</g>'+
+'</svg>';
+var ART_VIL='<svg viewBox="0 0 1920 760" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">'+
+'<g fill="rgba(255,255,255,0.15)">'+
+'<rect x="866" y="566" width="188" height="194"/>'+
+'<path d="M866 566 a94 78 0 0 1 188 0 z"/>'+
+'<rect x="954" y="470" width="8" height="24"/>'+
+'<rect x="812" y="452" width="16" height="308"/><path d="M820 414 l14 42 h-28 z"/><rect x="800" y="492" width="40" height="10" rx="4"/>'+
+'<rect x="676" y="560" width="12" height="200"/>'+
+'<path d="M682 560 q-70 -34 -104 -12 q46 -46 104 -14 q-12 -46 22 -68 q12 46 -22 94 z"/>'+
+'<rect x="1218" y="596" width="12" height="164"/>'+
+'<path d="M1224 596 q70 -34 104 -12 q-46 -46 -104 -14 q12 -46 -22 -68 q-12 46 22 94 z"/>'+
+'<rect x="640" y="720" width="660" height="40" rx="6"/>'+
+'</g>'+
+'<g fill="rgba(255,255,255,0.10)"><path d="M928 760 v-70 a32 32 0 0 1 64 0 v70 z"/></g>'+
+'</svg>';
+var ADTH=[
+ {k:"ottoman",label:"Ottoman",art:ART_OTTO},
+ {k:"mamluk",label:"Cairo Mamluk",art:ART_MAM},
+ {k:"gulf",label:"Gulf modern",art:ART_GULF},
+ {k:"village",label:"Village masjid",art:ART_VIL}
+];
+function adhanThemeKey(){
+  var k="ottoman";try{k=Store.prefs().adhanTheme||"ottoman";}catch(e){}
+  if(k==="night")k="ottoman";if(k==="dawn")k="mamluk";if(k==="green")k="gulf";
+  var ok=false;for(var i=0;i<ADTH.length;i++){if(ADTH[i].k===k)ok=true;}
+  return ok?k:"ottoman";
+}
+function adhanArt(k){
+  for(var i=0;i<ADTH.length;i++){if(ADTH[i].k===k)return ADTH[i].art;}
+  return ADTH[0].art;
+}
+function showAdhan(name,preview){
   var box=$("adhan");
   if(!box)return;
-  S.shown=name;S.shownLang=I18N.lang();
+  var key=adhanThemeKey();
+  S.shown=preview?null:name;S.shownLang=I18N.lang();
   box.textContent="";
+  box.className="full adth-"+key;
+  var art=el("div","adart");art.innerHTML=adhanArt(key);box.appendChild(art);
+  var card=el("div","adcard");
   var t=S.times[name]||"";
-  box.appendChild(el("div","adt",I18N.t(name)+"  "+(t?I18N.fmtHM(t):"")));
-  box.appendChild(el("div","ads",playing()?I18N.t("It is prayer time. Pause what is playing?"):I18N.t("It is prayer time.")));
+  card.appendChild(el("div","adt",I18N.t(name)+(t?"   "+I18N.fmtHM(t):"")));
+  var np=nextPrayer();
+  var sub=preview?I18N.t("This is how the prayer screen looks. Pick a mosque; your choice is saved and used for the real one."):(playing()?I18N.t("It is prayer time. Pause what is playing?"):I18N.t("It is prayer time."));
+  card.appendChild(el("div","ads",sub));
+  if(np)card.appendChild(el("div","adnext",I18N.t("Next prayer")+"  "+I18N.t(np.name)+"  \u00B7  "+I18N.t("in")+" "+leftText()));
+  card.appendChild(el("div","adl",I18N.t("Choose a mosque")));
+  var th=el("div","adthrow");
+  ADTH.forEach(function(o){
+    var b=el("button","adsw f adsw-"+o.k+(key===o.k?" on":""));
+    var a2=el("div","adswart");a2.innerHTML=o.art;b.appendChild(a2);
+    b.appendChild(el("span","adswlab",I18N.t(o.label)));
+    b.onclick=function(){
+      try{Store.setPref("adhanTheme",o.k);}catch(e){}
+      showAdhan(name,preview);
+      var f=box.querySelector(".adsw.on");if(f)f.focus({preventScroll:true});
+    };
+    th.appendChild(b);
+  });
+  card.appendChild(th);
   var row=el("div","adr");
-  if(playing()){
+  if(!preview&&playing()){
     var pb=el("button","btn f primary","Pause playback");
     pb.onclick=function(){
       try{var v=$("video");if(v)v.pause();}catch(e){}
@@ -159,15 +255,16 @@ function showAdhan(name){
     };
     row.appendChild(pb);
   }
-  var qb=el("button","btn f","Open Quran");
-  qb.onclick=function(){hideAdhan();var a=A();if(a.st){a.st.tab="quran";a.st.view="rows";a.st.fromRows=false;a.render();}};
-  row.appendChild(qb);
-  var db=el("button","btn f","Dismiss");
-  db.onclick=hideAdhan;
-  row.appendChild(db);
-  box.appendChild(row);
+  if(!preview){
+    var qb=el("button","btn f","Open Quran");
+    qb.onclick=function(){hideAdhan();var a=A();if(a.st){a.st.tab="quran";a.st.view="rows";a.st.fromRows=false;a.render();}};
+    row.appendChild(qb);
+  }
+  var db=el("button","btn f"+(preview?" primary":""),preview?I18N.t("Close"):I18N.t("Dismiss"));
+  db.onclick=hideAdhan;row.appendChild(db);
+  card.appendChild(row);box.appendChild(card);
   box.classList.remove("hidden");
-  try{pb&&pb.focus?pb.focus({preventScroll:true}):row.querySelector(".f").focus({preventScroll:true});}catch(e){}
+  try{(row.querySelector(".f")||db).focus({preventScroll:true});}catch(e){}
 }
 function hideAdhan(){
   var box=$("adhan");
@@ -247,7 +344,7 @@ function prayerPane(pane){
   c2.appendChild(ad);
   c2.appendChild(el("p","ssub","At prayer time a banner appears over whatever is playing and offers to pause it. Off until you turn it on."));
   var tb=el("button","btn f sm","Test the banner now");
-  tb.onclick=function(){showAdhan(S.next?S.next.name:"Maghrib");};
+  tb.onclick=function(){showAdhan(S.next?S.next.name:"Maghrib",true);};
   c2.appendChild(tb);
   var c3=setCardL(right,"Ramadan");
   var rd=el("button","btn f sm"+(ramadanOn()?" primary":""),ramadanOn()?"Ramadan mode: on":"Ramadan mode: off");
