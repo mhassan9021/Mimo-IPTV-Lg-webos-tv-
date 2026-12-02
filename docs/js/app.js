@@ -5,7 +5,31 @@ var st={tab:"home",view:"rows",data:{live:[],movies:[],series:[]},loaded:false,q
 var player={items:[],idx:0,hls:null,live:false,osdTimer:0};
 var lastFocus=null, rowState={defs:[],n:0};
 
-function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=window.I18N?I18N.t(text):text;return e;}
+/* 0.9.97: a panel font does not always carry the arrow characters, and a missing
+   glyph shows up as an empty box on his TV. Every arrow is now a box with
+   borders, made here and nowhere else. el() swaps any arrow character it is
+   handed for the drawn one, so no screen can bring the character back. */
+var ARW_CH=/[\u25BE\u25BC\u25B8\u25B6\u203A\u2039\u2190\u2192\u2304\u275A]/;
+function arw(kind){var s=document.createElement("span");s.className="arw "+kind;s.setAttribute("aria-hidden","true");return s;}
+function setPIco(btn,kind){if(!btn)return;btn.textContent="";btn.appendChild(arw(kind));}
+function arwKind(t){
+  if(/[\u25BE\u25BC\u2304]/.test(t))return "down";
+  if(/[\u275A]/.test(t))return "pause";
+  if(/[\u2039\u2190]/.test(t))return "chev l";
+  if(/[\u203A\u2192]/.test(t))return "chev r";
+  return "play";
+}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;
+  if(text!=null){
+    e.textContent=window.I18N?I18N.t(text):text;
+    var t=String(e.textContent);
+    if(ARW_CH.test(t)){
+      var k=arwKind(t),a=arw(k);
+      e.textContent=t.replace(/[\u25BE\u25BC\u25B8\u25B6\u203A\u2039\u2190\u2192\u2304\u275A]/g,"").replace(/\s+$/,"");
+      if(k==="down")e.appendChild(a);else e.insertBefore(a,e.firstChild);
+    }
+  }
+  return e;}
 var barT=0;
 function showBar(){var b=$("status");if(!b)return;var pl=$("player");if(pl&&!pl.classList.contains("hidden")){b.style.opacity="0";return;}
   if(!b.textContent&&typeof st!=="undefined"&&st.hint)b.textContent=st.hint;
@@ -742,7 +766,7 @@ function metaGenres(it,info){
 function ratingTxt(r,withSource){
   r=Number(r)||0;
   if(!(r>0.05))return "";
-  return "\u200E\u2605 "+r.toFixed(1)+"/10"+(withSource?" "+I18N.t("IMDb"):"")+"\u200E";
+  return "\u200E\u2605 "+r.toFixed(1)+"/10\u200E";
 }
 /* 0.9.96: the bar fills from the side it starts on. In Arabic that is the right. */
 function setBarPct(pc){
@@ -3243,7 +3267,7 @@ function episodesDialog(it,focusEp,fromDetail){
          bottom. Focus decides where the list sits; the wheel can sit anywhere. */
       box.addEventListener("scroll",function(){paintMore();if(box.scrollLeft)box.scrollLeft=0;});
       draw();
-      d.appendChild(el("div","hints",hintLine(fromDetail?["OK  Play","Hold OK  Watched on/off","BACK  Back to the series"]:["OK  Play","Hold OK  Watched on/off","BACK  Return"])));
+      d.appendChild(el("div","hints",hintLine(fromDetail?["OK  Play","Hold OK  Watched on/off","Back to the series"]:["OK  Play","Hold OK  Watched on/off","BACK  Return"])));
       setTimeout(function(){var f0=null,al=box.querySelectorAll(".ep");for(var z=0;z<al.length;z++){if(al[z]._idx===focusIdx)f0=al[z];}if(!f0)f0=al[0];if(f0)f0.focus({preventScroll:true});},30);
     });
     /* Real names, plot lines and stills: only asked for when the provider left
@@ -4392,9 +4416,9 @@ function updateCtl(){
   var nx0=$("c_nx");if(nx0&&hasNext()){var n1=player.items[player.idx+1]||{};nx0.title=n1.epName||n1.name||I18N.t("Next");}
   $("cfill").style.width=(d&&!player.live?Math.min(100,100*c/d):0)+"%";
   setBarPct(d&&!player.live?100*c/d:0);
-  $("c_pp").textContent=v.paused?"\u25B6":"\u275A\u275A";
+  setPIco($("c_pp"),v.paused?"play":"pause");
   paintChips();
-  var bg0=$("c_big");if(bg0)bg0.textContent=v.paused?"\u25B6":"\u275A\u275A";
+  setPIco($("c_big"),v.paused?"play":"pause");
   /* 0.9.79: before the first frame arrives the player is loading, not paused.
      Drawing the pause glyph over a black screen said "paused" when it was not. */
   var loading=!!player.loading;

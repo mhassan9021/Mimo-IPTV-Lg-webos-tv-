@@ -1415,3 +1415,31 @@ body.rtl .row .strip{margin-right:0;margin-left:64px}
 /* the progress bar fills from the start side in Arabic too */
 body.rtl #cfill{left:auto;right:0}
 body.rtl #cknob{left:auto;right:0;margin-left:0;margin-right:-10px}
+
+/* 0.9.97: drawn arrows (see arw() in app.js). Nothing here depends on a font. */
+.arw{display:inline-block;width:0;height:0;border-style:solid;border-color:transparent;vertical-align:middle;flex:0 0 auto}
+.arw.down{border-width:9px 8px 0 8px;border-top-color:currentColor;margin-left:11px}
+body.rtl .arw.down{margin-left:0;margin-right:11px}
+.arw.play{border-width:11px 0 11px 18px;border-left-color:currentColor;margin-right:13px}
+body.rtl .arw.play{margin-right:0;margin-left:13px}
+.arw.pause{width:15px;height:19px;border:0;border-left:5px solid currentColor;border-right:5px solid currentColor;box-sizing:border-box}
+.arw.chev{width:15px;height:15px;border:0;border-left:4px solid currentColor;border-bottom:4px solid currentColor;transform:rotate(45deg)}
+.arw.chev.r{transform:rotate(-45deg)}
+body.rtl .arw.chev{transform:rotate(-45deg)}
+body.rtl .arw.chev.r{transform:rotate(45deg)}
+#c_pp .arw.play,#c_big .arw.play{margin:0}
+#c_big .arw.play{border-width:17px 0 17px 27px}
+#c_big .arw.pause{width:22px;height:30px;border-left-width:7px;border-right-width:7px}
+.epact .arw.chev{margin:0}
+
+/* 0.9.97: the categories row is as tall as its tiles. At 236px tall with 90px
+   tiles it read as an empty panel with two chips at one end. */
+.row.catrow{background:none;border:0;box-shadow:none;height:auto;min-height:0;padding:4px 0 12px 0}
+.row.catrow .catstrip{height:auto;min-height:0;background:none;border:0;padding-top:2px;padding-bottom:2px}
+/* a badge sits on the reading side, so a card cut at the scroll edge never
+   takes its star with it */
+body.rtl .card .badge,body.rtl .tile .badge{left:auto;right:12px}
+
+/* 0.9.97: the categories row is only as tall as its tiles. */
+#app .row.catrow{height:auto;min-height:0;max-height:none;padding:2px 0 10px 0}
+#app .row.catrow .catstrip{height:auto;min-height:0;max-height:none}
