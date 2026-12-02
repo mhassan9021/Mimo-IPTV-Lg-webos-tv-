@@ -722,6 +722,17 @@ function countTxt(n,enOne,enMany,arKey){
 }
 function epFallbackName(num){return isAR()?("الحلقة "+num):(I18N.t("Episode")+" "+num);}
 function hintLine(keys){return keys.map(function(k){return I18N.t(k);}).join("   \u00B7   ");}
+/* 0.9.99: a footer segment is a key and its action in two spans, key first, in
+   that order in both languages. One rule for every segment. */
+function hintsBox(pairs){
+  var d=el("div","hints","");
+  pairs.forEach(function(pr,i){
+    if(i)d.appendChild(el("span","hsep","\u00B7"));
+    d.appendChild(el("span","hk",pr[0]));
+    if(pr[1]){d.appendChild(el("span","hka","\u00B7"));d.appendChild(el("span","ha",pr[1]));}
+  });
+  return d;
+}
 var GENRE_AR={
  "action":"أكشن","adventure":"مغامرة","animation":"رسوم متحركة","anime":"أنيمي","biography":"سيرة",
  "comedy":"كوميديا","crime":"جريمة","documentary":"وثائقي","drama":"دراما","family":"عائلي",
@@ -3134,7 +3145,7 @@ function seriesPage(it){
       likeB.onclick=function(){var sims=similarTo(it,"");closeDialog();openGrid(I18N.t("More Like This"),sims,true,false);};
       btns.appendChild(likeB);
       L.appendChild(btns);
-      d.appendChild(el("div","hints",hintLine(["OK  Play","BACK  Return"])));
+      d.appendChild(hintsBox([["OK","Play"],["Back","Return"]]));
       setTimeout(function(){playB.focus({preventScroll:true});},30);
     });
     if(eps.some(function(e){return !e.epName||!e.plot||!e.thumb;})){
@@ -3150,12 +3161,12 @@ function seriesPage(it){
     }
   }).catch(function(){setStatus("Could not load episodes.");});
 }
-function episodesDialog(it,focusEp,fromDetail){
+function episodesDialog(it,focusEp,fromDetail,season){
   var src=activeSource();setStatus("Loading episodes...");
   fetchT(Parse.xtreamApi(src,"get_series_info","&series_id="+encodeURIComponent(it.seriesId))).then(function(r){return r.json();}).then(function(info){
     var eps=Parse.mapEpisodes(src,info,it.seriesId);setStatus(st.hint);var ii=(info&&info.info)||{};eps.forEach(function(e){e.show=it.name;if(!e.logo)e.logo=it.logo||"";e.tmdb=ii.tmdb||ii.tmdb_id||it.tmdb||"";e.imdb=ii.imdb_id||it.imdb||"";});
     var seasons=[];eps.forEach(function(e){if(seasons.indexOf(e.season)<0)seasons.push(e.season);});
-    var cur=seasons.length?seasons[0]:0, redraw=null, focusIdx=-1;
+    var cur=(season&&seasons.indexOf(season)>=0)?season:(seasons.length?seasons[0]:0), redraw=null, focusIdx=-1;
     /* 0.9.63: watched marks, resume point and "Continue" cue */
     var epState=function(e){var w=Store.watched(e),pr=Store.progressOf(e),f=(pr&&pr.dur>0)?pr.pos/pr.dur:0,ps=pr?pr.pos:0,du=pr?pr.dur:0;
       if(w===true)return {w:true,f:1,pos:ps,dur:du};if(w===false)return {w:false,f:0,pos:0,dur:0};return {w:false,f:f,pos:ps,dur:du};};
@@ -3268,7 +3279,7 @@ function episodesDialog(it,focusEp,fromDetail){
          bottom. Focus decides where the list sits; the wheel can sit anywhere. */
       box.addEventListener("scroll",function(){paintMore();if(box.scrollLeft)box.scrollLeft=0;});
       draw();
-      d.appendChild(el("div","hints",hintLine(fromDetail?["OK  Play","Hold OK  Watched on/off","Back to the series"]:["OK  Play","Hold OK  Watched on/off","BACK  Return"])));
+      d.appendChild(hintsBox(fromDetail?[["OK","Play"],["Hold OK","Watched on/off"],["Back","to the series"]]:[["OK","Play"],["Hold OK","Watched on/off"],["Back",""]]));
       setTimeout(function(){var f0=null,al=box.querySelectorAll(".ep");for(var z=0;z<al.length;z++){if(al[z]._idx===focusIdx)f0=al[z];}if(!f0)f0=al[0];if(f0)f0.focus({preventScroll:true});},30);
     });
     /* Real names, plot lines and stills: only asked for when the provider left
@@ -3870,11 +3881,11 @@ function closePlayer(){
   /* 0.9.68: an episode goes back to its own episode list, not to Home. */
   var r=player.ret;player.ret=null,it0=player.items[player.idx]||{};
   if(r&&r.series&&r.eps){var cur=player.items[player.idx],epId=(cur&&cur.id)||r.epId;
-    setTimeout(function(){try{episodesDialog(r.series,epId);}catch(e){restoreFocus();}},40);return;}
+    setTimeout(function(){try{episodesDialog(r.series,epId,false,(cur&&cur.season)||0);}catch(e){restoreFocus();}},40);return;}
   var as0=activeSource();
   if(it0&&it0.type==="episode"&&it0.seriesId&&as0&&as0.kind==="xtream"){
     var sv={type:"series",id:"s"+it0.seriesId,seriesId:it0.seriesId,name:it0.show||it0.showName||it0.name,logo:it0.logo||""};
-    setTimeout(function(){try{episodesDialog(sv,it0.id);}catch(e){restoreFocus();}},40);return;}
+    setTimeout(function(){try{episodesDialog(sv,it0.id,false,it0.season||0);}catch(e){restoreFocus();}},40);return;}
   restoreFocus();
 }
 /* 0.9.79: an information line that is asked to stay used to stay for ever if
@@ -4424,7 +4435,7 @@ function updateCtl(){
      Drawing the pause glyph over a black screen said "paused" when it was not. */
   var loading=!!player.loading;
   $("c_pp").style.visibility=loading?"hidden":"";
-  if(bg0)bg0.style.visibility=loading?"hidden":"";
+  var bg0=$("c_big");if(bg0)bg0.style.visibility=loading?"hidden":"";
   var vod=!player.live;
   $("c_seek").style.display=vod?"block":"none";$("ctime").style.display=vod?"block":"none";
   $("c_nx").style.display=(hasNext()||(it.quran&&canNext()))?"inline-block":"none";

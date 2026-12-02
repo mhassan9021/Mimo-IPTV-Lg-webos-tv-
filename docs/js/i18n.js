@@ -360,7 +360,7 @@ AR["BACK  Return"]="رجوع  رجوع";
 AR["BACK  Back to the series"]="رجوع  رجوع للمسلسل";
 AR["OK  Play        BACK  Return"]="موافق  تشغيل        رجوع  رجوع";
 AR["Season"]="الموسم";
-AR["Play"]="تشغيل";
+AR["Play"]="تشغيل";AR["OK"]="موافق";AR["Hold OK"]="اضغط مطولا";AR["Return"]="رجوع";AR["Watched on/off"]="مشاهد/غير مشاهد";AR["to the series"]="إلى المسلسل";
 
 /* 0.9.94: headings and labels that were still English on the Arabic screens. */
 AR["\u2665 My favourites"]="\u2665 مفضلتي";

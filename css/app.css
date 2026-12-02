@@ -1449,3 +1449,10 @@ body.rtl .card .badge,body.rtl .tile .badge{left:auto;right:12px}
    Arabic page - the block is aligned, not the string. */
 body.rtl .eplist .ep .ept,body.rtl .eplist .ep .epp,body.rtl .eplist .ep .epd{text-align:right}
 body:not(.rtl) .eplist .ep .ept,body:not(.rtl) .eplist .ep .epp,body:not(.rtl) .eplist .ep .epd{text-align:left}
+
+/* 0.9.99: footer segments - key, a dot, then its action, same order in both languages. */
+.hints{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.hints .hk{font-weight:700;color:#e7e9f2}
+.hints .ha{color:#a7adc2}
+.hints .hka{color:#5c6274;margin:0 10px}
+.hints .hsep{color:#5c6274;margin:0 18px}
