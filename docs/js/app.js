@@ -838,11 +838,12 @@ function heroEl(it){
   info.appendChild(meta);info.appendChild(plot);
   var p=el("button","btn pill primary f",it._resume?"\u25B6  Resume":it.type==="series"?"\u25B6  Episodes":"\u25B6  Play");p.onclick=function(){rememberFocus();if(it.type==="series")showDetail(it);else play([it],0);};
   var m=el("button","btn pill f","\u24D8  More info");m.onclick=function(){rememberFocus();showDetail(it);};
-  var sbn=el("button","btn pill f","Search");sbn.onclick=function(){st.tab="search";st.view="rows";st.fromRows=false;render();};
   info.appendChild(p);
   if(it._resume){var so=el("button","btn pill f","\u21BB  Start over");so.onclick=function(){rememberFocus();Store.touch(it,0,null);play([it],0);};info.appendChild(so);if(it.type==="movies"||it.type==="series")info.appendChild(m);}
-  else{info.appendChild(m);info.appendChild(sbn);}
-  var msb=el("button","btn pill f","Multi Screen");msb.onclick=function(){openMulti();};info.appendChild(msb);
+  else{info.appendChild(m);}
+  /* 0.9.101: Search and Multi Screen are off every title hero. Search lives in
+     the top bar, Multi Screen keeps its own tab there; neither belongs on a
+     title. */
   h.appendChild(info);
   h.dataset.hero="1";
   var fill=function(inf){
@@ -1030,7 +1031,22 @@ function pumpImgs(){
   }
 }
 function sLeft(strip){var l=strip.scrollLeft;return l<0?strip.scrollWidth-strip.clientWidth+l:l;}
-function sLeftSet(strip,v){var m=strip.scrollWidth-strip.clientWidth;strip.scrollLeft=(window.I18N&&I18N.isRTL())?v-m:v;}
+function sLeftSet(strip,v){
+  var m=strip.scrollWidth-strip.clientWidth;
+  v=Math.max(0,Math.min(m,v||0));
+  /* 0.9.101: land on a card edge, never halfway through one. A row that stopped
+     between two cards left its first poster sliced at the page margin. */
+  var cs=strip.children,base=null,pitch=0,i;
+  for(i=0;i<cs.length;i++){
+    var c=cs[i];
+    if(c&&c.classList&&c.classList.contains("card")){
+      if(base===null)base=c.offsetLeft;
+      else{pitch=c.offsetLeft-base;break;}
+    }
+  }
+  if(pitch>0&&v>0){v=Math.round(v/pitch)*pitch;if(v>m)v=m-(m%pitch);if(v<0)v=0;}
+  strip.scrollLeft=(window.I18N&&I18N.isRTL())?v-m:v;
+}
 function lazyLoad(strip,reach){
   var lim=Math.max(strip.clientWidth||1920,1920)+(reach||0)+sLeft(strip);
   var cs=strip.children;
@@ -1075,6 +1091,30 @@ function rowEl(def){
   function mkMore(){var m=el("button","card f seeall",I18N.t("View all\n")+def.items.length);m._catTitle=def.title;
     m.onclick=function(){rememberFocus();openCat(def.title,def.items);};return m;}
   shown.forEach(function(it,ix){s.appendChild(card(it,shown,true,def.wide,def.first&&ix===0,def.plain));});lazyLoad(s,0);
+  /* 0.9.101: a row of one used to leave a poster alone in a wide empty band.
+     It now carries a short panel beside it, so the row reads as one block. */
+  if(def.items.length===1&&canAll){
+    r.className+=" one";
+    var only=def.items[0],oi=el("div","oneInfo");
+    oi.appendChild(el("div","on",only.name||""));
+    var om=only.type==="movies"?movieMeta(only,only._info):heroMeta(only,only._info);
+    if(om)oi.appendChild(el("div","om",om));
+    var op=String((only._info&&(only._info.plot||only._info.description))||only.plot||only.description||"").slice(0,260);
+    if(op)oi.appendChild(el("div","op",op));
+    /* the panel stays filled when the provider sent no plot: the same info call
+       the detail page makes fills it in, once, for this one title */
+    if(!op&&only.type!=="live"){
+      var iu=infoReq(only);
+      if(iu)fetchT(iu,15000).then(function(r){return r.json();}).then(function(j){
+        var inf=j&&j.info;if(!inf)return;only._info=inf;
+        var m2=only.type==="movies"?movieMeta(only,inf):heroMeta(only,inf);
+        var mm=oi.querySelector(".om");if(mm&&m2)mm.textContent=m2;
+        var t2=String(inf.plot||inf.description||"").slice(0,260);
+        if(t2&&!oi.querySelector(".op"))oi.appendChild(el("div","op",t2));
+      }).catch(function(){});
+    }
+    s.appendChild(oi);
+  }
   s.addEventListener("focusin",function(e){
     lazyLoad(s,(e.target.offsetLeft||0)+1500);
     /* 0.9.91: the row follows the focus. Without this the remote could move on
@@ -2010,7 +2050,13 @@ function settingsPage(){
   setTimeout(function(){if(window.__vmore)window.__vmore();},400);
   var on=rail.querySelector(".ritem.on");if(on)on.focus({preventScroll:true});
 }
-function updBack(){var n=document.getElementById("navback");if(n)n.classList.toggle("hidden",st.view!=="grid");}
+function updBack(){
+  var n=document.getElementById("navback");if(!n)return;
+  /* 0.9.101: the same Back in the same place on every page that was drilled into,
+     including the Movies and Series sections themselves. Hidden only on Home. */
+  var show=(st.view==="grid")||(st.tab&&st.tab!=="home");
+  n.classList.toggle("hidden",!show);
+}
 function render(){
   I18N.apply();
   try{document.body.classList.toggle("prayerpage",st.tab==="prayer");}catch(e){}
@@ -2633,7 +2679,7 @@ function liveSearchDialog(){
     btn(d,"Search",go,true);btn(d,"Cancel",closeDialog);
   });
 }
-var CATSORTS=[["orig","Original order"],["az","A to Z"],["new","Newest"],["rating","Top rated"]];
+var CATSORTS=[["orig","Original order"],["az","A to Z"],["new","Newest"],["old","Oldest"],["rating","Top rated"]];
 /* ---------- 0.9.68: every category the provider lists ----------
    The flat movie/series list a panel returns can leave categories out, and
    then the only way to reach them was search. The category list from the
@@ -2689,6 +2735,11 @@ function catRow(tab){
   all.appendChild(el("div","cc",list.length+" "+I18N.t("categories")));
   all.onclick=function(){rememberFocus();allCatsDlg(tab);};
   s.appendChild(all);
+  var allB=el("button","cattile f alltile"),an=el("div","cn",I18N.t("All"));
+  allB.appendChild(an);allB.appendChild(el("div","cc",catCountLabel(tab,(st.data[tab]||[]).length)));
+  allB.title=I18N.t("Everything in this library");
+  allB.onclick=function(){openAll(tab);};
+  s.insertBefore(allB,s.firstChild);
   r.appendChild(s);
   return r;
 }
@@ -2697,7 +2748,22 @@ function allCatsDlg(tab){
   showDialog(function(d){
     d.classList.add("catpick");
     d.appendChild(el("h2","",I18N.t("All categories")));
+    /* 0.9.101: the same Back, in the same corner, inside the grid dialog */
+    var dbk=el("button","dlgback f",null);
+    dbk.setAttribute("aria-label","Back");dbk.title="Back";
+    dbk.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+    dbk.onclick=function(){closeDialog();};
+    d.appendChild(dbk);
     var sc=el("div","catgrid");
+    /* 0.9.101: the All tile, first in the grid, same size and style as the rest */
+    (function(){
+      var n=(st.data[tab]||[]).length;
+      var b=el("button","cattile f alltile"),nm=el("div","cn",I18N.t("All"));
+      b.appendChild(nm);b.appendChild(el("div","cc",catCountLabel(tab,n)));
+      b.title=I18N.t("Everything in this library");
+      b.onclick=function(){closeDialog();openAll(tab);};
+      sc.appendChild(b);
+    })();
     list.forEach(function(c){
       var b=el("button","cattile f"),nm=el("div","cn",cleanCat(c.name));
       b.appendChild(nm);b.appendChild(el("div","cc",catCountLabel(tab,c.n)));
@@ -2725,7 +2791,23 @@ function openProviderCat(tab,c){
     }).catch(function(){setStatus(st.hint);go(local);});
   } else go(local);
 }
+/* 0.9.101: the whole catalogue in one grid. Same grid, same sort control, same
+   cards as a category; the only new thing is the list it is handed. */
+function allItems(tab){
+  return collapseItems((st.data[tab]||[]).slice());
+}
+function openAll(tab){
+  var items=allItems(tab);
+  var sort="new";try{sort=Store.prefs().allSort||"new";}catch(e){}
+  rememberFocus();
+  openCat(I18N.t(tab==="movies"?"All movies":"All series"),items);
+  if(st.cat&&st.cat.sort!==sort){st.cat.sort=sort;drawCat();}
+}
+function allSortSet(v){
+  try{Store.setPref("allSort",v);}catch(e){}
+}
 function openCat(title,items){
+  items=collapseItems(items||[]);
   st.view="grid";updBack();st.fromRows=true;st.cat={title:title,items:items,sort:"orig",shown:60};st.gridTitle=title;st.gridList=items;
   drawCat();var f=$("cat_sort");if(f)f.focus({preventScroll:true});
 }
@@ -2733,6 +2815,7 @@ function catSorted(){
   var c=st.cat,l=c.items.slice(),yr=function(i){var m=/\b(19|20)\d\d\b/.exec(i.name||"");return m?+m[0]:0;};
   if(c.sort==="az")l.sort(function(a,b){return String(a.name||"").toLowerCase()<String(b.name||"").toLowerCase()?-1:1;});
   else if(c.sort==="new")l.sort(function(a,b){return ((b.added||0)-(a.added||0))||(yr(b)-yr(a));});
+  else if(c.sort==="old")l.sort(function(a,b){var x=a.added||0,y=b.added||0;if(!x&&y)return 1;if(x&&!y)return -1;return (x-y)||(yr(a)-yr(b));});
   else if(c.sort==="rating")l.sort(function(a,b){return (b.rating||0)-(a.rating||0);});
   return l;
 }
@@ -2742,7 +2825,7 @@ function drawCat(){
   var lab=CATSORTS.filter(function(x){return x[0]===cs.sort;})[0][1];
   var sb=el("button","btn f","Sort: "+lab+"   \u25BE");sb.id="cat_sort";
   sb.onclick=function(){showDialog(function(d){d.classList.add("compact");d.appendChild(el("h2","","Sort by"));
-    CATSORTS.forEach(function(x){var b=el("button","opt f"+(x[0]===cs.sort?" on":""),(x[0]===cs.sort?"\u2713  ":"")+x[1]);b.onclick=function(){cs.sort=x[0];cs.shown=60;closeDialog();drawCat();var f=$("cat_sort");if(f)f.focus({preventScroll:true});};d.appendChild(b);});
+    CATSORTS.forEach(function(x){var b=el("button","opt f"+(x[0]===cs.sort?" on":""),(x[0]===cs.sort?"\u2713  ":"")+x[1]);b.onclick=function(){cs.sort=x[0];cs.shown=60;allSortSet(x[0]);closeDialog();drawCat();var f=$("cat_sort");if(f)f.focus({preventScroll:true});};d.appendChild(b);});
     btn(d,"Close",closeDialog);setTimeout(function(){var f=d.querySelector(".on");if(f)f.focus({preventScroll:true});},30);});};
   w.appendChild(sb);
   var list=catSorted(),g=el("div","gridin");w.appendChild(g);c.appendChild(w);
@@ -4915,7 +4998,7 @@ document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==
   document.addEventListener("focusin",function(){setTimeout(function(){upd(null);},150);});
   window.addEventListener("resize",function(){upd(null);});
 })();
-window.__app={openSleep:function(){openTracks("sleep");},openAspect:function(){openTracks("aspect");},openCC:function(){openTracks("cc");},closePanel:closeTracks,seekBy:seekBy,st:st,byName:byName,nameKey:nameKey,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem,contItems:contItems,saveProgress:saveProgress,openItem:openItem,applyPrefs:applyPrefs,episodesDialog:episodesDialog,showDetail:showDetail,vodReload:vodReload,catsOf:catsOf,catRow:catRow,openProviderCat:openProviderCat,showCtl:showCtl,hideCtl:hideCtl,collapseItems:collapseItems,collapseKey:collapseKey};
+window.__app={openSleep:function(){openTracks("sleep");},openAspect:function(){openTracks("aspect");},openCC:function(){openTracks("cc");},closePanel:closeTracks,seekBy:seekBy,st:st,byName:byName,nameKey:nameKey,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem,contItems:contItems,saveProgress:saveProgress,openItem:openItem,applyPrefs:applyPrefs,episodesDialog:episodesDialog,showDetail:showDetail,vodReload:vodReload,catsOf:catsOf,catRow:catRow,openProviderCat:openProviderCat,showCtl:showCtl,hideCtl:hideCtl,collapseItems:collapseItems,collapseKey:collapseKey,openAll:openAll,allItems:allItems};
 start();
 })();
 

@@ -139,6 +139,7 @@ var AR={
 "Add source (playlist link, Xtream login or portal)":"إضافة مصدر (رابط قائمة أو تسجيل Xtream أو بوابة)",
 "In favourites":"في المفضلة","Voice 1":"الصوت ١","Voice 2":"الصوت ٢","Beautiful adhan":"أذان جميل","Azan, Andrewler":"أذان أندرويلر","Test adhan":"تجربة الأذان","Fajr uses the same voice: no licensed Fajr recording was found, and a faked variant would be worse than an honest one.":"الفجر بالصوت نفسه: لم نجد تسجيلاً مرخّصاً لأذان الفجر، وتقليد صوت مختلف أسوأ من قوله بصراحة.",
 "Automatic":"تلقائي","Mosque scene":"مشهد المسجد","Ottoman":"عثماني","Cairo Mamluk":"قاهري مملوكي","Gulf modern":"خليجي حديث","Village masjid":"مسجد القرية",
+"All":"الكل","All movies":"كل الأفلام","All series":"كل المسلسلات","Everything in this library":"كل ما في المكتبة","Oldest":"الأقدم","Newest":"الأحدث","Top rated":"الأعلى تقييماً","A to Z":"أبجدياً","Original order":"الترتيب الأصلي",
 };
 /* Added for 0.9.14: the strings that were still falling back to English. */
 var AR2={
@@ -366,6 +367,8 @@ AR["Play"]="تشغيل";AR["Watch"]="مشاهدة";AR["Options"]="خيارات";
 
 /* 0.9.94: headings and labels that were still English on the Arabic screens. */
 AR["\u2665 My favourites"]="\u2665 مفضلتي";
+AR["Your Next Watch"]="\u0627\u0644\u062a\u0627\u0644\u064a \u0644\u0644\u0645\u0634\u0627\u0647\u062f\u0629";
+AR["Start of your list"]="\u0628\u062f\u0627\u064a\u0629 \u0642\u0627\u0626\u0645\u062a\u0643";
 AR["My favourites"]="مفضلتي";
 AR["Favourites"]="المفضلة";
 AR["All categories"]="كل الفئات";

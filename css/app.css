@@ -830,7 +830,7 @@ body.rtl #malert .btn{margin-right:0;margin-left:12px}
 .srail h2 .ico svg,.spane h2 .ico svg{width:34px;height:34px}
 
 /* 0.9.46: visible Back button for mouse and touch */
-#navback{position:absolute;left:auto;right:262px;top:36px;width:52px;height:52px;padding:0;border-radius:26px;border:0;background:#191c28;color:#dfe4f2;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:7;font-size:21px;font-weight:700}
+#navback{position:absolute;left:auto;right:36px;top:96px;width:56px;height:56px;padding:0;border-radius:28px;border:1px solid rgba(255,255,255,0.18);background:rgba(14,16,24,0.72);color:#e6e9f5;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:19;font-size:21px;font-weight:700}
 #navback.hidden{display:none}
 #navback #navbacklab{display:none}
 #navback svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;margin:0}
@@ -1022,9 +1022,21 @@ body.rtl .epst{right:auto;left:150px;text-align:left}
 body.rtl .epd{right:auto;left:0;text-align:left}
 body.rtl .epw{unicode-bidi:isolate}
 /* back control sits at the left edge of every page, quiet, in both languages */
-#navback{left:36px;right:auto;background:transparent;color:#c9cfe0}
-#navback:hover,#navback:focus{background:#22263a;color:#fff}
-body.rtl #navback{left:36px;right:auto}
+/* 0.9.101: one Back, top right, on every page that was drilled into, in both
+   languages (mirrored to the top left when the page runs right to left). */
+/* the clock keeps the top-right corner in both languages, so the Back stays in
+   the same corner too; only the arrow itself turns round in Arabic */
+#navback{right:36px;left:auto}
+body.rtl #navback{right:36px;left:auto}
+#navback:hover,#navback:focus{background:#2a2f42;color:#fff}
+#navback:focus{outline:4px solid #8d6bff;outline-offset:2px}
+/* the same control inside the All categories grid dialog */
+.dlgback{position:absolute;right:56px;top:28px;width:56px;height:56px;padding:0;border-radius:28px;border:1px solid rgba(255,255,255,0.18);background:rgba(20,22,32,0.9);color:#e6e9f5;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3}
+.dlgback svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.dlgback:hover,.dlgback:focus{background:#2a2f42;color:#fff}
+.dlgback:focus{outline:4px solid #8d6bff;outline-offset:2px}
+body.rtl .dlgback{right:auto;left:56px}
+body.rtl .dlgback svg{transform:scaleX(-1)}
 #tracks .thead .theadback{background:transparent;border:0;box-shadow:none;color:#cfd4e4}
 #tracks .thead .theadback:focus{outline:3px solid #8d6bff;background:transparent;color:#fff}
 body.rtl #tracks .thead{flex-direction:row-reverse}
@@ -1543,3 +1555,17 @@ body.rtl .pvoice .btn{margin:0 0 10px 10px}
 .praypage.pp-gulf .ppscene{background:radial-gradient(ellipse 78% 58% at 50% 44%,#e8f0d8 0%,#9fbfa8 34%,#4d6a6a 66%,#131d20 100%)}
 .praypage.pp-village .ppscene{background:radial-gradient(ellipse 78% 58% at 50% 44%,#ffe0b0 0%,#dfa273 34%,#7a5560 66%,#1b1318 100%)}
 .praypage .ppscene svg{filter:none}
+
+/* ---- 0.9.101: a single-card row carries a panel beside the card instead of a
+   poster alone in a wide empty band ---- */
+.row.one .strip{align-items:stretch}
+.row.one .oneInfo{flex:1 1 auto;min-width:0;max-width:1180px;display:flex;flex-direction:column;justify-content:center;margin:0 0 0 34px;padding:24px 30px;border-radius:14px;background:rgba(255,255,255,0.045);border:1px solid rgba(255,255,255,0.07);white-space:normal}
+.row.one .oneInfo .on{font-size:38px;font-weight:800;color:#fff;line-height:46px;margin:0 0 10px;overflow-wrap:break-word}
+.row.one .oneInfo .om{font-size:22px;color:#a9b0c6;margin:0 0 12px}
+.row.one .oneInfo .op{font-size:22px;line-height:31px;color:#b9bfd2;max-width:1000px}
+body.rtl .row.one .oneInfo{margin:0 34px 0 0;text-align:right}
+/* 0.9.101: the row gutter hides the sliver of the card scrolled off to the left,
+   so a poster is never seen sliced at the page edge; the first card at rest
+   starts past the fade and is untouched */
+.row .strip{-webkit-mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,1) 36px,rgba(0,0,0,1) 100%);mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,1) 36px,rgba(0,0,0,1) 100%)}
+body.rtl .row .strip{-webkit-mask-image:linear-gradient(to left,transparent 0,rgba(0,0,0,1) 36px,rgba(0,0,0,1) 100%);mask-image:linear-gradient(to left,transparent 0,rgba(0,0,0,1) 36px,rgba(0,0,0,1) 100%)}
