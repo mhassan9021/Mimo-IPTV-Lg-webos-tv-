@@ -1500,10 +1500,27 @@ body.rtl .serart.contain{right:auto;left:110px}
 /* 0.9.100: the four mosque scenes behind the prayer screen. The scrim keeps
    every time readable at ten feet; content sits above it. */
 .praypage .ppscene{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;z-index:0}
-.praypage .ppscene svg{width:100%;height:100%;display:block;filter:brightness(2.1) saturate(1.05)}
-.praypage .ppscene::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(6,8,14,0.28) 0%,rgba(6,8,14,0.42) 46%,rgba(6,8,14,0.66) 100%)}
+.praypage .ppscene svg{width:100%;height:100%;display:block;filter:brightness(3.1) saturate(1.1)}
+.praypage .ppscene::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:
+  radial-gradient(ellipse 60% 44% at 50% 48%,rgba(6,8,14,0.72) 0%,rgba(6,8,14,0.38) 58%,rgba(6,8,14,0.04) 100%),
+  linear-gradient(180deg,rgba(6,8,14,0.06) 0%,rgba(6,8,14,0.12) 42%,rgba(6,8,14,0.34) 100%)}
 .praypage.pp-ottoman,.praypage.pp-mamluk,.praypage.pp-gulf,.praypage.pp-village{background:#0a0d16}
 .praypage .pphead,.praypage .ppcard,.praypage .pptiles,.praypage .ppdua{position:relative;z-index:2}
 .pvoice{display:flex;flex-wrap:wrap;margin:10px 0 6px}
 .pvoice .btn{margin:0 10px 10px 0}
 body.rtl .pvoice .btn{margin:0 0 10px 10px}
+/* the scene needs its own sky: the mosque shapes are drawn in translucent white,
+   so without a sky behind them they are ghosts on black. */
+.praypage .ppscene{background:linear-gradient(180deg,#101a30 0%,#1c2c4d 42%,#2b3c5c 68%,#0d1220 100%)}
+.praypage.pp-ottoman .ppscene{background:linear-gradient(180deg,#0f1a33 0%,#1b2b4e 40%,#2a3a5e 66%,#0c1120 100%)}
+.praypage.pp-mamluk .ppscene{background:linear-gradient(180deg,#1a1526 0%,#3a2b3e 38%,#6b4a3c 66%,#140f18 100%)}
+.praypage.pp-gulf .ppscene{background:linear-gradient(180deg,#0b1f2a 0%,#123a45 40%,#1d5560 66%,#08141a 100%)}
+.praypage.pp-village .ppscene{background:linear-gradient(180deg,#1a1a2e 0%,#4a3a52 36%,#8a5f4a 64%,#120f18 100%)}
+.praypage .ppscene svg{filter:brightness(2.6) contrast(1.08)}
+/* the scene is drawn 1920x760; anchor it to the bottom at its own size instead of
+   scaling it into a 1080-high box, which cropped the domes off. */
+.praypage .ppscene{top:auto;bottom:0;height:760px}
+.praypage.pp-ottoman{background:linear-gradient(180deg,#0f1a33 0%,#1b2b4e 40%,#2a3a5e 100%)}
+.praypage.pp-mamluk{background:linear-gradient(180deg,#1a1526 0%,#3a2b3e 38%,#6b4a3c 100%)}
+.praypage.pp-gulf{background:linear-gradient(180deg,#0b1f2a 0%,#123a45 40%,#1d5560 100%)}
+.praypage.pp-village{background:linear-gradient(180deg,#1a1a2e 0%,#4a3a52 36%,#8a5f4a 100%)}
