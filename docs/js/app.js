@@ -3338,13 +3338,26 @@ function showDetail(it){
        changes height instead of only once. */
     try{
       if(window.ResizeObserver){new ResizeObserver(placeMore).observe(tx);}
-    }catch(e){}mstrip.addEventListener("focusin",function(e){var t=e.target;if(t.offsetLeft<mstrip.scrollLeft)mstrip.scrollLeft=t.offsetLeft-10;else if(t.offsetLeft+t.offsetWidth>mstrip.scrollLeft+mstrip.clientWidth)mstrip.scrollLeft=t.offsetLeft+t.offsetWidth-mstrip.clientWidth+10;});
+    }catch(e){}
+    /* 0.9.92: the same two chevrons and the same focus-follow as a row, so this
+       strip is never clipped at the edge with no way to reach the rest. */
+    rowArrows(more,mstrip);
+    mstrip.addEventListener("focusin",function(e){
+      var t=e.target;
+      if(t&&t.classList&&t.classList.contains("card")){
+        var cr=t.getBoundingClientRect(),sr=mstrip.getBoundingClientRect();
+        if(cr.left<sr.left+30||cr.right>sr.right-30){try{t.scrollIntoView({inline:"nearest",block:"nearest"});}catch(err){}}
+      }
+      rowEdges(mstrip);
+    });
+    mstrip.addEventListener("scroll",function(){rowEdges(mstrip);});
     d._more=function(genre){
       mstrip.textContent="";
       var sims=similarTo(it,genre);
       if(!sims.length){more.style.display="none";return;}
       more.style.display="block";
       sims.forEach(function(x){mstrip.appendChild(card(x,sims));});
+      setTimeout(function(){rowEdges(mstrip);},40);
     };
     d._more("");
     d._state={info:null,tmdbRating:0};
@@ -3370,14 +3383,14 @@ function showDetail(it){
         var strip=el("div","cast");castBox.appendChild(strip);
         x.cast.slice(0,16).forEach(function(p){
           var m=el("div","castm"),av=el("div","cav");
-          var noPhoto=function(){av.textContent=initials(p.name);av.style.background=tileColor(p.name);};
+          var noPhoto=function(){av.textContent=initials(p.name);av.style.background="#262b39";};
           /* 0.9.46: no photo from the provider or TMDB? Ask Wikipedia (free, no key) and keep the initials until it answers. */
-          var wiki=function(){noPhoto();personPhoto(p.name,function(u){if(!u||!av.parentNode)return;var wi=document.createElement("img");wi.alt="";wi.onload=function(){av.textContent="";av.style.background="";av.appendChild(wi);};wi.src=u;});};
+          var wiki=function(){noPhoto();personPhoto(p.name,function(u){if(!u||!av.parentNode)return;var wi=document.createElement("img");wi.alt="";wi.onload=function(){av.textContent="";av.style.background="";av.style.color="";av.appendChild(wi);};wi.src=u;});};
           if(p.photo){
             var pim=document.createElement("img");pim.alt="";pim.onerror=function(){if(pim.parentNode)pim.parentNode.removeChild(pim);wiki();};pim.src=p.photo;av.appendChild(pim);
           }else wiki();
           m.appendChild(av);
-          m.appendChild(el("div","cn",p.name));
+          var cnEl=el("div","cn");cnEl.appendChild(el("span","",p.name));m.appendChild(cnEl);
           var cr=el("div","cr",p.role||"\u00A0");if(p.role)cr.title=p.role;m.appendChild(cr);
           strip.appendChild(m);
         });

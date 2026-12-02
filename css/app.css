@@ -80,11 +80,18 @@ html{background:radial-gradient(circle at 78% 6%,rgba(141,107,255,0.15),#0c0d12 
    much newer engine than the TVs this app runs on. */
 .det .castwrap{margin-top:30px}
 .det .casth{font-size:22px;font-weight:700;color:#b4b9cb;margin-bottom:14px}
-.det .cast{display:flex;overflow:hidden;height:196px}
+.det .cast{display:flex;overflow:hidden;height:200px}
 .det .castm{flex:0 0 auto;width:118px;height:190px;margin-right:18px;text-align:center;overflow:hidden}
-.det .cav{width:96px;height:96px;margin:0 auto 10px;border-radius:50%;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;color:#fff;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,0.45)}
+/* 0.9.92: one circle for the whole row. A person with no photo gets the same
+   size, the same ring and the same weight, in a muted tone, so the initials
+   sit next to the photos instead of shouting over them. */
+.det .cav{width:96px;height:96px;margin:0 auto 10px;border-radius:50%;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:600;letter-spacing:1px;color:#c6ccdc;overflow:hidden;
+  box-shadow:0 0 0 2px rgba(255,255,255,0.16),0 6px 18px rgba(0,0,0,0.45)}
 .det .cav img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
-.det .cn{font-size:18px;line-height:22px;height:44px;color:#eceef5;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-wrap:break-word}
+/* the name always owns two lines, centred in that box, so a one-line name and a
+   two-line name put the circle and the role on the same line */
+.det .cn{font-size:18px;line-height:22px;height:44px;color:#eceef5;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+.det .cn>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-wrap:break-word;max-height:44px}
 .det .cr{font-size:16px;line-height:20px;height:20px;color:#9aa0b4;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:2px}
 body.rtl .det .castm{margin-right:0;margin-left:18px}
 .hidden{display:none}
@@ -311,7 +318,7 @@ body.rtl .sp-plat .pl svg{margin-right:0;margin-left:9px}
 .btn.danger{background:#d9344a;color:#fff}
 .btn.danger:focus{outline:4px solid #fff}
 
-.det .art{display:block;left:1380px;top:60px;width:333px;height:500px}
+.det .art{display:block;left:1470px;top:48px;width:360px;height:548px}
 .det .bg{filter:blur(30px) brightness(.4)}
 .det.sharp .bg{filter:blur(34px) brightness(.42)}
 .det .shade{background:linear-gradient(90deg,rgba(12,13,18,0.97) 0%,rgba(12,13,18,0.95) 42%,rgba(12,13,18,0.55) 72%,rgba(12,13,18,0.30) 100%),linear-gradient(0deg,rgba(12,13,18,0.97) 10%,rgba(12,13,18,0.00) 55%)}
@@ -1144,6 +1151,10 @@ body.rtl #player.ctl-on #osd{padding-left:56px;padding-right:148px}
 /* ---- 0.9.81: the More Like This strip shows the title under the poster ---- */
 .det .mstrip .card{height:252px}
 .det .mstrip .card>img{height:196px;border-radius:10px}
+/* 0.9.92: the 56px band under the poster is the title, not an empty strip */
+.det .mstrip .card .t{opacity:1;top:200px;bottom:auto;left:0;right:0;padding:4px 6px 0;max-height:50px;background:none;
+  font-size:18px;line-height:22px;text-align:center;color:#e9ecf5;white-space:normal;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
 /* ---- 0.9.82: the show page, laid out the way the reference he sent works.
    A left rail with the title, one line of facts, the actions and every season
