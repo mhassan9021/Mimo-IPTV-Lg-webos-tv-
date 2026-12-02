@@ -3238,9 +3238,10 @@ function episodesDialog(it,focusEp,fromDetail){
              generated one in the reader's language. */
           var nm=String(e.epName||"").replace(/\s+/g," ").replace(/^ | $/g,"");
           if(!nm||/^(S\d+\s*E\d+|E\d+|EP\d+|Episode\s*\d+|الحلقة\s*\d+|حلقة\s*\d+)$/i.test(nm))nm=epFallbackName(num);
-          var ttl=el("div","ept",nm);ttl.setAttribute("dir","auto");mid.appendChild(ttl);
+          var ttl=el("div","ept",nm);ttl.setAttribute("dir","auto");ttl.style.textAlign=isAR()?"right":"left";mid.appendChild(ttl);
           if(e.plot){var pl=el("div","epp",e.plot);pl.setAttribute("dir","auto");
-            pl.style.display="-webkit-box";pl.style.webkitBoxOrient="vertical";pl.style.webkitLineClamp="2";pl.style.overflow="hidden";mid.appendChild(pl);}
+            pl.style.display="-webkit-box";pl.style.webkitBoxOrient="vertical";pl.style.webkitLineClamp="2";pl.style.overflow="hidden";
+            pl.style.textAlign=isAR()?"right":"left";mid.appendChild(pl);}
           if(e.dur)mid.appendChild(el("div","epd","("+fmtDur(e.dur)+")"));
           c.appendChild(mid);
           var es=epState(e);

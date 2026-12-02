@@ -353,6 +353,7 @@ function pat(s){
 }
 /* 0.9.94: the episode page hints, the more-below label, and the count words. */
 AR["More episodes below"]="المزيد من الحلقات بالأسفل";
+AR["Back to the series"]="رجوع إلى المسلسل";
 AR["OK  Play"]="موافق  تشغيل";
 AR["Hold OK  Watched on/off"]="اضغط مطولا  مشاهد/غير مشاهد";
 AR["BACK  Return"]="رجوع  رجوع";

@@ -1443,3 +1443,9 @@ body.rtl .card .badge,body.rtl .tile .badge{left:auto;right:12px}
 /* 0.9.97: the categories row is only as tall as its tiles. */
 #app .row.catrow{height:auto;min-height:0;max-height:none;padding:2px 0 10px 0}
 #app .row.catrow .catstrip{height:auto;min-height:0;max-height:none}
+
+/* 0.9.98: one alignment per episode row. The name, the description and the
+   length share the column's start side even when a string is English inside an
+   Arabic page - the block is aligned, not the string. */
+body.rtl .eplist .ep .ept,body.rtl .eplist .ep .epp,body.rtl .eplist .ep .epd{text-align:right}
+body:not(.rtl) .eplist .ep .ept,body:not(.rtl) .eplist .ep .epp,body:not(.rtl) .eplist .ep .epd{text-align:left}
