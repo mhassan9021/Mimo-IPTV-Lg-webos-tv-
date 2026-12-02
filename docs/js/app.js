@@ -4320,10 +4320,15 @@ function scrubShow(){
   cs.style.display="block";cs.style.transform="none";
   /* 0.9.99: back inside the bar, in the 0.9.94 place. Position is measured
      against the bar itself, so it cannot drift out of the panel. */
-  var bar=$("cbar").getBoundingClientRect();
-  var w=cs.offsetWidth||320,left=isAR()?(bar.width-(pc/100)*bar.width-w/2):((pc/100)*bar.width-w/2);
-  left=Math.max(0,Math.min(bar.width-w,left));
-  cs.style.left=Math.round(left)+"px";cs.style.bottom="auto";
+  var bar=$("cbar").getBoundingClientRect(),op=cs.offsetParent||$("ctl"),opR=op.getBoundingClientRect();
+  var w=cs.offsetWidth||320,h=cs.offsetHeight||96;
+  var cx=isAR()?(bar.right-(pc/100)*bar.width):(bar.left+(pc/100)*bar.width);
+  var left=Math.max(opR.left+8,Math.min(opR.right-8-w,cx-w/2));
+  cs.style.left=Math.round(left-opR.left)+"px";
+  var chR=$("cchips")?$("cchips").getBoundingClientRect():null;
+  var topY=bar.top;if(chR&&chR.height>0&&chR.bottom>0&&chR.top<bar.top)topY=Math.min(topY,chR.top);
+  cs.style.top=Math.round(topY-14-h-opR.top)+"px";
+  cs.style.bottom="auto";
   var head=fmt(scrub.t),tail,sep="   \u00B7   ";
   /* 0.9.95: the preview speaks the reader's language, and the delta is isolated
      so Arabic cannot move its sign to the other end. */
@@ -4586,9 +4591,14 @@ document.addEventListener("keyup",function(e){
   /* 0.9.94: a TV is always fullscreen and its browser has no fullscreen API, so
      the button did nothing there. It is removed when the capability is absent,
      and kept on the phone, desktop and browser builds that do have it. */
+  /* 0.9.99: gate on the capability, not on a platform name. A TV browser
+     reports the API and does nothing with it, so the two known TV systems are
+     the only names that lose the button; a desktop or phone browser keeps it. */
   var fb=document.getElementById("navfs");if(!fb)return;
+  var ua=navigator.userAgent||"";
+  var tv=/web0s|webos|netcast|tizen|smart-tv|smarttv|hbbtv/i.test(ua);
   var can=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled||document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
-  if(!can){fb.parentNode&&fb.parentNode.removeChild(fb);}
+  if(can&&!tv){fb.style.display="";}else{fb.parentNode&&fb.parentNode.removeChild(fb);}
 })();
 function toggleFullscreen(){
   try{
