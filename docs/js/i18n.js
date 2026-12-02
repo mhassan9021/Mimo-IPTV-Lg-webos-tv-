@@ -228,7 +228,7 @@ var AR4={
 "Matches":"المباريات",
 "Fixtures, live scores and results. Times are Cairo time.":"المباريات والنتائج. كل الأوقات بتوقيت القاهرة.",
 "Today":"اليوم","Tomorrow":"غداً","Next 7 days":"الأيام السبعة القادمة","Results":"النتائج","Choose a day":"اختر يوماً",
-"My teams":"فرقي","Refresh":"تحديث","Top leagues":"أهم الدوريات","All competitions":"كل المسابقات",
+"My teams":"فرقي","Refresh":"تحديث","Stadium look":"مظهر الملعب","Daylight":"نهار","Floodlit night":"ليل بالمصابيح","Desert dusk":"غروب صحراوي","Arena evening":"أمسية الملعب","Stadium look saved":"تم حفظ مظهر الملعب","The backdrop behind the Matches header. Automatic follows the clock on this device: daylight from 6:00 to 18:00, floodlit after that.":"الخلفية خلف عنوان المباريات. «تلقائي» يتبع ساعة هذا الجهاز: نهار من ٦:٠٠ إلى ١٨:٠٠، وبالمصابيح بعد ذلك.","Top leagues":"أهم الدوريات","All competitions":"كل المسابقات",
 "Times are Cairo time":"الأوقات بتوقيت القاهرة","Data: ESPN":"البيانات: ESPN","Updated ":"آخر تحديث ",
 "Page ":"صفحة ","Previous":"السابق","Next":"التالي",
 "Loading the fixtures...":"جارٍ تحميل المباريات...",

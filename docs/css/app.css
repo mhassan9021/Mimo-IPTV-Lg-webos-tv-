@@ -1585,3 +1585,35 @@ body.rtl .epdcap{text-align:right}
 #dialog.eps .ep.next{height:auto;min-height:158px}
 #dialog.eps .ep.next .epth{width:220px;height:130px}
 #dialog.eps .ep.next .epm{left:250px;right:300px}
+
+/* ---- 0.9.103: the four stadium looks behind the Matches header. The band is
+   drawn in the app (one SVG over a CSS gradient), so it costs nothing to
+   install and nothing to load. ---- */
+.mtc{position:relative}
+.mtstage{position:absolute;left:0;top:66px;right:0;height:192px;overflow:hidden;border-radius:18px;z-index:0}
+.mtstage svg{position:absolute;left:0;bottom:0;width:100%;height:192px;display:block}
+.mtstage::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:
+  linear-gradient(180deg,rgba(11,13,20,0.30) 0%,rgba(11,13,20,0.10) 46%,rgba(11,13,20,0.30) 82%,#0b0d14 100%)}
+.mtc .mthead,.mtc .mtf,.mtc .mtchips,.mtc .mtlist,.mtc .mtfoot{position:relative;z-index:2}
+.mtc .mthead h1{text-shadow:0 2px 12px rgba(0,0,0,0.55)}
+.mtc .mthead .ssub{color:#d6dae8;text-shadow:0 2px 10px rgba(0,0,0,0.6)}
+.mtst-day .mtstage,.mtst-day.stswart,.mtst-day.stprev{background:linear-gradient(180deg,#6ea9de 0%,#a6cbe6 46%,#3d7a45 100%)}
+.mtst-day .mtstage::after{background:linear-gradient(180deg,rgba(11,13,20,0.46) 0%,rgba(11,13,20,0.28) 46%,rgba(11,13,20,0.36) 82%,#0b0d14 100%)}
+.mtst-night .mtstage,.mtst-night.stswart,.mtst-night.stprev{background:radial-gradient(ellipse 74% 96% at 50% 0%,#2d4d76 0%,#16233c 48%,#0a1120 100%)}
+.mtst-dusk .mtstage,.mtst-dusk.stswart,.mtst-dusk.stprev{background:linear-gradient(180deg,#f0a566 0%,#c4694f 40%,#5e3040 74%,#221722 100%)}
+.mtst-arena .mtstage,.mtst-arena.stswart,.mtst-arena.stprev{background:radial-gradient(ellipse 82% 116% at 50% 8%,#4c3d7c 0%,#241d3d 50%,#0d0b18 100%)}
+/* the picker: the same shape as the mosque picker, one preview per look */
+.stprev{position:relative;height:200px;border-radius:14px;overflow:hidden;margin:6px 0 16px}
+.stprev .mtstage{position:absolute;left:0;top:0;right:0;bottom:0;height:auto;border-radius:14px}
+.stmtop{display:none}
+.stprev .mtstage svg{height:200px}
+.strow{display:flex;align-items:stretch;margin:0 0 16px}
+.stsw{position:relative;width:250px;height:150px;flex:0 0 auto;border-radius:14px;border:2px solid rgba(255,255,255,0.22);margin-right:16px;padding:0;overflow:hidden;background:#0d1018;color:#fff;font-size:19px;font-weight:700;cursor:pointer}
+.stsw-auto{display:flex;align-items:center;justify-content:center;background:#1b1e29}
+.stswart{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden}
+.stswart svg{position:absolute;left:0;top:0;width:250px;height:150px;display:block}
+.stswlab{position:absolute;left:12px;top:10px;z-index:2;font-size:19px;font-weight:700;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,0.75)}
+.stsw.on{border-color:#fff;box-shadow:0 0 0 3px rgba(141,107,255,0.9)}
+.stsw:focus{outline:3px solid #fff;outline-offset:3px}
+body.rtl .stsw{margin-right:0;margin-left:16px}
+body.rtl .stswlab{left:auto;right:12px}

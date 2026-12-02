@@ -50,6 +50,119 @@ var LEAGUES=[
 ];
 var TOP=["700","740","730","720","710","775","776","2391","18000","21231","725","715","3946","3914"];
 
+/* 0.9.103: four stadium looks behind the Matches header. Drawn in the app as
+   one SVG over a CSS gradient: no photos, no downloads, nothing added to the
+   install. The shape is translucent white so each look is its own sky. */
+var ART_DAY='<svg viewBox="0 0 1920 192" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">'+
+'<circle cx="1520" cy="44" r="26" fill="rgba(255,255,255,0.50)"/>'+
+'<rect x="0" y="52" width="1920" height="8" fill="rgba(255,255,255,0.34)"/>'+
+'<rect x="0" y="60" width="1920" height="92" fill="rgba(255,255,255,0.15)"/>'+
+'<rect x="0" y="106" width="1920" height="5" fill="rgba(255,255,255,0.10)"/>'+
+'<rect x="120" y="60" width="7" height="92" fill="rgba(255,255,255,0.10)"/>'+
+'<rect x="420" y="60" width="7" height="92" fill="rgba(255,255,255,0.10)"/>'+
+'<rect x="720" y="60" width="7" height="92" fill="rgba(255,255,255,0.10)"/>'+
+'<rect x="1020" y="60" width="7" height="92" fill="rgba(255,255,255,0.10)"/>'+
+'<rect x="1320" y="60" width="7" height="92" fill="rgba(255,255,255,0.10)"/>'+
+'<rect x="1620" y="60" width="7" height="92" fill="rgba(255,255,255,0.10)"/>'+
+'<rect x="0" y="152" width="1920" height="40" fill="rgba(255,255,255,0.22)"/>'+
+'<rect x="0" y="169" width="1920" height="4" fill="rgba(255,255,255,0.40)"/>'+
+'<circle cx="960" cy="192" r="40" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="3"/>'+
+'</svg>';
+var ART_NIGHT='<svg viewBox="0 0 1920 192" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">'+
+'<path d="M253 24 120 192h266z" fill="rgba(255,255,255,0.09)"/>'+
+'<path d="M1667 24 1534 192h266z" fill="rgba(255,255,255,0.09)"/>'+
+'<rect x="0" y="56" width="1920" height="8" fill="rgba(255,255,255,0.26)"/>'+
+'<rect x="0" y="64" width="1920" height="88" fill="rgba(255,255,255,0.12)"/>'+
+'<rect x="0" y="108" width="1920" height="4" fill="rgba(255,255,255,0.08)"/>'+
+'<rect x="250" y="18" width="7" height="134" fill="rgba(255,255,255,0.38)"/>'+
+'<rect x="1664" y="18" width="7" height="134" fill="rgba(255,255,255,0.38)"/>'+
+'<rect x="212" y="8" width="84" height="16" rx="3" fill="rgba(255,255,255,0.80)"/>'+
+'<rect x="1626" y="8" width="84" height="16" rx="3" fill="rgba(255,255,255,0.80)"/>'+
+'<rect x="0" y="152" width="1920" height="40" fill="rgba(255,255,255,0.16)"/>'+
+'<rect x="0" y="169" width="1920" height="4" fill="rgba(255,255,255,0.34)"/>'+
+'<circle cx="960" cy="192" r="40" fill="none" stroke="rgba(255,255,255,0.30)" stroke-width="3"/>'+
+'</svg>';
+var ART_DUSK='<svg viewBox="0 0 1920 192" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">'+
+'<circle cx="960" cy="132" r="52" fill="rgba(255,255,255,0.42)"/>'+
+'<path d="M0 192v-34q240 -34 480 -8q240 26 480 -6q240 -32 480 6q240 38 480 -12v54z" fill="rgba(255,255,255,0.16)"/>'+
+'<path d="M300 150q5 -46 3 -70h7q2 26 -3 70z" fill="rgba(255,255,255,0.32)"/>'+
+'<path d="M303 82q-38 -20 -66 -10q34 -32 68 -8z" fill="rgba(255,255,255,0.28)"/>'+
+'<path d="M303 82q38 -20 66 -10q-34 -32 -68 -8z" fill="rgba(255,255,255,0.28)"/>'+
+'<path d="M303 82q-10 -32 0 -42q10 10 0 42z" fill="rgba(255,255,255,0.28)"/>'+
+'<path d="M1600 150q5 -46 3 -70h7q2 26 -3 70z" fill="rgba(255,255,255,0.28)"/>'+
+'<path d="M1603 82q-38 -20 -66 -10q34 -32 68 -8z" fill="rgba(255,255,255,0.24)"/>'+
+'<path d="M1603 82q38 -20 66 -10q-34 -32 -68 -8z" fill="rgba(255,255,255,0.24)"/>'+
+'<rect x="0" y="158" width="1920" height="34" fill="rgba(255,255,255,0.16)"/>'+
+'<rect x="0" y="173" width="1920" height="4" fill="rgba(255,255,255,0.32)"/>'+
+'</svg>';
+var ART_ARENA='<svg viewBox="0 0 1920 192" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">'+
+'<ellipse cx="960" cy="196" rx="1010" ry="112" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="34"/>'+
+'<ellipse cx="960" cy="196" rx="900" ry="90" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="22"/>'+
+'<circle cx="330" cy="118" r="8" fill="rgba(255,255,255,0.60)"/>'+
+'<circle cx="620" cy="98" r="8" fill="rgba(255,255,255,0.60)"/>'+
+'<circle cx="960" cy="90" r="8" fill="rgba(255,255,255,0.60)"/>'+
+'<circle cx="1300" cy="98" r="8" fill="rgba(255,255,255,0.60)"/>'+
+'<circle cx="1590" cy="118" r="8" fill="rgba(255,255,255,0.60)"/>'+
+'<rect x="0" y="158" width="1920" height="34" fill="rgba(255,255,255,0.18)"/>'+
+'<rect x="0" y="173" width="1920" height="4" fill="rgba(255,255,255,0.36)"/>'+
+'<circle cx="960" cy="192" r="38" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="3"/>'+
+'</svg>';
+var STAD=[
+ {k:"day",label:"Daylight",art:ART_DAY},
+ {k:"night",label:"Floodlit night",art:ART_NIGHT},
+ {k:"dusk",label:"Desert dusk",art:ART_DUSK},
+ {k:"arena",label:"Arena evening",art:ART_ARENA}
+];
+/* "auto" follows this device's clock: daylight 6 to 18, floodlit after. */
+function stadiumPref(){var k="auto";try{k=prefs().stadium||"auto";}catch(e){}return k;}
+function stadiumKey(){
+  var k=stadiumPref();
+  if(k==="auto"){var h=new Date().getHours();return (h>=6&&h<18)?"day":"night";}
+  for(var i=0;i<STAD.length;i++)if(STAD[i].k===k)return k;
+  return "night";
+}
+function stadiumArt(k){
+  for(var i=0;i<STAD.length;i++)if(STAD[i].k===k)return STAD[i].art;
+  return STAD[1].art;
+}
+function stadiumDialog(){
+  M.dlg=true;M.retFocus=document.activeElement;
+  dialog("compact",function(d){
+    var f=el("div","dform");
+    f.appendChild(el("h2","","Stadium look"));
+    f.appendChild(el("p","note","The backdrop behind the Matches header. Automatic follows the clock on this device: daylight from 6:00 to 18:00, floodlit after that."));
+    var key=stadiumKey();
+    var prev=el("div","stprev mtst-"+key);
+    var stage=el("div","mtstage");stage.innerHTML=stadiumArt(key);prev.appendChild(stage);
+    f.appendChild(prev);
+    var row=el("div","strow");
+    row.appendChild(fbtn("stsw stsw-auto"+(stadiumPref()==="auto"?" on":""),"Automatic","",function(){pick("auto");}));
+    STAD.forEach(function(o){
+      var b=fbtn("stsw"+(stadiumPref()===o.k?" on":""),"",o.k,function(){pick(o.k);});
+      var a2=el("div","stswart mtst-"+o.k);a2.innerHTML=o.art;b.appendChild(a2);
+      b.appendChild(el("span","stswlab",I18N.t(o.label)));
+      row.appendChild(b);
+    });
+    f.appendChild(row);
+    f.appendChild(fbtn("btn","Close","",function(){
+      closeMine();
+      if(A().st&&A().st.tab==="matches")A().render();
+    }));
+    d.appendChild(f);
+    function pick(k){
+      setPref("stadium",k);
+      var kk=stadiumKey();
+      prev.className="stprev mtst-"+kk;
+      stage.innerHTML=stadiumArt(kk);
+      var all=d.querySelectorAll(".stsw");
+      for(var i=0;i<all.length;i++)all[i].classList.remove("on");
+      var want=(k==="auto")?"stsw-auto":"stsw-"+k;
+      var on=d.querySelector("."+want);if(on)on.classList.add("on");
+      note(I18N.t("Stadium look saved"));
+    }
+  });
+}
+
 var M={loaded:false,busy:false,err:"",win:"today",comp:"top",page:0,dayOff:0,
        ev:[],updated:0,focusKey:"",dlg:false,retFocus:null};
 
@@ -284,7 +397,9 @@ function paintList(w){
 }
 
 function page(c){
-  var w=el("div","mtc");
+  var sk=stadiumKey();
+  var w=el("div","mtc mtst-"+sk);
+  var stage=el("div","mtstage");stage.innerHTML=stadiumArt(sk);w.appendChild(stage);
   var head=el("div","mthead");
   var tl=el("div","mtt");
   tl.appendChild(el("h1","","Matches"));
@@ -293,6 +408,9 @@ function page(c){
   var acts=el("div","mtacts");
   acts.appendChild(fbtn("btn","My teams","a:teams",function(){teamsDialog();}));
   acts.appendChild(fbtn("btn","Alerts","a:alerts",function(){alertsDialog();}));
+  acts.appendChild(fbtn("btn","Stadium look","a:stadium",function(){
+    M.focusKey="a:stadium";stadiumDialog();
+  }));
   acts.appendChild(fbtn("btn","Refresh","a:refresh",function(){
     M.focusKey="a:refresh";M.loaded=false;M.err="";cacheClear();
     A().render();
