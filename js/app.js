@@ -4318,11 +4318,12 @@ function scrubShow(){
   /* 0.9.95: the preview gets its own lane above the chips, never on top of them,
      and it is positioned in pixels so it cannot run past either panel margin. */
   cs.style.display="block";cs.style.transform="none";
-  var bar=$("cbar").getBoundingClientRect(),ctlR=$("ctl").getBoundingClientRect();
-  var w=cs.offsetWidth||320,left=isAR()?(bar.right-(pc/100)*bar.width-w/2):(bar.left+(pc/100)*bar.width-w/2);
-  left=Math.max(64,Math.min((window.innerWidth||1920)-64-w,left));
-  cs.style.left=Math.round(left-ctlR.left)+"px";
-  cs.style.bottom=(($("cchips")?Math.max(0,ctlR.bottom-$("cchips").getBoundingClientRect().top+16):150)+((cs.offsetHeight||96)*0))+"px";
+  /* 0.9.99: back inside the bar, in the 0.9.94 place. Position is measured
+     against the bar itself, so it cannot drift out of the panel. */
+  var bar=$("cbar").getBoundingClientRect();
+  var w=cs.offsetWidth||320,left=isAR()?(bar.width-(pc/100)*bar.width-w/2):((pc/100)*bar.width-w/2);
+  left=Math.max(0,Math.min(bar.width-w,left));
+  cs.style.left=Math.round(left)+"px";cs.style.bottom="auto";
   var head=fmt(scrub.t),tail,sep="   \u00B7   ";
   /* 0.9.95: the preview speaks the reader's language, and the delta is isolated
      so Arabic cannot move its sign to the other end. */

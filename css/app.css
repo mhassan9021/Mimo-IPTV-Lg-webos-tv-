@@ -421,7 +421,9 @@ body.rtl .sp-plat .pl svg{margin-right:0;margin-left:9px}
 #dialog.compact .catlist{height:640px;overflow:hidden;position:relative}
 #dialog.compact .catlist .opt{margin:6px 0}
 #tracks{overflow:hidden}
-#cscrub{position:absolute;bottom:224px;left:64px;display:none;background:rgba(12,12,16,0.94);border:1px solid rgba(255,255,255,0.16);color:#fff;font-size:34px;font-weight:700;line-height:1.1;padding:12px 24px;border-radius:14px;white-space:nowrap;z-index:9;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,0.55)}
+/* 0.9.99: the preview is back in the 0.9.94 place - above the bar, inside it -
+   with the red outline gone and a quiet border instead. */
+#cscrub{position:absolute;top:-104px;left:0;display:none;background:rgba(12,12,16,0.95);border:1px solid rgba(255,255,255,0.18);color:#fff;font-size:38px;font-weight:700;line-height:1.1;padding:12px 26px;border-radius:14px;white-space:nowrap;z-index:9;text-align:center;box-shadow:0 8px 26px rgba(0,0,0,0.55)}
 #cscrub .cs1{display:block;font-size:38px}
 #cscrub .cs2{display:block;font-size:22px;font-weight:600;color:#cfcfd8;margin-top:6px}
 .gridwrap h2 span{margin-left:14px;font-size:24px;color:#9aa0b4;font-weight:400}
@@ -1403,7 +1405,6 @@ body.rtl .row .strip{margin-right:0;margin-left:64px}
    shrinks and ellipsises instead of pushing the last chip off the edge. */
 #cchips .chip{flex:0 1 auto;min-width:0;max-width:430px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #cchips .chip .chv{overflow:hidden;text-overflow:ellipsis}
-#cscrub{max-width:calc(100% - 128px)}
 
 /* 0.9.96: the categories row is a row, not a panel. With two tiles it used to
    draw a large empty rounded box next to them. */
