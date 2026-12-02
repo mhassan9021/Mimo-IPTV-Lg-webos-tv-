@@ -1099,6 +1099,19 @@ function rowEl(def){
   setTimeout(function(){rowEdges(s);},0);
   return r;
 }
+/* 0.9.99: two provider categories with the same name used to draw the same
+   heading twice, one under the other. Same title merges into one row. */
+function dedupeRows(defs){
+  var seen={},out=[];
+  (defs||[]).forEach(function(d){
+    if(!d||!d.items||!d.items.length)return;
+    var k=String(d.title||"").replace(/\s+/g," ").trim().toLowerCase();
+    if(!k){out.push(d);return;}
+    if(seen[k]!==undefined){var t=out[seen[k]];t.items=t.items.concat(d.items);return;}
+    seen[k]=out.length;out.push(d);
+  });
+  return out;
+}
 function appendRows(){
   var w=document.querySelector(".rows");if(!w)return;
   var end=Math.min(rowState.n+ROW_CHUNK,rowState.defs.length);
@@ -1990,9 +2003,14 @@ function render(){
     return;
   }
   if(t==="live"){if((Store.prefs().liveStyle||"list")==="grid"){livePage(c);var lf=$("live_cat");if(lf&&!st.noFocus)lf.focus({preventScroll:true});}else{livePageC(c);var lf2=c.querySelector(".lrow2")||c.querySelector(".lcat");if(lf2&&!st.noFocus)lf2.focus({preventScroll:true});}return;}
-  var defs=rowDefs(t);
+  var defs=dedupeRows(rowDefs(t));
   if(!defs.length){c.appendChild(el("div","empty","Nothing in this section."));return;}
-  var hi=pickHero(t);if(hi){st.hero=hi;c.appendChild(heroEl(hi));}
+  /* 0.9.99: a hero is never drawn empty. If nothing was picked for it, the first
+     item of the first row stands in; if there is nothing at all, no hero area is
+     drawn and the rows start at the top. */
+  var hi=pickHero(t);
+  if(!hi){for(var hd=0;hd<defs.length&&!hi;hd++){var d0=defs[hd];if(d0&&d0.items&&d0.items.length)hi=d0.items[0];}}
+  if(hi&&hi.name){st.hero=hi;c.appendChild(heroEl(hi));}
   else if(t==="my"){var mh=el("div","myhead");mh.appendChild(el("h1","",I18N.t("My Mimo")));c.appendChild(mh);}
   var rows=el("div","rows");c.appendChild(rows);
   if(t==="movies"||t==="series"){var cr0=catRow(t);if(cr0)rows.appendChild(cr0);}
