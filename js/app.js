@@ -1087,7 +1087,9 @@ function rowEl(def){
     }
     rowEdges(s);
   });
-  if(canAll){
+  /* 0.9.99: a View all tile only when the row actually hides something. A row
+     of one or two items opened a page with the same one or two items in it. */
+  if(canAll&&def.items.length>shown.length){
     s.appendChild(mkMore());
   }
   r.appendChild(s);
