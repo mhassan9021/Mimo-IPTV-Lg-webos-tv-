@@ -530,7 +530,12 @@ function prayerPage(c){
   var ptk=prayThemeKey();
   if(ptk!=="auto"){
     w.className="praypage pp-"+ptk;
-    var sc=el("div","ppscene");sc.innerHTML=adhanArt(ptk);w.appendChild(sc);
+    var sc=el("div","ppscene");
+    /* the takeover art is drawn to be cropped at the bottom of a 760-high band;
+       on this page the whole building has to be visible, so it is fitted rather
+       than sliced. */
+    sc.innerHTML=String(adhanArt(ptk)).replace(/preserveAspectRatio="[^"]*"/,'preserveAspectRatio="xMidYMax meet"');
+    w.appendChild(sc);
   }
 
   var card=el("div","ppcard");

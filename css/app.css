@@ -1524,3 +1524,15 @@ body.rtl .pvoice .btn{margin:0 0 10px 10px}
 .praypage.pp-mamluk{background:linear-gradient(180deg,#1a1526 0%,#3a2b3e 38%,#6b4a3c 100%)}
 .praypage.pp-gulf{background:linear-gradient(180deg,#0b1f2a 0%,#123a45 40%,#1d5560 100%)}
 .praypage.pp-village{background:linear-gradient(180deg,#1a1a2e 0%,#4a3a52 36%,#8a5f4a 100%)}
+/* 0.9.100b: the building is drawn in translucent white; inverted over a bright
+   dusk sky it becomes a dark silhouette with a traceable edge, which is what
+   reads as a mosque from across the room. Composition moves to the top. */
+.praypage .ppscene{top:0;bottom:auto;height:820px}
+.praypage .ppscene svg{filter:invert(1) brightness(0.92)}
+.praypage.pp-ottoman{background:linear-gradient(180deg,#24406e 0%,#3d5c8c 38%,#8a6a52 74%,#241a1a 100%)}
+.praypage.pp-mamluk{background:linear-gradient(180deg,#2b2340 0%,#5c4462 36%,#b07a58 72%,#2a1c1c 100%)}
+.praypage.pp-gulf{background:linear-gradient(180deg,#12415a 0%,#1d6b7d 38%,#8fa07a 74%,#16222a 100%)}
+.praypage.pp-village{background:linear-gradient(180deg,#2a2440 0%,#6a4a5e 36%,#c08a5e 72%,#2a1c1c 100%)}
+.praypage.pp-ottoman .ppscene,.praypage.pp-mamluk .ppscene,.praypage.pp-gulf .ppscene,.praypage.pp-village .ppscene{background:transparent}
+/* 0.9.100c: fitted, not sliced: the whole building shows, above the page edge. */
+.praypage .ppscene{top:auto;bottom:0;height:620px}
