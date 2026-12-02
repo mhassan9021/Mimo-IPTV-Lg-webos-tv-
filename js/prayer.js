@@ -534,7 +534,13 @@ function prayerPage(c){
     /* the takeover art is drawn to be cropped at the bottom of a 760-high band;
        on this page the whole building has to be visible, so it is fitted rather
        than sliced. */
-    sc.innerHTML=String(adhanArt(ptk)).replace(/preserveAspectRatio="[^"]*"/,'preserveAspectRatio="xMidYMax meet"');
+    sc.innerHTML=String(adhanArt(ptk))
+      .replace(/preserveAspectRatio="[^"]*"/,'preserveAspectRatio="xMidYMax meet"')
+      /* the art is 15 percent white for a dark takeover; here the building has to
+         be a solid dark mass against a bright horizon, so its fill is replaced. */
+      .replace(/rgba\(255,255,255,0\.15\)/g,'rgba(14,11,16,0.94)')
+      .replace(/rgba\(255,255,255,0\.35\)/g,'rgba(14,11,16,0.94)')
+      .replace(/rgba\(255,255,255,0\.6\)/g,'rgba(20,16,22,0.95)');
     w.appendChild(sc);
   }
 

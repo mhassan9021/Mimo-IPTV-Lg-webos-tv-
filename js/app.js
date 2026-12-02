@@ -4888,6 +4888,11 @@ document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==
    bottom of the scrolling area. Rows are no longer cut by the panel edge with
    nothing to say there is more. */
 (function(){
+  /* 0.9.100: he asked for the overflow chevron to come off every page, so the
+     element is not created at all. __vmore stays as a no-op because the row and
+     settings code calls it after layout. */
+  window.__vmore=function(){};
+  return;
   var el=document.createElement("div");el.id="vmore";el.className="vmore";
   var ch=document.createElement("span");ch.className="vmchev";el.appendChild(ch);
   document.body.appendChild(el);

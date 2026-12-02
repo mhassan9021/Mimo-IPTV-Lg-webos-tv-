@@ -1536,3 +1536,10 @@ body.rtl .pvoice .btn{margin:0 0 10px 10px}
 .praypage.pp-ottoman .ppscene,.praypage.pp-mamluk .ppscene,.praypage.pp-gulf .ppscene,.praypage.pp-village .ppscene{background:transparent}
 /* 0.9.100c: fitted, not sliced: the whole building shows, above the page edge. */
 .praypage .ppscene{top:auto;bottom:0;height:620px}
+/* 0.9.100d: light behind the building. The silhouette is separated by the sky,
+   not by its own fill: brightest just above the roofline, falling off upward. */
+.praypage.pp-ottoman .ppscene{background:radial-gradient(ellipse 78% 58% at 50% 44%,#ffe6c4 0%,#eab173 34%,#8a6058 66%,#1d1517 100%)}
+.praypage.pp-mamluk .ppscene{background:radial-gradient(ellipse 78% 58% at 50% 44%,#ffdcae 0%,#e09a6c 34%,#7c4f56 66%,#1c1416 100%)}
+.praypage.pp-gulf .ppscene{background:radial-gradient(ellipse 78% 58% at 50% 44%,#e8f0d8 0%,#9fbfa8 34%,#4d6a6a 66%,#131d20 100%)}
+.praypage.pp-village .ppscene{background:radial-gradient(ellipse 78% 58% at 50% 44%,#ffe0b0 0%,#dfa273 34%,#7a5560 66%,#1b1318 100%)}
+.praypage .ppscene svg{filter:none}
