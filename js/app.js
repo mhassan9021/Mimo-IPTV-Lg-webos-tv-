@@ -3277,6 +3277,38 @@ function lookupEpData(showName,done){
     });
   }).catch(function(){done(null);});
 }
+/* 0.9.102: the other half of the episode metadata. TVMaze only has English, so
+   when the page is in Arabic the same lookup goes to TMDB with language=ar and
+   is cached per show, season and language for a week. A miss is remembered too,
+   so a series with no Arabic entry is not asked again on every open. */
+function tmdbSeasonLang(showName,season,cb){
+  if(!tmdbKey()){cb(null);return;}
+  var lang=isAR()?"ar-SA":"en-US";
+  var KEY="mimo.tmlang.v1",cache={};try{cache=JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(e){}
+  var ck=lang+"|"+normShowName(showName)+"|s"+season,hit=cache[ck],now=Date.now();
+  if(hit&&(now-hit.ts<7*864e5)){cb(hit.map||null);return;}
+  var save=function(map){cache[ck]={ts:now,map:map};try{var ks=Object.keys(cache);if(ks.length>60){ks.sort(function(a,b){return (cache[a].ts||0)-(cache[b].ts||0);});for(var i=0;i<ks.length-60;i++)delete cache[ks[i]];}localStorage.setItem(KEY,JSON.stringify(cache));}catch(e){}};
+  var flat=function(v){return String(v||"").replace(/\s+/g," ").replace(/^ | $/g,"");};
+  tmdbGet("/search/tv",{query:showName,language:lang}).then(function(j){
+    var r=(j&&j.results)||[],show=null,q=normShowName(showName),i;
+    for(i=0;i<r.length;i++){if(normShowName(r[i]&&r[i].name)===q){show=r[i];break;}}
+    if(!show&&r.length)show=r[0];
+    if(!show||!show.id){save(null);cb(null);return;}
+    return tmdbGet("/tv/"+show.id+"/season/"+season,{language:lang}).then(function(sj){
+      var map={};((sj&&sj.episodes)||[]).forEach(function(x){
+        if(!x||x.episode_number==null)return;
+        var o={},ov=flat(x.overview);
+        if(ov)o.s=ov.slice(0,260);
+        if(x.runtime)o.r=x.runtime;
+        if(o.s||o.r)map[x.episode_number]=o;
+      });
+      return tmdbGet("/tv/"+show.id,{language:lang}).then(function(dj){
+        var sv=flat(dj&&dj.overview);if(sv)map.__show=sv.slice(0,300);
+        var has=Object.keys(map).length>0;save(has?map:null);cb(has?map:null);
+      },function(){var has=Object.keys(map).length>0;save(has?map:null);cb(has?map:null);});
+    });
+  }).catch(function(){cb(null);});
+}
 function epFallbackTitle(seriesName,e){var t=seriesName+" - S"+e.season+" E"+(e.ep<10?"0":"")+e.ep;return t;}
 /* 0.9.82: the page a series opens on, the one in the second photo he sent: the
    title and one line of facts at the left, the current episode under it with
@@ -3386,6 +3418,10 @@ function episodesDialog(it,focusEp,fromDetail,season){
       rail.appendChild(acts);
       var srows=el("div","epseasons");rail.appendChild(srows);
       var cap=el("div","epcap","");mainC.appendChild(cap);
+      /* 0.9.102: a quiet line that says how much of this season really carries a
+         description in the page's language, so a half-filled list is visible
+         rather than guessed at */
+      var dcap=el("div","epdcap","");mainC.appendChild(dcap);
       var box=el("div","eplist");mainC.appendChild(box);
       /* 0.9.93: the list is cut at the bottom when a season is longer than the
          panel. A chevron under it says there is more, and it disappears at the end. */
@@ -3403,6 +3439,11 @@ function episodesDialog(it,focusEp,fromDetail,season){
         eps.forEach(function(e){if(e.season===cur)cnt++;});
         railMeta.textContent=metaBits(it,ii,(seasons.length?countTxt(seasons.length,"Season","Seasons","season"):"")).join(" \u00B7 ");
         cap.textContent=I18N.t("Season")+" "+cur+"  \u00B7  "+countTxt(cnt,"Episode","episodes","episode");
+        (function(){
+          var have=0;eps.forEach(function(e){if(e.season===cur&&langClean(e.plot))have++;});
+          dcap.textContent=I18N.t("With a description: ")+have+" / "+cnt;
+          dcap.style.display=have===cnt?"none":"";
+        })();
         seasons.forEach(function(sn){
           var n2=0;eps.forEach(function(e){if(e.season===sn)n2++;});
           var b=el("button","srow f"+(sn===cur?" on":""));
@@ -3515,6 +3556,23 @@ function episodesDialog(it,focusEp,fromDetail,season){
         });
         var dlg=$("dialog");
         if(changed&&dlg&&!dlg.classList.contains("hidden")&&dlg.classList.contains("eps")&&redraw)redraw();
+      });
+    }
+    /* and the same for the page's own language, when that is Arabic: the
+       provider and TVMaze both came back empty or in the wrong language */
+    if(eps.some(function(e){return !langClean(e.plot);})&&tmdbKey()){
+      var se0=eps[0]?eps[0].season:1;
+      tmdbSeasonLang(it.name,se0,function(map){
+        if(!map)return;
+        var changed2=false;
+        eps.forEach(function(e){
+          if(e.season!==se0)return;
+          var x=map[e.ep];if(!x)return;
+          if(!langClean(e.plot)&&x.s){e.plot=x.s;changed2=true;}
+          if(!e.dur&&x.r){e.dur=Math.round(x.r*60);changed2=true;}
+        });
+        var dlg2=$("dialog");
+        if(changed2&&dlg2&&!dlg2.classList.contains("hidden")&&dlg2.classList.contains("eps")&&redraw)redraw();
       });
     }
   }).catch(function(){setStatus("Could not load episodes.");});

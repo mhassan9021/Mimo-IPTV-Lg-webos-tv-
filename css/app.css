@@ -1569,3 +1569,9 @@ body.rtl .row.one .oneInfo{margin:0 34px 0 0;text-align:right}
    starts past the fade and is untouched */
 .row .strip{-webkit-mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,1) 36px,rgba(0,0,0,1) 100%);mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,1) 36px,rgba(0,0,0,1) 100%)}
 body.rtl .row .strip{-webkit-mask-image:linear-gradient(to left,transparent 0,rgba(0,0,0,1) 36px,rgba(0,0,0,1) 100%);mask-image:linear-gradient(to left,transparent 0,rgba(0,0,0,1) 36px,rgba(0,0,0,1) 100%)}
+
+/* ---- 0.9.102: a short All categories grid is centred and capped, so it reads
+   as a finished list rather than a page that failed to load ---- */
+#dialog.catpick .catgrid{max-width:1600px;margin-left:auto;margin-right:auto}
+.epdcap{font-size:19px;color:#8b92a8;margin:-6px 0 10px 0}
+body.rtl .epdcap{text-align:right}
