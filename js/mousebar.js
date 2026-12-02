@@ -87,7 +87,10 @@ function build(){
     var a=A(),pl=a.player;
     if(pl&&pl.hls&&pl.hls.levels){pl.hls.currentLevel=parseInt(qsel.value,10);}
   };
-  bar.addEventListener("mouseenter",function(){clearTimeout(hideT);});
+  /* 0.9.102: entering the bar used to clear the timer and never re-arm it, so a
+     pointer that came to rest on the bar kept the whole overlay up for ever.
+     Entering now restarts the same idle timer as everything else. */
+  bar.addEventListener("mouseenter",function(){schedule();});
   /* moving over the bar is real input, so it keeps the bar up; resting does not */
   bar.addEventListener("mousemove",function(){if(bar&&bar.classList.contains("on"))schedule();});
   bar.addEventListener("mouseleave",function(){schedule();});
