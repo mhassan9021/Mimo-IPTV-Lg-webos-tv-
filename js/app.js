@@ -3623,7 +3623,7 @@ function showDetail(it){
     trailerBtn.onclick=function(){openTrailer(it);};
     tx.appendChild(trailerBtn);
     var fav=btn(tx,Store.isFav(it)?I18N.t("\u2665 In favourites"):I18N.t("\u2661 Add to favourites"),function(){Store.toggleFav(it);fav.textContent=Store.isFav(it)?I18N.t("\u2665 In favourites"):I18N.t("\u2661 Add to favourites");});
-    btn(tx,"Back",closeDialog);
+    btn(tx,"Back",function(){backNav();});
     castBox=el("div","castwrap");castBox.style.display="none";tx.appendChild(castBox);
     var more=el("div","more");more.appendChild(el("h3","","More like this"));var mstrip=el("div","mstrip");more.appendChild(mstrip);wrap.appendChild(more);
     var placeMore=function(){
@@ -4813,7 +4813,7 @@ var swk=$("sw_keep");if(swk)swk.onclick=function(){hideSleepWarn();setSleep(60);
 var sw15=$("sw_15");if(sw15)sw15.onclick=function(){hideSleepWarn();setSleep(15);osd("Sleep timer: 15 more minutes",true);};
 var ngo=$("n_go");if(ngo)ngo.onclick=function(){stopNextUp();if(hasNext())play(player.items,player.idx+1);};
 var nno=$("n_no");if(nno)nno.onclick=function(){stopNextUp();};$("c_cc").onclick=function(){openTracks("cc");};
-var cback=$("c_back");if(cback)cback.onclick=function(){hideCtl();closePlayer();};
+var cback=$("c_back");if(cback)cback.onclick=function(){hideCtl();backNav();};
 var cha=$("ch_audio");if(cha)cha.onclick=function(){openTracks("cc");};
 var chs=$("ch_subs");if(chs)chs.onclick=function(){openTracks("cc");};
 var chn=$("ch_next");if(chn)chn.onclick=function(){playNextItem();};
