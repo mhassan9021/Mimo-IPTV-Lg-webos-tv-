@@ -317,11 +317,11 @@ function paintTable(box){
   box.textContent="";
   if(S.err){box.appendChild(el("p","ssub",S.err));return;}
   if(!S.times){box.appendChild(el("p","ssub","Loading today's times..."));return;}
-  var n=nextPrayer(),tbl=el("div","ptbl");
-  /* 0.9.104: coming from the adhan screen highlights the prayer that just
-     called, not whichever one is next. The mark clears itself when the next
-     prayer rolls over. */
-  var hi=(S.hi&&S.hi.next===(n?n.name:""))?S.hi.name:(n?n.name:"");
+  var n=nextPrayer(),cur=currentPrayer(),tbl=el("div","ptbl");
+  /* 0.9.106: the lit tile is the prayer the page is showing, the one whose
+     photo is behind it. One meaning for both, so the screen never disagrees
+     with itself. The next prayer is named in the header, with its countdown. */
+  var hi=(S.hi&&S.hi.next===(n?n.name:""))?S.hi.name:(cur?cur.name:"");
   KEYS.forEach(function(k){
     var on=hi===k;
     var r=el("div","ptile"+(on?" on":"")+" p-"+k.toLowerCase());
@@ -330,7 +330,7 @@ function paintTable(box){
     r.appendChild(ic);
     r.appendChild(el("span","pname",I18N.t(k)));
     r.appendChild(el("span","ptime",S.times[k]?I18N.fmtHM(S.times[k]):"--:--"));
-    r.appendChild(el("span","pleft",on&&S.left?S.left+I18N.t(" left"):"\u00A0"));
+    r.appendChild(el("span","pleft","\u00A0"));
     tbl.appendChild(r);
   });
   box.appendChild(tbl);
@@ -581,14 +581,14 @@ function prayerPage(c){
     big.textContent=clockNow();
     cd.textContent=gregLine();
     l.querySelector(".ppsub2").textContent=hijriLine();
-    var n=nextPrayer();
+    var n=nextPrayer(),cur2=currentPrayer();
     var nx2=r.querySelector(".ppnext");nx2.innerHTML='<span class="ppnxg">'+PG[(n?n.name:"Fajr")]+'</span>'+arName(n?n.name:"Fajr");
     chip.textContent="\u25F7  "+cdText();
     /* the photo follows the prayer as the day moves, not only on first paint */
     var ptk2=photoForPrayer(((currentPrayer()||{}).name)||"Fajr");var pd="praypage pp-"+ptk2;if(w.className!==pd)w.className=pd;
     if(sc.getAttribute("data-k")!==ptk2){sc.setAttribute("data-k",ptk2);sc.style.backgroundImage="url('"+adhanPhoto(ptk2)+"')";sc.style.backgroundPosition=adhanFocus(ptk2);}
     for(var k in tileEls){if(tileEls.hasOwnProperty(k)){
-      var on=(n&&k===n.name);
+      var on=(cur2&&k===cur2.name);
       tileEls[k].className="pptile"+(on?" on":"");
     }}
   };
