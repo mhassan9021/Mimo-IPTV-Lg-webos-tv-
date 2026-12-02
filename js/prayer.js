@@ -141,90 +141,46 @@ function playing(){
   var v=$("video");
   return !!(v&&!v.paused&&!v.ended&&v.currentTime>0);
 }
-var ART_OTTO='<svg viewBox="0 0 1920 760" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">'+
-'<g fill="rgba(255,255,255,0.15)">'+
-'<rect x="470" y="250" width="16" height="510"/><path d="M478 196 l15 54 h-30 z"/><rect x="460" y="306" width="36" height="10" rx="4"/><rect x="460" y="372" width="36" height="10" rx="4"/>'+
-'<rect x="622" y="300" width="13" height="460"/><path d="M628 254 l12 46 h-24 z"/><rect x="614" y="350" width="30" height="8" rx="3"/>'+
-'<rect x="1285" y="300" width="13" height="460"/><path d="M1291 254 l12 46 h-24 z"/><rect x="1276" y="350" width="30" height="8" rx="3"/>'+
-'<rect x="1434" y="250" width="16" height="510"/><path d="M1442 196 l15 54 h-30 z"/><rect x="1424" y="306" width="36" height="10" rx="4"/><rect x="1424" y="372" width="36" height="10" rx="4"/>'+
-'<path d="M700 526 a72 62 0 0 1 144 0 z"/><rect x="700" y="526" width="144" height="234"/>'+
-'<path d="M1076 526 a72 62 0 0 1 144 0 z"/><rect x="1076" y="526" width="144" height="234"/>'+
-'<rect x="800" y="470" width="320" height="290"/>'+
-'<path d="M800 470 a160 152 0 0 1 320 0 z"/>'+
-'<rect x="848" y="462" width="224" height="26" rx="8"/>'+
-'<rect x="956" y="272" width="8" height="58"/><circle cx="960" cy="264" r="11"/>'+
-'</g>'+
-'<g fill="rgba(255,255,255,0.10)"><path d="M892 760 v-118 a68 68 0 0 1 136 0 v118 z"/></g>'+
-'</svg>';
-var ART_MAM='<svg viewBox="0 0 1920 760" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">'+
-'<g fill="rgba(255,255,255,0.15)">'+
-'<rect x="724" y="440" width="472" height="320"/>'+
-'<path d="M760 440 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 h18 v-26 h18 v26 z"/>'+
-'<rect x="604" y="250" width="64" height="510"/>'+
-'<rect x="588" y="336" width="96" height="16" rx="4"/><rect x="588" y="428" width="96" height="16" rx="4"/>'+
-'<path d="M636 176 q40 46 0 74 q-40 -28 0 -74 z"/><rect x="632" y="150" width="8" height="30"/>'+
-'<rect x="1252" y="250" width="64" height="510"/>'+
-'<rect x="1236" y="336" width="96" height="16" rx="4"/><rect x="1236" y="428" width="96" height="16" rx="4"/>'+
-'<path d="M1284 176 q40 46 0 74 q-40 -28 0 -74 z"/><rect x="1280" y="150" width="8" height="30"/>'+
-'</g>'+
-'<g fill="rgba(255,255,255,0.10)">'+
-'<path d="M880 760 v-210 q80 -110 160 0 v210 z"/>'+
-'<rect x="800" y="500" width="24" height="60" rx="12"/><rect x="1096" y="500" width="24" height="60" rx="12"/>'+
-'</g>'+
-'</svg>';
-var ART_GULF='<svg viewBox="0 0 1920 760" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">'+
-'<g fill="rgba(255,255,255,0.15)">'+
-'<rect x="812" y="540" width="296" height="220"/>'+
-'<path d="M690 540 Q960 288 1230 540 Q960 470 690 540 Z"/>'+
-'<rect x="952" y="300" width="16" height="40" rx="6"/>'+
-'<path d="M1306 200 a52 52 0 1 0 0 104 a52 52 0 1 0 0 -104 Z M1334 222 a40 40 0 1 1 0 80 a40 40 0 1 1 0 -80 Z" fill-rule="evenodd"/>'+
-'<rect x="1340" y="300" width="22" height="460" rx="8"/>'+
-'<rect x="1322" y="360" width="58" height="12" rx="5"/>'+
-'</g>'+
-'<g fill="rgba(255,255,255,0.10)">'+
-'<path d="M900 760 v-140 q60 -80 120 0 v140 z"/>'+
-'<rect x="742" y="596" width="46" height="164" rx="6"/><rect x="1132" y="596" width="46" height="164" rx="6"/>'+
-'</g>'+
-'</svg>';
-var ART_VIL='<svg viewBox="0 0 1920 760" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">'+
-'<g fill="rgba(255,255,255,0.15)">'+
-'<rect x="866" y="566" width="188" height="194"/>'+
-'<path d="M866 566 a94 78 0 0 1 188 0 z"/>'+
-'<rect x="954" y="470" width="8" height="24"/>'+
-'<rect x="812" y="452" width="16" height="308"/><path d="M820 414 l14 42 h-28 z"/><rect x="800" y="492" width="40" height="10" rx="4"/>'+
-'<rect x="676" y="560" width="12" height="200"/>'+
-'<path d="M682 560 q-70 -34 -104 -12 q46 -46 104 -14 q-12 -46 22 -68 q12 46 -22 94 z"/>'+
-'<rect x="1218" y="596" width="12" height="164"/>'+
-'<path d="M1224 596 q70 -34 104 -12 q-46 -46 -104 -14 q12 -46 -22 -68 q-12 46 22 94 z"/>'+
-'<rect x="640" y="720" width="660" height="40" rx="6"/>'+
-'</g>'+
-'<g fill="rgba(255,255,255,0.10)"><path d="M928 760 v-70 a32 32 0 0 1 64 0 v70 z"/></g>'+
-'</svg>';
+/* 0.9.104: the four adhan scenes are photographs now, not drawn shapes.
+   Licence-clean files, recorded in assets/photos/CREDITS.md. */
+/* 0.9.104: real photographs. fx/fy is each photo's focal point as a
+   percentage: cover-fit crops around that point, so the Kaaba, the green dome
+   and the domes of Al-Azhar stay in frame in a short band and in a tall window
+   alike. The thumbnails use the same point as the full screen, so the tile you
+   pick is the picture you get. One saved choice drives the takeover, the prayer
+   page and every thumbnail. */
 var ADTH=[
- {k:"ottoman",label:"Ottoman",art:ART_OTTO},
- {k:"mamluk",label:"Cairo Mamluk",art:ART_MAM},
- {k:"gulf",label:"Gulf modern",art:ART_GULF},
- {k:"village",label:"Village masjid",art:ART_VIL}
+ {k:"dawn",label:"Dawn sky",img:"assets/photos/adhan-dawn.jpg",fx:50,fy:46},
+ {k:"ottoman",label:"Masjid al-Haram",img:"assets/photos/adhan-haram.jpg",fx:50,fy:46},
+ {k:"mamluk",label:"The Prophet's Mosque",img:"assets/photos/adhan-medina.jpg",fx:63,fy:40},
+ {k:"gulf",label:"Prayer hall",img:"assets/photos/adhan-prayer.jpg",fx:50,fy:44},
+ {k:"village",label:"Al-Azhar Mosque",img:"assets/photos/adhan-cairo.jpg",fx:46,fy:50},
+ {k:"dusk",label:"Sunset skyline",img:"assets/photos/adhan-dusk.jpg",fx:42,fy:54},
+ {k:"night",label:"Mosque at night",img:"assets/photos/adhan-night.jpg",fx:62,fy:46}
 ];
-/* 0.9.100: "auto" keeps the six time-of-day gradients on the prayer screen and
-   the Ottoman scene in the takeover; the four named scenes are a choice. */
-function prayThemeKey(){
+/* 0.9.104: the photo follows the prayer. Automatic is the default: each of the
+   five prayers carries the picture that matches its light, and a photo picked
+   by hand pins itself over the whole rotation. */
+var PROT={Fajr:"dawn",Dhuhr:"ottoman",Asr:"village",Maghrib:"dusk",Isha:"night"};
+function adhanPick(){
   var k="auto";try{k=Store.prefs().adhanTheme||"auto";}catch(e){}
-  if(k==="night"||k==="dawn"||k==="green")k="auto";
-  if(k==="auto")return "auto";
-  var ok=false;for(var i=0;i<ADTH.length;i++){if(ADTH[i].k===k)ok=true;}
-  return ok?k:"auto";
+  for(var i=0;i<ADTH.length;i++){if(ADTH[i].k===k)return k;}
+  return "auto";
 }
-function adhanThemeKey(){
-  var k="ottoman";try{k=Store.prefs().adhanTheme||"ottoman";}catch(e){}
-  if(k==="auto")return "ottoman";
-  if(k==="night")k="ottoman";if(k==="dawn")k="mamluk";if(k==="green")k="gulf";
-  var ok=false;for(var i=0;i<ADTH.length;i++){if(ADTH[i].k===k)ok=true;}
-  return ok?k:"ottoman";
+function photoForPrayer(name){
+  var p=adhanPick();
+  if(p!=="auto")return p;
+  return PROT[name]||"ottoman";
 }
-function adhanArt(k){
-  for(var i=0;i<ADTH.length;i++){if(ADTH[i].k===k)return ADTH[i].art;}
-  return ADTH[0].art;
+function prayThemeKey(){return adhanPick();}
+function adhanThemeKey(name){return photoForPrayer(name||"Dhuhr");}
+function adhanPhoto(k){
+  for(var i=0;i<ADTH.length;i++){if(ADTH[i].k===k)return ADTH[i].img;}
+  return ADTH[0].img;
+}
+function adhanFocus(k){
+  for(var i=0;i<ADTH.length;i++){if(ADTH[i].k===k)return ADTH[i].fx+"% "+ADTH[i].fy+"%";}
+  return "50% 50%";
 }
 /* 0.9.100: the adhan itself. Two licensed recordings, mono 48 kbps, bundled.
    Voice 1 Beautiful adhan (CC0, 2:34), voice 2 Azan by Andrewler (CC BY-SA 4.0,
@@ -254,24 +210,34 @@ function adhanPlay(){
 function showAdhan(name,preview){
   var box=$("adhan");
   if(!box)return;
-  var key=adhanThemeKey();
+  var key=photoForPrayer(name);
   S.shown=preview?null:name;S.shownLang=I18N.lang();
   box.textContent="";
   box.className="full adth-"+key;
-  var art=el("div","adart");art.innerHTML=adhanArt(key);box.appendChild(art);
+  var art=el("div","adart adart-"+key);art.style.backgroundImage="url('"+adhanPhoto(key)+"')";art.style.backgroundPosition=adhanFocus(key);box.appendChild(art);
   if(!preview)adhanPlay();
   var card=el("div","adcard");
-  var t=S.times[name]||"";
+  var t=(S.times&&S.times[name])||"";/* times can be missing when the API is unreachable */
   card.appendChild(el("div","adt",I18N.t(name)+(t?"   "+I18N.fmtHM(t):"")));
   var np=nextPrayer();
-  var sub=preview?I18N.t("This is how the prayer screen looks. Pick a mosque; your choice is saved and used for the real one."):(playing()?I18N.t("It is prayer time. Pause what is playing?"):I18N.t("It is prayer time."));
+  var sub=preview?I18N.t("This is how the prayer screen looks. Pick a photo; your choice is saved and used for the real one."):(playing()?I18N.t("It is prayer time. Pause what is playing?"):I18N.t("It is prayer time."));
   card.appendChild(el("div","ads",sub));
   if(np)card.appendChild(el("div","adnext",I18N.t("Next prayer")+"  "+I18N.t(np.name)+"  \u00B7  "+I18N.t("in")+" "+leftText()));
-  card.appendChild(el("div","adl",I18N.t("Choose a mosque")));
+  card.appendChild(el("div","adl",I18N.t("Choose a photo")));
   var th=el("div","adthrow");
+  var pin=adhanPick();
+  var ab=el("button","adsw f adsw-auto"+(pin==="auto"?" on":""));
+  ab.appendChild(el("span","adswlab",I18N.t("Automatic")));
+  ab.appendChild(el("span","adswsub",I18N.t("Follows the prayer")));
+  ab.onclick=function(){
+    try{Store.setPref("adhanTheme","auto");}catch(e){}
+    showAdhan(name,preview);
+    var f=box.querySelector(".adsw.on");if(f)f.focus({preventScroll:true});
+  };
+  th.appendChild(ab);
   ADTH.forEach(function(o){
-    var b=el("button","adsw f adsw-"+o.k+(key===o.k?" on":""));
-    var a2=el("div","adswart");a2.innerHTML=o.art;b.appendChild(a2);
+    var b=el("button","adsw f adsw-"+o.k+((pin!=="auto"&&pin===o.k)?" on":""));
+    var a2=el("div","adswart");a2.style.backgroundImage="url('"+o.img+"')";a2.style.backgroundPosition=adhanFocus(o.k);b.appendChild(a2);
     b.appendChild(el("span","adswlab",I18N.t(o.label)));
     b.onclick=function(){
       try{Store.setPref("adhanTheme",o.k);}catch(e){}
@@ -283,7 +249,7 @@ function showAdhan(name,preview){
   card.appendChild(th);
   var row=el("div","adr");
   if(!preview&&playing()){
-    var pb=el("button","btn f primary","Pause playback");
+    var pb=el("button","btn f","Pause playback");
     pb.onclick=function(){
       try{var v=$("video");if(v)v.pause();}catch(e){}
       hideAdhan();
@@ -292,6 +258,18 @@ function showAdhan(name,preview){
     row.appendChild(pb);
   }
   if(!preview){
+    /* 0.9.104: this button goes to the prayer screen, with the prayer that just
+       called marked. It used to be the only way off this card apart from
+       Dismiss, and the other route button below lands on the Quran page, which
+       opens on the reciter list. Every button here stops the adhan audio as it
+       closes the card, so the call never keeps playing behind another screen. */
+    var ptb=el("button","btn f primary",I18N.t("Prayer times"));
+    ptb.onclick=function(){
+      S.hi={name:name,next:(S.next?S.next.name:"")};
+      hideAdhan();
+      var a=A();if(a.st){a.st.tab="prayer";a.st.view="rows";a.st.fromRows=false;a.render();}
+    };
+    row.appendChild(ptb);
     var qb=el("button","btn f","Open Quran");
     qb.onclick=function(){hideAdhan();var a=A();if(a.st){a.st.tab="quran";a.st.view="rows";a.st.fromRows=false;a.render();}};
     row.appendChild(qb);
@@ -321,8 +299,12 @@ function paintTable(box){
   if(S.err){box.appendChild(el("p","ssub",S.err));return;}
   if(!S.times){box.appendChild(el("p","ssub","Loading today's times..."));return;}
   var n=nextPrayer(),tbl=el("div","ptbl");
+  /* 0.9.104: coming from the adhan screen highlights the prayer that just
+     called, not whichever one is next. The mark clears itself when the next
+     prayer rolls over. */
+  var hi=(S.hi&&S.hi.next===(n?n.name:""))?S.hi.name:(n?n.name:"");
   KEYS.forEach(function(k){
-    var on=n&&n.name===k;
+    var on=hi===k;
     var r=el("div","ptile"+(on?" on":"")+" p-"+k.toLowerCase());
     var ic=el("span","pic","");
     try{if(window.Icons){var sv=Icons.svg(k.toLowerCase());if(sv)ic.appendChild(sv);}}catch(e){}
@@ -527,22 +509,15 @@ function prayerPage(c){
   /* 0.9.88: no floating back or gear over the header. The remote BACK key returns to Quran. */
   w.appendChild(head);
   w.className="praypage pd-"+period();
-  var ptk=prayThemeKey();
-  if(ptk!=="auto"){
-    w.className="praypage pp-"+ptk;
-    var sc=el("div","ppscene");
-    /* the takeover art is drawn to be cropped at the bottom of a 760-high band;
-       on this page the whole building has to be visible, so it is fitted rather
-       than sliced. */
-    sc.innerHTML=String(adhanArt(ptk))
-      .replace(/preserveAspectRatio="[^"]*"/,'preserveAspectRatio="xMidYMax meet"')
-      /* the art is 15 percent white for a dark takeover; here the building has to
-         be a solid dark mass against a bright horizon, so its fill is replaced. */
-      .replace(/rgba\(255,255,255,0\.15\)/g,'rgba(14,11,16,0.94)')
-      .replace(/rgba\(255,255,255,0\.35\)/g,'rgba(14,11,16,0.94)')
-      .replace(/rgba\(255,255,255,0\.6\)/g,'rgba(20,16,22,0.95)');
-    w.appendChild(sc);
-  }
+  /* 0.9.104: the prayer page always carries the mosque photo, and it follows the
+     same saved choice as the adhan takeover, so one pick changes both. */
+  var ptk=photoForPrayer((nextPrayer()||{}).name||"Dhuhr");
+  w.className="praypage pp-"+ptk;
+  var sc=el("div","ppscene");
+  sc.setAttribute("data-k",ptk);
+  sc.style.backgroundImage="url('"+adhanPhoto(ptk)+"')";
+  sc.style.backgroundPosition=adhanFocus(ptk);
+  w.appendChild(sc);
 
   var card=el("div","ppcard");
   var l=el("div","ppl"),r=el("div","ppr");
@@ -590,7 +565,9 @@ function prayerPage(c){
     var n=nextPrayer();
     var nx2=r.querySelector(".ppnext");nx2.innerHTML='<span class="ppnxg">'+PG[(n?n.name:"Fajr")]+'</span>'+arName(n?n.name:"Fajr");
     chip.textContent="\u25F7  "+cdText();
-    var ptk2=prayThemeKey();var pd=(ptk2==="auto")?("praypage pd-"+period()):("praypage pp-"+ptk2);if(w.className!==pd)w.className=pd;
+    /* the photo follows the prayer as the day moves, not only on first paint */
+    var ptk2=photoForPrayer((n?n.name:"Fajr"));var pd="praypage pp-"+ptk2;if(w.className!==pd)w.className=pd;
+    if(sc.getAttribute("data-k")!==ptk2){sc.setAttribute("data-k",ptk2);sc.style.backgroundImage="url('"+adhanPhoto(ptk2)+"')";sc.style.backgroundPosition=adhanFocus(ptk2);}
     for(var k in tileEls){if(tileEls.hasOwnProperty(k)){
       var on=(n&&k===n.name);
       tileEls[k].className="pptile"+(on?" on":"");

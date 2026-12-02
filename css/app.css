@@ -1617,3 +1617,46 @@ body.rtl .epdcap{text-align:right}
 .stsw:focus{outline:3px solid #fff;outline-offset:3px}
 body.rtl .stsw{margin-right:0;margin-left:16px}
 body.rtl .stswlab{left:auto;right:12px}
+
+/* ---- 0.9.104: real photographs behind the prayer takeover, the prayer page and
+   the Matches header. The scrims keep every line readable at ten feet, in both
+   languages, and the photos are licence-clean files recorded in
+   assets/photos/CREDITS.md. ---- */
+#adhan .adart{top:0;bottom:auto;height:1080px;background-size:cover;background-position:center 45%;background-repeat:no-repeat}
+#adhan .adart::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:
+  linear-gradient(180deg,rgba(6,8,14,0.86) 0%,rgba(6,8,14,0.62) 34%,rgba(6,8,14,0.28) 62%,rgba(6,8,14,0.74) 100%)}
+#adhan .adswart{background-size:cover;background-position:center;background-repeat:no-repeat}
+.praypage .ppscene{background-size:cover;background-position:center 42%;background-repeat:no-repeat}
+.praypage .ppscene::after{background:
+  linear-gradient(180deg,rgba(6,8,14,0.88) 0%,rgba(6,8,14,0.60) 38%,rgba(6,8,14,0.38) 68%,rgba(6,8,14,0.82) 100%)}
+.mtstage{background-size:cover;background-position:center 42%;background-repeat:no-repeat}
+.mtstage::after{background:
+  linear-gradient(90deg,rgba(11,13,20,0.88) 0%,rgba(11,13,20,0.55) 44%,rgba(11,13,20,0.20) 100%),
+  linear-gradient(180deg,rgba(11,13,20,0.34) 0%,rgba(11,13,20,0.08) 52%,rgba(11,13,20,0.92) 100%)}
+body.rtl .mtstage::after{background:
+  linear-gradient(270deg,rgba(11,13,20,0.88) 0%,rgba(11,13,20,0.55) 44%,rgba(11,13,20,0.20) 100%),
+  linear-gradient(180deg,rgba(11,13,20,0.34) 0%,rgba(11,13,20,0.08) 52%,rgba(11,13,20,0.92) 100%)}
+.stswart{background-size:cover;background-position:center;background-repeat:no-repeat}
+/* the band is a thin slice of a 1920x1080 photo: each look picks the part of
+   the frame that shows the pitch and the stands, not the sky */
+.mtst-day .mtstage{background-position:center 66%}
+.mtst-night .mtstage{background-position:center 58%}
+.mtst-dusk .mtstage{background-position:center 60%}
+.mtst-arena .mtstage{background-position:center 52%}
+/* the full takeover is fixed-size in both directions; the RTL banner rule above
+   was also pulling the full screen to right:50%, which shrank it to half width */
+body.rtl #adhan.full{left:0;right:auto;margin:0}
+/* the prayer page photo fills the page instead of starting partway down, so no
+   seam runs across the screen */
+.praypage .ppscene{top:0;bottom:0;height:auto}
+/* 0.9.104: eight choices in the photo picker (Automatic plus seven photos), so
+   the row wraps instead of running off a 1280 screen. */
+#adhan .adthrow{flex-wrap:wrap}
+#adhan .adsw{width:222px;height:134px;margin-right:14px;margin-bottom:14px}
+body.rtl #adhan .adsw{margin-right:0;margin-left:14px}
+#adhan .adswlab{font-size:17px;max-width:198px}
+#adhan .adswsub{position:absolute;left:12px;bottom:10px;z-index:2;font-size:14px;color:rgba(255,255,255,0.82);text-shadow:0 2px 8px rgba(0,0,0,0.8)}
+body.rtl #adhan .adswsub{left:auto;right:12px}
+#adhan .adsw-auto{background:linear-gradient(160deg,#2a2f45,#171b28)}
+#adhan .adsw-auto.on{background:linear-gradient(160deg,#3b3566,#221d3a)}
+.praypage.pp-dawn,.praypage.pp-dusk,.praypage.pp-night{background:#0a0d16}

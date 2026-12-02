@@ -228,7 +228,7 @@ var AR4={
 "Matches":"المباريات",
 "Fixtures, live scores and results. Times are Cairo time.":"المباريات والنتائج. كل الأوقات بتوقيت القاهرة.",
 "Today":"اليوم","Tomorrow":"غداً","Next 7 days":"الأيام السبعة القادمة","Results":"النتائج","Choose a day":"اختر يوماً",
-"My teams":"فرقي","Refresh":"تحديث","Stadium look":"مظهر الملعب","Daylight":"نهار","Floodlit night":"ليل بالمصابيح","Desert dusk":"غروب صحراوي","Arena evening":"أمسية الملعب","Stadium look saved":"تم حفظ مظهر الملعب","The backdrop behind the Matches header. Automatic follows the clock on this device: daylight from 6:00 to 18:00, floodlit after that.":"الخلفية خلف عنوان المباريات. «تلقائي» يتبع ساعة هذا الجهاز: نهار من ٦:٠٠ إلى ١٨:٠٠، وبالمصابيح بعد ذلك.","Top leagues":"أهم الدوريات","All competitions":"كل المسابقات",
+"My teams":"فرقي","Refresh":"تحديث","Stadium look":"مظهر الملعب","Daylight":"نهار","Floodlit night":"ليل بالمصابيح","Desert dusk":"غروب صحراوي","Arena evening":"أمسية الملعب","Stadium look saved":"تم حفظ مظهر الملعب","Daylight pitch":"ملعب نهاراً","Pitch under lights":"الملعب تحت الأضواء","From above":"من الأعلى","Masjid al-Haram":"المسجد الحرام","The Prophet's Mosque":"المسجد النبوي","Prayer hall":"قاعة الصلاة","Muhammad Ali Mosque":"مسجد محمد علي","The backdrop behind the Matches header. Automatic follows the clock on this device: daylight from 6:00 to 18:00, floodlit after that.":"الخلفية خلف عنوان المباريات. «تلقائي» يتبع ساعة هذا الجهاز: نهار من ٦:٠٠ إلى ١٨:٠٠، وبالمصابيح بعد ذلك.","Top leagues":"أهم الدوريات","All competitions":"كل المسابقات",
 "Times are Cairo time":"الأوقات بتوقيت القاهرة","Data: ESPN":"البيانات: ESPN","Updated ":"آخر تحديث ",
 "Page ":"صفحة ","Previous":"السابق","Next":"التالي",
 "Loading the fixtures...":"جارٍ تحميل المباريات...",
@@ -278,7 +278,7 @@ for(var k5 in AR5){if(!(k5 in AR))AR[k5]=AR5[k5];}
 
 /* 0.9.35: prayer times */
 var AR6={
-"Prayer times":"مواقيت الصلاة",
+"Prayer times":"مواقيت الصلاة","Dawn sky":"سماء الفجر","This is how the prayer screen looks. Pick a photo; your choice is saved and used for the real one.":"هكذا تبدو شاشة الصلاة. اختر صورة؛ يُحفظ اختيارك ويُستخدم في الأذان الحقيقي.","Sunset skyline":"أفق الغروب","Mosque at night":"مسجد في الليل","Choose a photo":"اختر صورة","Follows the prayer":"تتبع الصلاة","Al-Azhar Mosque":"الجامع الأزهر",
 "Clock and weather":"الساعة والطقس",
 "No key of your own saved: the built-in shared key is used. Add your own to keep subtitle search working if the shared one is limited.":"لا يوجد مفتاح خاص بك: يُستخدم المفتاح المشترك المدمج. أضف مفتاحك لتستمر الترجمة إذا تم تقييد المشترك.",
 "Keep at least one grown-up profile. Add another profile first.":"يجب أن يبقى ملف شخصي واحد على الأقل للكبار. أضف ملفاً آخر أولاً.",
