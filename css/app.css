@@ -1497,3 +1497,13 @@ body.rtl .serback{right:auto;left:70px}
 body.rtl .serart.contain{right:auto;left:110px}
 .epact2{height:52px;margin:0 0 10px 0;padding:0 20px;border:0;border-radius:26px;background:rgba(255,255,255,0.10);color:#fff;font-size:20px;font-weight:600;cursor:pointer;text-align:start}
 .epact2:focus{background:#8d6bff;box-shadow:0 0 0 3px rgba(255,255,255,0.25);outline:0}
+/* 0.9.100: the four mosque scenes behind the prayer screen. The scrim keeps
+   every time readable at ten feet; content sits above it. */
+.praypage .ppscene{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;z-index:0}
+.praypage .ppscene svg{width:100%;height:100%;display:block;filter:brightness(2.1) saturate(1.05)}
+.praypage .ppscene::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(6,8,14,0.28) 0%,rgba(6,8,14,0.42) 46%,rgba(6,8,14,0.66) 100%)}
+.praypage.pp-ottoman,.praypage.pp-mamluk,.praypage.pp-gulf,.praypage.pp-village{background:#0a0d16}
+.praypage .pphead,.praypage .ppcard,.praypage .pptiles,.praypage .ppdua{position:relative;z-index:2}
+.pvoice{display:flex;flex-wrap:wrap;margin:10px 0 6px}
+.pvoice .btn{margin:0 10px 10px 0}
+body.rtl .pvoice .btn{margin:0 0 10px 10px}

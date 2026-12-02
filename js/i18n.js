@@ -138,6 +138,7 @@ var AR={
 "Enter the portal address first.":"أدخل عنوان البوابة أولاً.",
 "Add source (playlist link, Xtream login or portal)":"إضافة مصدر (رابط قائمة أو تسجيل Xtream أو بوابة)",
 "In favourites":"في المفضلة","Voice 1":"الصوت ١","Voice 2":"الصوت ٢","Beautiful adhan":"أذان جميل","Azan, Andrewler":"أذان أندرويلر","Test adhan":"تجربة الأذان","Fajr uses the same voice: no licensed Fajr recording was found, and a faked variant would be worse than an honest one.":"الفجر بالصوت نفسه: لم نجد تسجيلاً مرخّصاً لأذان الفجر، وتقليد صوت مختلف أسوأ من قوله بصراحة.",
+"Automatic":"تلقائي","Mosque scene":"مشهد المسجد","Ottoman":"عثماني","Cairo Mamluk":"قاهري مملوكي","Gulf modern":"خليجي حديث","Village masjid":"مسجد القرية",
 };
 /* Added for 0.9.14: the strings that were still falling back to English. */
 var AR2={

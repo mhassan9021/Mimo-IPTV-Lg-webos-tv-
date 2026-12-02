@@ -206,8 +206,18 @@ var ADTH=[
  {k:"gulf",label:"Gulf modern",art:ART_GULF},
  {k:"village",label:"Village masjid",art:ART_VIL}
 ];
+/* 0.9.100: "auto" keeps the six time-of-day gradients on the prayer screen and
+   the Ottoman scene in the takeover; the four named scenes are a choice. */
+function prayThemeKey(){
+  var k="auto";try{k=Store.prefs().adhanTheme||"auto";}catch(e){}
+  if(k==="night"||k==="dawn"||k==="green")k="auto";
+  if(k==="auto")return "auto";
+  var ok=false;for(var i=0;i<ADTH.length;i++){if(ADTH[i].k===k)ok=true;}
+  return ok?k:"auto";
+}
 function adhanThemeKey(){
   var k="ottoman";try{k=Store.prefs().adhanTheme||"ottoman";}catch(e){}
+  if(k==="auto")return "ottoman";
   if(k==="night")k="ottoman";if(k==="dawn")k="mamluk";if(k==="green")k="gulf";
   var ok=false;for(var i=0;i<ADTH.length;i++){if(ADTH[i].k===k)ok=true;}
   return ok?k:"ottoman";
@@ -381,6 +391,18 @@ function prayerPane(pane){
   v2.onclick=function(){try{Store.setPref("adhanVoice","2");}catch(e){}A().render();};
   vrow.appendChild(v1);vrow.appendChild(v2);
   c2.appendChild(vrow);
+  /* the mosque scene, the same adhanTheme key the takeover already uses */
+  var mrow=el("div","pvoice");
+  var mAuto=el("button","btn f sm"+(prayThemeKey()==="auto"?" primary":""),I18N.t("Automatic"));
+  mAuto.onclick=function(){try{Store.setPref("adhanTheme","auto");}catch(e){}A().render();};
+  mrow.appendChild(mAuto);
+  ADTH.forEach(function(o){
+    var bb=el("button","btn f sm"+(prayThemeKey()===o.k?" primary":""),I18N.t(o.label));
+    bb.onclick=function(){try{Store.setPref("adhanTheme",o.k);}catch(e){}A().render();};
+    mrow.appendChild(bb);
+  });
+  c2.appendChild(el("p","ssub",I18N.t("Mosque scene")));
+  c2.appendChild(mrow);
   var tb=el("button","btn f sm",I18N.t("Test adhan"));
   tb.onclick=function(){adhanPlay();};
   c2.appendChild(tb);
@@ -505,6 +527,11 @@ function prayerPage(c){
   /* 0.9.88: no floating back or gear over the header. The remote BACK key returns to Quran. */
   w.appendChild(head);
   w.className="praypage pd-"+period();
+  var ptk=prayThemeKey();
+  if(ptk!=="auto"){
+    w.className="praypage pp-"+ptk;
+    var sc=el("div","ppscene");sc.innerHTML=adhanArt(ptk);w.appendChild(sc);
+  }
 
   var card=el("div","ppcard");
   var l=el("div","ppl"),r=el("div","ppr");
@@ -552,7 +579,7 @@ function prayerPage(c){
     var n=nextPrayer();
     var nx2=r.querySelector(".ppnext");nx2.innerHTML='<span class="ppnxg">'+PG[(n?n.name:"Fajr")]+'</span>'+arName(n?n.name:"Fajr");
     chip.textContent="\u25F7  "+cdText();
-    var pd="praypage pd-"+period();if(w.className!==pd)w.className=pd;
+    var ptk2=prayThemeKey();var pd=(ptk2==="auto")?("praypage pd-"+period()):("praypage pp-"+ptk2);if(w.className!==pd)w.className=pd;
     for(var k in tileEls){if(tileEls.hasOwnProperty(k)){
       var on=(n&&k===n.name);
       tileEls[k].className="pptile"+(on?" on":"");
