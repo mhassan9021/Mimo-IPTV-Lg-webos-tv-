@@ -3438,7 +3438,7 @@ function episodesDialog(it,focusEp,fromDetail,season){
         var focusEl=null,cnt=0;
         eps.forEach(function(e){if(e.season===cur)cnt++;});
         railMeta.textContent=metaBits(it,ii,(seasons.length?countTxt(seasons.length,"Season","Seasons","season"):"")).join(" \u00B7 ");
-        cap.textContent=I18N.t("Season")+" "+cur+"  \u00B7  "+countTxt(cnt,"Episode","episodes","episode");
+        cap.textContent=I18N.t("Season")+" "+cur+"  \u00B7  "+countTxt(cnt,"episode","episodes","episode");
         (function(){
           var have=0;eps.forEach(function(e){if(e.season===cur&&langClean(e.plot))have++;});
           dcap.textContent=I18N.t("With a description: ")+have+" / "+cnt;
@@ -3448,7 +3448,7 @@ function episodesDialog(it,focusEp,fromDetail,season){
           var n2=0;eps.forEach(function(e){if(e.season===sn)n2++;});
           var b=el("button","srow f"+(sn===cur?" on":""));
           b.appendChild(el("span","srowl",I18N.t("Season")+" "+sn));
-          b.appendChild(el("span","srown",countTxt(n2,"Episode","episodes","episode")));
+          b.appendChild(el("span","srown",countTxt(n2,"episode","episodes","episode")));
           b.onclick=function(){cur=sn;draw();var f=box.querySelector(".ep");if(f)f.focus({preventScroll:true});};
           srows.appendChild(b);
         });
@@ -3482,7 +3482,8 @@ function episodesDialog(it,focusEp,fromDetail,season){
             /* 0.9.102: no description in this page's language. The row keeps its
                shape with a quiet line instead of a paragraph in the other one. */
             c.className+=" nopp";
-            var ph=el("div","epp epph",I18N.t("No description in this language"));
+            var rawPlot=String(e.plot||"").replace(/\s+/g," ").replace(/^ | $/g,"");
+            var ph=el("div","epp epph",I18N.t(rawPlot?"No description in this language":"No description"));
             ph.style.textAlign=isAR()?"right":"left";mid.appendChild(ph);
           }
           if(e.dur)mid.appendChild(el("div","epd","("+fmtDur(e.dur)+")"));
