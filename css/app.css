@@ -1660,3 +1660,16 @@ body.rtl #adhan .adswsub{left:auto;right:12px}
 #adhan .adsw-auto{background:linear-gradient(160deg,#2a2f45,#171b28)}
 #adhan .adsw-auto.on{background:linear-gradient(160deg,#3b3566,#221d3a)}
 .praypage.pp-dawn,.praypage.pp-dusk,.praypage.pp-night{background:#0a0d16}
+/* 0.9.104: the tile label sits in a bar at the foot of the tile, one line, cut
+   with an ellipsis, so a long mosque name never runs into the photo. */
+#adhan .adswlab{left:0;right:0;top:auto;bottom:0;padding:8px 10px 7px;font-size:16px;
+  background:linear-gradient(180deg,rgba(8,10,16,0) 0%,rgba(8,10,16,0.80) 38%,rgba(8,10,16,0.94) 100%);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px rgba(0,0,0,0.9)}
+body.rtl #adhan .adswlab{left:0;right:0;text-align:right}
+#adhan .adswsub{display:none}
+/* 0.9.104: the picker is a 4 by 2 block of larger tiles, not five and a gap. */
+#adhan .adthrow{max-width:1330px}
+#adhan .adsw{width:310px;height:174px;margin:0 16px 16px 0}
+#adhan .adswlab{font-size:18px;padding:9px 12px 8px}
+/* four tiles a row: the card is 1400 wide with 120 of left padding */
+#adhan .adsw{width:302px;height:170px;margin:0 16px 16px 0}

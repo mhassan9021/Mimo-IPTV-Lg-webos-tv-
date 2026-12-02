@@ -278,7 +278,7 @@ for(var k5 in AR5){if(!(k5 in AR))AR[k5]=AR5[k5];}
 
 /* 0.9.35: prayer times */
 var AR6={
-"Prayer times":"مواقيت الصلاة","Dawn sky":"سماء الفجر","This is how the prayer screen looks. Pick a photo; your choice is saved and used for the real one.":"هكذا تبدو شاشة الصلاة. اختر صورة؛ يُحفظ اختيارك ويُستخدم في الأذان الحقيقي.","Sunset skyline":"أفق الغروب","Mosque at night":"مسجد في الليل","Choose a photo":"اختر صورة","Follows the prayer":"تتبع الصلاة","Al-Azhar Mosque":"الجامع الأزهر",
+"Prayer times":"مواقيت الصلاة","Dawn sky":"سماء الفجر","Preview":"معاينة","This is how the prayer screen looks. Pick a photo; your choice is saved and used for the real one.":"هكذا تبدو شاشة الصلاة. اختر صورة؛ يُحفظ اختيارك ويُستخدم في الأذان الحقيقي.","Sunset skyline":"أفق الغروب","Mosque at night":"مسجد في الليل","Choose a photo":"اختر صورة","Follows the prayer":"تتبع الصلاة","Al-Azhar Mosque":"الجامع الأزهر",
 "Clock and weather":"الساعة والطقس",
 "No key of your own saved: the built-in shared key is used. Add your own to keep subtitle search working if the shared one is limited.":"لا يوجد مفتاح خاص بك: يُستخدم المفتاح المشترك المدمج. أضف مفتاحك لتستمر الترجمة إذا تم تقييد المشترك.",
 "Keep at least one grown-up profile. Add another profile first.":"يجب أن يبقى ملف شخصي واحد على الأقل للكبار. أضف ملفاً آخر أولاً.",

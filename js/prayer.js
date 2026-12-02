@@ -66,6 +66,11 @@ function load(cb){
   var k=key(),c=cacheGet(k);
   if(c){S.times=c.times;S.hijri=c.hijri;S.err="";S.busy=false;tick();if(cb)cb();return;}
   if(S.busy){S.wait=cb;return;}
+  /* 0.9.104: after a failure, wait 30 s before asking again. Without this the
+     prayer screen asked the free service again on every repaint, hundreds of
+     times a minute when the connection was down. */
+  if(S.failN&&Date.now()-(S.lastTry||0)<30000)return;
+  S.lastTry=Date.now();
   S.busy=true;S.err="";
   var ci=city();
   var url=API+dstr()+"?city="+encodeURIComponent(ci[0])+"&country="+encodeURIComponent(ci[1])+"&method="+method();
@@ -73,16 +78,30 @@ function load(cb){
   try{
     fetch(url).then(function(r){return r.json();}).then(function(j){
       var d=j&&j.data;
-      if(!d||!d.timings){S.err="No answer from the prayer time service.";done();return;}
+      if(!d||!d.timings){S.err="No answer from the prayer time service.";S.failN=(S.failN||0)+1;done();return;}
+      S.failN=0;
       S.times=d.timings;S.hijri=d.date&&d.date.hijri||null;
       cachePut(k,{times:S.times,hijri:S.hijri});
       done();
-    }).catch(function(){S.err="Could not reach the prayer time service. Check the TV's internet.";done();});
-  }catch(e){S.err="Could not reach the prayer time service.";done();}
+    }).catch(function(){S.err="Could not reach the prayer time service. Check the TV's internet.";S.failN=(S.failN||0)+1;done();});
+  }catch(e){S.err="Could not reach the prayer time service.";S.failN=(S.failN||0)+1;done();}
 }
 
 /* ---------- next prayer and countdown ---------- */
 function nowMins(){var c=cairoNow();return c.h*60+c.mi+c.s/60;}
+/* 0.9.104: the prayer whose time has just come. The prayer page shows this
+   one's photo, so at Fajr it is the dawn sky, and the picture changes at each
+   of the five times. */
+function currentPrayer(){
+  if(!S.times)return null;
+  var n=nowMins(),i,m,last=null;
+  for(i=0;i<KEYS.length;i++){
+    if(KEYS[i]==="Sunrise")continue;
+    m=minsOf(S.times[KEYS[i]]);
+    if(m>=0&&m<=n)last={name:KEYS[i],at:m};
+  }
+  return last||{name:"Isha",at:0};
+}
 function nextPrayer(){
   if(!S.times)return null;
   var n=nowMins(),i,m;
@@ -220,7 +239,7 @@ function showAdhan(name,preview){
   var t=(S.times&&S.times[name])||"";/* times can be missing when the API is unreachable */
   card.appendChild(el("div","adt",I18N.t(name)+(t?"   "+I18N.fmtHM(t):"")));
   var np=nextPrayer();
-  var sub=preview?I18N.t("This is how the prayer screen looks. Pick a photo; your choice is saved and used for the real one."):(playing()?I18N.t("It is prayer time. Pause what is playing?"):I18N.t("It is prayer time."));
+  var sub=preview?I18N.t("Preview"):(playing()?I18N.t("It is prayer time. Pause what is playing?"):I18N.t("It is prayer time."));
   card.appendChild(el("div","ads",sub));
   if(np)card.appendChild(el("div","adnext",I18N.t("Next prayer")+"  "+I18N.t(np.name)+"  \u00B7  "+I18N.t("in")+" "+leftText()));
   card.appendChild(el("div","adl",I18N.t("Choose a photo")));
@@ -511,7 +530,7 @@ function prayerPage(c){
   w.className="praypage pd-"+period();
   /* 0.9.104: the prayer page always carries the mosque photo, and it follows the
      same saved choice as the adhan takeover, so one pick changes both. */
-  var ptk=photoForPrayer((nextPrayer()||{}).name||"Dhuhr");
+  var ptk=photoForPrayer((currentPrayer()||{}).name||"Dhuhr");
   w.className="praypage pp-"+ptk;
   var sc=el("div","ppscene");
   sc.setAttribute("data-k",ptk);
@@ -566,7 +585,7 @@ function prayerPage(c){
     var nx2=r.querySelector(".ppnext");nx2.innerHTML='<span class="ppnxg">'+PG[(n?n.name:"Fajr")]+'</span>'+arName(n?n.name:"Fajr");
     chip.textContent="\u25F7  "+cdText();
     /* the photo follows the prayer as the day moves, not only on first paint */
-    var ptk2=photoForPrayer((n?n.name:"Fajr"));var pd="praypage pp-"+ptk2;if(w.className!==pd)w.className=pd;
+    var ptk2=photoForPrayer(((currentPrayer()||{}).name)||"Fajr");var pd="praypage pp-"+ptk2;if(w.className!==pd)w.className=pd;
     if(sc.getAttribute("data-k")!==ptk2){sc.setAttribute("data-k",ptk2);sc.style.backgroundImage="url('"+adhanPhoto(ptk2)+"')";sc.style.backgroundPosition=adhanFocus(ptk2);}
     for(var k in tileEls){if(tileEls.hasOwnProperty(k)){
       var on=(n&&k===n.name);
