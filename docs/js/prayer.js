@@ -206,8 +206,18 @@ var ADTH=[
  {k:"gulf",label:"Gulf modern",art:ART_GULF},
  {k:"village",label:"Village masjid",art:ART_VIL}
 ];
+/* 0.9.100: "auto" keeps the six time-of-day gradients on the prayer screen and
+   the Ottoman scene in the takeover; the four named scenes are a choice. */
+function prayThemeKey(){
+  var k="auto";try{k=Store.prefs().adhanTheme||"auto";}catch(e){}
+  if(k==="night"||k==="dawn"||k==="green")k="auto";
+  if(k==="auto")return "auto";
+  var ok=false;for(var i=0;i<ADTH.length;i++){if(ADTH[i].k===k)ok=true;}
+  return ok?k:"auto";
+}
 function adhanThemeKey(){
   var k="ottoman";try{k=Store.prefs().adhanTheme||"ottoman";}catch(e){}
+  if(k==="auto")return "ottoman";
   if(k==="night")k="ottoman";if(k==="dawn")k="mamluk";if(k==="green")k="gulf";
   var ok=false;for(var i=0;i<ADTH.length;i++){if(ADTH[i].k===k)ok=true;}
   return ok?k:"ottoman";
@@ -215,6 +225,31 @@ function adhanThemeKey(){
 function adhanArt(k){
   for(var i=0;i<ADTH.length;i++){if(ADTH[i].k===k)return ADTH[i].art;}
   return ADTH[0].art;
+}
+/* 0.9.100: the adhan itself. Two licensed recordings, mono 48 kbps, bundled.
+   Voice 1 Beautiful adhan (CC0, 2:34), voice 2 Azan by Andrewler (CC BY-SA 4.0,
+   3:03, shipped unmodified). Fajr uses the same voice: no licensed Fajr take
+   was found, and a faked variant is worse than an honest one. */
+function adhanVoice(){var v="1";try{v=String(Store.prefs().adhanVoice||"1");}catch(e){}return v==="2"?"2":"1";}
+function adhanSrc(){return "assets/audio/adhan-"+adhanVoice()+".mp3";}
+var ADH_A=null;
+function adhanStop(){
+  if(!ADH_A)return;
+  try{ADH_A.pause();ADH_A.currentTime=0;}catch(e){}
+  ADH_A=null;
+}
+function adhanPlay(){
+  adhanStop();
+  var pr={};try{pr=Store.prefs()||{};}catch(e){}
+  if(pr.muted||pr.mute)return;
+  try{
+    var a=new Audio(adhanSrc());
+    a.preload="auto";
+    var vol=(typeof pr.volume==="number")?pr.volume:1;
+    a.volume=Math.max(0,Math.min(1,vol));
+    ADH_A=a;
+    var q=a.play();if(q&&q.catch)q.catch(function(){});
+  }catch(e){}
 }
 function showAdhan(name,preview){
   var box=$("adhan");
@@ -224,6 +259,7 @@ function showAdhan(name,preview){
   box.textContent="";
   box.className="full adth-"+key;
   var art=el("div","adart");art.innerHTML=adhanArt(key);box.appendChild(art);
+  if(!preview)adhanPlay();
   var card=el("div","adcard");
   var t=S.times[name]||"";
   card.appendChild(el("div","adt",I18N.t(name)+(t?"   "+I18N.fmtHM(t):"")));
@@ -270,6 +306,7 @@ function hideAdhan(){
   var box=$("adhan");
   if(!box)return;
   box.classList.add("hidden");box.textContent="";
+  adhanStop();
   var a=A();
   if(a.st){var f=document.querySelector(".tab.on");if(f)f.focus({preventScroll:true});}
 }
@@ -346,6 +383,30 @@ function prayerPane(pane){
   ad.onclick=function(){setP("prayerAdhan",adhanOn()?0:1);A().render();};
   c2.appendChild(ad);
   c2.appendChild(el("p","ssub","At prayer time a banner appears over whatever is playing and offers to pause it. Off until you turn it on."));
+  /* 0.9.100: the voice that plays with the banner, and a way to hear it now. */
+  var vrow=el("div","pvoice");
+  var v1=el("button","btn f sm"+(adhanVoice()==="1"?" primary":""),I18N.t("Voice 1")+"  \u00B7  "+I18N.t("Beautiful adhan")+" (2:34)");
+  var v2=el("button","btn f sm"+(adhanVoice()==="2"?" primary":""),I18N.t("Voice 2")+"  \u00B7  "+I18N.t("Azan, Andrewler")+" (3:03)");
+  v1.onclick=function(){try{Store.setPref("adhanVoice","1");}catch(e){}A().render();};
+  v2.onclick=function(){try{Store.setPref("adhanVoice","2");}catch(e){}A().render();};
+  vrow.appendChild(v1);vrow.appendChild(v2);
+  c2.appendChild(vrow);
+  /* the mosque scene, the same adhanTheme key the takeover already uses */
+  var mrow=el("div","pvoice");
+  var mAuto=el("button","btn f sm"+(prayThemeKey()==="auto"?" primary":""),I18N.t("Automatic"));
+  mAuto.onclick=function(){try{Store.setPref("adhanTheme","auto");}catch(e){}A().render();};
+  mrow.appendChild(mAuto);
+  ADTH.forEach(function(o){
+    var bb=el("button","btn f sm"+(prayThemeKey()===o.k?" primary":""),I18N.t(o.label));
+    bb.onclick=function(){try{Store.setPref("adhanTheme",o.k);}catch(e){}A().render();};
+    mrow.appendChild(bb);
+  });
+  c2.appendChild(el("p","ssub",I18N.t("Mosque scene")));
+  c2.appendChild(mrow);
+  var tb=el("button","btn f sm",I18N.t("Test adhan"));
+  tb.onclick=function(){adhanPlay();};
+  c2.appendChild(tb);
+  c2.appendChild(el("p","ssub","Fajr uses the same voice: no licensed Fajr recording was found, and a faked variant would be worse than an honest one."));
   var tb=el("button","btn f sm","Test the banner now");
   tb.onclick=function(){showAdhan(S.next?S.next.name:"Maghrib",true);};
   c2.appendChild(tb);
@@ -466,6 +527,22 @@ function prayerPage(c){
   /* 0.9.88: no floating back or gear over the header. The remote BACK key returns to Quran. */
   w.appendChild(head);
   w.className="praypage pd-"+period();
+  var ptk=prayThemeKey();
+  if(ptk!=="auto"){
+    w.className="praypage pp-"+ptk;
+    var sc=el("div","ppscene");
+    /* the takeover art is drawn to be cropped at the bottom of a 760-high band;
+       on this page the whole building has to be visible, so it is fitted rather
+       than sliced. */
+    sc.innerHTML=String(adhanArt(ptk))
+      .replace(/preserveAspectRatio="[^"]*"/,'preserveAspectRatio="xMidYMax meet"')
+      /* the art is 15 percent white for a dark takeover; here the building has to
+         be a solid dark mass against a bright horizon, so its fill is replaced. */
+      .replace(/rgba\(255,255,255,0\.15\)/g,'rgba(14,11,16,0.94)')
+      .replace(/rgba\(255,255,255,0\.35\)/g,'rgba(14,11,16,0.94)')
+      .replace(/rgba\(255,255,255,0\.6\)/g,'rgba(20,16,22,0.95)');
+    w.appendChild(sc);
+  }
 
   var card=el("div","ppcard");
   var l=el("div","ppl"),r=el("div","ppr");
@@ -513,7 +590,7 @@ function prayerPage(c){
     var n=nextPrayer();
     var nx2=r.querySelector(".ppnext");nx2.innerHTML='<span class="ppnxg">'+PG[(n?n.name:"Fajr")]+'</span>'+arName(n?n.name:"Fajr");
     chip.textContent="\u25F7  "+cdText();
-    var pd="praypage pd-"+period();if(w.className!==pd)w.className=pd;
+    var ptk2=prayThemeKey();var pd=(ptk2==="auto")?("praypage pd-"+period()):("praypage pp-"+ptk2);if(w.className!==pd)w.className=pd;
     for(var k in tileEls){if(tileEls.hasOwnProperty(k)){
       var on=(n&&k===n.name);
       tileEls[k].className="pptile"+(on?" on":"");
@@ -524,7 +601,7 @@ function prayerPage(c){
   if(!S.times&&!S.busy)load(function(){var a=A();if(a.st&&a.st.tab==="prayer")a.render();});
 }
 
-window.Prayer={pane:prayerPane,page:prayerPage,tick:tick,load:load,state:S,show:showAdhan,hide:hideAdhan,isRamadan:ramadan};
+window.Prayer={pane:prayerPane,page:prayerPage,tick:tick,load:load,state:S,show:showAdhan,hide:hideAdhan,isRamadan:ramadan,voice:adhanVoice,adb:function(){return ADH_A?{src:String(ADH_A.src).split("/").pop(),paused:ADH_A.paused,t:Math.round(ADH_A.currentTime*10)/10,vol:ADH_A.volume}:null;}};
 /* the minute clock: one timer for the countdown and the reminder */
 S.timer=setInterval(tick,20000);
 setTimeout(function(){load(function(){});},4000);

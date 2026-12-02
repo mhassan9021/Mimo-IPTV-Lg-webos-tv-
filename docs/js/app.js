@@ -1103,10 +1103,46 @@ function rowEl(def){
 }
 /* 0.9.99: two provider categories with the same name used to draw the same
    heading twice, one under the other. Same title merges into one row. */
+/* 0.9.100: one card per title. His panel lists the same film twice as "Mutiny"
+   and "Mutiny HD", and the same episode twice in Continue watching. Same
+   normalised title and same kind collapse; a film and a series of the same name
+   stay apart, and two seasons or episodes of one series stay apart. The keeper
+   is the one with artwork, then the higher quality tag, then the one in
+   progress. */
+function qTagScore(n){
+  var t=String(n||"").toUpperCase();
+  if(/\b(4K|UHD)\b/.test(t))return 4;
+  if(/\bFHD\b/.test(t))return 3;
+  if(/\bHD\b/.test(t))return 2;
+  if(/\bSD\b/.test(t))return 1;
+  return 0;
+}
+function collapseKey(n){
+  return String(n||"").toLowerCase()
+    .replace(/[\u2011\u2013\u2014]/g,"-")
+    .replace(/[\(\[\{][^\)\]\}]*[\)\]\}]/g," ")
+    .replace(/\b(4k|uhd|fhd|hd|sd|1080p|720p|480p|hevc|h264|x264|x265|multi|arabic|arab|subs|sub|dub|dubbed)\b/g," ")
+    .replace(/[^0-9a-z\u0600-\u06ff]+/g," ")
+    .replace(/\s+/g," ").replace(/^\s+|\s+$/g,"");
+}
+function collapseItems(items){
+  var out=[],idx={};
+  (items||[]).forEach(function(it){
+    if(!it)return;
+    var kind=(it.type==="live")?"live":String(it.type||"");
+    var k=kind+"|"+collapseKey(it.name);
+    if(it.season!=null&&it.ep!=null)k+="|s"+it.season+"e"+it.ep;
+    var sc=function(x){var v=0;if(x.logo)v+=100;if(x.thumb)v+=20;v+=qTagScore(x.name)*2;if(x._resume||x.resume)v+=3;return v;};
+    if(idx[k]===undefined){idx[k]=out.length;out.push(it);return;}
+    if(sc(it)>sc(out[idx[k]]))out[idx[k]]=it;
+  });
+  return out;
+}
 function dedupeRows(defs){
   var seen={},out=[];
   (defs||[]).forEach(function(d){
     if(!d||!d.items||!d.items.length)return;
+    d.items=collapseItems(d.items);
     var k=String(d.title||"").replace(/\s+/g," ").trim().toLowerCase();
     if(!k){out.push(d);return;}
     if(seen[k]!==undefined){var t=out[seen[k]];t.items=t.items.concat(d.items);return;}
@@ -1946,6 +1982,7 @@ function settingsPane0(sec,pane){
     vl.style.fontWeight="700";c.appendChild(vl);
     c.appendChild(el("p","ssub","Developed by Mohamed A. Hassan"));
     var pc=el("p","ssub",I18N.t("City photos: Wikipedia and Wikimedia Commons, by various photographers, under CC BY-SA or public domain licences. Credits are on each city's Wikipedia page."));pc.style.fontSize="18px";c.appendChild(pc);
+    var ac=el("p","ssub",I18N.t("Adhan audio: \"Beautiful adhan\" by Adam-synagda, CC0, from Wikimedia Commons. \"Azan\" by Andrewler, CC BY-SA 4.0, from Wikimedia Commons, shipped unmodified. Neither recording is modified except for mono conversion and bitrate."));ac.style.fontSize="16px";c.appendChild(ac);
     c.appendChild(el("p","ssub","Helper service: "+(svcOK()?"available (fetches with other User-Agents, phone entry)":"not available")));
   }
 }
@@ -1961,12 +1998,16 @@ function settingsPage(){
   SEC.forEach(function(x){
     var b=el("button","ritem f"+(x[0]===cur?" on":""),x[1]);
     if(window.Icons){var tx=b.textContent;b.textContent="";Icons.prepend(b,x[0]);b.appendChild(el("span","rlab",tx));}
-    var show=function(){st.secNow=x[0];Array.prototype.forEach.call(rail.querySelectorAll(".ritem"),function(r){r.classList.toggle("on",r===b);});settingsPane(x[0],pane);};
+    var show=function(){st.secNow=x[0];Array.prototype.forEach.call(rail.querySelectorAll(".ritem"),function(r){r.classList.toggle("on",r===b);});settingsPane(x[0],pane);setTimeout(function(){if(window.__vmore)window.__vmore();},60);setTimeout(function(){if(window.__vmore)window.__vmore();},400);};
     b.onclick=function(){show();var f=pane.querySelector(".f");if(f)f.focus({preventScroll:true});};
     rail.appendChild(b);
   });
   w.appendChild(rail);w.appendChild(pane);c.appendChild(w);
   settingsPane(cur,pane);
+  /* 0.9.100: the cue is recomputed after the pane has laid out, so a short
+     settings page never shows a promise of content that is not there. */
+  setTimeout(function(){if(window.__vmore)window.__vmore();},60);
+  setTimeout(function(){if(window.__vmore)window.__vmore();},400);
   var on=rail.querySelector(".ritem.on");if(on)on.focus({preventScroll:true});
 }
 function updBack(){var n=document.getElementById("navback");if(n)n.classList.toggle("hidden",st.view!=="grid");}
@@ -2727,6 +2768,7 @@ function backFromCat(){
   restoreFocus();
 }
 function openGrid(title,items,fromRows,isSearch){
+  items=collapseItems(items||[]);
   st.cat=null;st.view="grid";st.gridTitle=title;st.gridList=items;st.fromRows=!!fromRows;
   drawGrid(isSearch);
   if(fromRows){var f=document.querySelector("#content .card");if(f)f.focus({preventScroll:true});}
@@ -4846,6 +4888,11 @@ document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==
    bottom of the scrolling area. Rows are no longer cut by the panel edge with
    nothing to say there is more. */
 (function(){
+  /* 0.9.100: he asked for the overflow chevron to come off every page, so the
+     element is not created at all. __vmore stays as a no-op because the row and
+     settings code calls it after layout. */
+  window.__vmore=function(){};
+  return;
   var el=document.createElement("div");el.id="vmore";el.className="vmore";
   var ch=document.createElement("span");ch.className="vmchev";el.appendChild(ch);
   document.body.appendChild(el);
@@ -4854,7 +4901,12 @@ document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==
     if(!t||!t.scrollHeight){el.className="vmore";return;}
     var r=t.getBoundingClientRect();
     el.style.left=Math.round(r.left)+"px";el.style.width=Math.round(r.width)+"px";
-    if(t.scrollHeight-t.clientHeight-t.scrollTop<=12){el.className="vmore";return;}
+    /* 0.9.100: real overflow only. A page that ends inside the viewport shows no
+       cue even when padding makes scrollHeight larger than clientHeight. */
+    var kids=t.children,lastB=0;
+    for(var i=kids.length-1;i>=0;i--){var kr=kids[i].getBoundingClientRect();if(kr.height>1){lastB=kr.bottom;break;}}
+    var realMore=lastB?((lastB-r.bottom)>8):false;
+    if(!realMore||t.scrollHeight-t.clientHeight-t.scrollTop<=12){el.className="vmore";return;}
     el.style.top=Math.round(r.bottom-74)+"px";
     el.className="vmore on";
   }
@@ -4863,7 +4915,7 @@ document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==
   document.addEventListener("focusin",function(){setTimeout(function(){upd(null);},150);});
   window.addEventListener("resize",function(){upd(null);});
 })();
-window.__app={openSleep:function(){openTracks("sleep");},openAspect:function(){openTracks("aspect");},openCC:function(){openTracks("cc");},closePanel:closeTracks,seekBy:seekBy,st:st,byName:byName,nameKey:nameKey,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem,contItems:contItems,saveProgress:saveProgress,openItem:openItem,applyPrefs:applyPrefs,episodesDialog:episodesDialog,showDetail:showDetail,vodReload:vodReload,catsOf:catsOf,catRow:catRow,openProviderCat:openProviderCat,showCtl:showCtl,hideCtl:hideCtl};
+window.__app={openSleep:function(){openTracks("sleep");},openAspect:function(){openTracks("aspect");},openCC:function(){openTracks("cc");},closePanel:closeTracks,seekBy:seekBy,st:st,byName:byName,nameKey:nameKey,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem,contItems:contItems,saveProgress:saveProgress,openItem:openItem,applyPrefs:applyPrefs,episodesDialog:episodesDialog,showDetail:showDetail,vodReload:vodReload,catsOf:catsOf,catRow:catRow,openProviderCat:openProviderCat,showCtl:showCtl,hideCtl:hideCtl,collapseItems:collapseItems,collapseKey:collapseKey};
 start();
 })();
 
