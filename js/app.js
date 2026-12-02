@@ -1967,7 +1967,7 @@ function settingsPage(){
   settingsPane(cur,pane);
   var on=rail.querySelector(".ritem.on");if(on)on.focus({preventScroll:true});
 }
-function updBack(){var n=document.getElementById("navback");if(n)n.classList.toggle("hidden",!(st.view==="grid"&&st.tab!=="home"));}
+function updBack(){var n=document.getElementById("navback");if(n)n.classList.toggle("hidden",st.view!=="grid");}
 function render(){
   I18N.apply();
   try{document.body.classList.toggle("prayerpage",st.tab==="prayer");}catch(e){}
@@ -1983,7 +1983,7 @@ function render(){
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){if(b.dataset.tab==="movies"||b.dataset.tab==="series"||b.dataset.tab==="my")b.style.display=fr?"none":"";});
   if(fr&&(st.tab==="movies"||st.tab==="series"||st.tab==="my"))st.tab="home";
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){b.classList.toggle("on",b.dataset.tab===st.tab||(b.dataset.tab==="sources"&&st.tab==="settings"));});
-  try{updBack();var nbk=document.getElementById("navback");if(nbk){var bl=document.getElementById("navbacklab");if(bl)bl.textContent=I18N.t("Back");if(!nbk._wired){nbk._wired=1;nbk.onclick=function(){var ev=document.createEvent("Event");ev.initEvent("keydown",true,true);ev.keyCode=Nav.KEY.BACK;ev.which=Nav.KEY.BACK;document.dispatchEvent(ev);};}}}catch(e){}
+  try{updBack();var nbk=document.getElementById("navback");if(nbk){var bl=document.getElementById("navbacklab");if(bl)bl.textContent=I18N.t("Back");if(!nbk._wired){nbk._wired=1;nbk.onclick=function(){backNav();};}}}catch(e){}
   var nfb=document.getElementById("navfs");if(nfb){var onfs=!!(document.fullscreenElement||document.webkitFullscreenElement);var fl=onfs?I18N.t("Exit fullscreen"):I18N.t("Fullscreen");nfb.setAttribute("aria-label",fl);nfb.title=fl;}
   var c=$("content");c.textContent="";c.scrollTop=0;
   var t=st.tab;
@@ -4673,6 +4673,20 @@ function rowsNav(d){
   if(t)t.focus({preventScroll:true});
   return true;
 }
+/* 0.9.99: one navigation function behind the remote Back key and every
+   on-screen Back control, so the two can never disagree about the destination
+   and neither drops the viewer on Home when they came from somewhere else. */
+function backNav(){
+  if(document.getElementById("trailerov")){closeTrailer();return true;}
+  var od=document.querySelector(".dd .ddl");if(od&&od.parentNode&&od.parentNode._open){var bb0=od.parentNode.querySelector(".ddb");od.parentNode._open();if(bb0)bb0.focus({preventScroll:true});return true;}
+  if(!$("dialog").classList.contains("hidden")){closeDialog();return true;}
+  if(document.getElementById("multi")){closeMulti();return true;}
+  if(st.view==="grid"&&st.cat){backFromCat();return true;}
+  if(st.view==="grid"&&st.fromRows){st.view="rows";st.fromRows=false;render();restoreFocus();return true;}
+  if(st.tab==="prayer"){st.tab="quran";st.view="rows";st.fromRows=false;render();restoreFocus();return true;}
+  if(st.tab!=="home"){st.tab="home";st.view="rows";st.fromRows=false;render();restoreFocus();return true;}
+  confirmExit();return true;
+}
 document.addEventListener("keydown",function(e){
   showBar();
   var k=e.keyCode;
@@ -4694,17 +4708,7 @@ document.addEventListener("keydown",function(e){
     return;
   }
   if(k===K.YELLOW||k===K.RED){toggleFavOn(a);e.preventDefault();return;}
-  if(k===K.BACK||k===K.ESC){
-    e.preventDefault();
-    var od=document.querySelector(".dd .ddl");if(od&&od.parentNode&&od.parentNode._open){var bb0=od.parentNode.querySelector(".ddb");od.parentNode._open();if(bb0)bb0.focus({preventScroll:true});return;}
-    if(!$("dialog").classList.contains("hidden")){closeDialog();return;}
-    if(document.getElementById("multi")){closeMulti();return;}
-    if(st.view==="grid"&&st.cat){backFromCat();return;}
-    if(st.view==="grid"&&st.fromRows){st.view="rows";st.fromRows=false;render();restoreFocus();return;}
-    if(st.tab==="prayer"){st.tab="quran";st.view="rows";st.fromRows=false;render();restoreFocus();return;}
-    if(st.tab!=="home"){st.tab="home";st.view="rows";st.fromRows=false;render();restoreFocus();return;}
-    confirmExit();
-  }
+  if(k===K.BACK||k===K.ESC){e.preventDefault();backNav();}
 });
 document.addEventListener("keyup",function(e){
   if(e.keyCode!==K.ENTER)return;
