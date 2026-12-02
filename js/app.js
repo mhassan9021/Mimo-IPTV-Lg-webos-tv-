@@ -3165,7 +3165,7 @@ function seriesPage(it){
       artChain(art0,[e0.thumb,it.logo],{initial:ini0,sizeOf:sz0});
       /* 0.9.99: Back sits at the top right of the page, as on every other page */
       var backTop=el("button","serback f",(document.documentElement.dir==="rtl"||document.body.classList.contains("rtl")?"\u203A":"\u2039")+"  "+I18N.t("Back"));
-      backTop.onclick=function(){closeDialog();};w.appendChild(backTop);
+      backTop.onclick=function(){var ev=document.createEvent("Event");ev.initEvent("keydown",true,true);ev.keyCode=Nav.KEY.BACK;ev.which=Nav.KEY.BACK;document.dispatchEvent(ev);};w.appendChild(backTop);
       var L=el("div","serleft");w.appendChild(L);
       var lg=el("div","serlogo",String(it.name||"").replace(/\u2011/g,"-").replace(/-/g,"\u2011"));
       var _nm=String(it.name||"");if(_nm.length>34)lg.className="serlogo xlong";else if(_nm.length>22)lg.className="serlogo long";L.appendChild(lg);
@@ -3228,6 +3228,9 @@ function episodesDialog(it,focusEp,fromDetail,season){
          a plain row with its episode count. Right: the season line and wide
          episode rows, a still with its badge and progress, title, plot, length. */
       var wrap=el("div","epwrap");d.appendChild(wrap);
+      var bk2=el("button","serback f",(document.documentElement.dir==="rtl"||document.body.classList.contains("rtl")?"\u203A":"\u2039")+"  "+I18N.t("Back"));
+      bk2.onclick=function(){var ev=document.createEvent("Event");ev.initEvent("keydown",true,true);ev.keyCode=Nav.KEY.BACK;ev.which=Nav.KEY.BACK;document.dispatchEvent(ev);};
+      d.appendChild(bk2);
       var rail=el("div","eprail"),mainC=el("div","epmain");
       wrap.appendChild(rail);wrap.appendChild(mainC);
       var showBox=el("div","epshow");
@@ -3235,14 +3238,14 @@ function episodesDialog(it,focusEp,fromDetail,season){
       rail.appendChild(showBox);
       var railMeta=el("div","epshowmeta","");
       rail.appendChild(railMeta);
+      /* 0.9.99: no unlabelled circles. Favourite and trailer are words, and Back
+         is the same top-right control as every other page. */
       var acts=el("div","epacts");
-      var favB=el("button","epact f",Store.isFav(it)?"\u2665":"\u2661");
-      favB.title=I18N.t("Add to favourites");favB.setAttribute("aria-label",favB.title);
-      favB.onclick=function(){Store.toggleFav(it);favB.textContent=Store.isFav(it)?"\u2665":"\u2661";};
+      var favB=el("button","epact2 f",Store.isFav(it)?"\u2665  "+I18N.t("In favourites"):"\u2661  "+I18N.t("Add to favourites"));
+      favB.onclick=function(){Store.toggleFav(it);favB.textContent=Store.isFav(it)?"\u2665  "+I18N.t("In favourites"):"\u2661  "+I18N.t("Add to favourites");};
       acts.appendChild(favB);
-      if(it._trailer){var trB=el("button","epact f","\u25B6");trB.title=I18N.t("Trailer");trB.setAttribute("aria-label",trB.title);trB.onclick=function(){openTrailer(it);};acts.appendChild(trB);}
-      var backB=el("button","epact f epback",(document.documentElement.dir==="rtl"||document.body.classList.contains("rtl")?"\u203A":"\u2039"));
-      backB.title=I18N.t("Back");backB.setAttribute("aria-label",I18N.t("Back"));backB.onclick=function(){closeDialog();};
+      if(it._trailer){var trB=el("button","epact2 f","\u25B6  "+I18N.t("Trailer"));trB.onclick=function(){openTrailer(it);};acts.appendChild(trB);}
+      var backB=null;
       acts.appendChild(backB);
       rail.appendChild(acts);
       var srows=el("div","epseasons");rail.appendChild(srows);
