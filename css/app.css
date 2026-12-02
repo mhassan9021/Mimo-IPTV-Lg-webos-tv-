@@ -6,7 +6,13 @@ html,body{width:1920px;height:1080px;background:#0c0d12;color:#eceef5;font-famil
 .tab{flex:0 0 auto;background:none;border:0;color:#b4b9cb;font-size:22px;padding:8px 14px;margin-right:2px;border-radius:30px}
 .tab.on{color:#fff;font-weight:700}
 .tab:focus,.tab.focus{outline:none;background:#fff;color:#0c0d12}
-#main{position:absolute;left:0;top:0;width:1920px;height:1036px}
+/* 0.9.90: the app's own backdrop, on every page, so a page with no art of its
+   own never reads as flat black. Drawn in CSS: no image, no request. */
+#main{position:absolute;left:0;top:0;width:1920px;height:1036px;
+  background:radial-gradient(circle at 78% 6%,rgba(141,107,255,0.15),rgba(12,13,18,0) 46%),
+             radial-gradient(circle at 12% 84%,rgba(51,214,197,0.10),rgba(12,13,18,0) 44%),
+             linear-gradient(180deg,#0b0d16 0%,#0c0d12 58%,#090a10 100%)}
+html{background:radial-gradient(circle at 78% 6%,rgba(141,107,255,0.15),#0c0d12 46%),#0c0d12}
 #content{position:relative;width:1920px;height:1036px;overflow:hidden;}
 /* 0.9.31: room below the last row, so the row the remote lands on can always
    sit at the same height instead of stopping halfway up the screen. */
@@ -41,7 +47,7 @@ html,body{width:1920px;height:1080px;background:#0c0d12;color:#eceef5;font-famil
 .card .heart{position:absolute;top:8px;right:10px;font-size:28px;color:#ff6b8a;text-shadow:0 0 6px #000}
 /* 0.9.68: Netflix-style focus: the card lifts a little, gets a thin white edge
    and a soft glow instead of a hard white box around the four corners. */
-.card:focus,.card.focus{outline:none;transform:scale(1.08);z-index:5;border-radius:10px;
+.card:focus,.card.focus,.card:hover{outline:none;transform:scale(1.08);z-index:5;border-radius:10px;
   box-shadow:0 0 0 3px rgba(255,255,255,0.95),0 16px 40px rgba(0,0,0,0.78),0 0 44px rgba(141,107,255,0.28);
   transition:transform .12s ease-out,box-shadow .12s ease-out}
 .card{transition:transform .12s ease-out,box-shadow .12s ease-out}
@@ -554,7 +560,15 @@ body.rtl .msbar,body.ltr .msbar{display:flex;align-items:center;gap:10px;overflo
 /* 0.9.31: a mouse may highlight an item, never focus it and never scroll the
    page. The menu bar and the rails are deliberately left alone: they change
    only when an item is chosen. */
-.card:hover,.qcard:hover,.qsurah:hover,.ltile:hover{outline:3px solid rgba(255,255,255,0.50);outline-offset:-3px}
+.qcard:hover,.qsurah:hover,.ltile:hover{outline:3px solid rgba(255,255,255,0.50);outline-offset:-3px}
+/* 0.9.90: one rounded outline for the pointer and for the remote. A poster no
+   longer gets the old thin hover box on top of the focus ring, and the browser's
+   own focus decoration is off, so nothing draws a second frame or corner marks
+   over the artwork. */
+.card:hover{outline:none}
+button:focus{outline:none}
+button::-moz-focus-inner{border:0}
+button{-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
 .lrow2:hover{background:#20242f}
 .opt:hover{background:#222736}
 .qgrid{display:flex;flex-wrap:wrap}
@@ -888,10 +902,24 @@ html.playing,html.playing body,#player{background:#000!important}
 body.rtl .cb.ic{margin:0 0 0 10px}
 
 /* ---- 0.9.68: every category is one press away on Movies and Series ---- */
-.catrow .catstrip{padding-bottom:8px}
-.cchip{flex:0 0 auto;font:inherit;font-size:21px;font-weight:700;color:#e7e9f2;background:#20242f;border:0;border-radius:30px;padding:12px 24px;margin:0 12px 0 0;white-space:nowrap}
-.cchip:focus{outline:none;background:#fff;color:#0c0d12}
-body.rtl .cchip{margin:0 0 0 12px}
+.catrow .catstrip{padding:14px 56px 6px 56px}
+/* 0.9.90: the categories are tiles, not one endless line of chips. Five of the
+   biggest, then All categories, so the row ends inside the screen and the whole
+   list is one press away. Focus is a filled white tile with a violet ring, so it
+   reads from three metres. */
+.cattile{flex:0 0 auto;display:flex;flex-direction:column;justify-content:center;width:276px;height:132px;
+  margin:0 18px 0 0;padding:16px 20px;border-radius:14px;border:2px solid #2a3040;background:#1b1e29;
+  color:#e9ecf5;text-align:left;overflow:hidden;transition:transform .1s ease-out}
+.cattile .cn{font-size:23px;font-weight:700;line-height:29px;max-height:58px;overflow:hidden;white-space:normal}
+.cattile .cc{font-size:18px;line-height:24px;color:#8d94ab;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cattile:focus,.cattile.focus{outline:none;background:#fff;border-color:#fff;box-shadow:0 0 0 4px #8d6bff;transform:scale(1.04);z-index:3}
+.cattile:focus .cn,.cattile.focus .cn{color:#0c0d12}
+.cattile:focus .cc,.cattile.focus .cc{color:#565d72}
+.cattile.catall{border-color:#3b3170;background:linear-gradient(160deg,#241f3d,#171b26)}
+body.rtl .cattile{text-align:right;margin:0 0 0 18px}
+#dialog.catpick{padding:40px 60px}
+#dialog.catpick .catgrid{display:flex;flex-wrap:wrap;margin-top:10px}
+#dialog.catpick .cattile{margin:0 16px 16px 0}
 .epleft{font-size:19px;color:#9aa0b6;margin-top:2px}
 .eplft{color:#9aa0b6;font-size:19px;margin-left:10px}
 
@@ -920,11 +948,12 @@ body.rtl .row .card .t{text-align:right}
 .row .card.land .t{top:auto;bottom:0;left:0;right:0;padding:20px 12px 10px;max-height:90px;
   background:linear-gradient(rgba(0,0,0,0.00),rgba(0,0,0,0.87));text-align:center}
 .row .strip{padding:18px 56px 26px 56px}
-.row .card:focus,.row .card.focus{transform:scale(1.06)}
+.row .card:focus,.row .card.focus,.row .card:hover{transform:scale(1.06)}
 
 /* 0.9.69: the focus ring belongs on the poster, never on the caption under it */
 .row .card:focus,.row .card.focus{box-shadow:none}
-.row .card:focus>img,.row .card.focus>img,.row .card:focus>.ph,.row .card.focus>.ph{
+.row .card:focus>img,.row .card.focus>img,.row .card:focus>.ph,.row .card.focus>.ph,
+.row .card:hover>img,.row .card:hover>.ph{
   box-shadow:0 0 0 3px rgba(255,255,255,0.95),0 16px 40px rgba(0,0,0,0.78)}
 .pf-noglow .row .card:focus>img,.pf-noglow .row .card.focus>img,.pf-noglow .row .card:focus>.ph,.pf-noglow .row .card.focus>.ph{
   box-shadow:0 0 0 2px rgba(255,255,255,0.95)}

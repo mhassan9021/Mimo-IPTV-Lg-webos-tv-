@@ -525,17 +525,23 @@ function rowDefs(tab){
   /* 0.9.83: the My section. Only what he has actually done: titles with a
      resume position, then his list, then what he finished. */
   if(tab==="my"){
-    var histAll=contItems();
-    var res=histAll.filter(resumable);
-    if(res.length)defs.push({title:"Continue Watching",items:res,wide:true,first:true});
-    var ml=Store.favItems().filter(function(h){return h.type!=="live";});
-    if(ml.length)defs.push({title:"My List",items:ml,plain:true});
-    var done=histAll.filter(function(h){return !resumable(h);});
-    if(done.length)defs.push({title:"Recently watched",items:done});
+    /* 0.9.90: one card per title, in one list only. Before this the rows were
+       built straight from the history, so every episode of a show made its own
+       card (the same poster four times), and a show could sit in Continue
+       Watching and in Recently watched at the same time. A title is now
+       unfinished or finished, never both: Continue Watching holds the titles he
+       has not finished, Recently watched holds what he finished or opened and
+       left. */
+    var ml=myLists();
+    if(ml.cont.length)defs.push({title:"Continue Watching",items:ml.cont,first:true});
+    var fav=Store.favItems().filter(function(h){return h.type!=="live";});
+    if(fav.length)defs.push({title:"My List",items:fav,plain:true});
+    if(ml.done.length)defs.push({title:"Recently watched",items:ml.done});
     return defs;
   }
   if(tab==="home"){
-    var hist=contItems();if(hist.length)defs.push({title:"Continue watching",items:hist});
+    var hist=contItems();hist.forEach(function(x){x._resume=1;});
+    if(hist.length)defs.push({title:"Continue watching",items:hist});
     ["movies","series"].forEach(function(t){var r=topRated(t);if(r.length)defs.push({title:"Top rated "+(t==="movies"?"movies":"series"),items:r});});
     ["movies","series"].forEach(function(t){var n=newest(t);if(n.items.length)defs.push({title:(n.dated?"Recently added ":"Start of your list \u00B7 ")+(t==="movies"?"movies":"series"),items:n.items});});
   } else {
@@ -556,6 +562,22 @@ function rowDefs(tab){
       defs=extra.concat(defs);}
   }
   return defs;
+}
+function myLists(){
+  var hist=contItems(),by={},order=[];
+  hist.forEach(function(h){
+    var k=h.type==="episode"?("s|"+(h.show||h.name||"")):("i|"+(h.id||h.name||""));
+    if(!by[k]){by[k]={items:[],newest:h};order.push(k);}
+    by[k].items.push(h);
+  });
+  var cont=[],done=[];
+  order.forEach(function(k){
+    var g=by[k],pick=null,i;
+    for(i=0;i<g.items.length;i++){if(resumable(g.items[i])){pick=g.items[i];break;}}
+    if(pick){pick._resume=1;cont.push(pick);}
+    else done.push(g.newest);
+  });
+  return {cont:cont.slice(0,20),done:done.slice(0,20)};
 }
 function resumable(it){var pr=Store.progressOf(it);return it&&it.type!=="live"&&pr&&pr.dur>0&&pr.pos>10&&pr.pos<pr.dur-30;}
 function pickHero(tab){
@@ -688,7 +710,7 @@ function heroEl(it){
   return h;
 }
 function card(it,list,lazy,wide,first,plain){
-  var b=el("button","card f"+((it.type==="live"||st.tab==="movies"||wide)?" land":""));b._lazy=!!lazy;
+  var b=el("button","card f"+(it.type==="live"?" land":""));b._lazy=!!lazy;
   var ph=el("div","ph",it.name||"");b.appendChild(ph);
   if(it.type!=="live"){var phh=0,phn=String(it.name||"?");for(var phi=0;phi<phn.length;phi++)phh=(phh*31+phn.charCodeAt(phi))%360;ph.style.background="linear-gradient(160deg,hsl("+phh+",46%,32%),hsl("+((phh+40)%360)+",50%,15%))";ph.setAttribute("data-i",initials(phn));ph.className+=" phart";ph.textContent="";ph.appendChild(el("span","",it.name||""));}
   if(it.logo){var img=document.createElement("img");img.alt="";img.onload=function(){img.style.display="";if(ph.parentNode)ph.parentNode.removeChild(ph);};img.onerror=function(){img.style.display="none";};img.decoding="async";b._img=img;b._src=it.logo;if(!b._lazy){IQ.pending.push(b);setTimeout(pumpImgs,0);}b.appendChild(img);}
@@ -871,7 +893,7 @@ function rowEl(def){
   r.appendChild(h);
   var s=el("div","strip"),shown=def.items.slice(0,ROW_MAX);
   var canAll=def.items.length&&!(shown[0]&&shown[0].type==="live");
-  function mkMore(){var m=el("button","card f seeall"+((def.wide||st.tab==="movies")?" land":""),I18N.t("View all\n")+def.items.length);m._catTitle=def.title;
+  function mkMore(){var m=el("button","card f seeall",I18N.t("View all\n")+def.items.length);m._catTitle=def.title;
     m.onclick=function(){rememberFocus();openCat(def.title,def.items);};return m;}
   shown.forEach(function(it,ix){s.appendChild(card(it,shown,true,def.wide,def.first&&ix===0,def.plain));});lazyLoad(s,0);
   s.addEventListener("focusin",function(e){lazyLoad(s,(e.target.offsetLeft||0)+1500);});
@@ -885,7 +907,16 @@ function rowEl(def){
 function appendRows(){
   var w=document.querySelector(".rows");if(!w)return;
   var end=Math.min(rowState.n+ROW_CHUNK,rowState.defs.length);
-  for(var i=rowState.n;i<end;i++)w.appendChild(rowEl(rowState.defs[i]));
+  for(var i=rowState.n;i<end;i++){
+    var r=rowEl(rowState.defs[i]);
+    w.appendChild(r);
+    /* 0.9.90: a row is built detached from the page, so the lazyLoad inside
+       rowEl queued its posters while the cards were still outside the document
+       and pumpImgs dropped every one of them as "not on the page". The queue is
+       filled again here, once the row is really attached, so a poster paints
+       without waiting for the remote to land on that row. */
+    var sp=r.querySelector(".strip");if(sp)lazyLoad(sp,0);
+  }
   rowState.n=end;
 }
 /* ---------- settings ---------- */
@@ -1737,7 +1768,7 @@ function render(){
   if(st.tab!=="settings"){try{tmdbStopPhone();}catch(e){}}
   if(window.__pvStop)window.__pvStop();
   $("brand").textContent=APP_CONFIG.name;
-  var TABL={home:"Home",live:"Live TV",movies:"Movies",series:"Series",my:"My",matches:"Matches",quran:"Quran",multi:"Multi Screen",search:"Search",sources:"Settings"};
+  var TABL={home:"Home",live:"Live TV",movies:"Movies",series:"Series",my:"My Mimo",matches:"Matches",quran:"Quran",multi:"Multi Screen",search:"Search",sources:"Settings"};
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){if(!TABL[b.dataset.tab])return;var lb=I18N.t(TABL[b.dataset.tab]);if(b.dataset.ic){b.setAttribute("aria-label",lb);b.title=lb;}else{var ic=window.Icons&&Icons.svg(b.dataset.tab);b.textContent="";if(ic)b.appendChild(ic);b.appendChild(document.createTextNode(lb));}});
   var as0=activeSource(),who=$("who");who.textContent="";if(as0){who.appendChild(el("span","wn",as0.name));var pn=profileName(),np=1;try{np=profiles().length;}catch(e){}if(np>1||pn!=="Everyone"){var chip=el("span","wp",String(pn).charAt(0).toUpperCase());chip.title=pn;who.appendChild(chip);}}else who.textContent=I18N.t("No user yet");
   var fr=!!(as0&&as0.kind==="free");
@@ -1767,9 +1798,9 @@ function render(){
   var defs=rowDefs(t);
   if(!defs.length){c.appendChild(el("div","empty","Nothing in this section."));return;}
   var hi=pickHero(t);if(hi){st.hero=hi;c.appendChild(heroEl(hi));}
-  else if(t==="my"){var mh=el("div","myhead");mh.appendChild(el("h1","",I18N.t("My")));c.appendChild(mh);}
+  else if(t==="my"){var mh=el("div","myhead");mh.appendChild(el("h1","",I18N.t("My Mimo")));c.appendChild(mh);}
   var rows=el("div","rows");c.appendChild(rows);
-  if(t==="series"){var cr0=catRow(t);if(cr0)rows.appendChild(cr0);}
+  if(t==="movies"||t==="series"){var cr0=catRow(t);if(cr0)rows.appendChild(cr0);}
   /* 0.9.36: the Tonight row answers "what now" before anything else on Home. */
   if(t==="home"&&window.Tonight){var tn=window.Tonight.row();if(tn)rows.appendChild(tn);}
   rowState={defs:defs,n:0};appendRows();
@@ -2358,21 +2389,70 @@ function catsOf(tab){
   Object.keys(counts).forEach(function(nm){add(null,nm);});
   return out;
 }
+/* 0.9.90: category names come from the provider and some of them are machine
+   Arabic ("... \u064A\u0631\u0636\u0627\u0646 \u0627\u0644\u0622\u0646" for "airing now", no hamza in
+   \u0627\u062C\u0646\u0628\u064A). The label is cleaned for reading only: the raw name stays the
+   key the items are matched and fetched with. A leading or trailing number in
+   the provider's own name is dropped too, and the count is never glued to the
+   name, so nothing reads as "19 - name". */
+var CATFIX=[["\u0645\u0633\u0644\u0633\u0644\u0627\u062A \u0627\u062C\u0646\u0628\u064A \u062A\u0639\u0631\u0636 \u0627\u0644\u0622\u0646","\u0645\u0633\u0644\u0633\u0644\u0627\u062A \u0623\u062C\u0646\u0628\u064A\u0629 \u062A\u064F\u0639\u0631\u0636 \u0627\u0644\u0622\u0646"],
+  ["\u064A\u0631\u0636\u0627\u0646 \u0627\u0644\u0622\u0646","\u062A\u064F\u0639\u0631\u0636 \u0627\u0644\u0622\u0646"],["\u062A\u0639\u0631\u0636 \u0627\u0644\u0622\u0646","\u062A\u064F\u0639\u0631\u0636 \u0627\u0644\u0622\u0646"],
+  ["\u0627\u062C\u0646\u0628\u064A","\u0623\u062C\u0646\u0628\u064A"],["\u0627\u0641\u0644\u0627\u0645","\u0623\u0641\u0644\u0627\u0645"],["\u0627\u0646\u0645\u064A","\u0623\u0646\u0645\u064A"],["\u0627\u0643\u0634\u0646","\u0623\u0643\u0634\u0646"],
+  ["\u0627\u063A\u0627\u0646\u064A","\u0623\u063A\u0627\u0646\u064A"],["\u0627\u0633\u064A\u0648\u064A","\u0622\u0633\u064A\u0648\u064A"],["\u0627\u0648\u0631\u0628\u064A","\u0623\u0648\u0631\u0628\u064A"],["\u0627\u064A\u0637\u0627\u0644\u064A","\u0625\u064A\u0637\u0627\u0644\u064A"]];
+function cleanCat(name){
+  var raw=String(name||""),s=raw.replace(/\s+/g," ").replace(/^\s+|\s+$/g,"");
+  s=s.replace(/^[\[\(]?\s*\d{1,4}\s*[\]\)]?\s*[-\u2013\u2014:|.]\s*/,"");
+  s=s.replace(/\s*[-\u2013\u2014:|]\s*\d{1,4}$/,"");
+  for(var i=0;i<CATFIX.length;i++)s=s.split(CATFIX[i][0]).join(CATFIX[i][1]);
+  return s||raw;
+}
+function catCountLabel(tab,n){return n?n+" "+I18N.t(tab==="movies"?"movies":"series"):"";}
+/* the five biggest categories, so the row answers the usual question without
+   a strip that runs off the screen; everything else is one press away */
+function mainCats(tab){
+  var list=catsOf(tab),i=0;
+  var withN=list.map(function(c){return {c:c,i:i++};}).filter(function(x){return x.c.n>0;});
+  withN.sort(function(a,b){return (b.c.n-a.c.n)||(a.i-b.i);});
+  var main=withN.slice(0,5).map(function(x){return x.c;});
+  return {all:list,main:main.length?main:list.slice(0,5)};
+}
 function catRow(tab){
-  var list=catsOf(tab);if(!list.length)return null;
+  var mc=mainCats(tab),list=mc.all;if(!list.length)return null;
   var r=el("section","row catrow"),h=el("h2","",I18N.t(tab==="movies"?"Movie categories":"Series categories"));
   h.appendChild(el("span","",String(list.length)));r.appendChild(h);
   var s=el("div","strip catstrip");
-  var all=el("button","cchip f",I18N.t("All categories"));
-  all.onclick=function(){rememberFocus();openCat(tab==="movies"?I18N.t("All movies"):I18N.t("All series"),(st.data[tab]||[]).slice());};
-  s.appendChild(all);
-  list.forEach(function(c){
-    var b=el("button","cchip f",c.name+(c.n?"  \u00B7  "+c.n:""));
-    b.onclick=function(){openProviderCat(tab,c);};
+  mc.main.forEach(function(c){
+    var b=el("button","cattile f"),nm=el("div","cn",cleanCat(c.name));
+    b.appendChild(nm);b.appendChild(el("div","cc",catCountLabel(tab,c.n)));
+    b.title=c.name;b.onclick=function(){rememberFocus();openProviderCat(tab,c);};
     s.appendChild(b);
   });
+  var all=el("button","cattile f catall");
+  all.appendChild(el("div","cn",I18N.t("All categories")));
+  all.appendChild(el("div","cc",list.length+" "+I18N.t("categories")));
+  all.onclick=function(){rememberFocus();allCatsDlg(tab);};
+  s.appendChild(all);
   r.appendChild(s);
   return r;
+}
+function allCatsDlg(tab){
+  var list=catsOf(tab);
+  showDialog(function(d){
+    d.classList.add("catpick");
+    d.appendChild(el("h2","",I18N.t("All categories")));
+    var sc=el("div","catgrid");
+    list.forEach(function(c){
+      var b=el("button","cattile f"),nm=el("div","cn",cleanCat(c.name));
+      b.appendChild(nm);b.appendChild(el("div","cc",catCountLabel(tab,c.n)));
+      b.title=c.name;
+      b.onclick=function(){closeDialog();openProviderCat(tab,c);};
+      sc.appendChild(b);
+    });
+    d.appendChild(sc);
+    sc.addEventListener("focusin",function(e){var t=e.target;if(!t||!t.offsetParent)return;
+      var top=t.offsetTop;if(top<d.scrollTop+20)d.scrollTop=Math.max(0,top-120);
+      else if(top+t.offsetHeight>d.scrollTop+d.clientHeight-20)d.scrollTop=top+t.offsetHeight-d.clientHeight+140;});
+  },"compact");
 }
 function openProviderCat(tab,c){
   var src=activeSource();
@@ -4264,6 +4344,19 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
   window.MimoClock={parts:function(c){return parts(c);},cities:function(){return CC;},refresh:function(){wx="";tick();weather();}};
   tick();setInterval(tick,20000);weather();setInterval(weather,1800000);
 })();
+
+/* ---------- 0.9.90: one canvas rule for every screen ----------
+   The whole app is drawn on a fixed 1920x1080 canvas: every page, the player,
+   the dialogs and the detail page's placement maths assume it. On a TV the
+   browser fits that canvas to the screen by itself. A desktop window is not a
+   phone, so nothing fits it there: the canvas was either cropped at the window
+   edge or drawn at its own size inside a smaller window, and the posters came
+   out at the wrong size for the window while the layout kept its 1920 gaps.
+   Measure the canvas against the window once and scale it to fit, so the same
+   window size gives the same picture on every platform. */
+/* 0.9.90: the desktop fit lives in js/pointer.js, which scales the canvas
+   with one transform and centres it. A second fit here (a zoom on the root)
+   scaled the layout twice on a desktop window, so it is gone. */
 
 /* ---------- start ---------- */
 var splashAt=Date.now();
