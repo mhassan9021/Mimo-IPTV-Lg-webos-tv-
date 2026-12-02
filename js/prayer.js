@@ -216,6 +216,31 @@ function adhanArt(k){
   for(var i=0;i<ADTH.length;i++){if(ADTH[i].k===k)return ADTH[i].art;}
   return ADTH[0].art;
 }
+/* 0.9.100: the adhan itself. Two licensed recordings, mono 48 kbps, bundled.
+   Voice 1 Beautiful adhan (CC0, 2:34), voice 2 Azan by Andrewler (CC BY-SA 4.0,
+   3:03, shipped unmodified). Fajr uses the same voice: no licensed Fajr take
+   was found, and a faked variant is worse than an honest one. */
+function adhanVoice(){var v="1";try{v=String(Store.prefs().adhanVoice||"1");}catch(e){}return v==="2"?"2":"1";}
+function adhanSrc(){return "assets/audio/adhan-"+adhanVoice()+".mp3";}
+var ADH_A=null;
+function adhanStop(){
+  if(!ADH_A)return;
+  try{ADH_A.pause();ADH_A.currentTime=0;}catch(e){}
+  ADH_A=null;
+}
+function adhanPlay(){
+  adhanStop();
+  var pr={};try{pr=Store.prefs()||{};}catch(e){}
+  if(pr.muted||pr.mute)return;
+  try{
+    var a=new Audio(adhanSrc());
+    a.preload="auto";
+    var vol=(typeof pr.volume==="number")?pr.volume:1;
+    a.volume=Math.max(0,Math.min(1,vol));
+    ADH_A=a;
+    var q=a.play();if(q&&q.catch)q.catch(function(){});
+  }catch(e){}
+}
 function showAdhan(name,preview){
   var box=$("adhan");
   if(!box)return;
@@ -224,6 +249,7 @@ function showAdhan(name,preview){
   box.textContent="";
   box.className="full adth-"+key;
   var art=el("div","adart");art.innerHTML=adhanArt(key);box.appendChild(art);
+  if(!preview)adhanPlay();
   var card=el("div","adcard");
   var t=S.times[name]||"";
   card.appendChild(el("div","adt",I18N.t(name)+(t?"   "+I18N.fmtHM(t):"")));
@@ -270,6 +296,7 @@ function hideAdhan(){
   var box=$("adhan");
   if(!box)return;
   box.classList.add("hidden");box.textContent="";
+  adhanStop();
   var a=A();
   if(a.st){var f=document.querySelector(".tab.on");if(f)f.focus({preventScroll:true});}
 }
@@ -346,6 +373,18 @@ function prayerPane(pane){
   ad.onclick=function(){setP("prayerAdhan",adhanOn()?0:1);A().render();};
   c2.appendChild(ad);
   c2.appendChild(el("p","ssub","At prayer time a banner appears over whatever is playing and offers to pause it. Off until you turn it on."));
+  /* 0.9.100: the voice that plays with the banner, and a way to hear it now. */
+  var vrow=el("div","pvoice");
+  var v1=el("button","btn f sm"+(adhanVoice()==="1"?" primary":""),I18N.t("Voice 1")+"  \u00B7  "+I18N.t("Beautiful adhan")+" (2:34)");
+  var v2=el("button","btn f sm"+(adhanVoice()==="2"?" primary":""),I18N.t("Voice 2")+"  \u00B7  "+I18N.t("Azan, Andrewler")+" (3:03)");
+  v1.onclick=function(){try{Store.setPref("adhanVoice","1");}catch(e){}A().render();};
+  v2.onclick=function(){try{Store.setPref("adhanVoice","2");}catch(e){}A().render();};
+  vrow.appendChild(v1);vrow.appendChild(v2);
+  c2.appendChild(vrow);
+  var tb=el("button","btn f sm",I18N.t("Test adhan"));
+  tb.onclick=function(){adhanPlay();};
+  c2.appendChild(tb);
+  c2.appendChild(el("p","ssub","Fajr uses the same voice: no licensed Fajr recording was found, and a faked variant would be worse than an honest one."));
   var tb=el("button","btn f sm","Test the banner now");
   tb.onclick=function(){showAdhan(S.next?S.next.name:"Maghrib",true);};
   c2.appendChild(tb);
@@ -524,7 +563,7 @@ function prayerPage(c){
   if(!S.times&&!S.busy)load(function(){var a=A();if(a.st&&a.st.tab==="prayer")a.render();});
 }
 
-window.Prayer={pane:prayerPane,page:prayerPage,tick:tick,load:load,state:S,show:showAdhan,hide:hideAdhan,isRamadan:ramadan};
+window.Prayer={pane:prayerPane,page:prayerPage,tick:tick,load:load,state:S,show:showAdhan,hide:hideAdhan,isRamadan:ramadan,voice:adhanVoice,adb:function(){return ADH_A?{src:String(ADH_A.src).split("/").pop(),paused:ADH_A.paused,t:Math.round(ADH_A.currentTime*10)/10,vol:ADH_A.volume}:null;}};
 /* the minute clock: one timer for the countdown and the reminder */
 S.timer=setInterval(tick,20000);
 setTimeout(function(){load(function(){});},4000);

@@ -1946,6 +1946,7 @@ function settingsPane0(sec,pane){
     vl.style.fontWeight="700";c.appendChild(vl);
     c.appendChild(el("p","ssub","Developed by Mohamed A. Hassan"));
     var pc=el("p","ssub",I18N.t("City photos: Wikipedia and Wikimedia Commons, by various photographers, under CC BY-SA or public domain licences. Credits are on each city's Wikipedia page."));pc.style.fontSize="18px";c.appendChild(pc);
+    var ac=el("p","ssub",I18N.t("Adhan audio: \"Beautiful adhan\" by Adam-synagda, CC0, from Wikimedia Commons. \"Azan\" by Andrewler, CC BY-SA 4.0, from Wikimedia Commons, shipped unmodified. Neither recording is modified except for mono conversion and bitrate."));ac.style.fontSize="16px";c.appendChild(ac);
     c.appendChild(el("p","ssub","Helper service: "+(svcOK()?"available (fetches with other User-Agents, phone entry)":"not available")));
   }
 }
