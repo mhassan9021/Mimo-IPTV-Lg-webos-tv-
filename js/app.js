@@ -795,7 +795,12 @@ function ratingTxt(r,withSource){
 function setBarPct(pc){
   pc=Math.max(0,Math.min(100,Number(pc)||0));
   var rtl=isAR(),f=$("cfill"),k=$("cknob");
-  if(f){f.style.left=rtl?"auto":pc+"%";f.style.right=rtl?pc+"%":"auto";}
+  /* 0.9.102: the fill grows from the left edge; its width is set by the caller.
+     This used to move its left edge to the same percentage as well, so the bar
+     drew a second segment starting at the playhead - the blue mark that appeared
+     on pause and play, from the playhead to twice its position. Only the knob
+     follows the percentage now. */
+  if(f){f.style.left=rtl?"auto":"0";f.style.right=rtl?"0":"auto";}
   if(k){k.style.left=rtl?"auto":pc+"%";k.style.right=rtl?pc+"%":"auto";}
 }
 function metaBits(it,info,extra){
