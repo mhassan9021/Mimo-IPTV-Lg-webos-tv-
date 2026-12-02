@@ -351,6 +351,35 @@ function pat(s){
   if((m=/^Xtream login\s*·\s*(.+)$/.exec(s)))return "دخول Xtream · "+m[1];
   return null;
 }
+/* 0.9.94: the episode page hints, the more-below label, and the count words. */
+AR["More episodes below"]="المزيد من الحلقات بالأسفل";
+AR["OK  Play"]="موافق  تشغيل";
+AR["Hold OK  Watched on/off"]="اضغط مطولا  مشاهد/غير مشاهد";
+AR["BACK  Return"]="رجوع  رجوع";
+AR["BACK  Back to the series"]="رجوع  رجوع للمسلسل";
+AR["OK  Play        BACK  Return"]="موافق  تشغيل        رجوع  رجوع";
+AR["Season"]="الموسم";
+AR["Play"]="تشغيل";
+
+/* 0.9.94: headings and labels that were still English on the Arabic screens. */
+AR["\u2665 My favourites"]="\u2665 مفضلتي";
+AR["My favourites"]="مفضلتي";
+AR["Favourites"]="المفضلة";
+AR["All categories"]="كل الفئات";
+AR["categories"]="فئة";
+AR["Movie categories"]="فئات الأفلام";
+AR["Series categories"]="فئات المسلسلات";
+AR["Multi Screen"]="تعدد الشاشات";
+AR["More"]="المزيد";
+AR["Back"]="رجوع";
+AR["Next episode"]="الحلقة التالية";
+
+AR["OK to jump"]="موافق للانتقال";
+AR["step"]="خطوة";
+AR["typed"]="مكتوب";
+AR[" min"]=" دقيقة";
+AR[" s"]=" ث";
+
 function t(s){
   if(s==null||lang()!=="ar")return s;
   var r=AR[s];if(r!=null)return r;

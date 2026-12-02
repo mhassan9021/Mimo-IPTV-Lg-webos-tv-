@@ -519,7 +519,11 @@ function contItems(){
 }
 var histByShow=null;
 function lastEpOf(name){var best=null;Store.history().forEach(function(h){if(h.type==="episode"&&h.show===name&&(!best||h.t>best.t))best=h;});return best;}
-function minsLabel(pr,pre){var left=Math.max(1,Math.round((pr.dur-pr.pos)/60));return (pre?pre+" \u00B7 ":"")+left+I18N.t(" min left");}
+function minsLabel(pr,pre){
+  var left=Math.max(1,Math.round((pr.dur-pr.pos)/60));
+  var txt=isAR()?arCount(left,"remain"):(left+I18N.t(" min left"));
+  return (pre?pre+" \u00B7 ":"")+txt;
+}
 function rowDefs(tab){
   var defs=[],dn=function(arr){return arr.length;};
   /* 0.9.83: the My section. Only what he has actually done: titles with a
@@ -591,6 +595,14 @@ function pickHero(tab){
   return null;
 }
 function art(div,url){if(url)div.style.backgroundImage=cssUrl(url);}
+/* 0.9.94: a still that fails to load leaves a real placeholder instead of an
+   empty block. Providers often list a still URL that 404s. */
+function probeArt(div,url,onFail){
+  if(!/^https?:/i.test(String(url||"")))return;
+  var im=new Image();
+  im.onerror=function(){try{div.style.backgroundImage="";}catch(e){}if(onFail)onFail();};
+  im.src=url;
+}
 function welcomeHome(c,needSource){
   var h=el("div","hero welcome");
   h.appendChild(el("div","bg wbg",""));h.appendChild(el("div","shade",""));
@@ -656,18 +668,73 @@ function heroBack(it,inf){
    genres together in one field, then the rating with the source it came from.
    The provider splits genres across `cat` and `info.genre`, so both are read
    once, split on commas, and de-duplicated instead of printed twice. */
+/* 0.9.94: counts and durations in the reader's language. English gets a real
+   plural ("1 Season" / "14 Seasons"); Arabic gets its own forms instead of a
+   digit glued in front of a plural noun. */
+var AR_COUNT={
+  season:["موسم واحد","موسمان","مواسم","موسم\u064Bا"],
+  episode:["حلقة واحدة","حلقتان","حلقات","حلقة"],
+  minute:["دقيقة واحدة","دقيقتان","دقائق","دقيقة"],
+  hour:["ساعة واحدة","ساعتان","ساعات","ساعة"],
+  movie:["فيلم واحد","فيلمان","أفلام","فيلم\u064Bا"],
+  category:["قسم واحد","قسمان","أقسام","قسم\u064Bا"],
+  result:["نتيجة واحدة","نتيجتان","نتائج","نتيجة"],
+  remain:["دقيقة واحدة متبقية","دقيقتان متبقيتان","دقائق متبقية","دقيقة متبقية"]
+};
+function isAR(){try{return I18N.lang()==="ar";}catch(e){return false;}}
+function arCount(n,key){
+  var f=AR_COUNT[key]||["","","",""];n=Math.abs(Number(n)||0);
+  if(n===0)return "0 "+f[3];
+  if(n===1)return f[0];
+  if(n===2)return f[1];
+  var r=n%100,u=n%10;
+  if(u>=3&&u<=10&&!(r>=11&&r<=99))return n+" "+f[2];
+  return n+" "+f[3];
+}
+function countTxt(n,enOne,enMany,arKey){
+  n=Number(n)||0;
+  if(isAR()&&arKey)return arCount(n,arKey);
+  return n+" "+I18N.t(n===1?enOne:enMany);
+}
+function epFallbackName(num){return isAR()?("الحلقة "+num):(I18N.t("Episode")+" "+num);}
+function hintLine(keys){return keys.map(function(k){return I18N.t(k);}).join("   \u00B7   ");}
+var GENRE_AR={
+ "action":"أكشن","adventure":"مغامرة","animation":"رسوم متحركة","anime":"أنيمي","biography":"سيرة",
+ "comedy":"كوميديا","crime":"جريمة","documentary":"وثائقي","drama":"دراما","family":"عائلي",
+ "fantasy":"فانتازيا","history":"تاريخي","horror":"رعب","kids":"أطفال","music":"موسيقى","musical":"موسيقي",
+ "mystery":"غموض","news":"أخبار","reality":"واقعي","romance":"رومانسي","sci-fi":"خيال علمي",
+ "science fiction":"خيال علمي","short":"قصير","soap":"دراما مستمرة","sport":"رياضة","talk":"حوار",
+ "thriller":"إثارة","war":"حرب","western":"غرب أمريكي","tv movie":"فيلم تلفزيوني","documentary series":"وثائقي",
+ "action & adventure":"أكشن ومغامرة","sci-fi & fantasy":"خيال علمي وفانتازيا","war & politics":"حرب وسياسة",
+ "mystery & crime":"غموض وجريمة","kids & family":"أطفال وعائلي"
+};
+function genreName(g){
+  var k=String(g||"").toLowerCase().replace(/\s+/g," ").replace(/^ | $/g,"");
+  if(!k)return "";
+  if(isAR()&&GENRE_AR[k])return GENRE_AR[k];
+  return String(g).replace(/\s+/g," ").replace(/^ | $/g,"");
+}
+function isGenreName(g){
+  var k=String(g||"").toLowerCase().replace(/\s+/g," ").replace(/^ | $/g,"");
+  return !!GENRE_AR[k];
+}
 function metaGenres(it,info){
   var gl=[];
-  function push(s){
+  function push(s,onlyGenres){
     String(s||"").split(/[,|/]/).forEach(function(g){
       g=String(g).replace(/\s+/g," ").replace(/^ | $/g,"");
       if(!g)return;
+      /* 0.9.94: the provider's category name ("مسلسلات كلاسيك", "Movies Action")
+         is a shelf, not a genre. It only belongs in the meta line when the whole
+         string is a genre we know. */
+      if(onlyGenres&&!isGenreName(g))return;
+      g=genreName(g);
       for(var i=0;i<gl.length;i++){if(nameKey(gl[i])===nameKey(g))return;}
       gl.push(g);
     });
   }
-  if(info&&info.genre)push(info.genre);
-  if(it&&it.cat)push(String(it.cat).replace(/^(movies?|series|vod|film|shows?)\s*[-:|]?\s*/i,""));
+  if(info&&info.genre)push(info.genre,false);
+  if(it&&it.cat)push(String(it.cat).replace(/^(movies?|series|vod|film|shows?)\s*[-:|]?\s*/i,""),true);
   return gl.join(", ");
 }
 function metaBits(it,info,extra){
@@ -679,7 +746,7 @@ function metaBits(it,info,extra){
   if(info.duration)bits.push(String(info.duration));
   var g=metaGenres(it,info);if(g)bits.push(g);
   var r=Parse.ratingOf(info),lab=I18N.t("IMDb");
-  if(r>0)bits.push("\u2605 "+r.toFixed(1)+"/10 "+lab);
+  if(r>0)bits.push(isAR()?("\u200E"+lab+" \u200E\u2605 "+r.toFixed(1)+"/10\u200E"):("\u200E\u2605 "+r.toFixed(1)+"/10 "+lab+"\u200E"));
   return bits;
 }
 function movieMeta(it,info){
@@ -707,7 +774,10 @@ function heroEl(it){
   art(bg,seed);
   if(seed)bg.classList.add(it.backdrop?"sharp":"poster");else bg.classList.add("artless");
   h.appendChild(bg);h.appendChild(sh);
-  info.appendChild(el("div","tag",it._resume?"Continue watching":it.type==="series"?"Featured series":it.type==="live"?"Live now":"Featured movie"));
+  /* 0.9.94: no "Continue watching" tag on the hero - the row heading right under
+     it already says that, and the same words twice on one screen is noise. */
+  var tagTxt=it._resume?"":(it.type==="series"?"Featured series":it.type==="live"?"Live now":"Featured movie");
+  if(tagTxt)info.appendChild(el("div","tag",tagTxt));
   info.appendChild(el("h1","",it.name||""));
   var meta=el("div","meta",it.type==="movies"?movieMeta(it,it._info):heroMeta(it,it._info));if(it.type==="movies"){meta.style.direction="ltr";meta.style.unicodeBidi="isolate";}var plot=el("div","plot",(it._info&&(it._info.plot||it._info.description))||"");
   if(it.type==="movies"){
@@ -924,6 +994,7 @@ function rowEdges(s){
   var m=s.scrollWidth-s.clientWidth,sl=sLeft(s);
   b[0].classList.toggle("on",sl>8);
   b[1].classList.toggle("on",sl<m-8);
+  if(window.__vmore)window.__vmore();
 }
 function rowPage(s,dir){
   var page=Math.max(400,s.clientWidth-140),m=Math.max(0,s.scrollWidth-s.clientWidth),sl=sLeft(s);
@@ -931,6 +1002,8 @@ function rowPage(s,dir){
   rowEdges(s);
 }
 function rowArrows(r,s){
+  /* 0.9.94: the side classes stay fixed; body.rtl already swaps the two sides
+     and their arrows, so the way on is the left edge in Arabic. */
   var L=el("button","sedge l"),R=el("button","sedge r");
   L.appendChild(el("span","sg"));R.appendChild(el("span","sg"));
   L.tabIndex=-1;R.tabIndex=-1;
@@ -945,6 +1018,8 @@ window.addEventListener("resize",function(){
 });
 function rowEl(def){
   var r=el("section","row"),h=el("h2","",def.title);
+  /* 0.9.94: Continue Watching reads as the main row: wide stills, not posters. */
+  if(/^(\u2665\s*)?(Continue Watching|متابعة المشاهدة)/.test(String(def.title||"")))r.className+=" cwrow";
   r.appendChild(h);
   var s=el("div","strip"),shown=def.items.slice(0,ROW_MAX);
   var canAll=def.items.length&&!(shown[0]&&shown[0].type==="live");
@@ -1873,7 +1948,8 @@ function render(){
   var rows=el("div","rows");c.appendChild(rows);
   if(t==="movies"||t==="series"){var cr0=catRow(t);if(cr0)rows.appendChild(cr0);}
   /* 0.9.36: the Tonight row answers "what now" before anything else on Home. */
-  if(t==="home"&&window.Tonight){var tn=window.Tonight.row();if(tn)rows.appendChild(tn);}
+  /* 0.9.94: the Tonight row is off Home. Matches keeps its data and its page;
+     Home now opens with Continue Watching as the main row under the hero. */
   rowState={defs:defs,n:0};appendRows();
 }
 function norm(x){
@@ -2919,7 +2995,20 @@ function searchDialog(){
     btn(d,"Search",go,true);btn(d,"Cancel",closeDialog);
   });
 }
-function fmtDur(x){x=String(x||"");var m=/^(\d+):(\d+)(?::(\d+))?$/.exec(x);if(m){var h=+m[1],mi=+m[2];return h>0?h+"h "+mi+"m":mi+" min";}if(/^\d+$/.test(x)){var n=+x;return n>300?Math.round(n/60)+" min":n+" min";}return x;}
+function fmtDur(x){
+  x=String(x||"").trim();
+  var sec=null,m=/^(\d+):(\d+)(?::(\d+))?$/.exec(x);
+  if(m){sec=(m[3]!==undefined)?(+m[1]*3600+(+m[2])*60+(+m[3])):(+m[1]*60+(+m[2]));}
+  else if(/^\d+$/.test(x)){var n=+x;sec=(n>300?n:n*60);}
+  else return x;
+  var h=Math.floor(sec/3600),mi=Math.round(sec%3600/60);
+  if(isAR()){
+    if(h>0&&mi>0)return arCount(h,"hour")+" و"+arCount(mi,"minute");
+    if(h>0)return arCount(h,"hour");
+    return arCount(mi,"minute");
+  }
+  return h>0?h+"h "+mi+"m":mi+" min";
+}
 /* 0.9.32: many providers only send "Episode 1" style names. When that happens
    we look up the real episode titles once per series from TVMaze (free, no
    key) and cache them on the TV; with no confident match the row falls back
@@ -2986,7 +3075,7 @@ function seriesPage(it){
       var L=el("div","serleft");w.appendChild(L);
       var lg=el("div","serlogo",String(it.name||"").replace(/\u2011/g,"-").replace(/-/g,"\u2011"));
       var _nm=String(it.name||"");if(_nm.length>34)lg.className="serlogo xlong";else if(_nm.length>22)lg.className="serlogo long";L.appendChild(lg);
-      var metaL=el("div","sermeta",metaBits(it,ii,(seasons.length?seasons.length+" "+I18N.t(seasons.length===1?"Season":"Seasons"):"")).join(" \u00B7 "));L.appendChild(metaL);
+      var metaL=el("div","sermeta",metaBits(it,ii,(seasons.length?countTxt(seasons.length,"Season","Seasons","season"):"")).join(" \u00B7 "));L.appendChild(metaL);
       var eTitle=el("div","serep",e0.epName||(I18N.t("Episode")+" "+(e0.ep||1)));eTitle.setAttribute("dir","auto");L.appendChild(eTitle);
       var ep0=el("div","serplot",e0.plot||"");ep0.setAttribute("dir","auto");L.appendChild(ep0);
       var acts=el("div","seracts");
@@ -3006,7 +3095,7 @@ function seriesPage(it){
       likeB.onclick=function(){var sims=similarTo(it,"");closeDialog();openGrid(I18N.t("More Like This"),sims,true,false);};
       btns.appendChild(likeB);
       L.appendChild(btns);
-      d.appendChild(el("div","hints",I18N.t("OK  Play        BACK  Return")));
+      d.appendChild(el("div","hints",hintLine(["OK  Play","BACK  Return"])));
       setTimeout(function(){playB.focus({preventScroll:true});},30);
     });
     if(eps.some(function(e){return !e.epName||!e.plot||!e.thumb;})){
@@ -3071,20 +3160,21 @@ function episodesDialog(it,focusEp,fromDetail){
       var paintMore=function(){
         if(!moreL)return;
         var left=box.scrollHeight-box.clientHeight-box.scrollTop;
-        moreL.textContent=left>8?(I18N.t("More episodes below")+"  \u25BE"):"";
+        if(left>8){moreL.textContent="";moreL.appendChild(document.createTextNode(I18N.t("More episodes below")));moreL.appendChild(el("span","epchev",""));}
+        else moreL.textContent="";
         moreL.className="epmore"+(left>8?" on":"");
       };
       var draw=function(){
         srows.textContent="";box.textContent="";box.scrollTop=0;
         var focusEl=null,cnt=0;
         eps.forEach(function(e){if(e.season===cur)cnt++;});
-        railMeta.textContent=metaBits(it,ii,(seasons.length?seasons.length+" "+I18N.t(seasons.length===1?"Season":"Seasons"):"")).join(" \u00B7 ");
-        cap.textContent=I18N.t("Season")+" "+cur+"  \u00B7  "+cnt+" "+I18N.t("episodes");
+        railMeta.textContent=metaBits(it,ii,(seasons.length?countTxt(seasons.length,"Season","Seasons","season"):"")).join(" \u00B7 ");
+        cap.textContent=I18N.t("Season")+" "+cur+"  \u00B7  "+countTxt(cnt,"Episode","episodes","episode");
         seasons.forEach(function(sn){
           var n2=0;eps.forEach(function(e){if(e.season===sn)n2++;});
           var b=el("button","srow f"+(sn===cur?" on":""));
           b.appendChild(el("span","srowl",I18N.t("Season")+" "+sn));
-          b.appendChild(el("span","srown",n2+" "+I18N.t("episodes")));
+          b.appendChild(el("span","srown",countTxt(n2,"Episode","episodes","episode")));
           b.onclick=function(){cur=sn;draw();var f=box.querySelector(".ep");if(f)f.focus({preventScroll:true});};
           srows.appendChild(b);
         });
@@ -3094,14 +3184,22 @@ function episodesDialog(it,focusEp,fromDetail){
           var num=e.ep||n;
           var c=el("button","ep f");
           var th=el("div","epth");
-          if(e.thumb){art(th,e.thumb);}
-          else{th.className+=" noimg";th.appendChild(el("span","epthn",String(num)));}
+          var noArt=function(){
+            if(th.className.indexOf("noimg")<0)th.className+=" noimg";
+            if(!th.querySelector(".epthn"))th.appendChild(el("span","epthn",String(num)));
+          };
+          if(e.thumb){art(th,e.thumb);probeArt(th,e.thumb,noArt);}
+          else noArt();
           var badge=el("span","epbadge","S"+e.season+": E"+num);
           th.appendChild(badge);
           c.appendChild(th);
           var mid=el("div","epm");
-          if(e.epName){var ttl=el("div","ept",e.epName);ttl.setAttribute("dir","auto");mid.appendChild(ttl);}
-          else mid.appendChild(el("div","ept",I18N.t("Episode")+" "+num));
+          /* 0.9.94: every row always carries a name. A provider title that is
+             blank, spaces, or nothing but the episode number is replaced by a
+             generated one in the reader's language. */
+          var nm=String(e.epName||"").replace(/\s+/g," ").replace(/^ | $/g,"");
+          if(!nm||/^(S\d+\s*E\d+|E\d+|EP\d+|Episode\s*\d+|الحلقة\s*\d+|حلقة\s*\d+)$/i.test(nm))nm=epFallbackName(num);
+          var ttl=el("div","ept",nm);ttl.setAttribute("dir","auto");mid.appendChild(ttl);
           if(e.plot){var pl=el("div","epp",e.plot);pl.setAttribute("dir","auto");mid.appendChild(pl);}
           if(e.dur)mid.appendChild(el("div","epd","("+fmtDur(e.dur)+")"));
           c.appendChild(mid);
@@ -3129,7 +3227,7 @@ function episodesDialog(it,focusEp,fromDetail){
          bottom. Focus decides where the list sits; the wheel can sit anywhere. */
       box.addEventListener("scroll",function(){paintMore();if(box.scrollLeft)box.scrollLeft=0;});
       draw();
-      d.appendChild(el("div","hints",fromDetail?I18N.t("OK  Play        Hold OK  Watched on/off        BACK  Back to the series"):I18N.t("OK  Play        Hold OK  Watched on/off        BACK  Return")));
+      d.appendChild(el("div","hints",hintLine(fromDetail?["OK  Play","Hold OK  Watched on/off","BACK  Back to the series"]:["OK  Play","Hold OK  Watched on/off","BACK  Return"])));
       setTimeout(function(){var f0=null,al=box.querySelectorAll(".ep");for(var z=0;z<al.length;z++){if(al[z]._idx===focusIdx)f0=al[z];}if(!f0)f0=al[0];if(f0)f0.focus({preventScroll:true});},30);
     });
     /* Real names, plot lines and stills: only asked for when the provider left
@@ -4154,6 +4252,7 @@ function renderTracks(keep){
 }
 /* ---- seeking with the remote: the bar takes focus, Left/Right move a seek cursor in growing steps, digits type an exact time, OK jumps, Back or leaving the bar cancels without seeking ---- */
 var scrub={on:false,t:0,streak:0,last:0,dir:0,step:10,typed:""};
+(function(){var cs=document.getElementById("cscrub"),c=document.getElementById("ctl");if(cs&&c&&cs.parentNode!==c)c.appendChild(cs);})();
 function typedDigits(b){return String(b||"").replace(/[^0-9]/g,"").slice(-6);}
 function typedSecs(b){
   b=typedDigits(b);if(!b)return null;
@@ -4162,11 +4261,22 @@ function typedSecs(b){
 }
 function scrubShow(){
   var v=$("video"),d=v.duration||0,cs=$("cscrub"),pc=d?Math.min(100,100*scrub.t/d):0,delta=scrub.t-(v.currentTime||0);
-  $("cfill").style.width=pc+"%";$("cknob").style.left=pc+"%";$("ccur").textContent=fmt(scrub.t);
-  cs.style.display="block";cs.style.left=Math.max(12,Math.min(88,pc))+"%";cs.style.transform="translateX(-50%)";
-  var head=fmt(scrub.t),tail;
-  if(scrub.typed)tail="typed "+scrub.typed+"   -   OK to jump";
-  else tail=(delta>=0?"+":"-")+fmt(Math.abs(delta))+"   -   step "+(scrub.step>=60?(scrub.step/60)+" min":scrub.step+" s")+"   -   OK to jump";
+  /* 0.9.94: the left label is the position you are at, not the target. The
+     target lives in the preview only, so the two never contradict each other. */
+  $("cfill").style.width=pc+"%";$("cknob").style.left=pc+"%";$("ccur").textContent=fmt(v.currentTime||0);
+  /* 0.9.95: the preview gets its own lane above the chips, never on top of them,
+     and it is positioned in pixels so it cannot run past either panel margin. */
+  cs.style.display="block";cs.style.transform="none";
+  var bar=$("cbar").getBoundingClientRect(),ctlR=$("ctl").getBoundingClientRect();
+  var w=cs.offsetWidth||320,left=bar.left+(pc/100)*bar.width-w/2;
+  left=Math.max(64,Math.min((window.innerWidth||1920)-64-w,left));
+  cs.style.left=Math.round(left-ctlR.left)+"px";
+  cs.style.bottom=(($("cchips")?Math.max(0,ctlR.bottom-$("cchips").getBoundingClientRect().top+16):150)+((cs.offsetHeight||96)*0))+"px";
+  var head=fmt(scrub.t),tail,sep="   \u00B7   ";
+  /* 0.9.95: the preview speaks the reader's language, and the delta is isolated
+     so Arabic cannot move its sign to the other end. */
+  if(scrub.typed)tail=I18N.t("typed")+" "+scrub.typed+sep+I18N.t("OK to jump");
+  else tail="\u200E"+(delta>=0?"+":"-")+fmt(Math.abs(delta))+"\u200E"+sep+I18N.t("step")+" "+(scrub.step>=60?(scrub.step/60)+I18N.t(" min"):scrub.step+I18N.t(" s"))+sep+I18N.t("OK to jump");
   cs.innerHTML='<span class="cs1">'+head+'</span><span class="cs2">'+tail+'</span>';
 }
 function scrubStep(dir){
@@ -4419,6 +4529,14 @@ document.addEventListener("keyup",function(e){
   held=false;
 });
 /* Fullscreen from the top bar, at any time, with or without a stream playing. */
+(function(){
+  /* 0.9.94: a TV is always fullscreen and its browser has no fullscreen API, so
+     the button did nothing there. It is removed when the capability is absent,
+     and kept on the phone, desktop and browser builds that do have it. */
+  var fb=document.getElementById("navfs");if(!fb)return;
+  var can=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled||document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
+  if(!can){fb.parentNode&&fb.parentNode.removeChild(fb);}
+})();
 function toggleFullscreen(){
   try{
     if(document.fullscreenElement||document.webkitFullscreenElement){
@@ -4528,6 +4646,27 @@ document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==
     if(e.detail>=2){clearTimeout(ct);ct=0;var fs=$("m_fs");if(fs)fs.click();return;}
     clearTimeout(ct);ct=setTimeout(function(){ct=0;togglePlay();showCtl(player.live?"c_pp":"c_seek");},230);
   });})();
+/* 0.9.94: pages that scroll further down say so, with a fade and a chevron at the
+   bottom of the scrolling area. Rows are no longer cut by the panel edge with
+   nothing to say there is more. */
+(function(){
+  var el=document.createElement("div");el.id="vmore";el.className="vmore";
+  var ch=document.createElement("span");ch.className="vmchev";el.appendChild(ch);
+  document.body.appendChild(el);
+  function upd(sc){
+    var t=sc||document.querySelector(".spane")||document.querySelector("main");
+    if(!t||!t.scrollHeight){el.className="vmore";return;}
+    if(t.scrollHeight-t.clientHeight-t.scrollTop<=12){el.className="vmore";return;}
+    var r=t.getBoundingClientRect();
+    el.style.left=Math.round(r.left)+"px";el.style.width=Math.round(r.width)+"px";
+    el.style.top=Math.round(r.bottom-74)+"px";
+    el.className="vmore on";
+  }
+  window.__vmore=function(){upd(null);};
+  document.addEventListener("scroll",function(e){var t=e.target;upd(t&&t.scrollHeight&&t!==document?t:null);},true);
+  document.addEventListener("focusin",function(){setTimeout(function(){upd(null);},150);});
+  window.addEventListener("resize",function(){upd(null);});
+})();
 window.__app={openSleep:function(){openTracks("sleep");},openAspect:function(){openTracks("aspect");},openCC:function(){openTracks("cc");},closePanel:closeTracks,seekBy:seekBy,st:st,byName:byName,nameKey:nameKey,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem,contItems:contItems,saveProgress:saveProgress,openItem:openItem,applyPrefs:applyPrefs,episodesDialog:episodesDialog,showDetail:showDetail,vodReload:vodReload,catsOf:catsOf,catRow:catRow,openProviderCat:openProviderCat,showCtl:showCtl,hideCtl:hideCtl};
 start();
 })();

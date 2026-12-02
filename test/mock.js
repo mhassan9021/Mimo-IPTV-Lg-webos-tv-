@@ -53,6 +53,7 @@ http.createServer((q,r)=>{const u=new URL(q.url,H);
       sends data. */
    all.push({series_id:320,name:'The Fresh Prince of Bel-Air',cover:H+'/logo/S2.svg',category_id:'0',rating:'8.1',last_modified:'1700000000'});
    all.push({series_id:310,name:'Percy Jackson and the Olympians',cover:H+'/logo/S3.svg',category_id:'0',rating:'8.2',last_modified:'1700000000'});
+   all.push({series_id:330,name:'يوميات ونيس',cover:H+'/logo/S4.svg',category_id:'0',rating:'8.0',last_modified:'1700000000'});
    return J(r,cid?all.filter(x=>x.category_id===cid):all);}
   if(a==='get_vod_info'){
     const vid=u.searchParams.get('vod_id');
@@ -63,6 +64,11 @@ http.createServer((q,r)=>{const u=new URL(q.url,H);
     return J(r,{info:{plot:'Provider sent the plot only: no cast, no rating and no trailer.',genre:'Action, Test',releasedate:'2024-05-01',rating:'0',duration:'01:45:00',backdrop_path:[]}});
   }
   if(a==='get_series_info'&&process.env.MOCK_CLEAN==='1'){const sid=u.searchParams.get('series_id');const ep={};for(let s=1;s<=3;s++){ep[s]=Array.from({length:5},(_,i)=>({id:+sid*1000+s*100+i+1,episode_num:i+1,title:'Episode '+(i+1),container_extension:'mp4',info:{duration:'2400'}}));}return J(r,{info:{plot:'Clean panel: every episode carries its own id.',rating:'8.0'},episodes:ep});}
+  if(a==='get_series_info'&&u.searchParams.get('series_id')==='330'){
+    const ep={};
+    for(let s=1;s<=8;s++){const n=s===5?30:12;ep[s]=Array.from({length:n},(_,i)=>({id:5000+s*100+i,episode_num:i+1,title:'',container_extension:'mp4',info:{duration:'3120'}}));}
+    return J(r,{info:{plot:'',genre:'Comedy, Drama, Family',releaseDate:'1994-01-01',rating:'8.0'},episodes:ep});
+  }
   if(a==='get_series_info'){
     const sid=u.searchParams.get('series_id');
     if(sid==='320'){const ep={};for(let s=1;s<=6;s++){ep[s]=Array.from({length:s===1?24:12},(_,i)=>({id:1000+s*100+i,episode_num:i+1,title:'Episode '+(i+1),container_extension:'mp4',info:{duration:'1380'}}));}return J(r,{info:{plot:'Six seasons from the provider: generic episode names, no plots, no stills.',rating:'8.1'},episodes:ep});}
