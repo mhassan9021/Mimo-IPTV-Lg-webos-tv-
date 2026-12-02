@@ -421,7 +421,9 @@ body.rtl .sp-plat .pl svg{margin-right:0;margin-left:9px}
 #dialog.compact .catlist{height:640px;overflow:hidden;position:relative}
 #dialog.compact .catlist .opt{margin:6px 0}
 #tracks{overflow:hidden}
-#cscrub{position:absolute;top:-70px;left:0;display:none;background:#8d6bff;color:#fff;font-size:26px;font-weight:700;padding:8px 18px;border-radius:10px;white-space:nowrap;z-index:6}
+#cscrub{position:absolute;top:-104px;left:0;display:none;background:rgba(12,12,16,0.95);border:3px solid #e50914;color:#fff;font-size:38px;font-weight:700;line-height:1.1;padding:12px 26px;border-radius:14px;white-space:nowrap;z-index:9;text-align:center;box-shadow:0 8px 26px rgba(0,0,0,0.55)}
+#cscrub .cs1{display:block;font-size:38px}
+#cscrub .cs2{display:block;font-size:22px;font-weight:600;color:#cfcfd8;margin-top:6px}
 .gridwrap h2 span{margin-left:14px;font-size:24px;color:#9aa0b4;font-weight:400}
 #cat_sort{margin:6px 0 18px 0}
 .seeall{white-space:pre-line}
@@ -1341,3 +1343,18 @@ body.rtl .ppnext .ppnxg{margin-right:0;margin-left:12px}
 .audrow b{color:#eceef5;font-weight:600}
 .audid{color:#b9c0d6}
 .audwhy{color:#9aa1b8}
+
+/* 0.9.93: the episode row is a flow, not a set of offsets. The still is a fixed
+   column, the text is its own column that starts after it, and every line is
+   clamped inside that column so no title or synopsis can run under the art or
+   past the right edge. unicode-bidi:plaintext keeps a mixed Arabic/English line
+   in its own direction instead of letting it reverse. */
+#dialog.eps .ep{display:flex;align-items:flex-start;width:100%;max-width:100%;overflow:hidden;text-align:start}
+#dialog.eps .ep .epth{position:static;flex:0 0 auto;margin:0;width:300px;height:169px}
+#dialog.eps .ep .epm{position:static;flex:1 1 auto;min-width:0;width:auto;max-width:100%;margin:0;padding:2px 0 0 24px;text-align:start;overflow:hidden}
+#dialog.eps .ep .ept{display:block;width:100%;max-width:100%;max-height:68px;overflow:hidden;white-space:normal;overflow-wrap:anywhere;word-break:break-word;unicode-bidi:plaintext;text-align:start}
+#dialog.eps .ep .epp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;width:100%;max-width:100%;overflow:hidden;white-space:normal;overflow-wrap:anywhere;unicode-bidi:plaintext;text-align:start}
+body.rtl #dialog.eps .ep .epm{padding:2px 24px 0 0;text-align:right}
+body.rtl #dialog.eps .ep .ept,body.rtl #dialog.eps .ep .epp{text-align:right}
+.epmore{flex:0 0 auto;height:34px;line-height:30px;font-size:20px;font-weight:700;color:#cfd3e2;text-align:center;opacity:0;transition:opacity .2s}
+.epmore.on{opacity:1}
