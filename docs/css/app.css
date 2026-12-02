@@ -1293,3 +1293,11 @@ body.rtl .ppnext .ppnxg{margin-right:0;margin-left:12px}
 .ppttl{display:inline-block;background:rgba(8,10,16,0.74);border:1px solid rgba(255,255,255,0.10);border-radius:20px;padding:10px 30px 12px}
 .ppttl h1{color:#eceef5}
 .ppcity{color:#c2c8db}
+/* 0.9.89: the catalogue check in Settings > Maintenance */
+.audbar{height:8px;border-radius:4px;background:rgba(255,255,255,0.12);overflow:hidden;margin:12px 0 14px;max-width:900px}
+.audbar i{display:block;height:100%;background:#8d6bff;width:0;transition:width .3s}
+.audlist{max-height:430px;overflow:auto;margin-top:14px}
+.audrow{font-size:19px;color:#c4c8d8;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.07)}
+.audrow b{color:#eceef5;font-weight:600}
+.audid{color:#b9c0d6}
+.audwhy{color:#9aa1b8}

@@ -70,8 +70,14 @@ function mapXtream(src,kind,cats,streams){
   });
   return out;
 }
-function mapEpisodes(src,info){
+function mapEpisodes(src,info,seriesId){
   var base=normServer(src.server), out=[], eps=(info&&info.episodes)||{};
+  /* 0.9.88: some panels put the series id in `id` and the real episode stream id
+     in `episode_id` or `stream_id`. Building the url from `id` there gives every
+     episode of the series the same stream, which on a panel whose series and
+     episode id ranges overlap plays a different series' episode. Prefer the
+     episode's own id, and only fall back to `id` when it is not the series id. */
+  var sid=(seriesId===undefined||seriesId===null)?"":String(seriesId).replace(/\s+/g,"");
   Object.keys(eps).sort(function(a,b){return a-b;}).forEach(function(season){
     eps[season].forEach(function(e){
       var ei=e.info||{};
@@ -88,9 +94,16 @@ function mapEpisodes(src,info){
       var nm=("S"+season+(epn?" E"+epn:"")+(ttl?"  "+ttl:""));
       var dsrc=String(e.direct_source||"").replace(/^\s+|\s+$/g,"");
       var ext=String(e.container_extension||"").replace(/^\./,"")||"mp4";
-      var eurl=dsrc?dsrc:(base+"/series/"+encodeURIComponent(src.user)+"/"+encodeURIComponent(src.pass)+"/"+e.id+"."+ext);
-      out.push({id:"e"+e.id,season:+season,ep:epn?+epn:0,episode:epn?+epn:0,title:ttl,epName:ttl,thumb:ei.movie_image||"",rating:rate(ei.rating),dur:ei.duration||"",plot:ei.plot||"",name:nm.replace(/\s+/g," "),logo:"",cat:"S"+season,type:"episode",
-        url:eurl});
+      var eid="";
+      var clean=function(v){return (v===undefined||v===null)?"":String(v).replace(/\s+/g,"");};
+      var cId=clean(e.id), cEid=clean(e.episode_id), cSid=clean(e.stream_id);
+      if(cId&&cId!==sid)eid=cId;
+      else if(cEid)eid=cEid;
+      else if(cSid)eid=cSid;
+      else eid=cId;
+      var eurl=dsrc?dsrc:(eid?(base+"/series/"+encodeURIComponent(src.user)+"/"+encodeURIComponent(src.pass)+"/"+eid+"."+ext):"");
+      out.push({id:"e"+(eid||e.id),season:+season,ep:epn?+epn:0,episode:epn?+epn:0,title:ttl,epName:ttl,thumb:ei.movie_image||"",rating:rate(ei.rating),dur:ei.duration||"",plot:ei.plot||"",name:nm.replace(/\s+/g," "),logo:"",cat:"S"+season,type:"episode",
+        seriesId:seriesId,streamId:eid,url:eurl});
     });
   });
   return out;

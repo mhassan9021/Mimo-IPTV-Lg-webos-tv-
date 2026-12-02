@@ -889,7 +889,7 @@ function appendRows(){
   rowState.n=end;
 }
 /* ---------- settings ---------- */
-var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["clock","Clock and weather"],["prayer","Prayer times"],["library","Library and sorting"],["profiles","Profiles"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["about","About"],["exit","Exit"]];
+var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["clock","Clock and weather"],["prayer","Prayer times"],["library","Library and sorting"],["profiles","Profiles"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["audit","Maintenance"],["about","About"],["exit","Exit"]];
 var LANGS=[["","Automatic"],["ar","Arabic"],["en","English"],["fr","French"],["es","Spanish"],["tr","Turkish"],["de","German"],["it","Italian"]];
 var SORTS=[["provider","Provider order"],["added","Recently added"],["rating","Top rated"],["year","Year (newest first)"],["az","A to Z"]];
 var acctInfo={};
@@ -1617,6 +1617,8 @@ function settingsPane0(sec,pane){
     return;
   } else if(sec==="phone"){
     phonePane(pane);
+  } else if(sec==="audit"){
+    if(window.Audit)window.Audit.pane(pane);
   } else if(sec==="clock"){
     pane.appendChild(el("h2","","Clock and weather"));
     var tf=setCard(pane,"Time format","Used for the clock, prayer times and match times.");
@@ -1730,6 +1732,7 @@ function updBack(){var n=document.getElementById("navback");if(n)n.classList.tog
 function render(){
   I18N.apply();
   try{document.body.classList.toggle("prayerpage",st.tab==="prayer");}catch(e){}
+  if(st.tab!=="settings"){try{if(window.Audit)window.Audit.stop();}catch(e){}}
   if(window.__prayTick&&st.tab!=="prayer"){clearInterval(window.__prayTick);window.__prayTick=0;}
   if(st.tab!=="settings"){try{tmdbStopPhone();}catch(e){}}
   if(window.__pvStop)window.__pvStop();
@@ -2815,7 +2818,7 @@ function epFallbackTitle(seriesName,e){var t=seriesName+" - S"+e.season+" E"+(e.
 function seriesPage(it){
   var src=activeSource();setStatus("Loading episodes...");
   fetchT(Parse.xtreamApi(src,"get_series_info","&series_id="+encodeURIComponent(it.seriesId))).then(function(r){return r.json();}).then(function(info){
-    var eps=Parse.mapEpisodes(src,info);setStatus(st.hint);
+    var eps=Parse.mapEpisodes(src,info,it.seriesId);setStatus(st.hint);
     var ii=(info&&info.info)||{};
     eps.forEach(function(e){e.show=it.name;if(!e.logo)e.logo=it.logo||"";e.tmdb=ii.tmdb||ii.tmdb_id||it.tmdb||"";e.imdb=ii.imdb_id||it.imdb||"";});
     var seasons=[];eps.forEach(function(e){if(seasons.indexOf(e.season)<0)seasons.push(e.season);});
@@ -2874,7 +2877,7 @@ function seriesPage(it){
 function episodesDialog(it,focusEp,fromDetail){
   var src=activeSource();setStatus("Loading episodes...");
   fetchT(Parse.xtreamApi(src,"get_series_info","&series_id="+encodeURIComponent(it.seriesId))).then(function(r){return r.json();}).then(function(info){
-    var eps=Parse.mapEpisodes(src,info);setStatus(st.hint);var ii=(info&&info.info)||{};eps.forEach(function(e){e.show=it.name;if(!e.logo)e.logo=it.logo||"";e.tmdb=ii.tmdb||ii.tmdb_id||it.tmdb||"";e.imdb=ii.imdb_id||it.imdb||"";});
+    var eps=Parse.mapEpisodes(src,info,it.seriesId);setStatus(st.hint);var ii=(info&&info.info)||{};eps.forEach(function(e){e.show=it.name;if(!e.logo)e.logo=it.logo||"";e.tmdb=ii.tmdb||ii.tmdb_id||it.tmdb||"";e.imdb=ii.imdb_id||it.imdb||"";});
     var seasons=[];eps.forEach(function(e){if(seasons.indexOf(e.season)<0)seasons.push(e.season);});
     var cur=seasons.length?seasons[0]:0, redraw=null, focusIdx=-1;
     /* 0.9.63: watched marks, resume point and "Continue" cue */
@@ -3414,6 +3417,10 @@ function runStages(it,v){
 }
 function play(items,idx){
   if(idx<0||!items[idx])return;
+  /* 0.9.89: a row the provider gave no stream id for used to be handed to the
+     player as an empty url, which asked the server for "/undefined". Say so
+     instead of opening a stream that cannot exist. */
+  if(!items[idx].url){osd(I18N.t("This row has no stream from your provider."),true);return;}
   if(window.__pvStop)window.__pvStop();
   /* 0.9.74: stop the old item while the player still points at it, so its own
      position is saved to it and not carried into the episode being opened. */
