@@ -888,6 +888,31 @@ function lazyLoad(strip,reach){
   for(var i=0;i<cs.length;i++){var c=cs[i];if(c._needPoster&&!c._pDone&&c.offsetLeft<=lim){c._pDone=1;c._item=c._item||null;nextPoster(c);}if(c._img&&!c._img.src&&c._src){if(c.offsetLeft>lim&&i>8)break;if(IQ.pending.indexOf(c)<0&&IQ.active.indexOf(c)<0)IQ.pending.push(c);}}
   pumpImgs();
 }
+function rowEdges(s){
+  var r=s.parentNode;if(!r||!r.querySelectorAll)return;
+  var b=r.querySelectorAll(".sedge");if(b.length<2)return;
+  var m=s.scrollWidth-s.clientWidth,sl=sLeft(s);
+  b[0].classList.toggle("on",sl>8);
+  b[1].classList.toggle("on",sl<m-8);
+}
+function rowPage(s,dir){
+  var page=Math.max(400,s.clientWidth-140),m=Math.max(0,s.scrollWidth-s.clientWidth),sl=sLeft(s);
+  sLeftSet(s,Math.max(0,Math.min(m,sl+dir*page)));
+  rowEdges(s);
+}
+function rowArrows(r,s){
+  var L=el("button","sedge l"),R=el("button","sedge r");
+  L.appendChild(el("span","sg"));R.appendChild(el("span","sg"));
+  L.tabIndex=-1;R.tabIndex=-1;
+  L.setAttribute("aria-label",I18N.t("Back"));R.setAttribute("aria-label",I18N.t("More"));
+  L.onclick=function(){rowPage(s,-1);};
+  R.onclick=function(){rowPage(s,1);};
+  r.appendChild(L);r.appendChild(R);
+  s.addEventListener("scroll",function(){rowEdges(s);});
+}
+window.addEventListener("resize",function(){
+  Array.prototype.forEach.call(document.querySelectorAll(".row .strip"),function(x){rowEdges(x);});
+});
 function rowEl(def){
   var r=el("section","row"),h=el("h2","",def.title);
   r.appendChild(h);
@@ -896,12 +921,28 @@ function rowEl(def){
   function mkMore(){var m=el("button","card f seeall",I18N.t("View all\n")+def.items.length);m._catTitle=def.title;
     m.onclick=function(){rememberFocus();openCat(def.title,def.items);};return m;}
   shown.forEach(function(it,ix){s.appendChild(card(it,shown,true,def.wide,def.first&&ix===0,def.plain));});lazyLoad(s,0);
-  s.addEventListener("focusin",function(e){lazyLoad(s,(e.target.offsetLeft||0)+1500);});
+  s.addEventListener("focusin",function(e){
+    lazyLoad(s,(e.target.offsetLeft||0)+1500);
+    /* 0.9.91: the row follows the focus. Without this the remote could move on
+       to cards past the edge that the strip never brought into view, so a row
+       looked like it stopped. */
+    var t=e.target;
+    if(t&&t.classList&&t.classList.contains("card")){
+      var cr=t.getBoundingClientRect(),sr=s.getBoundingClientRect();
+      if(cr.left<sr.left+40||cr.right>sr.right-40){try{t.scrollIntoView({inline:"nearest",block:"nearest"});}catch(err){sLeftSet(s,Math.max(0,t.offsetLeft-56));}}
+    }
+    rowEdges(s);
+  });
   if(canAll){
     s.appendChild(mkMore());
   }
   r.appendChild(s);
-  /* 0.9.84: the row arrow circles are gone; the remote moves a row by itself. */
+  /* 0.9.91: the row arrows are back. 0.9.84 removed them on the assumption that
+     the remote carried a row by itself; it did not, so the cards past the edge
+     could not be reached. One chevron on each end, drawn only when there is more
+     that way, clicked with the pointer, never in the remote's focus order. */
+  rowArrows(r,s);
+  setTimeout(function(){rowEdges(s);},0);
   return r;
 }
 function appendRows(){

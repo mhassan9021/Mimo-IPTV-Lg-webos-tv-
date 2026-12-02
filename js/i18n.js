@@ -31,7 +31,7 @@ var AR={
 "Category: ":"الفئة: ","Sort: ":"الترتيب: ","Sort by":"ترتيب حسب","Original order":"الترتيب الأصلي","Provider order":"ترتيب المزود","A to Z":"من أ إلى ي","Year (newest first)":"السنة (الأحدث أولاً)","Categories and list (default)":"فئات وقائمة (افتراضي)","Tile grid (old)":"شبكة مصغرات (قديم)",
 "Now: ":"الآن: ","Next: ":"التالي: ","No programme guide for this channel":"لا يوجد دليل برامج لهذه القناة",
 /* search */
-"Search channels":"بحث في القنوات","Search channels, movies and series":"ابحث في القنوات والأفلام والمسلسلات","New search":"بحث جديد","Clear search":"مسح البحث","Clear":"مسح","Any rating":"أي تقييم","All categories":"كل التصنيفات","categories":"قسم","Clear filters":"مسح الفلاتر","Nothing matches these filters.":"لا نتائج بهذه الفلاتر.",
+"Search channels":"بحث في القنوات","Search channels, movies and series":"ابحث في القنوات والأفلام والمسلسلات","New search":"بحث جديد","Clear search":"مسح البحث","Clear":"مسح","Any rating":"أي تقييم","All categories":"كل التصنيفات","categories":"قسم","More":"المزيد","Clear filters":"مسح الفلاتر","Nothing matches these filters.":"لا نتائج بهذه الفلاتر.",
 "Type at least 2 letters. Press OK on the box to open the keyboard.":"اكتب حرفين على الأقل. اضغط OK على المربع لفتح لوحة المفاتيح.",
 " results. Press Down to browse.":" نتيجة. اضغط أسفل للتصفح.",
 "Nothing found for ":"لا نتائج لـ ","\". Try fewer letters.":"\". جرّب حروفاً أقل.",
