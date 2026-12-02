@@ -2721,6 +2721,26 @@ function drawGrid(isSearch){
   var g=el("div","gridin");
   var chunk=st.gridList.slice(0,300);chunk.forEach(function(it){g.appendChild(card(it,chunk));});
   w.appendChild(g);c.appendChild(w);
+  /* 0.9.99: the grid scrolls like a page. The wheel used to be turned into arrow
+     keys, which moved the focus and never scrolled, so a trackpad did nothing
+     here. Wheel and two-finger scroll now scroll this container directly, and a
+     tile that takes the focus is pulled fully into view. */
+  if(!w._wheel){
+    w._wheel=1;
+    w.addEventListener("wheel",function(e){
+      var dy=e.deltaY||0,dx=e.deltaX||0;
+      if(!dy&&!dx)return;
+      e.preventDefault();e.stopPropagation();
+      c.scrollTop+=dy;c.scrollLeft+=dx;
+    },{passive:false});
+    g.addEventListener("focusin",function(e){
+      var t=e.target;if(!t||!t.getBoundingClientRect)return;
+      var tr=t.getBoundingClientRect(),cr=c.getBoundingClientRect();
+      var pad=24;
+      if(tr.bottom>cr.bottom-pad)c.scrollTop+=Math.round(tr.bottom-(cr.bottom-pad));
+      else if(tr.top<cr.top+pad)c.scrollTop-=Math.round((cr.top+pad)-tr.top);
+    });
+  }
 }
 function focusHero(){var b=document.querySelector("#content .hero .btn")||document.querySelector("#content .card");if(b)b.focus({preventScroll:true});else{var t=document.querySelector(".tab.on");if(t)t.focus();}}
 function refreshFavMarks(){
