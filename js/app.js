@@ -3133,6 +3133,8 @@ function lookupEpData(showName,done){
         if(x.image&&(x.image.medium||x.image.original))o.i=x.image.original||x.image.medium;
         if(o.n||o.s||o.i)map[x.season+"x"+x.number]=o;
       });
+      var sh=(show.image&&(show.image.original||show.image.medium))||"";
+      if(sh)map.__show=sh;
       var has=Object.keys(map).length>0;save(has?map:null);done(has?map:null);
     });
   }).catch(function(){done(null);});
@@ -3158,19 +3160,18 @@ function seriesPage(it){
       d._onBack=function(){closeDialog();};
       var w=el("div","serwrap");d.appendChild(w);
       var art0=el("div","serart");w.appendChild(art0);
-      if(e0.thumb)art(art0,e0.thumb);else if(it.logo)art(art0,it.logo);
+      var ini0=(String(it.name||"").replace(/[^0-9A-Za-z\u0600-\u06FF]+/g," ").replace(/^\s+/,"").charAt(0)||"").toUpperCase();
+      var sz0=function(u){return u===it.logo?"contain":"cover";};
+      artChain(art0,[e0.thumb,it.logo],{initial:ini0,sizeOf:sz0});
+      /* 0.9.99: Back sits at the top right of the page, as on every other page */
+      var backTop=el("button","serback f",(document.documentElement.dir==="rtl"||document.body.classList.contains("rtl")?"\u203A":"\u2039")+"  "+I18N.t("Back"));
+      backTop.onclick=function(){closeDialog();};w.appendChild(backTop);
       var L=el("div","serleft");w.appendChild(L);
       var lg=el("div","serlogo",String(it.name||"").replace(/\u2011/g,"-").replace(/-/g,"\u2011"));
       var _nm=String(it.name||"");if(_nm.length>34)lg.className="serlogo xlong";else if(_nm.length>22)lg.className="serlogo long";L.appendChild(lg);
       var metaL=el("div","sermeta",metaBits(it,ii,(seasons.length?countTxt(seasons.length,"Season","Seasons","season"):"")).join(" \u00B7 "));L.appendChild(metaL);
       var eTitle=el("div","serep",e0.epName||(I18N.t("Episode")+" "+(e0.ep||1)));eTitle.setAttribute("dir","auto");L.appendChild(eTitle);
       var ep0=el("div","serplot",e0.plot||"");ep0.setAttribute("dir","auto");L.appendChild(ep0);
-      var acts=el("div","seracts");
-      var favB=el("button","epact f",Store.isFav(it)?"\u2665":"\u2661");
-      favB.title=I18N.t("Add to favourites");favB.onclick=function(){Store.toggleFav(it);favB.textContent=Store.isFav(it)?"\u2665":"\u2661";};acts.appendChild(favB);
-      var backB=el("button","epact f epback",(document.documentElement.dir==="rtl"||document.body.classList.contains("rtl")?"\u203A":"\u2039"));
-      backB.title=I18N.t("Back");backB.onclick=function(){closeDialog();};acts.appendChild(backB);
-      L.appendChild(acts);
       var btns=el("div","serbtns");
       var playB=el("button","sbtn f primary","\u25B6  "+I18N.t("Play")+" "+I18N.t("Season")+" "+e0.season+": "+I18N.t("Episode")+" "+e0.ep);
       playB.onclick=function(){closeDialog();play(eps,contIdx);};
@@ -3181,6 +3182,9 @@ function seriesPage(it){
       var likeB=el("button","sbtn f","\u25A6  "+I18N.t("More Like This"));
       likeB.onclick=function(){var sims=similarTo(it,"");closeDialog();openGrid(I18N.t("More Like This"),sims,true,false);};
       btns.appendChild(likeB);
+      var favB=el("button","sbtn f",Store.isFav(it)?"\u2665  "+I18N.t("In favourites"):"\u2661  "+I18N.t("Add to favourites"));
+      favB.onclick=function(){Store.toggleFav(it);favB.textContent=Store.isFav(it)?"\u2665  "+I18N.t("In favourites"):"\u2661  "+I18N.t("Add to favourites");};
+      btns.appendChild(favB);
       L.appendChild(btns);
       d.appendChild(hintsBox([["OK","Play"],["Back","Return"]]));
       setTimeout(function(){playB.focus({preventScroll:true});},30);
@@ -3193,7 +3197,10 @@ function seriesPage(it){
           if(t2)t2.textContent=e0.epName||t2.textContent;
           if(!p2){p2=el("div","serplot","");p2.setAttribute("dir","auto");if(t2&&t2.parentNode)t2.parentNode.insertBefore(p2,t2.nextSibling);}
           if(p2&&e0.plot)p2.textContent=e0.plot;
-          if(a2&&e0.thumb)art(a2,e0.thumb);}
+          if(a2)artChain(a2,[e0.thumb,(map&&map.__show)||"",it.logo],{initial:ini0,sizeOf:sz0});}
+        tmdbEpStill(it,e0.season,e0.ep,function(u){
+          if(!u)return;var a3=dlg.querySelector(".serart");if(!a3)return;
+          artChain(a3,[u,e0.thumb,it.logo],{initial:ini0,sizeOf:function(x){return x===it.logo?"contain":"cover";}});});
       });
     }
   }).catch(function(){setStatus("Could not load episodes.");});
@@ -3271,15 +3278,15 @@ function episodesDialog(it,focusEp,fromDetail,season){
           var num=e.ep||n;
           var c=el("button","ep f");
           var th=el("div","epth");
-          var noArt=function(){
-            if(th.className.indexOf("noimg")<0)th.className+=" noimg";
-            if(!th.querySelector(".epthn"))th.appendChild(el("span","epthn",String(num)));
-          };
-          if(e.thumb){art(th,e.thumb);probeArt(th,e.thumb,noArt);}
-          else noArt();
+          /* 0.9.99: no grey box. A real still if the provider sends one, then the
+             series poster cropped to the same box with the episode number over
+             it, then a drawn placeholder. A TMDB still replaces it when found. */
+          artChain(th,[e.thumb,it.logo||e.logo],{initial:String(num)});
+          if(!e.thumb){th.className+=" posth";th.appendChild(el("span","epthn",String(num)));}
           var badge=el("span","epbadge","S"+e.season+": E"+num);
           th.appendChild(badge);
           c.appendChild(th);
+          c._epObj=e;c._th=th;
           var mid=el("div","epm");
           /* 0.9.94: every row always carries a name. A provider title that is
              blank, spaces, or nothing but the episode number is replaced by a
@@ -3308,6 +3315,33 @@ function episodesDialog(it,focusEp,fromDetail,season){
           box.appendChild(c);
         });
         if(focusEl){var tt=focusEl.offsetTop-6;box.scrollTop=Math.max(0,tt);}
+        /* TVMaze needs no key and already has the show's episode images on most
+           devices; it fills the rows the provider left blank, before the poster. */
+        lookupEpData(it.name,function(map){
+          if(!map)return;
+          var r3=box.querySelectorAll(".ep");
+          for(var qi=0;qi<r3.length;qi++){
+            var c3=r3[qi],e3=c3._epObj;if(!e3)continue;
+            var x3=map[e3.season+"x"+e3.ep];if(!x3||!x3.i)continue;
+            var t3=c3._th;if(!t3)continue;
+            t3.className=String(t3.className).replace(/\s*(noart|posth)\b/g,"");
+            var n3=t3.querySelector(".epthn");if(n3&&n3.parentNode)n3.parentNode.removeChild(n3);
+            t3.style.backgroundSize="cover";t3.style.backgroundImage='url("'+x3.i+'")';
+          }
+        });
+        if(tmdbKey()){
+          var rows2=box.querySelectorAll(".ep");
+          for(var ri=0;ri<rows2.length;ri++)(function(c2){
+            var eo=c2._epObj;if(!eo)return;
+            tmdbEpStill(it,eo.season,eo.ep,function(u){
+              if(!u||!c2.parentNode)return;
+              var t2=c2._th;if(!t2)return;
+              t2.className=String(t2.className).replace(/\s*(noart|posth)\b/g,"");
+              var nn=t2.querySelector(".epthn");if(nn&&nn.parentNode)nn.parentNode.removeChild(nn);
+              t2.style.backgroundSize="cover";t2.style.backgroundImage='url("'+u+'")';
+            });
+          })(rows2[ri]);
+        }
         paintMore();setTimeout(paintMore,60);
       };
       redraw=draw;
@@ -3386,6 +3420,52 @@ function tmdbCachePut(k,v){
     localStorage.setItem("mimo.tmdb.v1",JSON.stringify(m));
   }catch(e){}
 }
+/* 0.9.99: one artwork chain for every surface. Each URL is probed in order and
+   the first one that actually loads is used; when none loads the box keeps a
+   drawn placeholder with the item's initial, never an empty rectangle. */
+function artChain(node,urls,opts){
+  opts=opts||{};
+  var list=[];
+  (urls||[]).forEach(function(u){u=String(u||"").replace(/^\s+|\s+$/g,"");if(u&&list.indexOf(u)<0)list.push(u);});
+  var apply=function(u){
+    var keep=String(node.className||"").replace(/\s*(noart|contain|posth)\b/g,"");
+    if(!u){
+      node.className=keep+" noart";
+      if(!node.querySelector(".artini"))node.appendChild(el("span","artini",String(opts.initial||"")));
+      node.style.backgroundImage="";return;
+    }
+    var sz=(opts.sizeOf&&opts.sizeOf(u))||opts.size||"cover";
+    node.className=keep+(sz==="contain"?" contain":"");
+    node.style.backgroundSize=sz;
+    node.style.backgroundImage='url("'+u.replace(/"/g,"%22")+'")';
+    var ini=node.querySelector(".artini");if(ini&&ini.parentNode)ini.parentNode.removeChild(ini);
+  };
+  var i=0,next=function(){
+    if(i>=list.length){apply("");return;}
+    var u=list[i++],im=new Image(),done=false;
+    var go=function(ok){if(done)return;done=true;if(ok)apply(u);else next();};
+    im.onload=function(){go(true);};im.onerror=function(){go(false);};
+    im.src=u;
+    if(im.complete&&im.naturalWidth>0)go(true);
+    setTimeout(function(){if(!done)go(false);},9000);
+  };
+  next();
+}
+/* The still for one episode from TMDB, by season and episode number, cached on
+   this device. A miss is remembered as a miss so the poster fallback is stable. */
+function tmdbEpStill(it,sn,epn,cb){
+  if(!tmdbKey()||sn==null||epn==null){cb(null);return;}
+  tmdbLookup(it,function(m){
+    if(!m||!m.id){cb(null);return;}
+    var ck="ep|"+m.id+"|"+sn+"|"+epn,hit=tmdbCacheGet(ck);
+    if(hit){cb(hit.none?null:(hit.still||null));return;}
+    tmdbGet("/tv/"+m.id+"/season/"+sn+"/episode/"+epn,{language:"en-US"}).then(function(j){
+      var sp=j&&j.still_path;
+      var v=sp?{still:"https://image.tmdb.org/t/p/w300"+sp}:{none:1};
+      tmdbCachePut(ck,v);cb(v.still||null);
+    }).catch(function(){cb(null);});
+  });
+}
 /* Same idea as the episode-name lookup: a match must be the same title, not a
    near one. Anything less confident is treated as no match. */
 function titleKey(s){return String(s||"").toLowerCase().replace(/[\(\[]\s*(19|20)\d\d\s*[\)\]]/g," ").replace(/[^0-9a-z\u0600-\u06ff]+/g," ").replace(/(^|\s)(the|a|an|el|al)(\s|$)/g," ").replace(/\s+/g," ").replace(/^\s+|\s+$/g,"");}
@@ -3407,7 +3487,7 @@ function tmdbLookup(it,cb){
     }
     if(!pick){tmdbCachePut(ck,{none:1});cb(null);return;}
     return tmdbGet((isTv?"/tv/":"/movie/")+pick.id,{append_to_response:"credits,videos",language:"en-US"}).then(function(x){
-      var out={cast:[],rating:0,trailer:""},cr=(x&&x.credits&&x.credits.cast)||[];
+      var out={cast:[],rating:0,trailer:"",id:pick.id||0,poster:(x&&x.poster_path)||"",back:(x&&x.backdrop_path)||""},cr=(x&&x.credits&&x.credits.cast)||[];
       for(var i2=0;i2<cr.length&&out.cast.length<16;i2++){
         var c=cr[i2];if(!c||!c.name)continue;
         out.cast.push({name:String(c.name),role:String(c.character||""),photo:c.profile_path?"https://image.tmdb.org/t/p/w185"+c.profile_path:""});
@@ -3521,7 +3601,14 @@ function showDetail(it){
   var src=activeSource(),playBtn,trailerBtn,castBox,meta,plot;
   showDialog(function(d){
     var bg=el("div","bg"),sh=el("div","shade"),ar=el("div","art"),tx=el("div","txt");
-    art(bg,it.logo);art(ar,it.logo);
+    var iniD=(String(it.name||"").replace(/[^0-9A-Za-z\u0600-\u06FF]+/g," ").replace(/^\s+/,"").charAt(0)||"").toUpperCase();
+    artChain(bg,[it.backdrop,it.logo],{initial:iniD});
+    artChain(ar,[it.logo,it.backdrop],{initial:iniD,sizeOf:function(u){return u===it.logo?"contain":"cover";}});
+    if(tmdbKey())tmdbLookup(it,function(m){
+      if(!m)return;
+      if(!it.logo&&m.poster)artChain(ar,["https://image.tmdb.org/t/p/w500"+m.poster],{initial:iniD,size:"contain"});
+      if(!it.backdrop&&m.back)artChain(bg,["https://image.tmdb.org/t/p/w1280"+m.back],{initial:iniD});
+    });
     var wrap=el("div","det nobd");wrap.appendChild(bg);wrap.appendChild(sh);wrap.appendChild(ar);wrap.appendChild(tx);d.appendChild(wrap);
     tx.appendChild(el("h1","",it.name||""));
     meta=el("div","meta",typeLabel(it.type)+(it.cat?" \u00B7 "+it.cat:""));tx.appendChild(meta);
@@ -4756,7 +4843,7 @@ document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==
   var ch=document.createElement("span");ch.className="vmchev";el.appendChild(ch);
   document.body.appendChild(el);
   function upd(sc){
-    var t=sc||document.querySelector(".spane")||document.querySelector("main");
+    var t=sc||document.querySelector(".spane")||document.getElementById("content")||document.querySelector("main");
     if(!t||!t.scrollHeight){el.className="vmore";return;}
     var r=t.getBoundingClientRect();
     el.style.left=Math.round(r.left)+"px";el.style.width=Math.round(r.width)+"px";
