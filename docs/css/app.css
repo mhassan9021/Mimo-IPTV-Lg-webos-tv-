@@ -1569,3 +1569,19 @@ body.rtl .row.one .oneInfo{margin:0 34px 0 0;text-align:right}
    starts past the fade and is untouched */
 .row .strip{-webkit-mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,1) 36px,rgba(0,0,0,1) 100%);mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,1) 36px,rgba(0,0,0,1) 100%)}
 body.rtl .row .strip{-webkit-mask-image:linear-gradient(to left,transparent 0,rgba(0,0,0,1) 36px,rgba(0,0,0,1) 100%);mask-image:linear-gradient(to left,transparent 0,rgba(0,0,0,1) 36px,rgba(0,0,0,1) 100%)}
+
+/* ---- 0.9.102: a short All categories grid is centred and capped, so it reads
+   as a finished list rather than a page that failed to load ---- */
+#dialog.catpick .catgrid{max-width:1600px;margin-left:auto;margin-right:auto}
+.epdcap{font-size:19px;color:#8b92a8;margin:-6px 0 10px 0}
+body.rtl .epdcap{text-align:right}
+/* ---- 0.9.102: every episode row keeps the same shape whether or not it
+   carries a description; the old rule shrank the rows that had none ---- */
+#dialog.eps .ep.nopp{height:auto;min-height:158px;padding-top:0;padding-bottom:0}
+#dialog.eps .ep.nopp .epm{max-width:none}
+#dialog.eps .ep.nopp .epth{height:130px;width:220px}
+/* 0.9.102: the "Next up" row is the same shape as every other row; the label
+   inside it is enough, a wider banner in the middle of the list is not */
+#dialog.eps .ep.next{height:auto;min-height:158px}
+#dialog.eps .ep.next .epth{width:220px;height:130px}
+#dialog.eps .ep.next .epm{left:250px;right:300px}

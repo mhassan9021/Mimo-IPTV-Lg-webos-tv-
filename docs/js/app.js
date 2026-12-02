@@ -707,6 +707,17 @@ var AR_COUNT={
   remain:["دقيقة واحدة متبقية","دقيقتان متبقيتان","دقائق متبقية","دقيقة متبقية"]
 };
 function isAR(){try{return I18N.lang()==="ar";}catch(e){return false;}}
+/* 0.9.102: one language per list. Text is only shown when it is written in the
+   language the page is in. Arabic UI takes Arabic text; an English page takes
+   anything that is not Arabic. Nothing is translated, so a gap is preferred to
+   a paragraph in the wrong language. */
+function hasArText(v){return /[\u0600-\u06FF]/.test(String(v||""));}
+function langOk(v){
+  var t=String(v||"").replace(/\s+/g," ").replace(/^ | $/g,"");
+  if(!t)return false;
+  return isAR()?hasArText(t):!hasArText(t);
+}
+function langClean(v){var t=String(v||"").replace(/\s+/g," ").replace(/^ | $/g,"");return langOk(t)?t:"";}
 function arCount(n,key){
   var f=AR_COUNT[key]||["","","",""];n=Math.abs(Number(n)||0);
   if(n===0)return "0 "+f[3];
@@ -827,7 +838,7 @@ function heroEl(it){
   var tagTxt=it._resume?"":(it.type==="series"?"Featured series":it.type==="live"?"Live now":"Featured movie");
   if(tagTxt)info.appendChild(el("div","tag",tagTxt));
   info.appendChild(el("h1","",it.name||""));
-  var meta=el("div","meta",it.type==="movies"?movieMeta(it,it._info):heroMeta(it,it._info));if(it.type==="movies"){meta.style.direction="ltr";meta.style.unicodeBidi="isolate";}var plot=el("div","plot",(it._info&&(it._info.plot||it._info.description))||"");
+  var meta=el("div","meta",it.type==="movies"?movieMeta(it,it._info):heroMeta(it,it._info));if(it.type==="movies"){meta.style.direction="ltr";meta.style.unicodeBidi="isolate";}var plot=el("div","plot",langClean((it._info&&(it._info.plot||it._info.description))||""));
   if(it.type==="movies"){
     var tg=[];
     var now=Date.now();
@@ -852,7 +863,7 @@ function heroEl(it){
     if(!b){b=inf.poster_path;b=Array.isArray(b)?b[0]:b;post=!!b;}
     if(b){var im=new Image();im.onload=function(){art(bg,b);bg.classList.add("sharp");if(post)bg.classList.add("poster");else bg.classList.remove("poster");};im.src=b;}
     meta.textContent=it.type==="movies"?movieMeta(it,inf):heroMeta(it,inf);
-    plot.textContent=String(inf.plot||inf.description||"").slice(0,260);
+    plot.textContent=langClean(String(inf.plot||inf.description||"").slice(0,260));
   };
   if(it._info)fill(it._info);
   else{var u=infoReq(it);if(u)fetchT(u,15000).then(function(r){return r.json();}).then(function(j){var inf=j&&j.info;if(inf){it._info=inf;fill(inf);}}).catch(function(){});}
@@ -1936,6 +1947,19 @@ function settingsPane0(sec,pane){
     phonePane(pane);
   } else if(sec==="audit"){
     if(window.Audit)window.Audit.pane(pane);
+    /* 0.9.102: what the episode metadata lookups have actually produced on this
+       device, so the state of the descriptions is a number and not a guess */
+    (function(){
+      var seasons=0,eps=0,shows=0;
+      try{
+        var c=JSON.parse(localStorage.getItem("mimo.tmlang.v1")||"{}");
+        Object.keys(c).forEach(function(k){
+          var m=c[k]&&c[k].map;if(!m)return;seasons++;
+          Object.keys(m).forEach(function(x){if(x==="__show"){if(m[x])shows++;return;}if(m[x]&&m[x].s)eps++;});
+        });
+      }catch(e){}
+      pane.appendChild(el("p","ssub",I18N.t("Episode descriptions cached: ")+seasons+" "+I18N.t("seasons")+" / "+eps+" "+I18N.t("episodes")+" / "+shows+" "+I18N.t("show summaries")));
+    })();
   } else if(sec==="clock"){
     pane.appendChild(el("h2","","Clock and weather"));
     var tf=setCard(pane,"Time format","Used for the clock, prayer times and match times.");
@@ -3266,6 +3290,38 @@ function lookupEpData(showName,done){
     });
   }).catch(function(){done(null);});
 }
+/* 0.9.102: the other half of the episode metadata. TVMaze only has English, so
+   when the page is in Arabic the same lookup goes to TMDB with language=ar and
+   is cached per show, season and language for a week. A miss is remembered too,
+   so a series with no Arabic entry is not asked again on every open. */
+function tmdbSeasonLang(showName,season,cb){
+  if(!tmdbKey()){cb(null);return;}
+  var lang=isAR()?"ar-SA":"en-US";
+  var KEY="mimo.tmlang.v1",cache={};try{cache=JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(e){}
+  var ck=lang+"|"+normShowName(showName)+"|s"+season,hit=cache[ck],now=Date.now();
+  if(hit&&(now-hit.ts<7*864e5)){cb(hit.map||null);return;}
+  var save=function(map){cache[ck]={ts:now,map:map};try{var ks=Object.keys(cache);if(ks.length>60){ks.sort(function(a,b){return (cache[a].ts||0)-(cache[b].ts||0);});for(var i=0;i<ks.length-60;i++)delete cache[ks[i]];}localStorage.setItem(KEY,JSON.stringify(cache));}catch(e){}};
+  var flat=function(v){return String(v||"").replace(/\s+/g," ").replace(/^ | $/g,"");};
+  tmdbGet("/search/tv",{query:showName,language:lang}).then(function(j){
+    var r=(j&&j.results)||[],show=null,q=normShowName(showName),i;
+    for(i=0;i<r.length;i++){if(normShowName(r[i]&&r[i].name)===q){show=r[i];break;}}
+    if(!show&&r.length)show=r[0];
+    if(!show||!show.id){save(null);cb(null);return;}
+    return tmdbGet("/tv/"+show.id+"/season/"+season,{language:lang}).then(function(sj){
+      var map={};((sj&&sj.episodes)||[]).forEach(function(x){
+        if(!x||x.episode_number==null)return;
+        var o={},ov=flat(x.overview);
+        if(ov)o.s=ov.slice(0,260);
+        if(x.runtime)o.r=x.runtime;
+        if(o.s||o.r)map[x.episode_number]=o;
+      });
+      return tmdbGet("/tv/"+show.id,{language:lang}).then(function(dj){
+        var sv=flat(dj&&dj.overview);if(sv)map.__show=sv.slice(0,300);
+        var has=Object.keys(map).length>0;save(has?map:null);cb(has?map:null);
+      },function(){var has=Object.keys(map).length>0;save(has?map:null);cb(has?map:null);});
+    });
+  }).catch(function(){cb(null);});
+}
 function epFallbackTitle(seriesName,e){var t=seriesName+" - S"+e.season+" E"+(e.ep<10?"0":"")+e.ep;return t;}
 /* 0.9.82: the page a series opens on, the one in the second photo he sent: the
    title and one line of facts at the left, the current episode under it with
@@ -3298,7 +3354,7 @@ function seriesPage(it){
       var _nm=String(it.name||"");if(_nm.length>34)lg.className="serlogo xlong";else if(_nm.length>22)lg.className="serlogo long";L.appendChild(lg);
       var metaL=el("div","sermeta",metaBits(it,ii,(seasons.length?countTxt(seasons.length,"Season","Seasons","season"):"")).join(" \u00B7 "));L.appendChild(metaL);
       var eTitle=el("div","serep",e0.epName||(I18N.t("Episode")+" "+(e0.ep||1)));eTitle.setAttribute("dir","auto");L.appendChild(eTitle);
-      var ep0=el("div","serplot",e0.plot||"");ep0.setAttribute("dir","auto");L.appendChild(ep0);
+      var ep0=el("div","serplot",langClean(e0.plot));ep0.setAttribute("dir","auto");L.appendChild(ep0);
       var btns=el("div","serbtns");
       var playB=el("button","sbtn f primary","\u25B6  "+I18N.t("Play")+" "+I18N.t("Season")+" "+e0.season+": "+I18N.t("Episode")+" "+e0.ep);
       playB.onclick=function(){closeDialog();play(eps,contIdx);};
@@ -3319,11 +3375,11 @@ function seriesPage(it){
     if(eps.some(function(e){return !e.epName||!e.plot||!e.thumb;})){
       lookupEpData(it.name,function(map){
         if(!map)return;var dlg=$("dialog");if(!dlg||dlg.classList.contains("hidden")||!dlg.classList.contains("ser"))return;
-        var ch=false;eps.forEach(function(e){var x=map[e.season+"x"+e.ep];if(!x)return;if(!e.epName&&x.n){e.epName=x.n;ch=true;}if(!e.plot&&x.s){e.plot=x.s;ch=true;}if(!e.thumb&&x.i){e.thumb=x.i;ch=true;}});
+        var ch=false;eps.forEach(function(e){var x=map[e.season+"x"+e.ep];if(!x)return;if(!e.epName&&x.n){e.epName=x.n;ch=true;}if(!e.plot&&langOk(x.s)){e.plot=x.s;ch=true;}if(!e.thumb&&x.i){e.thumb=x.i;ch=true;}});
         if(ch&&e0){var t2=dlg.querySelector(".serep"),p2=dlg.querySelector(".serplot"),a2=dlg.querySelector(".serart");
           if(t2)t2.textContent=e0.epName||t2.textContent;
           if(!p2){p2=el("div","serplot","");p2.setAttribute("dir","auto");if(t2&&t2.parentNode)t2.parentNode.insertBefore(p2,t2.nextSibling);}
-          if(p2&&e0.plot)p2.textContent=e0.plot;
+          if(p2&&langClean(e0.plot))p2.textContent=langClean(e0.plot);
           if(a2)artChain(a2,[e0.thumb,(map&&map.__show)||"",it.logo],{initial:ini0,sizeOf:sz0});}
         tmdbEpStill(it,e0.season,e0.ep,function(u){
           if(!u)return;var a3=dlg.querySelector(".serart");if(!a3)return;
@@ -3375,6 +3431,10 @@ function episodesDialog(it,focusEp,fromDetail,season){
       rail.appendChild(acts);
       var srows=el("div","epseasons");rail.appendChild(srows);
       var cap=el("div","epcap","");mainC.appendChild(cap);
+      /* 0.9.102: a quiet line that says how much of this season really carries a
+         description in the page's language, so a half-filled list is visible
+         rather than guessed at */
+      var dcap=el("div","epdcap","");mainC.appendChild(dcap);
       var box=el("div","eplist");mainC.appendChild(box);
       /* 0.9.93: the list is cut at the bottom when a season is longer than the
          panel. A chevron under it says there is more, and it disappears at the end. */
@@ -3391,12 +3451,17 @@ function episodesDialog(it,focusEp,fromDetail,season){
         var focusEl=null,cnt=0;
         eps.forEach(function(e){if(e.season===cur)cnt++;});
         railMeta.textContent=metaBits(it,ii,(seasons.length?countTxt(seasons.length,"Season","Seasons","season"):"")).join(" \u00B7 ");
-        cap.textContent=I18N.t("Season")+" "+cur+"  \u00B7  "+countTxt(cnt,"Episode","episodes","episode");
+        cap.textContent=I18N.t("Season")+" "+cur+"  \u00B7  "+countTxt(cnt,"episode","episodes","episode");
+        (function(){
+          var have=0;eps.forEach(function(e){if(e.season===cur&&langClean(e.plot))have++;});
+          dcap.textContent=I18N.t("With a description: ")+have+" / "+cnt;
+          dcap.style.display=have===cnt?"none":"";
+        })();
         seasons.forEach(function(sn){
           var n2=0;eps.forEach(function(e){if(e.season===sn)n2++;});
           var b=el("button","srow f"+(sn===cur?" on":""));
           b.appendChild(el("span","srowl",I18N.t("Season")+" "+sn));
-          b.appendChild(el("span","srown",countTxt(n2,"Episode","episodes","episode")));
+          b.appendChild(el("span","srown",countTxt(n2,"episode","episodes","episode")));
           b.onclick=function(){cur=sn;draw();var f=box.querySelector(".ep");if(f)f.focus({preventScroll:true});};
           srows.appendChild(b);
         });
@@ -3422,9 +3487,18 @@ function episodesDialog(it,focusEp,fromDetail,season){
           var nm=String(e.epName||"").replace(/\s+/g," ").replace(/^ | $/g,"");
           if(!nm||/^(S\d+\s*E\d+|E\d+|EP\d+|Episode\s*\d+|الحلقة\s*\d+|حلقة\s*\d+)$/i.test(nm))nm=epFallbackName(num);
           var ttl=el("div","ept",nm);ttl.setAttribute("dir","auto");ttl.style.textAlign=isAR()?"right":"left";mid.appendChild(ttl);
-          if(e.plot){var pl=el("div","epp",e.plot);pl.setAttribute("dir","auto");
+          var eplot=langClean(e.plot);
+          if(eplot){var pl=el("div","epp",eplot);pl.setAttribute("dir","auto");
             pl.style.display="-webkit-box";pl.style.webkitBoxOrient="vertical";pl.style.webkitLineClamp="2";pl.style.overflow="hidden";
-            pl.style.textAlign=isAR()?"right":"left";mid.appendChild(pl);}else{c.className+=" nopp";}
+            pl.style.textAlign=isAR()?"right":"left";mid.appendChild(pl);}
+          else{
+            /* 0.9.102: no description in this page's language. The row keeps its
+               shape with a quiet line instead of a paragraph in the other one. */
+            c.className+=" nopp";
+            var rawPlot=String(e.plot||"").replace(/\s+/g," ").replace(/^ | $/g,"");
+            var ph=el("div","epp epph",I18N.t(rawPlot?"No description in this language":"No description"));
+            ph.style.textAlign=isAR()?"right":"left";mid.appendChild(ph);
+          }
           if(e.dur)mid.appendChild(el("div","epd","("+fmtDur(e.dur)+")"));
           c.appendChild(mid);
           var es=epState(e);
@@ -3491,11 +3565,28 @@ function episodesDialog(it,focusEp,fromDetail,season){
           var x=map[e.season+"x"+e.ep];
           if(!x)return;
           if(!e.epName&&x.n){e.epName=x.n;e.title=x.n;var epn=e.ep?(" E"+e.ep):"";e.name=("S"+e.season+epn+"  "+x.n).replace(/\s+/g," ");changed=true;}
-          if(!e.plot&&x.s){e.plot=x.s;changed=true;}
+          if(!e.plot&&langOk(x.s)){e.plot=x.s;changed=true;}
           if(!e.thumb&&x.i){e.thumb=x.i;changed=true;}
         });
         var dlg=$("dialog");
         if(changed&&dlg&&!dlg.classList.contains("hidden")&&dlg.classList.contains("eps")&&redraw)redraw();
+      });
+    }
+    /* and the same for the page's own language, when that is Arabic: the
+       provider and TVMaze both came back empty or in the wrong language */
+    if(eps.some(function(e){return !langClean(e.plot);})&&tmdbKey()){
+      var se0=eps[0]?eps[0].season:1;
+      tmdbSeasonLang(it.name,se0,function(map){
+        if(!map)return;
+        var changed2=false;
+        eps.forEach(function(e){
+          if(e.season!==se0)return;
+          var x=map[e.ep];if(!x)return;
+          if(!langClean(e.plot)&&x.s){e.plot=x.s;changed2=true;}
+          if(!e.dur&&x.r){e.dur=Math.round(x.r*60);changed2=true;}
+        });
+        var dlg2=$("dialog");
+        if(changed2&&dlg2&&!dlg2.classList.contains("hidden")&&dlg2.classList.contains("eps")&&redraw)redraw();
       });
     }
   }).catch(function(){setStatus("Could not load episodes.");});
@@ -3837,7 +3928,7 @@ function showDetail(it){
       if(!info)return;
       d._state.info=info;
       paintMeta();
-      plot.textContent=info.plot||info.description||"";
+      plot.textContent=langClean(String(info.plot||info.description||"").slice(0,400));
       placeMore();setTimeout(placeMore,60);setTimeout(placeMore,400);
       if(d._more&&info.genre)d._more(String(info.genre));
       var b=info.backdrop_path;b=Array.isArray(b)?b[0]:b;if(b){art(bg,b);wrap.classList.remove("nobd");wrap.classList.add("sharp");}

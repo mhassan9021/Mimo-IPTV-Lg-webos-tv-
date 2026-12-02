@@ -1947,6 +1947,19 @@ function settingsPane0(sec,pane){
     phonePane(pane);
   } else if(sec==="audit"){
     if(window.Audit)window.Audit.pane(pane);
+    /* 0.9.102: what the episode metadata lookups have actually produced on this
+       device, so the state of the descriptions is a number and not a guess */
+    (function(){
+      var seasons=0,eps=0,shows=0;
+      try{
+        var c=JSON.parse(localStorage.getItem("mimo.tmlang.v1")||"{}");
+        Object.keys(c).forEach(function(k){
+          var m=c[k]&&c[k].map;if(!m)return;seasons++;
+          Object.keys(m).forEach(function(x){if(x==="__show"){if(m[x])shows++;return;}if(m[x]&&m[x].s)eps++;});
+        });
+      }catch(e){}
+      pane.appendChild(el("p","ssub",I18N.t("Episode descriptions cached: ")+seasons+" "+I18N.t("seasons")+" / "+eps+" "+I18N.t("episodes")+" / "+shows+" "+I18N.t("show summaries")));
+    })();
   } else if(sec==="clock"){
     pane.appendChild(el("h2","","Clock and weather"));
     var tf=setCard(pane,"Time format","Used for the clock, prayer times and match times.");
@@ -3341,7 +3354,7 @@ function seriesPage(it){
       var _nm=String(it.name||"");if(_nm.length>34)lg.className="serlogo xlong";else if(_nm.length>22)lg.className="serlogo long";L.appendChild(lg);
       var metaL=el("div","sermeta",metaBits(it,ii,(seasons.length?countTxt(seasons.length,"Season","Seasons","season"):"")).join(" \u00B7 "));L.appendChild(metaL);
       var eTitle=el("div","serep",e0.epName||(I18N.t("Episode")+" "+(e0.ep||1)));eTitle.setAttribute("dir","auto");L.appendChild(eTitle);
-      var ep0=el("div","serplot",e0.plot||"");ep0.setAttribute("dir","auto");L.appendChild(ep0);
+      var ep0=el("div","serplot",langClean(e0.plot));ep0.setAttribute("dir","auto");L.appendChild(ep0);
       var btns=el("div","serbtns");
       var playB=el("button","sbtn f primary","\u25B6  "+I18N.t("Play")+" "+I18N.t("Season")+" "+e0.season+": "+I18N.t("Episode")+" "+e0.ep);
       playB.onclick=function(){closeDialog();play(eps,contIdx);};

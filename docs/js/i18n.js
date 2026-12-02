@@ -367,6 +367,13 @@ AR["Play"]="تشغيل";AR["Watch"]="مشاهدة";AR["Options"]="خيارات";
 
 /* 0.9.94: headings and labels that were still English on the Arabic screens. */
 AR["\u2665 My favourites"]="\u2665 مفضلتي";
+AR["With a description: "]="\u0628\u0648\u0635\u0641: ";
+AR["Episode descriptions cached: "]="\u0623\u0648\u0635\u0627\u0641 \u0627\u0644\u062d\u0644\u0642\u0627\u062a \u0627\u0644\u0645\u062d\u0641\u0648\u0638\u0629: ";
+AR["seasons"]="\u0645\u0648\u0627\u0633\u0645";
+AR["episodes"]="\u062d\u0644\u0642\u0627\u062a";
+AR["show summaries"]="\u0645\u0644\u062e\u0635\u0627\u062a \u0627\u0644\u0645\u0633\u0644\u0633\u0644\u0627\u062a";
+AR["No description"]="\u0644\u0627 \u0648\u0635\u0641";
+AR["No description in this language"]="\u0644\u0627 \u0648\u0635\u0641 \u0628\u0647\u0630\u0647 \u0627\u0644\u0644\u063a\u0629";
 AR["Your Next Watch"]="\u0627\u0644\u062a\u0627\u0644\u064a \u0644\u0644\u0645\u0634\u0627\u0647\u062f\u0629";
 AR["Start of your list"]="\u0628\u062f\u0627\u064a\u0629 \u0642\u0627\u0626\u0645\u062a\u0643";
 AR["My favourites"]="مفضلتي";
