@@ -707,6 +707,17 @@ var AR_COUNT={
   remain:["دقيقة واحدة متبقية","دقيقتان متبقيتان","دقائق متبقية","دقيقة متبقية"]
 };
 function isAR(){try{return I18N.lang()==="ar";}catch(e){return false;}}
+/* 0.9.102: one language per list. Text is only shown when it is written in the
+   language the page is in. Arabic UI takes Arabic text; an English page takes
+   anything that is not Arabic. Nothing is translated, so a gap is preferred to
+   a paragraph in the wrong language. */
+function hasArText(v){return /[\u0600-\u06FF]/.test(String(v||""));}
+function langOk(v){
+  var t=String(v||"").replace(/\s+/g," ").replace(/^ | $/g,"");
+  if(!t)return false;
+  return isAR()?hasArText(t):!hasArText(t);
+}
+function langClean(v){var t=String(v||"").replace(/\s+/g," ").replace(/^ | $/g,"");return langOk(t)?t:"";}
 function arCount(n,key){
   var f=AR_COUNT[key]||["","","",""];n=Math.abs(Number(n)||0);
   if(n===0)return "0 "+f[3];
@@ -827,7 +838,7 @@ function heroEl(it){
   var tagTxt=it._resume?"":(it.type==="series"?"Featured series":it.type==="live"?"Live now":"Featured movie");
   if(tagTxt)info.appendChild(el("div","tag",tagTxt));
   info.appendChild(el("h1","",it.name||""));
-  var meta=el("div","meta",it.type==="movies"?movieMeta(it,it._info):heroMeta(it,it._info));if(it.type==="movies"){meta.style.direction="ltr";meta.style.unicodeBidi="isolate";}var plot=el("div","plot",(it._info&&(it._info.plot||it._info.description))||"");
+  var meta=el("div","meta",it.type==="movies"?movieMeta(it,it._info):heroMeta(it,it._info));if(it.type==="movies"){meta.style.direction="ltr";meta.style.unicodeBidi="isolate";}var plot=el("div","plot",langClean((it._info&&(it._info.plot||it._info.description))||""));
   if(it.type==="movies"){
     var tg=[];
     var now=Date.now();
@@ -852,7 +863,7 @@ function heroEl(it){
     if(!b){b=inf.poster_path;b=Array.isArray(b)?b[0]:b;post=!!b;}
     if(b){var im=new Image();im.onload=function(){art(bg,b);bg.classList.add("sharp");if(post)bg.classList.add("poster");else bg.classList.remove("poster");};im.src=b;}
     meta.textContent=it.type==="movies"?movieMeta(it,inf):heroMeta(it,inf);
-    plot.textContent=String(inf.plot||inf.description||"").slice(0,260);
+    plot.textContent=langClean(String(inf.plot||inf.description||"").slice(0,260));
   };
   if(it._info)fill(it._info);
   else{var u=infoReq(it);if(u)fetchT(u,15000).then(function(r){return r.json();}).then(function(j){var inf=j&&j.info;if(inf){it._info=inf;fill(inf);}}).catch(function(){});}
@@ -3319,11 +3330,11 @@ function seriesPage(it){
     if(eps.some(function(e){return !e.epName||!e.plot||!e.thumb;})){
       lookupEpData(it.name,function(map){
         if(!map)return;var dlg=$("dialog");if(!dlg||dlg.classList.contains("hidden")||!dlg.classList.contains("ser"))return;
-        var ch=false;eps.forEach(function(e){var x=map[e.season+"x"+e.ep];if(!x)return;if(!e.epName&&x.n){e.epName=x.n;ch=true;}if(!e.plot&&x.s){e.plot=x.s;ch=true;}if(!e.thumb&&x.i){e.thumb=x.i;ch=true;}});
+        var ch=false;eps.forEach(function(e){var x=map[e.season+"x"+e.ep];if(!x)return;if(!e.epName&&x.n){e.epName=x.n;ch=true;}if(!e.plot&&langOk(x.s)){e.plot=x.s;ch=true;}if(!e.thumb&&x.i){e.thumb=x.i;ch=true;}});
         if(ch&&e0){var t2=dlg.querySelector(".serep"),p2=dlg.querySelector(".serplot"),a2=dlg.querySelector(".serart");
           if(t2)t2.textContent=e0.epName||t2.textContent;
           if(!p2){p2=el("div","serplot","");p2.setAttribute("dir","auto");if(t2&&t2.parentNode)t2.parentNode.insertBefore(p2,t2.nextSibling);}
-          if(p2&&e0.plot)p2.textContent=e0.plot;
+          if(p2&&langClean(e0.plot))p2.textContent=langClean(e0.plot);
           if(a2)artChain(a2,[e0.thumb,(map&&map.__show)||"",it.logo],{initial:ini0,sizeOf:sz0});}
         tmdbEpStill(it,e0.season,e0.ep,function(u){
           if(!u)return;var a3=dlg.querySelector(".serart");if(!a3)return;
@@ -3422,9 +3433,17 @@ function episodesDialog(it,focusEp,fromDetail,season){
           var nm=String(e.epName||"").replace(/\s+/g," ").replace(/^ | $/g,"");
           if(!nm||/^(S\d+\s*E\d+|E\d+|EP\d+|Episode\s*\d+|الحلقة\s*\d+|حلقة\s*\d+)$/i.test(nm))nm=epFallbackName(num);
           var ttl=el("div","ept",nm);ttl.setAttribute("dir","auto");ttl.style.textAlign=isAR()?"right":"left";mid.appendChild(ttl);
-          if(e.plot){var pl=el("div","epp",e.plot);pl.setAttribute("dir","auto");
+          var eplot=langClean(e.plot);
+          if(eplot){var pl=el("div","epp",eplot);pl.setAttribute("dir","auto");
             pl.style.display="-webkit-box";pl.style.webkitBoxOrient="vertical";pl.style.webkitLineClamp="2";pl.style.overflow="hidden";
-            pl.style.textAlign=isAR()?"right":"left";mid.appendChild(pl);}else{c.className+=" nopp";}
+            pl.style.textAlign=isAR()?"right":"left";mid.appendChild(pl);}
+          else{
+            /* 0.9.102: no description in this page's language. The row keeps its
+               shape with a quiet line instead of a paragraph in the other one. */
+            c.className+=" nopp";
+            var ph=el("div","epp epph",I18N.t("No description in this language"));
+            ph.style.textAlign=isAR()?"right":"left";mid.appendChild(ph);
+          }
           if(e.dur)mid.appendChild(el("div","epd","("+fmtDur(e.dur)+")"));
           c.appendChild(mid);
           var es=epState(e);
@@ -3491,7 +3510,7 @@ function episodesDialog(it,focusEp,fromDetail,season){
           var x=map[e.season+"x"+e.ep];
           if(!x)return;
           if(!e.epName&&x.n){e.epName=x.n;e.title=x.n;var epn=e.ep?(" E"+e.ep):"";e.name=("S"+e.season+epn+"  "+x.n).replace(/\s+/g," ");changed=true;}
-          if(!e.plot&&x.s){e.plot=x.s;changed=true;}
+          if(!e.plot&&langOk(x.s)){e.plot=x.s;changed=true;}
           if(!e.thumb&&x.i){e.thumb=x.i;changed=true;}
         });
         var dlg=$("dialog");
@@ -3837,7 +3856,7 @@ function showDetail(it){
       if(!info)return;
       d._state.info=info;
       paintMeta();
-      plot.textContent=info.plot||info.description||"";
+      plot.textContent=langClean(String(info.plot||info.description||"").slice(0,400));
       placeMore();setTimeout(placeMore,60);setTimeout(placeMore,400);
       if(d._more&&info.genre)d._more(String(info.genre));
       var b=info.backdrop_path;b=Array.isArray(b)?b[0]:b;if(b){art(bg,b);wrap.classList.remove("nobd");wrap.classList.add("sharp");}
