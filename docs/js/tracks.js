@@ -231,6 +231,19 @@ function choose(kind,row){
 }
 function apply(){
   if(!S.v)return;var p=prefs(),l=list();
+  /* 0.9.102: a title that is Arabic plays its Arabic track first. Without this
+     the player took whatever the stream marked default, which is how an Arabic
+     film opened on "Audio English". A saved choice still wins over this. */
+  if(!S.applied.audio&&!p.audioLang&&l.audio.length>1){
+    try{
+      var it0=(window.player&&window.player.items&&window.player.items[window.player.idx])||null;
+      var nm0=String((it0&&it0.name)||"");
+      if(/[\u0600-\u06FF]/.test(nm0)){
+        var ar0=l.audio.filter(function(r){return r.lang==="ar";})[0];
+        if(ar0){S.applied.audio=true;S.want.audio="ar";}
+      }
+    }catch(e){}
+  }
   if(!S.applied.audio&&p.audioLang&&l.audio.length){
     var a=l.audio.filter(function(r){return r.lang===p.audioLang;})[0];
     if(a){S.applied.audio=true;S.want.audio=p.audioLang;}

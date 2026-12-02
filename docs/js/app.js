@@ -795,7 +795,12 @@ function ratingTxt(r,withSource){
 function setBarPct(pc){
   pc=Math.max(0,Math.min(100,Number(pc)||0));
   var rtl=isAR(),f=$("cfill"),k=$("cknob");
-  if(f){f.style.left=rtl?"auto":pc+"%";f.style.right=rtl?pc+"%":"auto";}
+  /* 0.9.102: the fill grows from the left edge; its width is set by the caller.
+     This used to move its left edge to the same percentage as well, so the bar
+     drew a second segment starting at the playhead - the blue mark that appeared
+     on pause and play, from the playhead to twice its position. Only the knob
+     follows the percentage now. */
+  if(f){f.style.left=rtl?"auto":"0";f.style.right=rtl?"0":"auto";}
   if(k){k.style.left=rtl?"auto":pc+"%";k.style.right=rtl?pc+"%":"auto";}
 }
 function metaBits(it,info,extra){
@@ -4689,7 +4694,7 @@ function scrubStep(dir){
   if(!scrub.on){scrub.on=true;scrub.t=v.currentTime||0;}
   scrub.typed="";
   scrub.t=Math.max(0,Math.min(v.duration-1,scrub.t+dir*scrub.step));
-  scrubShow();
+  scrubShow();scrubArm();
 }
 function scrubType(ch){
   var v=$("video");if(player.live||player.audio||!isFinite(v.duration)||!v.duration)return false;
@@ -4697,16 +4702,24 @@ function scrubType(ch){
   scrub.typed=typedDigits(scrub.typed+ch);
   var t=typedSecs(scrub.typed);
   if(t!=null)scrub.t=Math.max(0,Math.min(v.duration-1,t));
-  scrubShow();return true;
+  scrubShow();scrubArm();return true;
 }
 function scrubBackspace(){
   if(!scrub.typed)return false;
   scrub.typed=scrub.typed.slice(0,-1);
   var v=$("video"),t=typedSecs(scrub.typed);
   scrub.t=(t==null)?(v.currentTime||0):Math.max(0,Math.min(v.duration-1,t));
-  scrubShow();return true;
+  scrubShow();scrubArm();return true;
 }
-function scrubEnd(){scrub.on=false;scrub.streak=0;scrub.typed="";var cs=$("cscrub");if(cs)cs.style.display="none";}
+function scrubEnd(){scrub.on=false;scrub.streak=0;scrub.typed="";clearTimeout(scrub.idleT);var cs=$("cscrub");if(cs)cs.style.display="none";}
+/* 0.9.102: the cursor used to live for ever. Left on the bar it kept drawing the
+   fill at its own position while the timecode kept counting from the playhead, so
+   the bar showed two places at once and OK jumped to the old one. It now clears
+   itself after four seconds without a key. */
+function scrubArm(){
+  clearTimeout(scrub.idleT);
+  scrub.idleT=setTimeout(function(){if(scrub.on)scrubCancel();},4000);
+}
 function scrubCommit(){
   if(!scrub.on)return;var v=$("video"),t=scrub.t;scrubEnd();
   try{v.currentTime=t;}catch(e){}
@@ -4755,7 +4768,10 @@ function paintChips(){
   if(chN){
     var it=player.items[player.idx]||{},v3=chN.querySelector(".chv");
     if(v3)v3.textContent=I18N.t("Next episode");
-    chN.className="chip"+((hasNext()||(it.quran&&canNext()))?" on":"");
+    var hasNx=!!(hasNext()||(it.quran&&canNext()));
+    chN.className="chip"+(hasNx?" on":"");
+    /* 0.9.102: a film has no next episode, so the chip is not drawn at all */
+    chN.style.display=hasNx?"":"none";
   }
 }
 function firstChip(){
