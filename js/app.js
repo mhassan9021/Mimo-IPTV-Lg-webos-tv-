@@ -4689,7 +4689,7 @@ function scrubStep(dir){
   if(!scrub.on){scrub.on=true;scrub.t=v.currentTime||0;}
   scrub.typed="";
   scrub.t=Math.max(0,Math.min(v.duration-1,scrub.t+dir*scrub.step));
-  scrubShow();
+  scrubShow();scrubArm();
 }
 function scrubType(ch){
   var v=$("video");if(player.live||player.audio||!isFinite(v.duration)||!v.duration)return false;
@@ -4697,16 +4697,24 @@ function scrubType(ch){
   scrub.typed=typedDigits(scrub.typed+ch);
   var t=typedSecs(scrub.typed);
   if(t!=null)scrub.t=Math.max(0,Math.min(v.duration-1,t));
-  scrubShow();return true;
+  scrubShow();scrubArm();return true;
 }
 function scrubBackspace(){
   if(!scrub.typed)return false;
   scrub.typed=scrub.typed.slice(0,-1);
   var v=$("video"),t=typedSecs(scrub.typed);
   scrub.t=(t==null)?(v.currentTime||0):Math.max(0,Math.min(v.duration-1,t));
-  scrubShow();return true;
+  scrubShow();scrubArm();return true;
 }
-function scrubEnd(){scrub.on=false;scrub.streak=0;scrub.typed="";var cs=$("cscrub");if(cs)cs.style.display="none";}
+function scrubEnd(){scrub.on=false;scrub.streak=0;scrub.typed="";clearTimeout(scrub.idleT);var cs=$("cscrub");if(cs)cs.style.display="none";}
+/* 0.9.102: the cursor used to live for ever. Left on the bar it kept drawing the
+   fill at its own position while the timecode kept counting from the playhead, so
+   the bar showed two places at once and OK jumped to the old one. It now clears
+   itself after four seconds without a key. */
+function scrubArm(){
+  clearTimeout(scrub.idleT);
+  scrub.idleT=setTimeout(function(){if(scrub.on)scrubCancel();},4000);
+}
 function scrubCommit(){
   if(!scrub.on)return;var v=$("video"),t=scrub.t;scrubEnd();
   try{v.currentTime=t;}catch(e){}
