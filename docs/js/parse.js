@@ -102,7 +102,7 @@ function mapEpisodes(src,info,seriesId){
       else if(cSid)eid=cSid;
       else eid=cId;
       var eurl=dsrc?dsrc:(eid?(base+"/series/"+encodeURIComponent(src.user)+"/"+encodeURIComponent(src.pass)+"/"+eid+"."+ext):"");
-      out.push({id:"e"+(eid||e.id),season:+season,ep:epn?+epn:0,episode:epn?+epn:0,title:ttl,epName:ttl,thumb:ei.movie_image||"",rating:rate(ei.rating),dur:ei.duration||"",plot:ei.plot||"",name:nm.replace(/\s+/g," "),logo:"",cat:"S"+season,type:"episode",
+      out.push({id:"e"+(eid||e.id),season:+season,ep:epn?+epn:0,episode:epn?+epn:0,title:ttl,epName:ttl,thumb:ei.movie_image||"",rating:rate(ei.rating),dur:ei.duration||"",plot:String(ei.plot||ei.description||ei.overview||ei.plot_outline||e.plot||e.description||"").replace(/\s+/g," ").replace(/^ | $/g,""),name:nm.replace(/\s+/g," "),logo:"",cat:"S"+season,type:"episode",
         seriesId:seriesId,streamId:eid,url:eurl});
     });
   });

@@ -292,7 +292,7 @@ body.rtl .sp-plat .pl svg{margin-right:0;margin-left:9px}
 .epm{position:absolute;left:300px;top:10px;width:1100px}
 .epl{font-size:21px;color:#33d6c5;font-weight:700;margin-bottom:2px}
 .ept{font-size:26px;line-height:32px;height:32px;overflow:hidden;white-space:nowrap}
-.epp{font-size:19px;line-height:25px;height:50px;overflow:hidden;color:#9aa0b6;margin-top:4px}
+.epp{font-size:19px;line-height:25px;height:52px;overflow:hidden;color:#9aa0b6;margin-top:4px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;text-overflow:ellipsis}
 .epr2{position:absolute;right:28px;top:0;width:260px;height:132px;line-height:132px;font-size:24px;color:#c4c8d8;white-space:nowrap}
 .epst{position:absolute;top:0;right:150px;width:110px;text-align:right;color:#ffd166}
 .epd{position:absolute;top:0;right:0;width:122px;text-align:right}
@@ -1404,3 +1404,14 @@ body.rtl .row .strip{margin-right:0;margin-left:64px}
 #cchips .chip{flex:0 1 auto;min-width:0;max-width:430px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #cchips .chip .chv{overflow:hidden;text-overflow:ellipsis}
 #cscrub{max-width:calc(100% - 128px)}
+
+/* 0.9.96: the categories row is a row, not a panel. With two tiles it used to
+   draw a large empty rounded box next to them. */
+#app .catrow .catstrip{background:none;border:0;border-radius:0;padding:6px 56px 10px 56px}
+/* provider text keeps its own direction, so a full stop cannot jump to the front
+   of an English line on an Arabic page */
+#app .hero .info,#app .hero .info *{unicode-bidi:plaintext}
+#app .hero .meta,#app .hero .plot{unicode-bidi:plaintext;text-align:start}
+/* the progress bar fills from the start side in Arabic too */
+body.rtl #cfill{left:auto;right:0}
+body.rtl #cknob{left:auto;right:0;margin-left:0;margin-right:-10px}
