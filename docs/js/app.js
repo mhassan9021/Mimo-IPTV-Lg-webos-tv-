@@ -9,12 +9,13 @@ var lastFocus=null, rowState={defs:[],n:0};
    glyph shows up as an empty box on his TV. Every arrow is now a box with
    borders, made here and nowhere else. el() swaps any arrow character it is
    handed for the drawn one, so no screen can bring the character back. */
-var ARW_CH=/[\u25BE\u25BC\u25B8\u25B6\u203A\u2039\u2190\u2192\u2304\u275A]/;
+var ARW_CH=/[\u25BE\u25BC\u25B8\u25B6\u203A\u2039\u2190\u2192\u2304\u275A\u2715\u2716]/;
 function arw(kind){var s=document.createElement("span");s.className="arw "+kind;s.setAttribute("aria-hidden","true");return s;}
 function setPIco(btn,kind){if(!btn)return;btn.textContent="";btn.appendChild(arw(kind));}
 function arwKind(t){
   if(/[\u25BE\u25BC\u2304]/.test(t))return "down";
   if(/[\u275A]/.test(t))return "pause";
+  if(/[\u2715\u2716]/.test(t))return "x";
   if(/[\u2039\u2190]/.test(t))return "chev l";
   if(/[\u203A\u2192]/.test(t))return "chev r";
   return "play";
@@ -661,7 +662,7 @@ function heroMeta(it,info){
   if(info){
     var r=+(info.rating||info.rating_5based*2||0),rt0=ratingTxt(r);if(rt0)bits.push(rt0);
     var y=(info.releasedate||info.releaseDate||info.year||"").toString().slice(0,4);if(y)bits.push(y);
-    var du=info.duration||(info.episode_run_time?info.episode_run_time+" min":"");if(du)bits.push(du);
+    var du=info.duration||(info.episode_run_time?info.episode_run_time+" min":"");if(du)bits.push(fmtDur(du));
     if(info.genre)bits.push(String(info.genre).split(",").slice(0,2).map(genreName).join("، "));
   } else {var rt1=ratingTxt(it.rating);if(rt1)bits.push(rt1);}
   if(!bits.length&&it.cat)bits.push(it.cat);
@@ -792,7 +793,7 @@ function metaBits(it,info,extra){
   if(it.type)bits.push(typeLabel(it.type));
   if(y)bits.push(y);
   if(extra)bits.push(extra);
-  if(info.duration)bits.push(String(info.duration));
+  if(info.duration)bits.push(fmtDur(info.duration));
   var g=metaGenres(it,info);if(g)bits.push(g);
   var rt=ratingTxt(Parse.ratingOf(info),true);
   if(rt)bits.push(rt);
@@ -807,9 +808,7 @@ function movieMeta(it,info){
   }
   if(!y&&it.added){var d=new Date(it.added*1000);if(d.getFullYear()>1990)y=String(d.getFullYear());}
   if(!g&&it.cat)g=String(it.cat);
-  var m=String(du||"").match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
-  if(m){var hh=parseInt(m[1],10),mm=parseInt(m[2],10);du=(hh>0?hh+"h ":"")+(mm>0||hh===0?mm+"m":"");}
-  else if(du&&!/[a-z]/i.test(du))du="";
+  du=du?fmtDur(du):"";
   /* 0.9.84: a mixed-script line reverses itself in Arabic. Keep the genre only
      when it is Latin; an Arabic genre would drag the numbers out of order. */
   if(g&&!/[^\x00-\x7F]/.test(g))bits.push(g);
@@ -2301,7 +2300,7 @@ function livePageC(c){
   /* channel meta over the video, bottom right */
   var pvRow=el("div","pvrow"),pvLogo=el("div","pvlogo"),pvT=el("div","pvtt"),pvName=el("div","pvname",""),pvCat=el("div","pvcat","");
   pvT.appendChild(pvName);pvT.appendChild(pvCat);pvRow.appendChild(pvLogo);pvRow.appendChild(pvT);pv.appendChild(pvRow);
-  var pvNow=el("div","pvnow",""),pvNext=el("div","pvnext",""),pvHint=el("div","pvhint","OK  Watch      Hold OK  Options");
+  var pvNow=el("div","pvnow",""),pvNext=el("div","pvnext",""),pvHint=hintsBox([["OK","Watch"],["Hold OK","Options"]]);pvHint.className="pvhint hints";
   pv.appendChild(pvNow);pv.appendChild(pvNext);
   var favB=el("button","btn f sm lcfav","");favB.style.marginTop="14px";pv.appendChild(favB);pv.appendChild(pvHint);
   /* preview player: uses the one connection while browsing; OK switches to fullscreen cleanly */
@@ -2356,7 +2355,7 @@ function livePageC(c){
   si.className="f lq";si.id="live_q";si.type="text";
   si.setAttribute("placeholder",I18N.t("Search channels"));
   si.value=live.q||"";
-  var sClear=el("button","btn f sm lqclear","\u2715");
+  var sClear=el("button","btn f sm lqclear","");sClear.appendChild(arw("x"));
   sWrap.appendChild(si);sWrap.appendChild(sClear);colA.appendChild(sWrap);
   var applyQ=function(){
     var v=si.value;
@@ -2445,7 +2444,7 @@ function livePage(c){
   if(live.q){var cl=el("button","btn f lbtn","Clear search");cl.onclick=function(){live.q="";live.shown=60;render();var f=$("live_cat");if(f)f.focus({preventScroll:true});};bar.appendChild(cl);}
   var left=el("div","liveleft");w.appendChild(left);
   var pv=el("div","livepv");w.appendChild(pv);
-  var pvLogo=el("div","pvlogo"),pvName=el("div","pvname",""),pvCat=el("div","pvcat",""),pvNow=el("div","pvnow",""),pvNext=el("div","pvnext",""),pvHint=el("div","pvhint","OK  Watch      Hold OK  Favourite");
+  var pvLogo=el("div","pvlogo"),pvName=el("div","pvname",""),pvCat=el("div","pvcat",""),pvNow=el("div","pvnow",""),pvNext=el("div","pvnext",""),pvHint=hintsBox([["OK","Watch"],["Hold OK","Favourite"]]);pvHint.className="pvhint hints";
   [pvLogo,pvName,pvCat,pvNow,pvNext,pvHint].forEach(function(x){pv.appendChild(x);});
   var curIt=null;
   var showPv=function(it){
@@ -3252,7 +3251,7 @@ function episodesDialog(it,focusEp,fromDetail,season){
           var ttl=el("div","ept",nm);ttl.setAttribute("dir","auto");ttl.style.textAlign=isAR()?"right":"left";mid.appendChild(ttl);
           if(e.plot){var pl=el("div","epp",e.plot);pl.setAttribute("dir","auto");
             pl.style.display="-webkit-box";pl.style.webkitBoxOrient="vertical";pl.style.webkitLineClamp="2";pl.style.overflow="hidden";
-            pl.style.textAlign=isAR()?"right":"left";mid.appendChild(pl);}
+            pl.style.textAlign=isAR()?"right":"left";mid.appendChild(pl);}else{c.className+=" nopp";}
           if(e.dur)mid.appendChild(el("div","epd","("+fmtDur(e.dur)+")"));
           c.appendChild(mid);
           var es=epState(e);

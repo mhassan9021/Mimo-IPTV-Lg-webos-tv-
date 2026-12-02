@@ -1456,3 +1456,23 @@ body:not(.rtl) .eplist .ep .ept,body:not(.rtl) .eplist .ep .epp,body:not(.rtl) .
 .hints .ha{color:#a7adc2}
 .hints .hka{color:#5c6274;margin:0 10px}
 .hints .hsep{color:#5c6274;margin:0 18px}
+
+/* 0.9.99: the detail page mirrors with the layout in Arabic - poster on the
+   right, text on the left, shade from the same side. */
+body.rtl .det .art{left:auto;right:120px}
+body.rtl .det .txt{left:120px;right:auto}
+body.rtl .det .shade{background:linear-gradient(270deg,rgba(12,13,18,0.94) 25%,rgba(12,13,18,0.60))}
+/* the row chevron lives in the gutter, never on a card */
+.sedge{width:64px}
+.sedge .sg{width:56px;height:56px}
+.sedge .sg:after{width:16px;height:16px;border-right-width:5px;border-top-width:5px;margin:-9px 0 0 -11px}
+.sedge.l .sg:after{margin:-9px 0 0 -5px}
+/* a drawn X, same rule as the arrows */
+.arw.x{width:16px;height:16px;border:0;position:relative}
+.arw.x:before,.arw.x:after{content:"";position:absolute;left:0;top:6px;width:16px;height:3px;background:currentColor;border-radius:2px}
+.arw.x:before{transform:rotate(45deg)}
+.arw.x:after{transform:rotate(-45deg)}
+/* an episode row without a provider description is as tall as its content */
+#dialog.eps .ep.nopp{height:auto;min-height:0;padding-top:12px;padding-bottom:12px}
+#dialog.eps .ep.nopp .epm{max-width:62%}
+#dialog.eps .ep.nopp .epth{height:96px;width:170px}
