@@ -88,6 +88,8 @@ function build(){
     if(pl&&pl.hls&&pl.hls.levels){pl.hls.currentLevel=parseInt(qsel.value,10);}
   };
   bar.addEventListener("mouseenter",function(){clearTimeout(hideT);});
+  /* moving over the bar is real input, so it keeps the bar up; resting does not */
+  bar.addEventListener("mousemove",function(){if(bar&&bar.classList.contains("on"))schedule();});
   bar.addEventListener("mouseleave",function(){schedule();});
   return bar;
 }
@@ -154,7 +156,10 @@ function schedule(){
   clearTimeout(hideT);
   hideT=setTimeout(function(){
     if(!bar)return;
-    if(bar.matches(":hover"))return schedule();
+    /* 0.9.102: a pointer that merely rests over the bar used to keep it up for
+       ever - the hover check re-armed the timer each time it fired, so the bar
+       never went away unless the mouse was moved off it. Only real movement
+       keeps it now; a still pointer lets it go like any other idle input. */
     bar.classList.remove("on");
     if(A().hideCtl)A().hideCtl();
   },3500);
