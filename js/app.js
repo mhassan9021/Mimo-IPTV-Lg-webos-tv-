@@ -3245,8 +3245,6 @@ function episodesDialog(it,focusEp,fromDetail,season){
       favB.onclick=function(){Store.toggleFav(it);favB.textContent=Store.isFav(it)?"\u2665  "+I18N.t("In favourites"):"\u2661  "+I18N.t("Add to favourites");};
       acts.appendChild(favB);
       if(it._trailer){var trB=el("button","epact2 f","\u25B6  "+I18N.t("Trailer"));trB.onclick=function(){openTrailer(it);};acts.appendChild(trB);}
-      var backB=null;
-      acts.appendChild(backB);
       rail.appendChild(acts);
       var srows=el("div","epseasons");rail.appendChild(srows);
       var cap=el("div","epcap","");mainC.appendChild(cap);
