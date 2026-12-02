@@ -4755,7 +4755,10 @@ function paintChips(){
   if(chN){
     var it=player.items[player.idx]||{},v3=chN.querySelector(".chv");
     if(v3)v3.textContent=I18N.t("Next episode");
-    chN.className="chip"+((hasNext()||(it.quran&&canNext()))?" on":"");
+    var hasNx=!!(hasNext()||(it.quran&&canNext()));
+    chN.className="chip"+(hasNx?" on":"");
+    /* 0.9.102: a film has no next episode, so the chip is not drawn at all */
+    chN.style.display=hasNx?"":"none";
   }
 }
 function firstChip(){
