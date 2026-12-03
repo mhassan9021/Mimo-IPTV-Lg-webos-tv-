@@ -1673,3 +1673,41 @@ body.rtl #adhan .adswlab{left:0;right:0;text-align:right}
 #adhan .adswlab{font-size:18px;padding:9px 12px 8px}
 /* four tiles a row: the card is 1400 wide with 120 of left padding */
 #adhan .adsw{width:302px;height:170px;margin:0 16px 16px 0}
+/* ---- 0.9.107: the series page on one screen: backdrop, facts, Resume, season
+   chips, and the episode list itself, in Mimo's own colours. ---- */
+.serpage .txt{left:90px;top:96px;width:1180px}
+.serpage h1{font-size:52px;line-height:58px;margin-bottom:10px}
+.serpage .meta{font-size:24px;margin-bottom:16px}
+.serpage .plot{font-size:22px;line-height:30px;max-height:62px;margin-bottom:18px}
+.serbtns{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;margin:0 0 18px}
+.sbtn{display:flex;align-items:center;font:inherit;font-size:21px;padding:12px 22px;margin:0 14px 0 0;border-radius:10px;border:0;background:#1b1e29;color:#fff;white-space:nowrap}
+.sbtn.primary{background:#8d6bff;color:#fff}
+.sbtn:focus{outline:3px solid #fff;outline-offset:2px}
+body.rtl .sbtn{margin-right:0;margin-left:14px}
+.sepseasons{display:flex;margin-bottom:12px}
+.sepchip{font-size:18px;padding:8px 18px;border-radius:999px;border:0;background:#1b1e29;color:#cfd3e2;margin-right:10px;white-space:nowrap}
+.sepchip.on{background:#8d6bff;color:#fff}
+.sepchip:focus{outline:3px solid #fff;outline-offset:2px}
+body.rtl .sepchip{margin-right:0;margin-left:10px}
+.seplist{height:568px;overflow-y:auto;overflow-x:hidden;padding-right:6px}
+.seprow{display:flex;width:100%;height:136px;box-sizing:border-box;overflow:hidden;text-align:left;align-items:flex-start;background:transparent;border:0;padding:10px;border-radius:12px;color:#fff;margin:0 0 6px}
+.seprow.nextup{background:rgba(141,107,255,0.16)}
+.seprow:focus{outline:3px solid #fff;outline-offset:2px;background:rgba(255,255,255,0.09)}
+.septh{position:relative;width:196px;height:110px;flex:0 0 auto;border-radius:10px;background-color:#1b1e29;background-size:cover;background-position:center;margin-right:16px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#9aa0b4;overflow:hidden}
+.septx{flex:1;min-width:0;text-align:left}
+.sepline{display:flex;align-items:baseline}
+.sepnum{color:#33d6c5;font-weight:700;font-size:18px;margin-right:10px;white-space:nowrap}
+.septtl{font-size:21px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:560px}
+.sepdur{color:#9aa0b4;font-size:17px;margin-left:12px;white-space:nowrap}
+.sepnext{background:#8d6bff;color:#fff;font-size:14px;padding:2px 8px;border-radius:6px;margin-left:10px}
+.sepplot{color:#b9bfd0;font-size:17px;line-height:23px;max-height:46px;overflow:hidden;margin-top:5px}
+body.rtl .serpage .txt{text-align:right}
+body.rtl .septh{margin-right:0;margin-left:16px}
+body.rtl .septx{text-align:right}
+body.rtl .sepnum{margin-right:0;margin-left:10px}
+body.rtl .sepdur{margin-left:0;margin-right:12px}
+body.rtl .sepnext{margin-left:0;margin-right:10px}
+.seplist::-webkit-scrollbar{width:8px}
+.seplist::-webkit-scrollbar-track{background:rgba(255,255,255,0.05);border-radius:4px}
+.seplist::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.28);border-radius:4px}
+.septh .artini{font-size:34px;letter-spacing:0}

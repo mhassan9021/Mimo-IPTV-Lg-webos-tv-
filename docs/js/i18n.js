@@ -363,6 +363,7 @@ AR["BACK  Return"]="رجوع  رجوع";
 AR["BACK  Back to the series"]="رجوع  رجوع للمسلسل";
 AR["OK  Play        BACK  Return"]="موافق  تشغيل        رجوع  رجوع";
 AR["Season"]="الموسم";
+AR["This series has no episodes on this provider."]="لا توجد حلقات لهذا المسلسل على هذا المزود.";
 AR["Play"]="تشغيل";AR["Watch"]="مشاهدة";AR["Options"]="خيارات";AR["Favourite"]="المفضلة";AR["OK"]="موافق";AR["Hold OK"]="اضغط مطولا";AR["Return"]="رجوع";AR["Watched on/off"]="مشاهد/غير مشاهد";AR["to the series"]="إلى المسلسل";
 
 /* 0.9.94: headings and labels that were still English on the Arabic screens. */

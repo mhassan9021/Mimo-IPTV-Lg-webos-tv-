@@ -776,6 +776,11 @@ function metaGenres(it,info){
          string is a genre we know. */
       if(onlyGenres&&!isGenreName(g))return;
       g=genreName(g);
+      /* 0.9.107: one genre language per screen. A panel that names its genres in
+         Arabic used to put "مغامرة" in the middle of an English meta line (and a
+         Latin genre in the middle of an Arabic one). Keep only the genres
+         written in the language the app is showing. */
+      if(/[^\x00-\x7F]/.test(g)!==isAR())return;
       for(var i=0;i<gl.length;i++){if(nameKey(gl[i])===nameKey(g))return;}
       gl.push(g);
     });
@@ -3332,6 +3337,25 @@ function epFallbackTitle(seriesName,e){var t=seriesName+" - S"+e.season+" E"+(e.
    title and one line of facts at the left, the current episode under it with
    three actions, and the episode's still filling the right of the frame.
    More Episodes opens the season rail; Play starts the episode right here. */
+/* 0.9.107: the series page carries the whole show on one screen - backdrop,
+   title, facts, description, Resume, then the season chips and the episode
+   list itself, the way the reference app he pointed at does it. Mimo's own
+   look and colours, nothing borrowed but the shape. */
+/* a provider sends an episode length as seconds, as mm:ss, or as hh:mm:ss */
+function epDurTxt(e){
+  var d=String((e&&e.dur)||"").replace(/\s+/g,"");
+  if(!d)return "";
+  var hh=0,mm=0;
+  if(/^\d+$/.test(d)){var sec=+d;if(sec<60)return "";mm=Math.round(sec/60);}
+  else{
+    var m=/^(\d{1,3}):(\d{2})(?::(\d{2}))?$/.exec(d);
+    if(!m)return d;
+    if(m[3]){hh=+m[1];mm=+m[2];}else{mm=+m[1];}
+  }
+  if(hh>0)return hh+"h "+(mm<10?"0":"")+mm+"m";
+  if(mm>=60){return Math.floor(mm/60)+"h "+(mm%60<10?"0":"")+(mm%60)+"m";}
+  return mm+"m";
+}
 function seriesPage(it){
   var src=activeSource();setStatus("Loading episodes...");
   fetchT(Parse.xtreamApi(src,"get_series_info","&series_id="+encodeURIComponent(it.seriesId))).then(function(r){return r.json();}).then(function(info){
@@ -3343,52 +3367,98 @@ function seriesPage(it){
     (function(){var best=-1,bt=0;eps.forEach(function(e,i){var t=Store.lastSeen(e),pr=Store.progressOf(e),f=(pr&&pr.dur>0)?pr.pos/pr.dur:0;if(t&&(Store.watched(e)===true||f>0.01)&&t>bt){bt=t;best=i;}});
       if(best>=0){var pr2=Store.progressOf(eps[best]),f2=(pr2&&pr2.dur>0)?pr2.pos/pr2.dur:0;contIdx=(Store.watched(eps[best])===true||f2>0.99)?Math.min(best+1,eps.length-1):best;}})();
     var e0=eps[contIdx]||eps[0]||{};
+    var started=!!(Store.progressOf(e0)&&Store.progressOf(e0).pos>10);
+    var ini=(String(it.name||"").replace(/[^0-9A-Za-z\u0600-\u06FF]+/g," ").replace(/^\s+/,"").charAt(0)||"").toUpperCase();
+    var curSeason=(seasons.indexOf(e0.season)>=0)?e0.season:(seasons[0]||1);
+    var rowEls={},chipEls={},listBox=null;
+    function drawList(season){
+      if(!listBox)return;
+      listBox.textContent="";
+      if(!eps.length){
+        /* a panel can return a series with no episodes at all: say so instead of
+           leaving an empty black column under the season chips */
+        listBox.appendChild(el("div","sepdur",I18N.t("This series has no episodes on this provider.")));
+        return;
+      }
+      eps.forEach(function(e,i){
+        if(e.season!==season)return;
+        var row=el("button","seprow f"+(i===contIdx?" nextup":""));
+        var th=el("div","septh");artChain(th,[e.thumb],{initial:"S"+e.season});
+        row.appendChild(th);
+        var tx=el("div","septx");
+        var line=el("div","sepline");
+        line.appendChild(el("span","sepnum","S"+e.season+":E"+(e.ep<10?"0":"")+e.ep));
+        line.appendChild(el("span","septtl",e.epName||(I18N.t("Episode")+" "+(e.ep||1))));
+        var durTxt=epDurTxt(e);
+        if(durTxt)line.appendChild(el("span","sepdur",durTxt));
+        if(i===contIdx)line.appendChild(el("span","sepnext",I18N.t("Next up")));
+        tx.appendChild(line);
+        var pl=langClean(e.plot);
+        if(pl){var pd=el("div","sepplot",pl);pd.setAttribute("dir","auto");tx.appendChild(pd);}
+        row.appendChild(tx);
+        row.onclick=function(){closeDialog();play(eps,i);};
+        rowEls[e.season+"x"+e.ep]=row;
+        listBox.appendChild(row);
+      });
+    }
+    function drawChips(){
+      for(var k in chipEls){if(chipEls.hasOwnProperty(k))chipEls[k].className="sepchip f"+(+k===curSeason?" on":"");}
+    }
+    var d0=null;
     showDialog(function(d){
-      d.classList.add("ser");
+      d0=d;
+      d.classList.add("serpage");
       d._onBack=function(){closeDialog();};
-      var w=el("div","serwrap");d.appendChild(w);
-      var art0=el("div","serart");w.appendChild(art0);
-      var ini0=(String(it.name||"").replace(/[^0-9A-Za-z\u0600-\u06FF]+/g," ").replace(/^\s+/,"").charAt(0)||"").toUpperCase();
-      var sz0=function(u){return u===it.logo?"contain":"cover";};
-      artChain(art0,[e0.thumb,it.logo],{initial:ini0,sizeOf:sz0});
-      /* 0.9.99: Back sits at the top right of the page, as on every other page */
-      var backTop=el("button","serback f",(document.documentElement.dir==="rtl"||document.body.classList.contains("rtl")?"\u203A":"\u2039")+"  "+I18N.t("Back"));
-      backTop.onclick=function(){var ev=document.createEvent("Event");ev.initEvent("keydown",true,true);ev.keyCode=Nav.KEY.BACK;ev.which=Nav.KEY.BACK;document.dispatchEvent(ev);};w.appendChild(backTop);
-      var L=el("div","serleft");w.appendChild(L);
-      var lg=el("div","serlogo",String(it.name||"").replace(/\u2011/g,"-").replace(/-/g,"\u2011"));
-      var _nm=String(it.name||"");if(_nm.length>34)lg.className="serlogo xlong";else if(_nm.length>22)lg.className="serlogo long";L.appendChild(lg);
-      var metaL=el("div","sermeta",metaBits(it,ii,(seasons.length?countTxt(seasons.length,"Season","Seasons","season"):"")).join(" \u00B7 "));L.appendChild(metaL);
-      var eTitle=el("div","serep",e0.epName||(I18N.t("Episode")+" "+(e0.ep||1)));eTitle.setAttribute("dir","auto");L.appendChild(eTitle);
-      var ep0=el("div","serplot",langClean(e0.plot));ep0.setAttribute("dir","auto");L.appendChild(ep0);
+      var bg=el("div","bg"),sh=el("div","shade"),ar=el("div","art"),tx=el("div","txt");
+      artChain(bg,[e0.thumb,it.logo],{initial:ini});
+      artChain(ar,[it.logo,e0.thumb],{initial:ini,sizeOf:function(u){return u===it.logo?"contain":"cover";}});
+      var wrap=el("div","det nobd serwrap");wrap.appendChild(bg);wrap.appendChild(sh);wrap.appendChild(ar);wrap.appendChild(tx);d.appendChild(wrap);
+      tx.appendChild(el("h1","",it.name||""));
+      tx.appendChild(el("div","meta",metaBits(it,ii,(seasons.length?countTxt(seasons.length,"Season","Seasons","season"):"")).join(" \u00B7 ")));
+      var pl0=langClean(e0.plot||ii.plot||"");
+      var plot=el("div","plot",pl0);plot.setAttribute("dir","auto");tx.appendChild(plot);
       var btns=el("div","serbtns");
-      var playB=el("button","sbtn f primary","\u25B6  "+I18N.t("Play")+" "+I18N.t("Season")+" "+e0.season+": "+I18N.t("Episode")+" "+e0.ep);
-      playB.onclick=function(){closeDialog();play(eps,contIdx);};
-      btns.appendChild(playB);
-      var moreB=el("button","sbtn f","\u2261  "+I18N.t("More Episodes"));
-      moreB.onclick=function(){episodesDialog(it,e0.id,true);};
-      btns.appendChild(moreB);
+      /* 0.9.107: a panel can return a series with no episodes at all. There is
+         nothing to play then, so the page shows no Play button instead of one
+         reading "Sundefined:Eundefined". */
+      var playB=null;
+      if(eps.length){
+        playB=el("button","sbtn f primary","\u25B6  "+(started?I18N.t("Resume"):I18N.t("Play"))+"  S"+e0.season+":E"+(e0.ep<10?"0":"")+e0.ep);
+        playB.onclick=function(){closeDialog();play(eps,contIdx);};
+        btns.appendChild(playB);
+      }
+      var favB=el("button","sbtn f",Store.isFav(it)?"\u2665  "+I18N.t("In favourites"):"\u2661  "+I18N.t("My List"));
+      favB.onclick=function(){Store.toggleFav(it);favB.textContent=Store.isFav(it)?"\u2665  "+I18N.t("In favourites"):"\u2661  "+I18N.t("My List");};
+      btns.appendChild(favB);
       var likeB=el("button","sbtn f","\u25A6  "+I18N.t("More Like This"));
       likeB.onclick=function(){var sims=similarTo(it,"");closeDialog();openGrid(I18N.t("More Like This"),sims,true,false);};
       btns.appendChild(likeB);
-      var favB=el("button","sbtn f",Store.isFav(it)?"\u2665  "+I18N.t("In favourites"):"\u2661  "+I18N.t("Add to favourites"));
-      favB.onclick=function(){Store.toggleFav(it);favB.textContent=Store.isFav(it)?"\u2665  "+I18N.t("In favourites"):"\u2661  "+I18N.t("Add to favourites");};
-      btns.appendChild(favB);
-      L.appendChild(btns);
-      d.appendChild(hintsBox([["OK","Play"],["Back","Return"]]));
-      setTimeout(function(){playB.focus({preventScroll:true});},30);
+      tx.appendChild(btns);
+      var chips=el("div","sepseasons");
+      seasons.forEach(function(sn){
+        var c=el("button","sepchip f"+(sn===curSeason?" on":""));
+        c.textContent=I18N.t("Season")+" "+sn;
+        c.onclick=function(){curSeason=sn;drawChips();drawList(sn);};
+        chipEls[sn]=c;chips.appendChild(c);
+      });
+      tx.appendChild(chips);
+      listBox=el("div","seplist");tx.appendChild(listBox);
+      drawList(curSeason);
+      d.appendChild(hintsBox([["OK","Play"],["Back",""]]));
+      setTimeout(function(){(playB||favB).focus({preventScroll:true});},30);
+      d._fill=function(map){
+        if(!map)return;
+        var ch=false;
+        eps.forEach(function(e){var x=map[e.season+"x"+e.ep];if(!x)return;if(!e.epName&&x.n){e.epName=x.n;ch=true;}if(!e.plot&&langOk(x.s)){e.plot=x.s;ch=true;}if(!e.thumb&&x.i){e.thumb=x.i;ch=true;}});
+        if(ch)drawList(curSeason);
+        var u=map[e0.season+"x"+e0.ep]&&map[e0.season+"x"+e0.ep].i;
+        if(u)artChain(bg,[u,e0.thumb,it.logo],{initial:ini});
+      };
     });
     if(eps.some(function(e){return !e.epName||!e.plot||!e.thumb;})){
       lookupEpData(it.name,function(map){
-        if(!map)return;var dlg=$("dialog");if(!dlg||dlg.classList.contains("hidden")||!dlg.classList.contains("ser"))return;
-        var ch=false;eps.forEach(function(e){var x=map[e.season+"x"+e.ep];if(!x)return;if(!e.epName&&x.n){e.epName=x.n;ch=true;}if(!e.plot&&langOk(x.s)){e.plot=x.s;ch=true;}if(!e.thumb&&x.i){e.thumb=x.i;ch=true;}});
-        if(ch&&e0){var t2=dlg.querySelector(".serep"),p2=dlg.querySelector(".serplot"),a2=dlg.querySelector(".serart");
-          if(t2)t2.textContent=e0.epName||t2.textContent;
-          if(!p2){p2=el("div","serplot","");p2.setAttribute("dir","auto");if(t2&&t2.parentNode)t2.parentNode.insertBefore(p2,t2.nextSibling);}
-          if(p2&&langClean(e0.plot))p2.textContent=langClean(e0.plot);
-          if(a2)artChain(a2,[e0.thumb,(map&&map.__show)||"",it.logo],{initial:ini0,sizeOf:sz0});}
-        tmdbEpStill(it,e0.season,e0.ep,function(u){
-          if(!u)return;var a3=dlg.querySelector(".serart");if(!a3)return;
-          artChain(a3,[u,e0.thumb,it.logo],{initial:ini0,sizeOf:function(x){return x===it.logo?"contain":"cover";}});});
+        var dlg=$("dialog");if(!dlg||dlg.classList.contains("hidden")||!dlg._fill)return;
+        dlg._fill(map);
       });
     }
   }).catch(function(){setStatus("Could not load episodes.");});
@@ -3848,6 +3918,7 @@ function showDetail(it){
     var fav=btn(tx,Store.isFav(it)?I18N.t("\u2665 In favourites"):I18N.t("\u2661 Add to favourites"),function(){Store.toggleFav(it);fav.textContent=Store.isFav(it)?I18N.t("\u2665 In favourites"):I18N.t("\u2661 Add to favourites");});
     btn(tx,"Back",function(){backNav();});
     castBox=el("div","castwrap");castBox.style.display="none";tx.appendChild(castBox);
+    d.appendChild(hintsBox([["OK","Open"],["Back",""]]));
     var more=el("div","more");more.appendChild(el("h3","","More like this"));var mstrip=el("div","mstrip");more.appendChild(mstrip);wrap.appendChild(more);
     var placeMore=function(){
       try{
@@ -3860,13 +3931,19 @@ function showDetail(it){
           var cb=tx.offsetTop+castBox.offsetTop+castBox.offsetHeight+22;
           if(cb>bottom)bottom=cb;
         }
-        /* the poster stands at the right of the text column: never place the strip over it */
-        var ab=ar.offsetTop+ar.offsetHeight+24;if(ab>bottom)bottom=ab;
+        /* 0.9.107: the strip is 1150 wide and ends left of the poster, so it may
+           sit straight under the buttons; waiting for the poster's bottom left a
+           tall empty band on movies with no cast row. */
         var room=1080-bottom-18;
         if(room<130){more.style.display="none";return;}
         more.style.display="block";
         more.style.top=Math.round(bottom)+"px";more.style.bottom="auto";
-        mstrip.style.height=Math.min(296,Math.round(room))+"px";
+        /* 0.9.107: the OK/Back hint line sits at the bottom of the dialog. On a
+           movie with a cast row the strip used to grow over it and hide the only
+           remote guidance on the page, so it now stops above the hint line. */
+        var avail=1026-Math.round(bottom)-40;
+        if(avail<200){more.style.display="none";return;}
+        mstrip.style.height=Math.min(296,avail)+"px";
       }catch(e){}
     };
     setTimeout(placeMore,30);setTimeout(placeMore,300);setTimeout(placeMore,900);setTimeout(placeMore,1500);
