@@ -4621,13 +4621,20 @@ function planeDiag(w,h,ps){
     var d=document.getElementById("pdiag");if(!d)return;
     var v=document.getElementById("video");
     var r=v.getBoundingClientRect();
-    d.textContent="window "+window.innerWidth+"x"+window.innerHeight+"  screen "+((window.screen&&window.screen.width)||0)+"x"+((window.screen&&window.screen.height)||0)+"  dpr "+(window.devicePixelRatio||1)+"  plane scale "+ps+"  video box "+Math.round(r.width)+"x"+Math.round(r.height)+" at "+Math.round(r.left)+","+Math.round(r.top);
+    d.textContent="window "+window.innerWidth+"x"+window.innerHeight+"  screen "+((window.screen&&window.screen.width)||0)+"x"+((window.screen&&window.screen.height)||0)+"  dpr "+(window.devicePixelRatio||1)+"  plane scale "+ps+"  video box "+Math.round(r.width)+"x"+Math.round(r.height)+" at "+Math.round(r.left)+","+Math.round(r.top)+"  player "+(document.getElementById("player").style.transform||"none");
     d.style.display="block";
     clearTimeout(planeDiag.t);planeDiag.t=setTimeout(function(){d.style.display="none";},20000);
   }catch(e){}
 }
 function applyAspect(){
-  var v=$("video"),a=aspectKey(),W=1920,H=1080,r=(v.videoWidth&&v.videoHeight)?v.videoWidth/v.videoHeight:16/9,w=W,h=H;
+  var v=$("video"),a=aspectKey(),W=1920,H=1080;
+  /* 0.9.115: a stream that reports the same width and height, or none at all,
+     is not square: it has not told us its shape yet, and believing it made the
+     picture a square box in the middle of the screen. Those reports take the
+     screen shape instead. */
+  var r=16/9;
+  if(v.videoWidth&&v.videoHeight&&v.videoWidth!==v.videoHeight)r=v.videoWidth/v.videoHeight;
+  var w=W,h=H;
   if(a==="fit"){if(r>W/H){h=W/r;}else{w=H*r;}}
   else if(a==="fill"){if(r>W/H){w=H*r;}else{h=W/r;}}
   else if(a==="zoom"){if(r>W/H){h=W/r;}else{w=H*r;}w*=1.25;h*=1.25;}
@@ -4643,10 +4650,17 @@ function applyAspect(){
      viewport then draws a 1924 pixel box across half the screen, which is the
      split picture he photographed. Scale the box by the panel to viewport
      ratio so the plane lands on the screen whatever the set reports. */
-  var ps=1,iw=window.innerWidth||0,sw=(window.screen&&window.screen.width)||0;
-  try{if((window.luna||window.tizen)&&sw>0&&iw>0&&sw>iw*1.05)ps=sw/iw;}catch(e){}
-  v.style.width=(Math.round(w*ps)+4)+"px";v.style.height=(Math.round(h*ps)+4)+"px";
-  v.style.left=(Math.round((W-w)/2*ps)-2)+"px";v.style.top=(Math.round((H-h)/2*ps)-2)+"px";
+  /* 0.9.115: his set reports a 1920 by 1080 window with a pixel ratio of 2, so
+     the panel is 3840 by 2160 and the plane was drawn from the element box at
+     one CSS pixel to one panel pixel, putting a 1924 pixel box across half the
+     panel. The box, and the player view that carries the controls, take the
+     pixel ratio on a set that reports one above 1. */
+  var ps=1;
+  try{var dpr=window.devicePixelRatio||1;if((window.luna||window.tizen)&&dpr>1.05)ps=dpr;}catch(e){}
+  var plEl=document.getElementById("player");
+  if(plEl){plEl.style.transformOrigin="0 0";plEl.style.transform=(ps>1?("scale("+ps+")"):"none");}
+  v.style.width=(Math.round(w)+4)+"px";v.style.height=(Math.round(h)+4)+"px";
+  v.style.left=(Math.round((W-w)/2)-2)+"px";v.style.top=(Math.round((H-h)/2)-2)+"px";
   planeDiag(w,h,ps);
 }
 (function(){var v=document.getElementById("video");if(v){v.addEventListener("loadedmetadata",applyAspect);v.addEventListener("resize",applyAspect);}})();
