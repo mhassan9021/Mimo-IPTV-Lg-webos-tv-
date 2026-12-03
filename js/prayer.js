@@ -520,11 +520,11 @@ function prayerPage(c){
   if(window.__prayTick){clearInterval(window.__prayTick);window.__prayTick=0;}
   var w=el("div","praypage");
   var head=el("div","pphead");
-  head.appendChild(el("div","ppmark","\u263D"));
+  /* 0.9.110: the two crescent marks that sat at the left and right ends of the
+     header are gone. He circled both and asked for them to be removed. */
   var tt=el("div","ppttl");tt.appendChild(el("h1","",I18N.t("Prayer times")));
   var ci=city();tt.appendChild(el("div","ppcity","\u25C9  "+cityLabel(ci)+(I18N.lang()==="ar"?"":" \u00B7 "+ci[1])));
   head.appendChild(tt);
-  head.appendChild(el("div","ppmark l","\u263D"));
   /* 0.9.88: no floating back or gear over the header. The remote BACK key returns to Quran. */
   w.appendChild(head);
   w.className="praypage pd-"+period();

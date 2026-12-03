@@ -318,7 +318,7 @@ body.rtl .sp-plat .pl svg{margin-right:0;margin-left:9px}
 .btn.danger{background:#d9344a;color:#fff}
 .btn.danger:focus{outline:4px solid #fff}
 
-.det .art{display:block;left:1470px;top:48px;width:360px;height:548px}
+.det .art{display:block;left:1380px;top:36px;width:460px;height:700px}
 .det .bg{filter:blur(30px) brightness(.4)}
 .det.sharp .bg{filter:blur(34px) brightness(.42)}
 .det .shade{background:linear-gradient(90deg,rgba(12,13,18,0.97) 0%,rgba(12,13,18,0.95) 42%,rgba(12,13,18,0.55) 72%,rgba(12,13,18,0.30) 100%),linear-gradient(0deg,rgba(12,13,18,0.97) 10%,rgba(12,13,18,0.00) 55%)}
@@ -1717,7 +1717,10 @@ body.rtl .sepnext{margin-left:0;margin-right:10px}
 .epchip:focus{outline:3px solid #fff;outline-offset:2px}
 #eppanel{position:absolute;right:0;top:0;bottom:0;width:560px;background:rgba(10,11,16,0.97);padding:26px 0;overflow-y:auto;overflow-x:hidden;z-index:6;box-shadow:-20px 0 44px rgba(0,0,0,0.55)}
 #eppanel h3{font-size:25px;margin:0 28px 14px;color:#33d6c5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.eprow{display:flex;align-items:center;width:100%;text-align:left;background:none;border:0;color:#fff;font:inherit;font-size:20px;padding:14px 28px;white-space:nowrap;overflow:hidden}
+.eprow{display:flex;align-items:center;width:100%;text-align:left;background:none;border:0;color:#fff;font:inherit;font-size:20px;padding:8px 24px;white-space:nowrap;overflow:hidden}
+.epthumb{position:relative;flex:0 0 auto;width:132px;height:74px;border-radius:8px;overflow:hidden;margin-right:14px;background:#1b1e29;background-size:cover;background-position:center;background-repeat:no-repeat}
+.epthumb .artini{font-size:22px}
+body.rtl .epthumb{margin-right:0;margin-left:14px}
 .eprow.on{background:rgba(141,107,255,0.22)}
 .eprow:focus{outline:none;background:rgba(255,255,255,0.15);box-shadow:inset 4px 0 0 #8d6bff}
 .epnum{color:#33d6c5;font-weight:700;margin-right:14px;flex:0 0 auto}
@@ -1754,3 +1757,9 @@ body.rtl .mchk{margin-left:0;margin-right:14px}
 #moremenu::-webkit-scrollbar{width:8px}
 .mbox::-webkit-scrollbar{width:8px}
 .mbox::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.25);border-radius:4px}
+/* 0.9.110: the Back button sits apart from the action buttons so it is not
+   picked by mistake when reaching for Play. */
+.serpage .backbtn{margin-left:26px;background:#2a2e3d}
+.serpage .backbtn .bchev{display:inline-block;font-size:1.15em;line-height:1;margin-right:10px;vertical-align:-2px}
+body.rtl .serpage .backbtn{margin-left:0;margin-right:26px}
+body.rtl .serpage .backbtn .bchev{margin-right:0;margin-left:10px}
