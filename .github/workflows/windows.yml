@@ -8,6 +8,8 @@ on:
       - '.github/workflows/windows.yml'
       - 'index.html'
       - 'js/**'
+      - 'css/**'
+      - 'assets/**'
   workflow_dispatch:
 
 jobs:
