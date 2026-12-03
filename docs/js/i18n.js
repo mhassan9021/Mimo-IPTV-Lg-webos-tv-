@@ -364,6 +364,19 @@ AR["BACK  Back to the series"]="رجوع  رجوع للمسلسل";
 AR["OK  Play        BACK  Return"]="موافق  تشغيل        رجوع  رجوع";
 AR["Season"]="الموسم";
 AR["This series has no episodes on this provider."]="لا توجد حلقات لهذا المسلسل على هذا المزود.";
+AR["Picture"]="الصورة";
+AR["Force 16:9"]="إجبار 16:9";
+AR["Force 4:3"]="إجبار 4:3";
+AR["Subtitle style"]="شكل الترجمة";
+AR["Sleep timer"]="مؤقت النوم";
+AR["Restart from beginning"]="من البداية";
+AR["All episodes"]="كل الحلقات";
+AR["Fix audio / picture sync"]="ضبط الصوت مع الصورة";
+AR["Re-align now"]="أعد الضبط الآن";
+AR["End of episode"]="نهاية الحلقة";
+AR["min"]="دقيقة";
+AR["Picture and sound re-aligned"]="تم ضبط الصوت مع الصورة";
+AR["This starts the picture and the sound again together at the spot you are on, which fixes sound that drifted away after a seek or after a long time playing. Mimo cannot move the sound ahead of the picture or behind it by a fixed amount: the TV plays both from one stream, so they move together."]="هذا يعيد تشغيل الصورة والصوت معاً من الموضع الذي أنت فيه، فيصلح صوتاً انزاح بعد التقديم أو بعد مشاهدة طويلة. لا يستطيع ميمو تقديم الصوت على الصورة أو تأخيره عنها بمقدار ثابت: التلفاز يشغّل الاثنين من بث واحد، فيتحركان معاً.";
 AR["Play"]="تشغيل";AR["Watch"]="مشاهدة";AR["Options"]="خيارات";AR["Favourite"]="المفضلة";AR["OK"]="موافق";AR["Hold OK"]="اضغط مطولا";AR["Return"]="رجوع";AR["Watched on/off"]="مشاهد/غير مشاهد";AR["to the series"]="إلى المسلسل";
 
 /* 0.9.94: headings and labels that were still English on the Arabic screens. */

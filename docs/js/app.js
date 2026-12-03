@@ -4169,7 +4169,7 @@ function play(items,idx){
   /* 0.9.74: stop the old item while the player still points at it, so its own
      position is saved to it and not carried into the episode being opened. */
   stopMedia();
-  closeEpPanel();
+  closeEpPanel();closeMore();
   player.items=items;player.idx=idx;stopNextUp();
   var it=items[idx],v=$("video");
   $("player").classList.remove("hidden");
@@ -4976,8 +4976,121 @@ function epPanelKey(e){
   if(k===K.LEFT||k===K.RIGHT)return true;
   return false;
 }
+/* 0.9.109: the player's More menu. It gathers what used to sit behind three
+   separate buttons - the picture shape, the subtitle style, the sleep timer,
+   start over, all episodes and the next episode - into one card, and adds a
+   re-align for sound that drifted away from the picture. */
+var mmP={on:false,page:"main"};
+function mmEl(){return $("moremenu");}
+function closeMore(){
+  mmP.on=false;mmP.page="main";
+  var m=mmEl();if(!m)return;
+  m.classList.add("hidden");m.textContent="";
+}
+function mmHead(box,txt){box.appendChild(el("div","mh",txt));}
+function mmNote(box,txt){box.appendChild(el("div","mnote",txt));}
+function mmRow(box,label,value,fn,checked){
+  var b=el("button","mrow f");
+  b.appendChild(el("span","mlab",label));
+  if(value)b.appendChild(el("span","mval",value));
+  if(checked)b.appendChild(el("span","mchk","\u2713"));
+  b.onclick=fn;box.appendChild(b);return b;
+}
+function subStyleTxt(){
+  try{var c=Tracks.styleOf();return c.color[1]+" \u00B7 "+c.size[1];}catch(e){return "";}
+}
+function sleepTxt(){
+  if(player.sleepM==="ep")return I18N.t("End of episode");
+  if(player.sleepAt){
+    var m2=Math.ceil((player.sleepAt-Date.now())/60000);
+    if(m2>0)return m2+" "+I18N.t("min");
+  }
+  return I18N.t("Off");
+}
+/* The picture and the sound come out of one element, so the only way to bring
+   them back together is to make the decoder start the pair again at the spot
+   you are on. That fixes drift; it cannot add a fixed offset. */
+function resyncNow(){
+  var v=$("video");if(!v)return;
+  try{
+    var t=v.currentTime;
+    if(isFinite(t)&&t>=0)v.currentTime=t+0.04;
+    var q=v.play();if(q&&q.catch)q.catch(function(){});
+  }catch(e){}
+  osd(I18N.t("Picture and sound re-aligned"),true);
+}
+function renderMore(){
+  var m=mmEl();if(!m)return;
+  m.textContent="";
+  var box=el("div","mbox");m.appendChild(box);
+  var it=curItem(),yr=(it.year?(" ("+it.year+")"):"");
+  box.appendChild(el("div","mtitle",(it.show||cleanName(it.name)||"")+yr));
+  if(mmP.page==="main"){
+    mmHead(box,I18N.t("Picture"));
+    var ak=aspectKey();
+    ASPECTS.forEach(function(r){
+      var on=String(r[0])===String(ak);
+      mmRow(box,I18N.t(r[1]),"",function(){Store.setPref("aspect",aspectPref(r[0]));applyAspect();renderMore();},on);
+    });
+    mmHead(box,I18N.t("More"));
+    mmRow(box,I18N.t("Subtitle style"),subStyleTxt(),function(){closeMore();openTracks("style");});
+    mmRow(box,I18N.t("Fix audio / picture sync"),"",function(){mmP.page="sync";renderMore();});
+    mmRow(box,I18N.t("Sleep timer"),sleepTxt(),function(){mmP.page="sleep";renderMore();});
+    mmRow(box,I18N.t("Restart from beginning"),"",function(){
+      closeMore();
+      var v=$("video");
+      if(v&&!player.live&&isFinite(v.duration)){
+        try{v.currentTime=0;var q=v.play();if(q&&q.catch)q.catch(function(){});}catch(e){}
+        updateCtl();osd(I18N.t("Start over"),true);
+      }
+    });
+    if(epItems().length>1)mmRow(box,I18N.t("All episodes"),"",function(){closeMore();openEpPanel();});
+    if(hasNext())mmRow(box,I18N.t("Next episode"),"",function(){closeMore();playNextItem();});
+  } else if(mmP.page==="sync"){
+    mmHead(box,I18N.t("Fix audio / picture sync"));
+    mmRow(box,I18N.t("Re-align now"),"",function(){resyncNow();closeMore();});
+    mmNote(box,I18N.t("This starts the picture and the sound again together at the spot you are on, which fixes sound that drifted away after a seek or after a long time playing. Mimo cannot move the sound ahead of the picture or behind it by a fixed amount: the TV plays both from one stream, so they move together."));
+    mmRow(box,I18N.t("Back"),"",function(){mmP.page="main";renderMore();});
+  } else if(mmP.page==="sleep"){
+    mmHead(box,I18N.t("Sleep timer"));
+    mmRow(box,I18N.t("Off"),"",function(){setSleep(0);closeMore();},!player.sleepAt&&player.sleepM!=="ep");
+    [15,30,45,60,90,120].forEach(function(v2){
+      mmRow(box,v2+" "+I18N.t("min"),"",function(){setSleep(v2);closeMore();});
+    });
+    mmRow(box,I18N.t("End of episode"),"",function(){setSleep("ep");closeMore();},player.sleepM==="ep");
+    mmRow(box,I18N.t("Back"),"",function(){mmP.page="main";renderMore();});
+  }
+  var f=box.querySelector(".mrow");
+  if(f){try{f.focus({preventScroll:true});}catch(e){f.focus();}}
+}
+function openMore(){
+  var m=mmEl();if(!m)return;
+  mmP.on=true;mmP.page="main";
+  m.classList.remove("hidden");
+  renderMore();
+  hideCtl();
+}
+function moreKey(e){
+  var m=mmEl();if(!m)return false;
+  var k=e.keyCode,rows=[].slice.call(m.querySelectorAll(".mrow")),a=document.activeElement,ix=rows.indexOf(a);
+  if(k===K.BACK||k===K.ESC||k===K.BKSP||k===K.STOP){
+    if(mmP.page!=="main"){mmP.page="main";renderMore();}else closeMore();
+    return true;
+  }
+  if(k===K.UP||k===K.DOWN){
+    var n=ix+(k===K.DOWN?1:-1);
+    if(ix<0)n=0;
+    if(n<0)n=0;if(n>rows.length-1)n=rows.length-1;
+    if(rows[n]){try{rows[n].focus({preventScroll:true});rows[n].scrollIntoView({block:"nearest"});}catch(e){rows[n].focus();}}
+    return true;
+  }
+  if(k===K.ENTER){if(ix>=0&&rows[ix])rows[ix].click();return true;}
+  if(k===K.LEFT||k===K.RIGHT)return true;
+  return false;
+}
 function playerKey(e){
   var v=$("video"),k=e.keyCode,tp=$("tracks"),ai=document.activeElement&&document.activeElement.tagName==="INPUT";
+  if(mmP.on&&moreKey(e))return true;
   if(epP.on&&epPanelKey(e))return true;
   if(!tp.classList.contains("hidden")){
     if(k===K.BACK||k===K.ESC||(k===K.BKSP&&!ai)){tracksBack();return true;}
@@ -5179,6 +5292,7 @@ $("ccbtn").onclick=function(){openTracks();};
 $("c_rw").onclick=function(){seekBy(-10);};$("c_ff").onclick=function(){seekBy(10);};$("c_pp").onclick=togglePlay;
 $("c_nx").onclick=function(){playNextItem();};
 var epBtn=$("c_ep");if(epBtn)epBtn.onclick=function(){if(epP.on)closeEpPanel();else openEpPanel();};
+var mmBtn=$("c_more");if(mmBtn)mmBtn.onclick=function(){if(mmP.on)closeMore();else openMore();};
 if($("c_pv"))$("c_pv").onclick=function(){playPrev();};
 if($("c_rs"))$("c_rs").onclick=function(){var v=$("video");if(player.live||!isFinite(v.duration))return;try{v.currentTime=0;var q=v.play();if(q&&q.catch)q.catch(function(){});}catch(e){}updateCtl();osd(I18N.t("Start over"),true);};
 var swk=$("sw_keep");if(swk)swk.onclick=function(){hideSleepWarn();setSleep(60);osd("Sleep timer snoozed: 1 hour more",true);};
