@@ -977,6 +977,11 @@ body.rtl .row .card .t{text-align:right}
 .hero h1{font-size:58px;line-height:66px;max-height:132px;margin-bottom:12px}
 .hero .meta{font-size:23px;margin-bottom:22px}
 .hero .tag{margin-bottom:10px}
+/* 0.9.110: a long title and a long plot used to push Play and More info out of
+   the hero band, and the category row drew on top of them. The plot is capped at
+   two lines and the block starts a little higher, so the band always holds. */
+.hero .info{top:112px}
+.hero .plot{max-height:64px;margin-bottom:18px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
 /* ---- 0.9.70: the bottom bar in Mimo's own style: the brand purple-to-teal
    progress, soft round icon buttons, elapsed on the left and time left on the
