@@ -34,6 +34,10 @@ function build(){
   if(bar)return bar;
   var p=document.getElementById("player");if(!p)return null;
   bar=el("div");bar.id="mbar";bar.setAttribute("tabindex","-1");
+  /* 0.9.113: the bar is the same bar in both languages. He asked for it: the
+     controls keep their order and the progress line fills from the left in
+     Arabic too, so the whole bar is pinned to left-to-right. */
+  bar.setAttribute("dir","ltr");
   seek=document.createElement("input");seek.type="range";seek.className="mseek";seek.min=0;seek.max=1000;seek.value=0;seek.tabIndex=-1;
   bar.appendChild(seek);
   var row=el("div","mrow");

@@ -3273,9 +3273,14 @@ function tvmazeBase(){return window.__tvmazeBase||"https://api.tvmaze.com";}
    needs no key and no account. The answer is cached on the TV for a week, so a
    series is asked once and the list opens instantly after that. */
 function lookupEpData(showName,done){
-  var KEY="mimo.epttl.v2",cache={};try{cache=JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(e){}
+  /* 0.9.113: a miss used to be kept for a whole day, so one failed lookup (a
+     rate limit, a dropped connection) left a series without titles, plots and
+     stills until the next day, and the same series looked different the second
+     time it was opened. A miss is now kept for ten minutes only, and the key is
+     bumped so the old day-long misses on his device are dropped. */
+  var KEY="mimo.epttl.v3",cache={};try{cache=JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(e){}
   var q=normShowName(showName),hit=q&&cache[q],now=Date.now();
-  if(hit&&(now-hit.ts<(hit.map?7*864e5:864e5))){done(hit.map||null);return;}
+  if(hit&&(now-hit.ts<(hit.map?7*864e5:6e5))){done(hit.map||null);return;}
   if(!q){done(null);return;}
   var save=function(map){cache[q]={ts:now,map:map};try{var ks=Object.keys(cache);if(ks.length>40){ks.sort(function(a,b){return (cache[a].ts||0)-(cache[b].ts||0);});for(var i=0;i<ks.length-40;i++)delete cache[ks[i]];}localStorage.setItem(KEY,JSON.stringify(cache));}catch(e){}};
   fetchT(tvmazeBase()+"/search/shows?q="+encodeURIComponent(showName),12000).then(function(r){return r.json();}).then(function(list){
@@ -3307,9 +3312,11 @@ function lookupEpData(showName,done){
 function tmdbSeasonLang(showName,season,cb){
   if(!tmdbKey()){cb(null);return;}
   var lang=isAR()?"ar-SA":"en-US";
-  var KEY="mimo.tmlang.v1",cache={};try{cache=JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(e){}
+  /* 0.9.113: same rule as the English cache - a miss is kept for half an hour,
+     not a week, so a failed lookup does not leave a season empty. */
+  var KEY="mimo.tmlang.v2",cache={};try{cache=JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(e){}
   var ck=lang+"|"+normShowName(showName)+"|s"+season,hit=cache[ck],now=Date.now();
-  if(hit&&(now-hit.ts<7*864e5)){cb(hit.map||null);return;}
+  if(hit&&(now-hit.ts<(hit.map?7*864e5:18e5))){cb(hit.map||null);return;}
   var save=function(map){cache[ck]={ts:now,map:map};try{var ks=Object.keys(cache);if(ks.length>60){ks.sort(function(a,b){return (cache[a].ts||0)-(cache[b].ts||0);});for(var i=0;i<ks.length-60;i++)delete cache[ks[i]];}localStorage.setItem(KEY,JSON.stringify(cache));}catch(e){}};
   var flat=function(v){return String(v||"").replace(/\s+/g," ").replace(/^ | $/g,"");};
   tmdbGet("/search/tv",{query:showName,language:lang}).then(function(j){
@@ -3370,7 +3377,7 @@ function seriesPage(it){
     var started=!!(Store.progressOf(e0)&&Store.progressOf(e0).pos>10);
     var ini=(String(it.name||"").replace(/[^0-9A-Za-z\u0600-\u06FF]+/g," ").replace(/^\s+/,"").charAt(0)||"").toUpperCase();
     var curSeason=(seasons.indexOf(e0.season)>=0)?e0.season:(seasons[0]||1);
-    var rowEls={},chipEls={},listBox=null;
+    var rowEls={},chipEls={},listBox=null,scap=null,moreS=null,paintMoreS=null;
     /* 0.9.110: rows without a still ask TMDB one at a time, in order, so a
        24-episode season does not fire 24 lookups at once. The series poster
        already fills the box while the still loads. */
@@ -3394,31 +3401,51 @@ function seriesPage(it){
         listBox.appendChild(el("div","sepdur",I18N.t("This series has no episodes on this provider.")));
         return;
       }
+      var cntSeason=0;eps.forEach(function(e){if(e.season===season)cntSeason++;});
+      if(scap){
+        scap.textContent="";
+        scap.appendChild(el("span","sepcapS",I18N.t("Season")+" "+season));
+        scap.appendChild(el("span","sepcapD"," \u00B7 "));
+        scap.appendChild(el("span","sepcapN",countTxt(cntSeason,"episode","episodes","episode")));
+        var descN=0;eps.forEach(function(e){if(e.season===season&&langClean(e.plot))descN++;});
+        if(descN<cntSeason){
+          var dline=el("div","sepdesccap","");
+          dline.appendChild(el("span","sepdescL",I18N.t("With a description")));
+          dline.appendChild(el("span","sepdescN","  "+descN+" / "+cntSeason));
+          scap.appendChild(dline);
+        }
+      }
       eps.forEach(function(e,i){
         if(e.season!==season)return;
-        var row=el("button","seprow f"+(i===contIdx?" nextup":""));
+        var pl0=langClean(e.plot);
+        var row=el("button","seprow f"+(i===contIdx?" nextup":"")+(pl0?"":" compact"));
         var th=el("div","septh");
         /* 0.9.110: a panel often sends no still for an episode. Showing the
            series poster beats a grey box with the season number in it, and the
            placeholder stays for the case where the series has no art either. */
         artChain(th,[e.thumb,it.logo,it.backdrop],{initial:"S"+e.season});
         if(!e.thumb&&tmdbKey())stillQ.push({it:it,sn:e.season,ep:e.ep,th:th});
+        /* 0.9.113: the number sits on the picture, as in the reference */
+        th.appendChild(el("span","epbadge","S"+e.season+": E"+(e.ep<10?"0":"")+e.ep));
         row.appendChild(th);
         var tx=el("div","septx");
         var line=el("div","sepline");
-        line.appendChild(el("span","sepnum","S"+e.season+":E"+(e.ep<10?"0":"")+e.ep));
-        line.appendChild(el("span","septtl",e.epName||(I18N.t("Episode")+" "+(e.ep||1))));
-        var durTxt=epDurTxt(e);
-        if(durTxt)line.appendChild(el("span","sepdur",durTxt));
+        var stt=el("span","septtl",e.epName||(I18N.t("Episode")+" "+(e.ep||1)));stt.setAttribute("dir","auto");line.appendChild(stt);
         if(i===contIdx)line.appendChild(el("span","sepnext",I18N.t("Next up")));
         tx.appendChild(line);
-        var pl=langClean(e.plot);
-        if(pl){var pd=el("div","sepplot",pl);pd.setAttribute("dir","auto");tx.appendChild(pd);}
+        /* 0.9.113: the reference gives an episode with a description a bigger
+           picture and a longer text, and keeps the ones without one compact
+           under a plain "No description" line. */
+        if(pl0){var pd=el("div","sepplot",pl0);pd.setAttribute("dir","auto");tx.appendChild(pd);}
+        else tx.appendChild(el("div","sepnone",I18N.t("No description")));
+        var durTxt=epDurTxt(e);
+        if(durTxt)tx.appendChild(el("div","sepdl",durTxt));
         row.appendChild(tx);
         row.onclick=function(){closeDialog();play(eps,i);};
         rowEls[e.season+"x"+e.ep]=row;
         listBox.appendChild(row);
       });
+      if(paintMoreS)setTimeout(paintMoreS,0);
       pumpStills();
     }
     function drawChips(){
@@ -3429,21 +3456,28 @@ function seriesPage(it){
       d0=d;
       d.classList.add("serpage");
       d._onBack=function(){closeDialog();};
-      var bg=el("div","bg"),sh=el("div","shade"),ar=el("div","art"),tx=el("div","txt");
+      /* 0.9.113: the poster moves into the left column above the name, the
+         seasons run under it, and the season's cards fill the right, the way he
+         asked for after the reference photo. */
+      var bg=el("div","bg"),sh=el("div","shade"),tx=el("div","txt");
       artChain(bg,[e0.thumb,it.logo],{initial:ini});
-      artChain(ar,[it.logo,e0.thumb],{initial:ini,sizeOf:function(u){return u===it.logo?"contain":"cover";}});
+      var wrap=el("div","det nobd serwrap");wrap.appendChild(bg);wrap.appendChild(sh);wrap.appendChild(tx);d.appendChild(wrap);
+      var left=el("div","serleft"),right=el("div","serright");
+      tx.appendChild(left);tx.appendChild(right);
+      var ar=el("div","serposter");
+      artChain(ar,[it.logo,e0.thumb],{initial:ini});
+      left.appendChild(ar);
       /* 0.9.110: panels often carry no series logo, which left a bare
          placeholder in the poster frame. TMDB fills it, as the movie page does. */
       if(tmdbKey()&&!it.logo)tmdbLookup(it,function(m){
         if(!m)return;
-        if(m.poster&&ar.parentNode)artChain(ar,["https://image.tmdb.org/t/p/w500"+m.poster],{initial:ini,size:"contain"});
+        if(m.poster&&ar.parentNode)artChain(ar,["https://image.tmdb.org/t/p/w500"+m.poster],{initial:ini});
         if(m.back&&!it.backdrop&&bg.parentNode)artChain(bg,["https://image.tmdb.org/t/p/w1280"+m.back],{initial:ini});
       });
-      var wrap=el("div","det nobd serwrap");wrap.appendChild(bg);wrap.appendChild(sh);wrap.appendChild(ar);wrap.appendChild(tx);d.appendChild(wrap);
-      tx.appendChild(el("h1","",it.name||""));
-      tx.appendChild(el("div","meta",metaBits(it,ii,(seasons.length?countTxt(seasons.length,"Season","Seasons","season"):"")).join(" \u00B7 ")));
+      left.appendChild(el("h1","",it.name||""));
+      left.appendChild(el("div","meta",metaBits(it,ii,(seasons.length?countTxt(seasons.length,"Season","Seasons","season"):"")).join(" \u00B7 ")));
       var pl0=langClean(e0.plot||ii.plot||"");
-      var plot=el("div","plot",pl0);plot.setAttribute("dir","auto");tx.appendChild(plot);
+      if(pl0){var plot=el("div","plot",pl0);plot.setAttribute("dir","auto");left.appendChild(plot);}
       var btns=el("div","serbtns");
       /* 0.9.107: a panel can return a series with no episodes at all. There is
          nothing to play then, so the page shows no Play button instead of one
@@ -3462,23 +3496,42 @@ function seriesPage(it){
       btns.appendChild(likeB);
       /* 0.9.110: a page you can only leave with the remote's Back key is a page
          a mouse or a finger cannot leave. The button does the same thing. */
-      var backB=el("button","sbtn f backbtn");
+      var backB=el("button","serbacktop f");
       /* the chevron points the way the page leaves: left in English, right in
          Arabic, where the whole layout is mirrored */
       backB.appendChild(el("span","bchev",isAR()?"\u203A":"\u2039"));
       backB.appendChild(document.createTextNode(I18N.t("Back")));
       backB.onclick=function(){closeDialog();};
-      btns.appendChild(backB);
-      tx.appendChild(btns);
-      var chips=el("div","sepseasons");
+      wrap.appendChild(backB);
+      left.appendChild(btns);
+      /* 0.9.113: the seasons and their counts stand in a column on the left, the
+         season picked fills the wide cards beside it, and the cards carry the
+         episode number on the picture the way the reference he sent does. */
+      var rail=el("div","seprail");
+      var sbox=el("div","sepbox");
+      scap=el("div","sepcap","");
       seasons.forEach(function(sn){
+        var cnt=0;eps.forEach(function(e){if(e.season===sn)cnt++;});
         var c=el("button","sepchip f"+(sn===curSeason?" on":""));
-        c.textContent=I18N.t("Season")+" "+sn;
+        c.appendChild(el("span","sepchipL",I18N.t("Season")+" "+sn));
+        c.appendChild(el("span","sepchipN",countTxt(cnt,"episode","episodes","episode")));
         c.onclick=function(){curSeason=sn;drawChips();drawList(sn);};
-        chipEls[sn]=c;chips.appendChild(c);
+        chipEls[sn]=c;rail.appendChild(c);
       });
-      tx.appendChild(chips);
-      listBox=el("div","seplist");tx.appendChild(listBox);
+      left.appendChild(rail);
+      sbox.appendChild(scap);
+      listBox=el("div","seplist");sbox.appendChild(listBox);
+      /* 0.9.113: a season longer than the frame says there is more below, the
+         way the reference does, instead of ending on a half card */
+      moreS=el("div","sepmore","");sbox.appendChild(moreS);
+      paintMoreS=function(){
+        var left=listBox.scrollHeight-listBox.clientHeight-listBox.scrollTop;
+        if(left>8){moreS.textContent="";moreS.appendChild(document.createTextNode(I18N.t("More episodes below")));moreS.appendChild(el("span","epchev",""));}
+        else moreS.textContent="";
+        moreS.className="sepmore"+(left>8?" on":"");
+      };
+      listBox.onscroll=function(){paintMoreS();};
+      right.appendChild(sbox);
       drawList(curSeason);
       d.appendChild(hintsBox([["OK","Play"],["Back",""]]));
       setTimeout(function(){(playB||favB).focus({preventScroll:true});},30);
@@ -4983,62 +5036,164 @@ function ctlKey(k){
 }
 /* 0.9.108: the episodes panel over the picture. It lists the season the
    episode playing belongs to, marks the one playing, and plays any row picked
-   with the remote. */
-var epP={on:false};
+   with the remote.
+   0.9.113: the panel lists one season at a time. The seasons sit down the side
+   with how many episodes each one holds, so a series with four seasons is one
+   column instead of one endless list, and the panel opens on the season of the
+   episode that is playing. */
+var epP={on:false,season:null};
 function epPanelEl(){return $("eppanel");}
 function epItems(){
   var out=[];(player.items||[]).forEach(function(it,i){if(it&&it.type==="episode")out.push(i);});
   return out;
 }
+function epSeasonOf(it){return (it&&it.season!=null)?+it.season:0;}
+function epSeasons(){
+  var map={},order=[];
+  epItems().forEach(function(i){
+    var s=epSeasonOf(player.items[i]);
+    if(!map[s]){map[s]={s:s,n:0};order.push(s);}
+    map[s].n++;
+  });
+  order.sort(function(a,b){return a-b;});
+  return order.map(function(s){return map[s];});
+}
+function epSeasonRows(season){
+  return epItems().filter(function(i){return epSeasonOf(player.items[i])===season;});
+}
+function epSeasonBtn(){
+  var p=epPanelEl();if(!p)return null;
+  return p.querySelector(".epseabtn.on")||p.querySelector(".epseabtn");
+}
 function closeEpPanel(){
   epP.on=false;var p=epPanelEl();if(!p)return;
   p.classList.add("hidden");p.textContent="";
 }
+/* the list half of the panel: only the rows of the season picked */
+function epFillList(){
+  var p=epPanelEl();if(!p)return null;
+  var list=p.querySelector(".eplist");if(!list)return null;
+  var rows=epSeasonRows(epP.season),cur=null;
+  list.textContent="";
+  var hd=el("div","eplisthd","");
+  hd.appendChild(el("span","eplistsea",I18N.t("Season")+" "+epP.season));
+  hd.appendChild(el("span","eplistdot"," \u00B7 "));
+  hd.appendChild(el("span","eplistcnt",countTxt(rows.length,"episode","episodes","episode")));
+  list.appendChild(hd);
+  rows.forEach(function(i){
+    var it=player.items[i];
+    var b=el("button","eprow f"+(i===player.idx?" on":""));
+    /* 0.9.110: a picture per row, the way the reference player shows its episode
+       list, so a row is recognisable without reading its number.
+       0.9.113: the number is drawn on the picture, then the title, the plot and
+       the length, the same card shape the series page uses. */
+    var thm=el("div","epthumb");
+    artChain(thm,[it.thumb,it.seriesArt,it.logo,it.backdrop],{initial:"S"+(it.season!=null?it.season:"")});
+    var en=(it.episode!=null?String(it.episode):"");
+    if(en&&en.length<2)en="0"+en;
+    thm.appendChild(el("span","epbadge","S"+(it.season!=null?it.season:"")+": E"+en));
+    b.appendChild(thm);
+    var tx=el("div","eptx");
+    var line=el("div","epline");
+    var tt=el("span","epttl",it.epName||it.name||"");tt.setAttribute("dir","auto");line.appendChild(tt);
+    var dtxt=epDurTxt(it);
+    if(dtxt)line.appendChild(el("span","epdur",dtxt));
+    if(i===player.idx)line.appendChild(el("span","epplay","\u25B6"));
+    tx.appendChild(line);
+    var pl=langClean(it.plot);
+    if(pl){var pd=el("div","epplot",pl);pd.setAttribute("dir","auto");tx.appendChild(pd);}
+    else{tx.appendChild(el("div","epnone",I18N.t("No description")));b.classList.add("compact");}
+    b.appendChild(tx);
+    b.onclick=function(){closeEpPanel();play(player.items,i);};
+    list.appendChild(b);
+    if(i===player.idx)cur=b;
+  });
+  return cur;
+}
+function epMarkSeasons(){
+  var p=epPanelEl();if(!p)return;
+  [].slice.call(p.querySelectorAll(".epseabtn")).forEach(function(b){
+    if((+b.getAttribute("data-s"))===epP.season)b.classList.add("on");else b.classList.remove("on");
+  });
+}
+/* pick a season: redraw the list and put focus either in the list (after OK on
+   a season) or back on the season the remote is standing on */
+function epPickSeason(s,toList){
+  if(!epP.on)return;
+  epP.season=+s;
+  epMarkSeasons();
+  var cur=epFillList();
+  var p=epPanelEl();if(!p)return;
+  var target=null;
+  if(toList){target=cur||p.querySelector(".eplist .eprow");}
+  else{
+    var want=null;
+    [].slice.call(p.querySelectorAll(".epseabtn")).forEach(function(b){if((+b.getAttribute("data-s"))===epP.season)want=b;});
+    target=want;
+  }
+  if(target){try{target.focus({preventScroll:true});target.scrollIntoView({block:toList?"center":"nearest"});}catch(e){target.focus();}}
+}
 function openEpPanel(){
   var p=epPanelEl();if(!p)return;
   var idxs=epItems();if(!idxs.length)return;
-  p.textContent="";
+  var seasons=epSeasons();if(!seasons.length)return;
   var cur0=curItem();
+  var want=(cur0&&cur0.season!=null)?+cur0.season:seasons[0].s;
+  var ok=false;
+  seasons.forEach(function(x){if(x.s===want)ok=true;});
+  epP.season=ok?want:seasons[0].s;
+  p.textContent="";
   var h=el("h3","",cur0.show||I18N.t("Episodes"));p.appendChild(h);
-  var cur=null,lastS=null;
-  idxs.forEach(function(i){
-    var it=player.items[i];
-    if(it.season!=null&&it.season!==lastS){
-      lastS=it.season;
-      p.appendChild(el("div","epsea",I18N.t("Season")+" "+it.season));
-    }
-    var b=el("button","eprow f"+(i===player.idx?" on":""));
-    /* 0.9.110: a picture per row, the way the reference player shows its episode
-       list, so a row is recognisable without reading its number. */
-    var thm=el("div","epthumb");
-    artChain(thm,[it.thumb,it.seriesArt,it.logo,it.backdrop],{initial:"S"+(it.season!=null?it.season:"")});
-    b.appendChild(thm);
-    var en=(it.episode!=null?String(it.episode):"");
-    if(en&&en.length<2)en="0"+en;
-    b.appendChild(el("span","epnum","S"+(it.season!=null?it.season:"")+":E"+en));
-    b.appendChild(el("span","epttl",it.epName||it.name||""));
-    if(i===player.idx)b.appendChild(el("span","epplay","\u25B6"));
-    b.onclick=function(){closeEpPanel();play(player.items,i);};
-    p.appendChild(b);
-    if(i===player.idx)cur=b;
+  var body=el("div","epbody");
+  var col=el("div","epseas");
+  seasons.forEach(function(sn){
+    var b=el("button","epseabtn f");
+    b.setAttribute("data-s",sn.s);
+    b.appendChild(el("span","epslab",I18N.t("Season")+" "+sn.s));
+    b.appendChild(el("span","epsc",countTxt(sn.n,"episode","episodes","episode")));
+    b.onclick=function(){epPickSeason(sn.s,true);};
+    col.appendChild(b);
   });
+  var list=el("div","eplist");
+  body.appendChild(col);body.appendChild(list);
+  p.appendChild(body);
   p.classList.remove("hidden");epP.on=true;
-  var first=cur||p.querySelector(".eprow");
+  epMarkSeasons();
+  var cur=epFillList();
+  var first=cur||list.querySelector(".eprow")||col.querySelector(".epseabtn");
   if(first){try{first.focus({preventScroll:true});first.scrollIntoView({block:"center"});}catch(e){first.focus();}}
   hideCtl();
 }
 function epPanelKey(e){
   var p=epPanelEl();if(!p)return false;
-  var k=e.keyCode,rows=[].slice.call(p.querySelectorAll(".eprow")),a=document.activeElement,ix=rows.indexOf(a);
+  var k=e.keyCode,a=document.activeElement;
+  var rows=[].slice.call(p.querySelectorAll(".eprow")),seas=[].slice.call(p.querySelectorAll(".epseabtn"));
+  var ix=rows.indexOf(a),sx=seas.indexOf(a);
   if(k===K.BACK||k===K.ESC||k===K.BKSP||k===K.STOP){closeEpPanel();return true;}
-  if(k===K.UP||k===K.DOWN){
-    var n=ix+(k===K.DOWN?1:-1);if(ix<0)n=0;
-    if(n<0)n=0;if(n>rows.length-1)n=rows.length-1;
-    if(rows[n]){try{rows[n].focus({preventScroll:true});rows[n].scrollIntoView({block:"nearest"});}catch(e){rows[n].focus();}}
-    return true;
+  /* the season column: up and down walk the seasons and the list follows, OK
+     drops into the episodes, and either side arrow does the same for anyone who
+     expects to move towards the list */
+  if(sx>=0){
+    if(k===K.UP||k===K.DOWN){
+      var n=sx+(k===K.DOWN?1:-1);if(n<0)n=0;if(n>seas.length-1)n=seas.length-1;
+      epPickSeason(+seas[n].getAttribute("data-s"),false);
+      return true;
+    }
+    if(k===K.ENTER){epPickSeason(+seas[sx].getAttribute("data-s"),true);return true;}
+    if(k===K.LEFT||k===K.RIGHT){epPickSeason(epP.season,true);return true;}
+    return false;
   }
-  if(k===K.ENTER){if(ix>=0&&rows[ix])rows[ix].click();return true;}
-  if(k===K.LEFT||k===K.RIGHT)return true;
+  if(ix>=0){
+    if(k===K.UP&&ix===0){var on=epSeasonBtn();if(on){try{on.focus({preventScroll:true});}catch(e2){on.focus();}return true;}}
+    if(k===K.UP||k===K.DOWN){
+      var m=ix+(k===K.DOWN?1:-1);if(m<0)m=0;if(m>rows.length-1)m=rows.length-1;
+      if(rows[m]){try{rows[m].focus({preventScroll:true});rows[m].scrollIntoView({block:"nearest"});}catch(e3){rows[m].focus();}}
+      return true;
+    }
+    if(k===K.ENTER){if(rows[ix])rows[ix].click();return true;}
+    if(k===K.LEFT||k===K.RIGHT){var on2=epSeasonBtn();if(on2){try{on2.focus({preventScroll:true});}catch(e4){on2.focus();}return true;}}
+    return false;
+  }
   return false;
 }
 /* 0.9.109: the player's More menu. It gathers what used to sit behind three
