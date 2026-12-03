@@ -1889,3 +1889,10 @@ body.rtl .serpage .backbtn .bchev{margin-right:0;margin-left:10px}
 
 /* 0.9.114 diagnostic line over the picture */
 #pdiag{position:absolute;left:24px;top:24px;z-index:40;background:rgba(0,0,0,0.82);color:#33d6c5;font-size:22px;font-weight:700;padding:10px 16px;border-radius:10px;white-space:nowrap}
+
+/* 0.9.116: an id rule beats the .hidden class, so #eppanel kept its flex box
+   while it was "hidden" and laid a 780px near-opaque sheet over the right of
+   the picture on every channel, on the set and on the computer alike. This
+   rule is at the end of the file, outside every media query, so it always
+   wins. */
+#eppanel.hidden{display:none}

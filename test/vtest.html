@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;padding:0;background:#000;overflow:hidden}
+#wrap{transform:scale(0.75);transform-origin:0 0;width:1920px;height:1080px}
+video{width:1924px;height:1084px;display:block}
+</style></head><body><div id="wrap"><video id="v" src="bars.mp4" autoplay muted playsinline></video></div>
+<script>
+var m=location.search.match(/k=([\d.]+)/); var k=m?parseFloat(m[1]):0.75;
+document.getElementById('wrap').style.transform='scale('+k+')';
+</script></body></html>

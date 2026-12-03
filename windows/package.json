@@ -1,6 +1,6 @@
 {
   "name": "mimo-iptv-desktop",
-  "version": "0.9.115",
+  "version": "0.9.116",
   "description": "Mimo IPTV desktop wrapper",
   "main": "main.js",
   "author": "mhassan9021",
@@ -12,9 +12,9 @@
     "dist:mac": "electron-builder --mac --publish never"
   },
   "devDependencies": {
-    "electron": "31.7.7",
-    "electron-builder": "24.13.3",
-    "@electron/universal": "1.5.1"
+    "@electron/universal": "1.5.1",
+    "electron": "^31.7.7",
+    "electron-builder": "24.13.3"
   },
   "build": {
     "appId": "io.byoplayer.tv.desktop",

@@ -4655,10 +4655,14 @@ function applyAspect(){
      one CSS pixel to one panel pixel, putting a 1924 pixel box across half the
      panel. The box, and the player view that carries the controls, take the
      pixel ratio on a set that reports one above 1. */
+  /* 0.9.116: the pixel ratio scaling of 0.9.114 and 0.9.115 is taken out. His
+     set reported a 1920 by 1080 window at a ratio of 2, but the diagnostic
+     line also said the video box was already 1924 by 1084 at the screen size,
+     so the box was never the problem: the episode panel was lying over the
+     right of the picture (see #eppanel.hidden in app.css). The plane is left
+     alone, and the line still prints the ratio it sees. */
   var ps=1;
-  try{var dpr=window.devicePixelRatio||1;if((window.luna||window.tizen)&&dpr>1.05)ps=dpr;}catch(e){}
-  var plEl=document.getElementById("player");
-  if(plEl){plEl.style.transformOrigin="0 0";plEl.style.transform=(ps>1?("scale("+ps+")"):"none");}
+  try{var plEl=document.getElementById("player");if(plEl){plEl.style.transformOrigin="0 0";plEl.style.transform="none";}}catch(e){}
   v.style.width=(Math.round(w)+4)+"px";v.style.height=(Math.round(h)+4)+"px";
   v.style.left=(Math.round((W-w)/2)-2)+"px";v.style.top=(Math.round((H-h)/2)-2)+"px";
   planeDiag(w,h,ps);
