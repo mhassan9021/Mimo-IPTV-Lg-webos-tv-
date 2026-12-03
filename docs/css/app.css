@@ -1711,3 +1711,24 @@ body.rtl .sepnext{margin-left:0;margin-right:10px}
 .seplist::-webkit-scrollbar-track{background:rgba(255,255,255,0.05);border-radius:4px}
 .seplist::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.28);border-radius:4px}
 .septh .artini{font-size:34px;letter-spacing:0}
+/* ---- 0.9.108: the episodes panel over the picture. The list is the same
+   season list the series page shows, and the episode playing is marked. ---- */
+.epchip{width:auto!important;padding:0 18px!important;font-size:19px!important;border-radius:32px!important;background:rgba(255,255,255,0.14)!important}
+.epchip:focus{outline:3px solid #fff;outline-offset:2px}
+#eppanel{position:absolute;right:0;top:0;bottom:0;width:560px;background:rgba(10,11,16,0.97);padding:26px 0;overflow-y:auto;overflow-x:hidden;z-index:6;box-shadow:-20px 0 44px rgba(0,0,0,0.55)}
+#eppanel h3{font-size:25px;margin:0 28px 14px;color:#33d6c5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eprow{display:flex;align-items:center;width:100%;text-align:left;background:none;border:0;color:#fff;font:inherit;font-size:20px;padding:14px 28px;white-space:nowrap;overflow:hidden}
+.eprow.on{background:rgba(141,107,255,0.22)}
+.eprow:focus{outline:none;background:rgba(255,255,255,0.15);box-shadow:inset 4px 0 0 #8d6bff}
+.epnum{color:#33d6c5;font-weight:700;margin-right:14px;flex:0 0 auto}
+.epttl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.epplay{color:#8d6bff;margin-left:12px;flex:0 0 auto}
+#eppanel::-webkit-scrollbar{width:8px}
+#eppanel::-webkit-scrollbar-track{background:rgba(255,255,255,0.05)}
+#eppanel::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.28);border-radius:4px}
+body.rtl #eppanel{right:auto;left:0;box-shadow:20px 0 44px rgba(0,0,0,0.55)}
+body.rtl .eprow{text-align:right}
+body.rtl .eprow:focus{box-shadow:inset -4px 0 0 #8d6bff}
+body.rtl .epnum{margin-right:0;margin-left:14px}
+body.rtl .epplay{margin-left:0;margin-right:12px}
+.epsea{font-size:17px;font-weight:700;color:#9aa0b4;letter-spacing:1px;margin:16px 28px 6px;text-transform:uppercase}
