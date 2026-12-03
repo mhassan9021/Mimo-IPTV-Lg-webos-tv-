@@ -1218,9 +1218,9 @@ body.rtl .epcap{margin:0 0 12px}
 
 /* 0.9.113: an episode with a description gets the big card, one without it gets
    a compact row, the way the reference switches between the two. */
-.seprow.compact{height:100px;padding:12px}
-.seprow.compact .septh{width:124px;height:70px}
-.sepnone{color:#868ca1;font-size:17px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seprow.compact{height:132px;padding:14px}
+.seprow.compact .septh{width:180px;height:101px}
+.sepnone{color:#868ca1;font-size:19px;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sepnone .sepnoneD{color:#6b7085}
 .sepdl{color:#868ca1;font-size:16px;margin-top:3px}
 .sepdesccap{font-size:16px;color:#868ca1;letter-spacing:0;text-transform:none;margin-top:2px;font-weight:600}
@@ -1699,12 +1699,27 @@ body.rtl #adhan .adswlab{left:0;right:0;text-align:right}
 /* 0.9.113: poster and name and seasons down the left, the season's cards on
    the right, the same page in both languages. */
 .serpage .txt{left:60px;right:60px;top:64px;width:auto;display:flex;align-items:flex-start}
-.serleft{position:static;flex:0 0 auto;width:330px;display:flex;flex-direction:column;min-width:0;margin-right:40px}
+/* 0.9.114: the left column carries the poster, the title, the chips, the buttons
+   and the season list, so it takes more of the page than it did, and the poster
+   is a full portrait rather than a thumbnail. */
+.serleft{position:static;flex:0 0 auto;width:460px;display:flex;flex-direction:column;min-width:0;margin-right:48px}
 .serright{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
-.serposter{width:182px;height:273px;border-radius:12px;background-color:#14161f;background-size:cover;background-position:center;background-repeat:no-repeat;margin-bottom:16px;box-shadow:0 14px 34px rgba(0,0,0,0.55)}
+.serposter{width:300px;height:450px;border-radius:12px;background-color:#14161f;background-size:cover;background-position:center;background-repeat:no-repeat;margin-bottom:16px;box-shadow:0 14px 34px rgba(0,0,0,0.55)}
 .serposter .artini{font-size:40px;letter-spacing:0}
-body.rtl .serleft{margin-right:0;margin-left:40px}
+body.rtl .serleft{margin-right:0;margin-left:48px}
 .serpage h1{font-size:33px;line-height:39px;margin-bottom:6px}
+/* 0.9.114: a 720p television reports 1280 by 720, so the column and the poster
+   step down with the screen instead of swallowing half the page. */
+@media (max-height:820px){
+  .serleft{width:380px;margin-right:34px}
+  body.rtl .serleft{margin-right:0;margin-left:34px}
+  .serposter{width:250px;height:375px}
+  .serpage h1{font-size:29px;line-height:34px}
+  .serpage .sbtn{font-size:16px;padding:8px 13px;margin:0 8px 6px 0}
+  body.rtl .serpage .sbtn{margin:0 0 6px 8px}
+  .sepchip{font-size:16px;padding:7px 12px;margin:0 0 3px}
+}
+
 .serpage .meta{font-size:17px;margin-bottom:10px}
 .serpage .plot{font-size:16px;line-height:21px;max-height:42px;margin-bottom:12px}
 .serpage .sbtn{font-size:17px;padding:9px 14px;margin:0 8px 8px 0}
@@ -1734,7 +1749,7 @@ body.rtl .sbtn{margin-right:0;margin-left:14px}
 .sepchip.on{background:rgba(141,107,255,0.18);color:#fff}
 .sepchip.on .sepchipN{color:#33d6c5}
 .sepchip:focus{outline:none;background:rgba(255,255,255,0.15);color:#fff;box-shadow:inset 4px 0 0 #8d6bff}
-.epbadge{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,0.74);color:#fff;font-size:15px;font-weight:700;letter-spacing:0.5px;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.epbadge{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,0.74);color:#fff;font-size:18px;font-weight:700;letter-spacing:0.5px;padding:4px 10px;border-radius:7px;white-space:nowrap}
 body.rtl .seprail{padding:0 0 0 14px}
 body.rtl .sepchip{text-align:right}
 body.rtl .sepchip .sepchipN{margin-left:0;margin-right:12px}
@@ -1746,18 +1761,20 @@ body.rtl .sepmore .epchev{margin-left:0;margin-right:6px}
 body.rtl .sepcap{margin:0 4px 10px 0;text-align:right}
 body.rtl .epbadge{left:auto;right:6px}
 .seplist{height:790px;overflow-y:auto;overflow-x:hidden;padding-right:6px}
-.seprow{display:flex;width:100%;height:136px;box-sizing:border-box;overflow:hidden;text-align:left;align-items:center;background:rgba(255,255,255,0.045);border:0;padding:12px;border-radius:12px;color:#fff;margin:0 0 8px}
+/* 0.9.114: three cards to a screen instead of five, and everything on the card
+   bigger, so an episode reads from across the room. */
+.seprow{display:flex;width:100%;height:250px;box-sizing:border-box;overflow:hidden;text-align:left;align-items:center;background:rgba(255,255,255,0.045);border:0;padding:18px;border-radius:16px;color:#fff;margin:0 0 8px}
 .seprow.nextup{background:rgba(141,107,255,0.16)}
 .seprow:focus{outline:none;background:rgba(255,255,255,0.13);box-shadow:inset 4px 0 0 #8d6bff}
 body.rtl .seprow:focus{box-shadow:inset -4px 0 0 #8d6bff}
-.septh{position:relative;width:196px;height:110px;flex:0 0 auto;border-radius:10px;background-color:#1b1e29;background-size:cover;background-position:center;margin-right:16px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#9aa0b4;overflow:hidden}
+.septh{position:relative;width:300px;height:169px;flex:0 0 auto;border-radius:12px;background-color:#1b1e29;background-size:cover;background-position:center;margin-right:22px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;color:#9aa0b4;overflow:hidden}
 .septx{flex:1;min-width:0;text-align:left}
 .sepline{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sepnum{color:#33d6c5;font-weight:700;font-size:18px;margin-right:10px;white-space:nowrap}
-.septtl{display:inline-block;font-size:21px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:560px;vertical-align:bottom}
-.sepdur{color:#9aa0b4;font-size:17px;margin-left:12px;white-space:nowrap}
-.sepnext{display:inline-block;background:#8d6bff;color:#fff;font-size:14px;padding:2px 8px;border-radius:6px;margin-left:10px;vertical-align:2px}
-.sepplot{color:#b9bfd0;font-size:17px;line-height:23px;max-height:46px;overflow:hidden;margin-top:5px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;text-overflow:ellipsis}
+.sepnum{color:#33d6c5;font-weight:700;font-size:22px;margin-right:12px;white-space:nowrap}
+.septtl{display:inline-block;font-size:30px;line-height:36px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:720px;vertical-align:bottom}
+.sepdur{color:#9aa0b4;font-size:20px;margin-left:14px;white-space:nowrap}
+.sepnext{display:inline-block;background:#8d6bff;color:#fff;font-size:16px;padding:3px 9px;border-radius:6px;margin-left:12px;vertical-align:4px}
+.sepplot{color:#b9bfd0;font-size:21px;line-height:29px;max-height:116px;overflow:hidden;margin-top:8px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;text-overflow:ellipsis}
 body.rtl .serpage .txt{text-align:right}
 body.rtl .septh{margin-right:0;margin-left:16px}
 body.rtl .septx{text-align:right}
@@ -1869,3 +1886,6 @@ body.rtl .serpage .backbtn .bchev{margin-right:0;margin-left:10px}
 @keyframes mimoHeroPan{0%{transform:scale(1.06) translate3d(0,0,0)}100%{transform:scale(1.15) translate3d(-2%,-1.4%,0)}}
 .hero .bg{animation:mimoHeroPan 36s ease-in-out infinite alternate;will-change:transform}
 @media (prefers-reduced-motion:reduce){.hero .bg{animation:none}}
+
+/* 0.9.114 diagnostic line over the picture */
+#pdiag{position:absolute;left:24px;top:24px;z-index:40;background:rgba(0,0,0,0.82);color:#33d6c5;font-size:22px;font-weight:700;padding:10px 16px;border-radius:10px;white-space:nowrap}

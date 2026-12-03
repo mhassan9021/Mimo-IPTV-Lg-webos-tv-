@@ -711,7 +711,14 @@ function isAR(){try{return I18N.lang()==="ar";}catch(e){return false;}}
    language the page is in. Arabic UI takes Arabic text; an English page takes
    anything that is not Arabic. Nothing is translated, so a gap is preferred to
    a paragraph in the wrong language. */
-function hasArText(v){return /[\u0600-\u06FF]/.test(String(v||""));}
+/* 0.9.114: a description is Arabic when its letters are mostly Arabic, not when
+   it happens to contain one Arabic character. The old test counted any
+   character in the Arabic block, punctuation included, so an English
+   description with one Arabic comma in it was thrown away on the English
+   page. Letters only, and a half is the line. */
+function arLetters(v){return (String(v||"").match(/[\u0621-\u064A\u066E-\u06D3]/g)||[]).length;}
+function laLetters(v){return (String(v||"").match(/[A-Za-z\u00C0-\u024F]/g)||[]).length;}
+function hasArText(v){var a=arLetters(v),l=laLetters(v);return a>0&&a*2>=l;}
 function langOk(v){
   var t=String(v||"").replace(/\s+/g," ").replace(/^ | $/g,"");
   if(!t)return false;
@@ -4607,6 +4614,18 @@ function aspectKey(){var a=Store.prefs().aspect||"fit";return {contain:"fit",cov
 /* 0.9.74: the sheet shows the applied key, the saved value keeps the older names */
 function aspectPref(k){return {fit:"contain",fill:"cover",stretch:"fill"}[k]||k;}
 /* Sizes the video box itself (the TV draws its video plane from the element's box; object-fit alone is not reliable on webOS) */
+/* 0.9.114 diagnostic: the numbers the picture depends on, over the picture for
+   twenty seconds after playback starts, so one photo settles the sizing. */
+function planeDiag(w,h,ps){
+  try{
+    var d=document.getElementById("pdiag");if(!d)return;
+    var v=document.getElementById("video");
+    var r=v.getBoundingClientRect();
+    d.textContent="window "+window.innerWidth+"x"+window.innerHeight+"  screen "+((window.screen&&window.screen.width)||0)+"x"+((window.screen&&window.screen.height)||0)+"  dpr "+(window.devicePixelRatio||1)+"  plane scale "+ps+"  video box "+Math.round(r.width)+"x"+Math.round(r.height)+" at "+Math.round(r.left)+","+Math.round(r.top);
+    d.style.display="block";
+    clearTimeout(planeDiag.t);planeDiag.t=setTimeout(function(){d.style.display="none";},20000);
+  }catch(e){}
+}
 function applyAspect(){
   var v=$("video"),a=aspectKey(),W=1920,H=1080,r=(v.videoWidth&&v.videoHeight)?v.videoWidth/v.videoHeight:16/9,w=W,h=H;
   if(a==="fit"){if(r>W/H){h=W/r;}else{w=H*r;}}
@@ -4618,8 +4637,17 @@ function applyAspect(){
      lands exactly on the canvas edge can show a sliver of unpainted texture
      (the green strip seen on Windows in fullscreen); overscanning puts the edge
      outside the visible area and costs nothing you can see. */
-  v.style.width=(Math.round(w)+4)+"px";v.style.height=(Math.round(h)+4)+"px";
-  v.style.left=(Math.round((W-w)/2)-2)+"px";v.style.top=(Math.round((H-h)/2)-2)+"px";
+  /* 0.9.114: on a television the page is not scaled (pointer.js leaves the
+     canvas at 1920 by 1080 and the set fits it), but the hardware video plane
+     can be measured in physical pixels. A 4K panel that reports a 1920 wide
+     viewport then draws a 1924 pixel box across half the screen, which is the
+     split picture he photographed. Scale the box by the panel to viewport
+     ratio so the plane lands on the screen whatever the set reports. */
+  var ps=1,iw=window.innerWidth||0,sw=(window.screen&&window.screen.width)||0;
+  try{if((window.luna||window.tizen)&&sw>0&&iw>0&&sw>iw*1.05)ps=sw/iw;}catch(e){}
+  v.style.width=(Math.round(w*ps)+4)+"px";v.style.height=(Math.round(h*ps)+4)+"px";
+  v.style.left=(Math.round((W-w)/2*ps)-2)+"px";v.style.top=(Math.round((H-h)/2*ps)-2)+"px";
+  planeDiag(w,h,ps);
 }
 (function(){var v=document.getElementById("video");if(v){v.addEventListener("loadedmetadata",applyAspect);v.addEventListener("resize",applyAspect);}})();
 function stopPhonePoll(){clearInterval(player.phoneT);player.phoneT=0;try{if(svcOK())luna("phoneStop",{},3000).catch(function(){});}catch(e){}}
@@ -5135,7 +5163,11 @@ function epFillList(){
     b.appendChild(thm);
     var tx=el("div","eptx");
     var line=el("div","epline");
-    var tt=el("span","epttl",it.epName||it.name||"");tt.setAttribute("dir","auto");line.appendChild(tt);
+    /* 0.9.114: the panel names a row the way the episode dialog does, so a provider
+       that sends no title gives "Episode 4" instead of a blank line. */
+    var nm0=String(it.epName||it.name||"").replace(/\s+/g," ").replace(/^ | $/g,"");
+    if(!nm0||/^(S\d+\s*E\d+|E\d+|EP\d+|Episode\s*\d+|\u0627\u0644\u062D\u0644\u0642\u0629\s*\d+)$/i.test(nm0))nm0=epFallbackName(it.episode!=null?it.episode:(i+1));
+    var tt=el("span","epttl",nm0);tt.setAttribute("dir","auto");line.appendChild(tt);
     var dtxt=epDurTxt(it);
     if(dtxt)line.appendChild(el("span","epdur",dtxt));
     if(i===player.idx)line.appendChild(el("span","epplay","\u25B6"));
