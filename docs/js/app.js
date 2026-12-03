@@ -4627,7 +4627,14 @@ function planeDiag(w,h,ps){
   }catch(e){}
 }
 function applyAspect(){
-  var v=$("video"),a=aspectKey(),W=1920,H=1080,r=(v.videoWidth&&v.videoHeight)?v.videoWidth/v.videoHeight:16/9,w=W,h=H;
+  var v=$("video"),a=aspectKey(),W=1920,H=1080;
+  /* 0.9.115: a stream that reports the same width and height, or none at all,
+     is not square: it has not told us its shape yet, and believing it made the
+     picture a square box in the middle of the screen. Those reports take the
+     screen shape instead. */
+  var r=16/9;
+  if(v.videoWidth&&v.videoHeight&&v.videoWidth!==v.videoHeight)r=v.videoWidth/v.videoHeight;
+  var w=W,h=H;
   if(a==="fit"){if(r>W/H){h=W/r;}else{w=H*r;}}
   else if(a==="fill"){if(r>W/H){w=H*r;}else{h=W/r;}}
   else if(a==="zoom"){if(r>W/H){h=W/r;}else{w=H*r;}w*=1.25;h*=1.25;}
