@@ -50,6 +50,10 @@ function build(){
   var sl=el("button",null,"Sleep");sl.id="m_sleep";sl.tabIndex=-1;row.appendChild(sl);
   var cc=el("button",null,"CC");cc.id="m_cc";cc.tabIndex=-1;row.appendChild(cc);
   var asp=el("button",null,"Aspect");asp.id="m_asp";asp.tabIndex=-1;row.appendChild(asp);
+  /* 0.9.111: the bar he actually uses on the laptop. He asked for one thing on
+     it and nothing else changed: a button that opens the whole episode list of
+     the series playing, so an episode can be picked without leaving the film. */
+  var epb=el("button",null,"All episodes");epb.id="m_ep";epb.tabIndex=-1;epb.title="All episodes";row.appendChild(epb);
   var fs=el("button",null,"");fs.innerHTML=ICONS.full;fs.id="m_fs";fs.tabIndex=-1;row.appendChild(fs);
   row.appendChild(el("span","msp"));
   var cl=el("button",null,"");cl.innerHTML=ICONS.close;cl.id="m_close";cl.tabIndex=-1;
@@ -71,6 +75,7 @@ function build(){
   sl.onclick=function(){var a=A();if(a.openSleep)a.openSleep();};
   cc.onclick=function(){click("c_cc");};
   asp.onclick=function(){var a=A();if(a.openAspect)a.openAspect();};
+  epb.onclick=function(){var a=A();if(a.openEpPanel)a.openEpPanel();if(window.__mbarHide)window.__mbarHide();};
   fs.onclick=function(){
     try{
       if(document.fullscreenElement||document.webkitFullscreenElement){
@@ -154,6 +159,9 @@ function sync(){
   if(pvb){pvb.disabled=!hp;pvb.style.display=hp?"":"none";}
   if(nxb){nxb.disabled=!hn;nxb.style.display=hn?"":"none";}
   buildQuality();
+  /* the button only exists when there is a list to open */
+  var epb2=document.getElementById("m_ep");
+  if(epb2)epb2.style.display=((A().epCount&&A().epCount())>1)?"":"none";
 }
 function schedule(){
   clearTimeout(hideT);
