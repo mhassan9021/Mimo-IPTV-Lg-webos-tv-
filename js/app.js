@@ -1227,7 +1227,7 @@ function appendRows(){
   rowState.n=end;
 }
 /* ---------- settings ---------- */
-var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["clock","Clock and weather"],["prayer","Prayer times"],["library","Library and sorting"],["profiles","Profiles"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["audit","Maintenance"],["about","About"],["exit","Exit"]];
+var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["apifoot","API-Football key"],["clock","Clock and weather"],["prayer","Prayer times"],["library","Library and sorting"],["profiles","Profiles"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["audit","Maintenance"],["about","About"],["exit","Exit"]];
 var LANGS=[["","Automatic"],["ar","Arabic"],["en","English"],["fr","French"],["es","Spanish"],["tr","Turkish"],["de","German"],["it","Italian"]];
 var SORTS=[["provider","Provider order"],["added","Recently added"],["rating","Top rated"],["year","Year (newest first)"],["az","A to Z"]];
 var acctInfo={};
@@ -1950,6 +1950,36 @@ function settingsPane0(sec,pane){
     var tKey=(Store.prefs().tmdbKey||"").trim();
     tc.appendChild(el("p","ssub","TMDB key: "+(tKey?"saved ("+mask(tKey)+")":"not set")));
     sbtn(tc,tKey?"Open TMDB key settings":"Add a TMDB key",function(){gotoSettings("tmdb");},"primary");
+  } else if(sec==="apifoot"){
+    /* 0.9.113: a place for the free API-Football key, so the leagues ESPN and
+       TheSportsDB do not cover can be added later without another build. The
+       key stays on this device, like the TMDB one. */
+    pane.appendChild(el("h2","","API-Football key"));
+    pane.appendChild(el("p","ssub","Optional. A free API-Football key is kept on this TV and used only for leagues the free sources do not carry. Nothing is charged for it."));
+    var afk=(Store.prefs().apiFootballKey||"").replace(/^\s+|\s+$/g,"");
+    var afc=setCard(pane,"Your key");
+    afc.appendChild(el("p","ssub",afk?(I18N.t("Key saved on this TV (")+mask(afk)+")"):"No key saved yet."));
+    var afin=document.createElement("input");
+    afin.className="f sinput";afin.id="f_apifoot";
+    afin.type=afk?"password":"text";afin.value=afk;
+    afin.placeholder="Paste or type the API-Football key";
+    afin.autocapitalize="off";afin.autocomplete="off";
+    afc.appendChild(afin);
+    var afact=el("div","tmact");
+    sbtn(afact,"Save key",function(){
+      var k=afin.value.replace(/^\s+|\s+$/g,"");
+      if(!k){setStatus("Type the key first.");return;}
+      Store.setPref("apiFootballKey",k);
+      settingsPane("apifoot",pane);
+      setStatus("API-Football key saved on this TV ("+mask(k)+").");
+    },"primary");
+    if(afk)sbtn(afact,"Remove key",function(){
+      Store.setPref("apiFootballKey","");
+      settingsPane("apifoot",pane);
+      setStatus("API-Football key removed from this TV.");
+    });
+    sbtn(afact,"Show / hide key",function(){afin.type=(afin.type==="password")?"text":"password";afin.focus({preventScroll:true});});
+    afc.appendChild(afact);
   } else if(sec==="tmdb"){
     tmdbPane(pane);
     return;
@@ -2055,6 +2085,8 @@ function settingsPane0(sec,pane){
     var vl=el("p","ssub","Version "+(APP_CONFIG.version||"")+shellNote);
     vl.style.fontWeight="700";c.appendChild(vl);
     c.appendChild(el("p","ssub","Developed by Mohamed A. Hassan"));
+    var tv=el("p","ssub",I18N.t("Episode titles, plots and stills come from TVmaze (tvmaze.com) when your provider does not send them. TVmaze data is used under CC BY-SA and credited here."));
+    tv.style.fontSize="16px";c.appendChild(tv);
     var pc=el("p","ssub",I18N.t("City photos: Wikipedia and Wikimedia Commons, by various photographers, under CC BY-SA or public domain licences. Credits are on each city's Wikipedia page."));pc.style.fontSize="18px";c.appendChild(pc);
     var ac=el("p","ssub",I18N.t("Adhan audio: \"Beautiful adhan\" by Adam-synagda, CC0, from Wikimedia Commons. \"Azan\" by Andrewler, CC BY-SA 4.0, from Wikimedia Commons, shipped unmodified. Neither recording is modified except for mono conversion and bitrate."));ac.style.fontSize="16px";c.appendChild(ac);
     c.appendChild(el("p","ssub","Helper service: "+(svcOK()?"available (fetches with other User-Agents, phone entry)":"not available")));
@@ -3411,7 +3443,7 @@ function seriesPage(it){
         if(descN<cntSeason){
           var dline=el("div","sepdesccap","");
           dline.appendChild(el("span","sepdescL",I18N.t("With a description")));
-          dline.appendChild(el("span","sepdescN","  "+descN+" / "+cntSeason));
+          var dn=el("span","sepdescN","  "+descN+" / "+cntSeason);dn.setAttribute("dir","ltr");dline.appendChild(dn);
           scap.appendChild(dline);
         }
       }
@@ -3436,10 +3468,18 @@ function seriesPage(it){
         /* 0.9.113: the reference gives an episode with a description a bigger
            picture and a longer text, and keeps the ones without one compact
            under a plain "No description" line. */
-        if(pl0){var pd=el("div","sepplot",pl0);pd.setAttribute("dir","auto");tx.appendChild(pd);}
-        else tx.appendChild(el("div","sepnone",I18N.t("No description")));
         var durTxt=epDurTxt(e);
-        if(durTxt)tx.appendChild(el("div","sepdl",durTxt));
+        if(pl0){
+          var pd=el("div","sepplot",pl0);pd.setAttribute("dir","auto");tx.appendChild(pd);
+          if(durTxt)tx.appendChild(el("div","sepdl",durTxt));
+        }else{
+          /* 0.9.113: a row with no description keeps one tidy line instead of
+             three loose ones, in both languages */
+          var nl=el("div","sepnone","");
+          nl.appendChild(el("span","sepnoneL",I18N.t("No description")));
+          if(durTxt){nl.appendChild(el("span","sepnoneD"," \u00B7 "));nl.appendChild(el("span","sepnoneD",durTxt));}
+          tx.appendChild(nl);
+        }
         row.appendChild(tx);
         row.onclick=function(){closeDialog();play(eps,i);};
         rowEls[e.season+"x"+e.ep]=row;

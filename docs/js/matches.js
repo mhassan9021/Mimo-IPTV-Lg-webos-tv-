@@ -46,9 +46,13 @@ var LEAGUES=[
 ["750","J.League","الدوري الياباني"],
 ["3906","A-League","الدوري الأسترالي"],
 ["606","FIFA World Cup","كأس العالم"],
-["5501","FIFA Club World Cup","كأس العالم للأندية"]
+["5501","FIFA Club World Cup","كأس العالم للأندية"],
+/* 0.9.113: ESPN carries no Egyptian competition at all, so the Egyptian
+   Premier League comes from TheSportsDB (league 4829) and keeps its own id
+   here so the two sources never mix. */
+["tsdb4829","Egyptian Premier League","الدوري المصري الممتاز"]
 ];
-var TOP=["700","740","730","720","710","775","776","2391","18000","21231","725","715","3946","3914"];
+var TOP=["700","740","730","720","710","775","776","2391","18000","21231","725","715","3946","3914","tsdb4829"];
 
 /* 0.9.111: ESPN publishes its whole soccer catalogue as one free, keyless
    list. The page uses it to name a competition it does not already know, and
@@ -217,6 +221,50 @@ function toksFor(w){
   return a;
 }
 
+/* ---------- the Egyptian league, from TheSportsDB ----------
+   0.9.113: ESPN has no Egyptian competition in its whole catalogue, so these
+   fixtures come from TheSportsDB's free public API. The public test key is
+   shared with everyone, so the answer is cached for six hours and the module
+   asks once per open, never per day. */
+var TSDBURL="https://www.thesportsdb.com/api/v1/json/123/";
+var TSKEY="mimo_matches_tsdb_v1", TS_TTL=6*60*60*1000;
+function tsdbCached(){try{var o=JSON.parse(localStorage.getItem(TSKEY)||"{}");return (o&&o.t)?o:null;}catch(e){return null;}}
+function tsdbEv(x){
+  if(!x||!x.idEvent)return null;
+  var home=x.strHomeTeam||"?",away=x.strAwayTeam||"?";
+  var hs=(x.intHomeScore==null||x.intHomeScore==="")?"":String(x.intHomeScore);
+  var as=(x.intAwayScore==null||x.intAwayScore==="")?"":String(x.intAwayScore);
+  var st=String(x.strStatus||"");
+  var fin=/finished|\bFT\b|\bAET\b|\bPEN\b/i.test(st)||(hs!==""&&as!==""&&/not started/i.test(st)===false&&/^$/.test(st));
+  if(!fin&&hs!==""&&as!=="")fin=true;
+  var d=String(x.strTimestamp||"").replace(" ","T");
+  if(!d){
+    var day=String(x.dateEvent||""),tm=String(x.strTime||"00:00:00").replace("+00:00","");
+    if(!day)return null;
+    d=day+"T"+(tm.length===5?tm+":00":tm)+"+00:00";
+  }
+  var hw=false,aw=false;
+  if(fin&&hs!==""&&as!==""){hw=+hs>+as;aw=+as>+hs;}
+  return {id:"tsdb"+x.idEvent,d:d,lg:"tsdb4829",sl:"egyptian premier league",
+          h:{id:"tsdb"+String(x.idHomeTeam||home),n:home,l:x.strHomeTeamBadge||"",sc:hs,w:hw},
+          a:{id:"tsdb"+String(x.idAwayTeam||away),n:away,l:x.strAwayTeamBadge||"",sc:as,w:aw},
+          s:fin?"post":"pre",sd:st,dc:"",v:x.strVenue||""};
+}
+function fetchTsdb(cb){
+  var c=tsdbCached(),now=Date.now();
+  if(c&&(now-c.t<TS_TTL)){cb(c.ev||[]);return;}
+  var done=false,fin=function(ev){if(done)return;done=true;cb(ev||[]);};
+  var to=setTimeout(function(){fin(c?c.ev:[]);},15000);
+  var urls=[TSDBURL+"eventsnextleague.php?id=4829",TSDBURL+"eventspastleague.php?id=4829"];
+  var got=urls.map(function(u){return fetch(u).then(function(r){return r.json();}).catch(function(){return {};});});
+  Promise.all(got).then(function(js){
+    clearTimeout(to);
+    var out=[];
+    js.forEach(function(j){((j&&j.events)||[]).forEach(function(x){var e=tsdbEv(x);if(e)out.push(e);});});
+    if(out.length){try{localStorage.setItem(TSKEY,JSON.stringify({t:Date.now(),ev:out}));}catch(e){}}
+    fin(out.length?out:(c?c.ev:[]));
+  }).catch(function(){clearTimeout(to);fin(c?c.ev:[]);});
+}
 /* ---------- data ---------- */
 function compact(e){
   var c=(e.competitions&&e.competitions[0])||{},cs=c.competitors||[],h=null,a=null,i;
@@ -251,19 +299,23 @@ function fetchDay(tok,cb){
 function load(cb){
   if(M.busy){M.wait=cb;return;}
   M.busy=true;M.err="";
-  var toks=toksFor(M.win),out=[],need=toks.length,errs=0;
+  var toks=toksFor(M.win),out=[],need=toks.length+1,errs=0;
+  var finish=function(){
+    var seen={},uniq=[];
+    for(var i=0;i<out.length;i++){if(!seen[out[i].id]){seen[out[i].id]=1;uniq.push(out[i]);}}
+    M.ev=uniq;M.loaded=true;M.busy=false;M.updated=Date.now();
+    M.err=(errs===toks.length&&!uniq.length)?"Could not load the fixtures. Check the TV's internet, then press Refresh.":"";
+    var w=M.wait;M.wait=null;(w||cb||function(){})();
+  };
   toks.forEach(function(tok){
     fetchDay(tok,function(err,ev){
       if(err)errs++;
       out=out.concat(ev||[]);
       if(--need>0)return;
-      var seen={},uniq=[];
-      for(var i=0;i<out.length;i++){if(!seen[out[i].id]){seen[out[i].id]=1;uniq.push(out[i]);}}
-      M.ev=uniq;M.loaded=true;M.busy=false;M.updated=Date.now();
-      M.err=(errs===toks.length&&!uniq.length)?"Could not load the fixtures. Check the TV's internet, then press Refresh.":"";
-      var w=M.wait;M.wait=null;(w||cb||function(){})();
+      finish();
     });
   });
+  fetchTsdb(function(ev){out=out.concat(ev||[]);if(--need>0)return;finish();});
 }
 function leagueName(e){
   for(var i=0;i<LEAGUES.length;i++)if(LEAGUES[i][0]===e.lg)
@@ -462,7 +514,7 @@ function page(c){
   var info=paintList(w);
 
   var foot=el("div","mtfoot");
-  var credit=el("div","mtcredit",(M.win==="day"?dayLabel(todayTok()+M.dayOff*86400000)+"  \u00B7  ":"")+I18N.t("Times are Cairo time")+"  \u00B7  "+I18N.t("Data: ESPN")+(M.updated?"  \u00B7  "+I18N.t("Updated ")+hm(M.updated):""));
+  var credit=el("div","mtcredit",(M.win==="day"?dayLabel(todayTok()+M.dayOff*86400000)+"  \u00B7  ":"")+I18N.t("Times are Cairo time")+"  \u00B7  "+I18N.t("Data: ESPN and TheSportsDB")+(M.updated?"  \u00B7  "+I18N.t("Updated ")+hm(M.updated):""));
   credit.setAttribute("dir","auto");
   foot.appendChild(credit);
   var pg=el("div","mtpager");

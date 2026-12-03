@@ -595,9 +595,9 @@ body.rtl .qcard,body.rtl .qsurah{text-align:right;margin:0 0 18px 18px}
 /* ---- mouse control bar and fullscreen picture edge ---- */
 #player{overflow:hidden}
 #video{position:absolute;left:-2px;top:-2px;width:1924px;height:1084px;background:#000}
-#mbar{position:absolute;left:0;right:0;bottom:0;z-index:6;padding:18px 28px 22px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,0.90) 40%);opacity:0;pointer-events:none;transition:opacity .25s}
+#mbar{direction:ltr;position:absolute;left:0;right:0;bottom:0;z-index:6;padding:18px 28px 22px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,0.90) 40%);opacity:0;pointer-events:none;transition:opacity .25s}
 #mbar.on{opacity:1;pointer-events:auto}
-#mbar .mseek{width:100%;height:26px;margin:0 0 10px;accent-color:#8d6bff;cursor:pointer}
+#mbar .mseek{direction:ltr;width:100%;height:26px;margin:0 0 10px;accent-color:#8d6bff;cursor:pointer}
 #mbar .mseek.off{opacity:.35;pointer-events:none}
 #mbar .mrow{display:flex;align-items:center}
 #mbar button,#mbar select{font:inherit;font-size:22px;color:#fff;background:rgba(255,255,255,0.16);border:0;border-radius:30px;padding:8px 18px;margin-right:12px;cursor:pointer}
@@ -903,7 +903,7 @@ html.playing,html.playing body,#player{background:#000!important}
 #cknob{top:-7px;width:19px;height:19px;margin-left:-9px;border-radius:10px;background:#e50914;left:0;opacity:0;transition:opacity .15s}
 .cseek:focus #cbar{height:9px}.cseek:focus #cfill{height:9px}
 .cseek:focus #cknob{opacity:1;top:-9px;width:23px;height:23px;margin-left:-11px;border-radius:12px}
-#cbtns{display:flex;align-items:center;margin-top:14px}
+#cbtns{display:flex;align-items:center;margin-top:14px;direction:ltr}
 .cb.ic{width:62px;height:62px;padding:0;margin:0 10px 0 0;border:0;border-radius:50%;background:none;color:#f2f2f5;font-size:25px;line-height:62px;text-align:center;pointer-events:auto}
 .cb.ic:focus{outline:none;background:rgba(255,255,255,0.22);color:#fff}
 .csp{flex:1}
@@ -1157,7 +1157,7 @@ body.rtl .epcap{margin-left:0;margin-right:26px}
 #ctime{flex:0 0 auto;display:flex;align-items:center;height:58px;line-height:1;font-size:22px;font-weight:700;color:#ececef;margin:0 20px;min-width:56px;text-shadow:0 2px 6px #000}
 #c_seek{flex:1 1 auto;margin:0}
 #cdur{position:static;flex:0 0 auto;display:flex;align-items:center;height:58px;line-height:1;font-size:22px;font-weight:700;color:#b9bdcf;margin:0 0 0 20px;text-shadow:0 2px 6px #000}
-#cbtns{margin:0 0 0 22px}
+#cbtns{direction:ltr;margin:0 0 0 22px}
 #c_rw,#c_ff,#c_rs,#c_cc,#c_as,#c_sl{display:none!important}
 #ctl .cb.ic{width:52px;height:52px;line-height:50px;font-size:20px;background:none;border:0;color:#dfe1ea}
 #ctl .cb.ic:focus{outline:none;background:#fff;color:#0c0d12;border:0;box-shadow:0 0 0 4px rgba(141,107,255,0.9)}
@@ -1215,6 +1215,20 @@ body.rtl .epcap{margin:0 0 12px}
 .ep .epth{position:relative;left:auto;right:auto;top:auto;flex:0 0 300px;width:300px;height:169px;border-radius:10px;overflow:hidden;background-color:#171b26;background-size:cover;background-position:center}
 .ep .epth.noimg{line-height:169px}
 .epthn{font-size:44px}
+
+/* 0.9.113: an episode with a description gets the big card, one without it gets
+   a compact row, the way the reference switches between the two. */
+.seprow.compact{height:100px;padding:12px}
+.seprow.compact .septh{width:124px;height:70px}
+.sepnone{color:#868ca1;font-size:17px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sepnone .sepnoneD{color:#6b7085}
+.sepdl{color:#868ca1;font-size:16px;margin-top:3px}
+.sepdesccap{font-size:16px;color:#868ca1;letter-spacing:0;text-transform:none;margin-top:2px;font-weight:600}
+.sepdesccap .sepdescN{color:#9aa0b4}
+.eprow.compact{padding:8px}
+.eprow.compact .epthumb{width:120px;height:68px}
+.epnone{color:#868ca1;font-size:16px;margin-top:3px}
+body.rtl .sepnone,body.rtl .sepdl{text-align:right}
 .epbadge{position:absolute;left:10px;bottom:9px;z-index:2;font-size:17px;font-weight:700;color:#fff;background:rgba(0,0,0,0.70);padding:3px 9px;border-radius:6px;letter-spacing:0.3px}
 body.rtl .epbadge{left:auto;right:10px}
 .epbar2{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,0.22);z-index:2}
@@ -1682,31 +1696,67 @@ body.rtl #adhan .adswlab{left:0;right:0;text-align:right}
 #adhan .adsw{width:302px;height:170px;margin:0 16px 16px 0}
 /* ---- 0.9.107: the series page on one screen: backdrop, facts, Resume, season
    chips, and the episode list itself, in Mimo's own colours. ---- */
-.serpage .txt{left:90px;top:96px;width:1180px}
-.serpage h1{font-size:52px;line-height:58px;margin-bottom:10px}
-.serpage .meta{font-size:24px;margin-bottom:16px}
-.serpage .plot{font-size:22px;line-height:30px;max-height:62px;margin-bottom:18px}
+/* 0.9.113: poster and name and seasons down the left, the season's cards on
+   the right, the same page in both languages. */
+.serpage .txt{left:60px;right:60px;top:64px;width:auto;display:flex;align-items:flex-start}
+.serleft{position:static;flex:0 0 auto;width:330px;display:flex;flex-direction:column;min-width:0;margin-right:40px}
+.serright{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.serposter{width:182px;height:273px;border-radius:12px;background-color:#14161f;background-size:cover;background-position:center;background-repeat:no-repeat;margin-bottom:16px;box-shadow:0 14px 34px rgba(0,0,0,0.55)}
+.serposter .artini{font-size:40px;letter-spacing:0}
+body.rtl .serleft{margin-right:0;margin-left:40px}
+.serpage h1{font-size:33px;line-height:39px;margin-bottom:6px}
+.serpage .meta{font-size:17px;margin-bottom:10px}
+.serpage .plot{font-size:16px;line-height:21px;max-height:42px;margin-bottom:12px}
+.serpage .sbtn{font-size:17px;padding:9px 14px;margin:0 8px 8px 0}
+body.rtl .serpage .sbtn{margin:0 0 10px 10px}
+.serbacktop{position:absolute;top:56px;right:56px;z-index:3;display:flex;align-items:center;font:inherit;font-size:19px;padding:10px 18px;border-radius:10px;border:0;background:#1b1e29;color:#fff}
+.serbacktop .bchev{display:inline-block;margin-left:10px;line-height:1}
+.serbacktop:focus{outline:3px solid #fff;outline-offset:2px}
+body.rtl .serbacktop{right:auto;left:56px}
+body.rtl .serbacktop .bchev{margin-left:0;margin-right:10px}
+body.rtl .serpage .txt{text-align:right;left:60px;right:60px;width:auto}
 .serbtns{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;margin:0 0 18px}
 .sbtn{display:flex;align-items:center;font:inherit;font-size:21px;padding:12px 22px;margin:0 14px 0 0;border-radius:10px;border:0;background:#1b1e29;color:#fff;white-space:nowrap}
 .sbtn.primary{background:#8d6bff;color:#fff}
 .sbtn:focus{outline:3px solid #fff;outline-offset:2px}
 body.rtl .sbtn{margin-right:0;margin-left:14px}
 .sepseasons{display:flex;margin-bottom:12px}
-.sepchip{font-size:18px;padding:8px 18px;border-radius:999px;border:0;background:#1b1e29;color:#cfd3e2;margin-right:10px;white-space:nowrap}
-.sepchip.on{background:#8d6bff;color:#fff}
-.sepchip:focus{outline:3px solid #fff;outline-offset:2px}
-body.rtl .sepchip{margin-right:0;margin-left:10px}
-.seplist{height:568px;overflow-y:auto;overflow-x:hidden;padding-right:6px}
-.seprow{display:flex;width:100%;height:136px;box-sizing:border-box;overflow:hidden;text-align:left;align-items:flex-start;background:transparent;border:0;padding:10px;border-radius:12px;color:#fff;margin:0 0 6px}
+/* 0.9.113: the seasons and their counts in a column on the left, one season of
+   wide cards beside it, and the episode number drawn on each picture. */
+.sepcols{display:flex;align-items:stretch}
+.seprail{flex:0 0 auto;width:100%;padding:0}
+.sepbox{flex:1 1 auto;min-width:0}
+.sepcap{font-size:19px;font-weight:700;color:#9aa0b4;letter-spacing:1px;margin:0 0 10px 4px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sepcap .sepcapS{color:#33d6c5}
+.sepchip{display:flex;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;font-size:17px;font-weight:600;padding:9px 12px;border-radius:10px;border:0;background:none;color:#9aa0b4;margin:0 0 4px;white-space:nowrap;overflow:hidden;text-align:left}
+.sepchip .sepchipL{overflow:hidden;text-overflow:ellipsis}
+.sepchip .sepchipN{color:#6b7085;font-size:16px;font-weight:700;margin-left:12px;flex:0 0 auto}
+.sepchip.on{background:rgba(141,107,255,0.18);color:#fff}
+.sepchip.on .sepchipN{color:#33d6c5}
+.sepchip:focus{outline:none;background:rgba(255,255,255,0.15);color:#fff;box-shadow:inset 4px 0 0 #8d6bff}
+.epbadge{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,0.74);color:#fff;font-size:15px;font-weight:700;letter-spacing:0.5px;padding:3px 8px;border-radius:6px;white-space:nowrap}
+body.rtl .seprail{padding:0 0 0 14px}
+body.rtl .sepchip{text-align:right}
+body.rtl .sepchip .sepchipN{margin-left:0;margin-right:12px}
+body.rtl .sepchip:focus{box-shadow:inset -4px 0 0 #8d6bff}
+.sepmore{font-size:16px;color:#9aa0b4;text-align:center;height:18px;margin:2px 0 0}
+.sepmore .epchev{display:inline-block;margin-left:6px}
+.sepmore .epchev:after{content:"\25BE"}
+body.rtl .sepmore .epchev{margin-left:0;margin-right:6px}
+body.rtl .sepcap{margin:0 4px 10px 0;text-align:right}
+body.rtl .epbadge{left:auto;right:6px}
+.seplist{height:790px;overflow-y:auto;overflow-x:hidden;padding-right:6px}
+.seprow{display:flex;width:100%;height:136px;box-sizing:border-box;overflow:hidden;text-align:left;align-items:center;background:rgba(255,255,255,0.045);border:0;padding:12px;border-radius:12px;color:#fff;margin:0 0 8px}
 .seprow.nextup{background:rgba(141,107,255,0.16)}
-.seprow:focus{outline:3px solid #fff;outline-offset:2px;background:rgba(255,255,255,0.09)}
+.seprow:focus{outline:none;background:rgba(255,255,255,0.13);box-shadow:inset 4px 0 0 #8d6bff}
+body.rtl .seprow:focus{box-shadow:inset -4px 0 0 #8d6bff}
 .septh{position:relative;width:196px;height:110px;flex:0 0 auto;border-radius:10px;background-color:#1b1e29;background-size:cover;background-position:center;margin-right:16px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#9aa0b4;overflow:hidden}
 .septx{flex:1;min-width:0;text-align:left}
-.sepline{display:flex;align-items:baseline}
+.sepline{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sepnum{color:#33d6c5;font-weight:700;font-size:18px;margin-right:10px;white-space:nowrap}
-.septtl{font-size:21px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:560px}
+.septtl{display:inline-block;font-size:21px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:560px;vertical-align:bottom}
 .sepdur{color:#9aa0b4;font-size:17px;margin-left:12px;white-space:nowrap}
-.sepnext{background:#8d6bff;color:#fff;font-size:14px;padding:2px 8px;border-radius:6px;margin-left:10px}
+.sepnext{display:inline-block;background:#8d6bff;color:#fff;font-size:14px;padding:2px 8px;border-radius:6px;margin-left:10px;vertical-align:2px}
 .sepplot{color:#b9bfd0;font-size:17px;line-height:23px;max-height:46px;overflow:hidden;margin-top:5px}
 body.rtl .serpage .txt{text-align:right}
 body.rtl .septh{margin-right:0;margin-left:16px}
@@ -1724,14 +1774,23 @@ body.rtl .sepnext{margin-left:0;margin-right:10px}
 .epchip:focus{outline:3px solid #fff;outline-offset:2px}
 #eppanel{position:absolute;right:0;top:0;bottom:0;width:560px;background:rgba(10,11,16,0.97);padding:26px 0;overflow-y:auto;overflow-x:hidden;z-index:6;box-shadow:-20px 0 44px rgba(0,0,0,0.55)}
 #eppanel h3{font-size:25px;margin:0 28px 14px;color:#33d6c5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.eprow{display:flex;align-items:center;width:100%;text-align:left;background:none;border:0;color:#fff;font:inherit;font-size:20px;padding:8px 24px;white-space:nowrap;overflow:hidden}
-.epthumb{position:relative;flex:0 0 auto;width:132px;height:74px;border-radius:8px;overflow:hidden;margin-right:14px;background:#1b1e29;background-size:cover;background-position:center;background-repeat:no-repeat}
+#eppanel h3{flex:0 0 auto;line-height:32px}
+.eprow{display:flex;align-items:center;width:100%;box-sizing:border-box;text-align:left;background:rgba(255,255,255,0.045);border:0;color:#fff;font:inherit;font-size:20px;padding:9px;border-radius:12px;margin:0 0 8px;overflow:hidden}
+.eptx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.epline{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.epdur{display:inline-block;color:#9aa0b4;font-size:16px;margin-left:10px;vertical-align:2px}
+.epplot{color:#b9bfd0;font-size:16px;line-height:21px;max-height:42px;overflow:hidden;margin-top:4px}
+.epthumb{position:relative;flex:0 0 auto;width:160px;height:90px;border-radius:8px;overflow:hidden;margin-right:14px;background:#1b1e29;background-size:cover;background-position:center;background-repeat:no-repeat}
 .epthumb .artini{font-size:22px}
 body.rtl .epthumb{margin-right:0;margin-left:14px}
+body.rtl .epdur{margin-left:0;margin-right:10px}
+body.rtl #eppanel h3{text-align:right}
+body.rtl .epline{text-align:right}
+body.rtl .epplot{text-align:right}
 .eprow.on{background:rgba(141,107,255,0.22)}
 .eprow:focus{outline:none;background:rgba(255,255,255,0.15);box-shadow:inset 4px 0 0 #8d6bff}
 .epnum{color:#33d6c5;font-weight:700;margin-right:14px;flex:0 0 auto}
-.epttl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.epttl{display:inline-block;max-width:78%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;font-weight:600}
 .epplay{color:#8d6bff;margin-left:12px;flex:0 0 auto}
 #eppanel::-webkit-scrollbar{width:8px}
 #eppanel::-webkit-scrollbar-track{background:rgba(255,255,255,0.05)}
@@ -1742,6 +1801,30 @@ body.rtl .eprow:focus{box-shadow:inset -4px 0 0 #8d6bff}
 body.rtl .epnum{margin-right:0;margin-left:14px}
 body.rtl .epplay{margin-left:0;margin-right:12px}
 .epsea{font-size:17px;font-weight:700;color:#9aa0b4;letter-spacing:1px;margin:16px 28px 6px;text-transform:uppercase}
+/* 0.9.113: one season at a time. The seasons and their counts run down the side
+   and only the season picked fills the list, so the panel is the same height
+   whatever the series. */
+#eppanel{width:780px;overflow:hidden;padding:26px 0 18px;display:flex;flex-direction:column;box-sizing:border-box}
+.epbody{flex:1 1 auto;min-height:0;display:flex;align-items:stretch;margin-top:2px}
+.epseas{flex:0 0 auto;width:196px;overflow-y:auto;overflow-x:hidden;padding:0 8px 0 10px}
+.epseabtn{display:flex;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;background:none;border:0;color:#9aa0b4;font:inherit;font-size:19px;font-weight:600;padding:11px 12px;border-radius:10px;margin:0 0 4px;text-align:left;white-space:nowrap;overflow:hidden}
+.epseabtn .epslab{overflow:hidden;text-overflow:ellipsis}
+.epseabtn .epsc{color:#6b7085;font-weight:700;font-size:17px;margin-left:10px;flex:0 0 auto}
+.epseabtn.on{background:rgba(141,107,255,0.18);color:#fff}
+.epseabtn.on .epsc{color:#33d6c5}
+.epseabtn:focus{outline:none;background:rgba(255,255,255,0.15);color:#fff;box-shadow:inset 4px 0 0 #8d6bff}
+.eplist{flex:1 1 auto;min-width:0;overflow-y:auto;overflow-x:hidden;padding:0 0 0 4px}
+.eplisthd{font-size:17px;font-weight:700;color:#9aa0b4;letter-spacing:1px;margin:6px 24px 10px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eplisthd .eplistsea{color:#33d6c5}
+.epseas::-webkit-scrollbar,.eplist::-webkit-scrollbar{width:8px}
+.epseas::-webkit-scrollbar-track,.eplist::-webkit-scrollbar-track{background:rgba(255,255,255,0.05)}
+.epseas::-webkit-scrollbar-thumb,.eplist::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.28);border-radius:4px}
+body.rtl .epseas{padding:0 10px 0 8px}
+body.rtl .epseabtn{text-align:right}
+body.rtl .epseabtn .epsc{margin-left:0;margin-right:10px}
+body.rtl .epseabtn:focus{box-shadow:inset -4px 0 0 #8d6bff}
+body.rtl .eplist{padding:0 4px 0 0}
+body.rtl .eplisthd{text-align:right}
 /* ---- 0.9.109: the player's More menu. One card over the picture with the
    picture shape, the subtitle style, the sleep timer and the rest. ---- */
 #moremenu{position:absolute;left:70px;top:80px;bottom:80px;width:620px;z-index:7;display:flex;align-items:center;pointer-events:auto}
