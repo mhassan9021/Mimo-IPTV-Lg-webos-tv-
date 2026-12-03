@@ -4169,6 +4169,7 @@ function play(items,idx){
   /* 0.9.74: stop the old item while the player still points at it, so its own
      position is saved to it and not carried into the episode being opened. */
   stopMedia();
+  closeEpPanel();
   player.items=items;player.idx=idx;stopNextUp();
   var it=items[idx],v=$("video");
   $("player").classList.remove("hidden");
@@ -4869,6 +4870,7 @@ function updateCtl(){
   $("ccur").textContent=player.live?"":fmt(c);
   $("cdur").textContent=player.live?"":(d?fmt(d):"");
   var rs=$("c_rs");if(rs){rs.title=I18N.t("Start over");}
+  var epB=$("c_ep");if(epB)epB.style.display=(it.type==="episode"&&epItems().length>1)?"":"none";
   var nx0=$("c_nx");if(nx0&&hasNext()){var n1=player.items[player.idx+1]||{};nx0.title=n1.epName||n1.name||I18N.t("Next");}
   $("cfill").style.width=(d&&!player.live?Math.min(100,100*c/d):0)+"%";
   setBarPct(d&&!player.live?100*c/d:0);
@@ -4919,8 +4921,64 @@ function ctlKey(k){
   if(k===K.ENTER){if(scrub.on&&onSeek){scrubCommit();return true;}if(scrub.on)scrubCancel();if(onSeek||!cur||!$("ctl").contains(cur))togglePlay();else cur.click();return true;}
   return false;
 }
+/* 0.9.108: the episodes panel over the picture. It lists the season the
+   episode playing belongs to, marks the one playing, and plays any row picked
+   with the remote. */
+var epP={on:false};
+function epPanelEl(){return $("eppanel");}
+function epItems(){
+  var out=[];(player.items||[]).forEach(function(it,i){if(it&&it.type==="episode")out.push(i);});
+  return out;
+}
+function closeEpPanel(){
+  epP.on=false;var p=epPanelEl();if(!p)return;
+  p.classList.add("hidden");p.textContent="";
+}
+function openEpPanel(){
+  var p=epPanelEl();if(!p)return;
+  var idxs=epItems();if(!idxs.length)return;
+  p.textContent="";
+  var cur0=curItem();
+  var h=el("h3","",cur0.show||I18N.t("Episodes"));p.appendChild(h);
+  var cur=null,lastS=null;
+  idxs.forEach(function(i){
+    var it=player.items[i];
+    if(it.season!=null&&it.season!==lastS){
+      lastS=it.season;
+      p.appendChild(el("div","epsea",I18N.t("Season")+" "+it.season));
+    }
+    var b=el("button","eprow f"+(i===player.idx?" on":""));
+    var en=(it.episode!=null?String(it.episode):"");
+    if(en&&en.length<2)en="0"+en;
+    b.appendChild(el("span","epnum","S"+(it.season!=null?it.season:"")+":E"+en));
+    b.appendChild(el("span","epttl",it.epName||it.name||""));
+    if(i===player.idx)b.appendChild(el("span","epplay","\u25B6"));
+    b.onclick=function(){closeEpPanel();play(player.items,i);};
+    p.appendChild(b);
+    if(i===player.idx)cur=b;
+  });
+  p.classList.remove("hidden");epP.on=true;
+  var first=cur||p.querySelector(".eprow");
+  if(first){try{first.focus({preventScroll:true});first.scrollIntoView({block:"center"});}catch(e){first.focus();}}
+  hideCtl();
+}
+function epPanelKey(e){
+  var p=epPanelEl();if(!p)return false;
+  var k=e.keyCode,rows=[].slice.call(p.querySelectorAll(".eprow")),a=document.activeElement,ix=rows.indexOf(a);
+  if(k===K.BACK||k===K.ESC||k===K.BKSP||k===K.STOP){closeEpPanel();return true;}
+  if(k===K.UP||k===K.DOWN){
+    var n=ix+(k===K.DOWN?1:-1);if(ix<0)n=0;
+    if(n<0)n=0;if(n>rows.length-1)n=rows.length-1;
+    if(rows[n]){try{rows[n].focus({preventScroll:true});rows[n].scrollIntoView({block:"nearest"});}catch(e){rows[n].focus();}}
+    return true;
+  }
+  if(k===K.ENTER){if(ix>=0&&rows[ix])rows[ix].click();return true;}
+  if(k===K.LEFT||k===K.RIGHT)return true;
+  return false;
+}
 function playerKey(e){
   var v=$("video"),k=e.keyCode,tp=$("tracks"),ai=document.activeElement&&document.activeElement.tagName==="INPUT";
+  if(epP.on&&epPanelKey(e))return true;
   if(!tp.classList.contains("hidden")){
     if(k===K.BACK||k===K.ESC||(k===K.BKSP&&!ai)){tracksBack();return true;}
     if(k===K.LEFT||k===K.RIGHT){if(ai)return false;Nav.move(k===K.LEFT?"left":"right");return true;}
@@ -5120,6 +5178,7 @@ function start(){
 $("ccbtn").onclick=function(){openTracks();};
 $("c_rw").onclick=function(){seekBy(-10);};$("c_ff").onclick=function(){seekBy(10);};$("c_pp").onclick=togglePlay;
 $("c_nx").onclick=function(){playNextItem();};
+var epBtn=$("c_ep");if(epBtn)epBtn.onclick=function(){if(epP.on)closeEpPanel();else openEpPanel();};
 if($("c_pv"))$("c_pv").onclick=function(){playPrev();};
 if($("c_rs"))$("c_rs").onclick=function(){var v=$("video");if(player.live||!isFinite(v.duration))return;try{v.currentTime=0;var q=v.play();if(q&&q.catch)q.catch(function(){});}catch(e){}updateCtl();osd(I18N.t("Start over"),true);};
 var swk=$("sw_keep");if(swk)swk.onclick=function(){hideSleepWarn();setSleep(60);osd("Sleep timer snoozed: 1 hour more",true);};
