@@ -1768,3 +1768,17 @@ body.rtl .mchk{margin-left:0;margin-right:14px}
 .serpage .backbtn .bchev{display:inline-block;font-size:1.15em;line-height:1;margin-right:10px;vertical-align:-2px}
 body.rtl .serpage .backbtn{margin-left:0;margin-right:26px}
 body.rtl .serpage .backbtn .bchev{margin-right:0;margin-left:10px}
+
+/* 0.9.111: the competition and team pickers under the Matches page. */
+.mtlist{max-height:430px;overflow-y:auto;overflow-x:hidden;margin:6px 0 10px;padding-right:6px}
+.mtlist::-webkit-scrollbar{width:8px}
+.mtlist::-webkit-scrollbar-thumb{background:#232838;border-radius:4px}
+.mtlab{font-size:18px;font-weight:700;color:#33d6c5;margin:14px 0 6px}
+
+/* 0.9.111: the featured backdrop drifts slowly behind the title, the free
+   stand-in for the moving hero in the reference app. One composited layer and
+   a CSS transform, so it costs the TV nothing else; it stops for anyone who
+   asked their system for reduced motion. */
+@keyframes mimoHeroPan{0%{transform:scale(1.06) translate3d(0,0,0)}100%{transform:scale(1.15) translate3d(-2%,-1.4%,0)}}
+.hero .bg{animation:mimoHeroPan 36s ease-in-out infinite alternate;will-change:transform}
+@media (prefers-reduced-motion:reduce){.hero .bg{animation:none}}

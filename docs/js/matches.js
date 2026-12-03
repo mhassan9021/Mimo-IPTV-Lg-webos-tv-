@@ -50,6 +50,42 @@ var LEAGUES=[
 ];
 var TOP=["700","740","730","720","710","775","776","2391","18000","21231","725","715","3946","3914"];
 
+/* 0.9.111: ESPN publishes its whole soccer catalogue as one free, keyless
+   list. The page uses it to name a competition it does not already know, and
+   to let him follow any competition in it. Cached for a week. */
+var CATURL="https://site.web.api.espn.com/apis/site/v2/leagues/dropdown?sport=soccer&limit=1000";
+var CATKEY="mimo_matches_cat_v1", TKEY="mimo_matches_teams_v1";
+function catRaw(){try{var o=JSON.parse(localStorage.getItem(CATKEY)||"{}");return (o&&o.list&&o.list.length)?o:null;}catch(e){return null;}}
+function fetchCat(cb){
+  var c=catRaw();
+  if(c&&Date.now()-c.t<7*864e5){cb(c.list);return;}
+  try{
+    fetch(CATURL).then(function(r){return r.json();}).then(function(j){
+      var src=(j&&j.leagues)||[],out=[],seen={},i;
+      for(i=0;i<src.length;i++){
+        var x=src[i];if(!x||!x.id||!x.slug||seen[x.id])continue;
+        seen[x.id]=1;out.push({id:String(x.id),n:String(x.name||x.shortName||x.slug),slug:String(x.slug)});
+      }
+      out.sort(function(a,b){return a.n<b.n?-1:(a.n>b.n?1:0);});
+      if(out.length){try{localStorage.setItem(CATKEY,JSON.stringify({t:Date.now(),list:out}));}catch(e){}}
+      cb(out.length?out:(c?c.list:[]));
+    }).catch(function(){cb(c?c.list:[]);});
+  }catch(e){cb(c?c.list:[]);}
+}
+function catFind(id){
+  var c=catRaw();if(!c)return null;
+  for(var i=0;i<c.list.length;i++)if(c.list[i].id===String(id))return c.list[i];
+  return null;
+}
+function comps(){var o=prefs();return (o.comps||[]).filter(function(x){return x&&x.id;});}
+function isComp(id){var a=comps();for(var i=0;i<a.length;i++)if(String(a[i].id)===String(id))return true;return false;}
+function toggleComp(c){
+  var a=comps(),out=[],had=false,i;
+  for(i=0;i<a.length;i++){if(String(a[i].id)===String(c.id))had=true;else out.push(a[i]);}
+  if(!had)out.push({id:String(c.id),n:String(c.n||""),slug:String(c.slug||"")});
+  setPref("comps",out);return !had;
+}
+
 /* 0.9.103/0.9.104: four stadium looks for the Matches header. Photographs
    now, licence-clean, recorded in assets/photos/CREDITS.md. */
 /* 0.9.104: real photographs. fx/fy is each photo's focal point as a
@@ -232,6 +268,8 @@ function load(cb){
 function leagueName(e){
   for(var i=0;i<LEAGUES.length;i++)if(LEAGUES[i][0]===e.lg)
     return I18N.lang()==="ar"&&LEAGUES[i][2]?LEAGUES[i][2]:LEAGUES[i][1];
+  var cf=catFind(e.lg);
+  if(cf&&cf.n)return cf.n;
   var s=String(e.sl||"").replace(/^\d{4}(-\d{2,4})?-/,"").replace(/-/g," ").replace(/^\s+|\s+$/g,"");
   if(!s||s==="regular season"||s==="final stage"||s==="round of 32")return "";
   return s.replace(/\b[a-z]/g,function(ch){return ch.toUpperCase();});
@@ -359,6 +397,9 @@ function page(c){
   head.appendChild(tl);
   var acts=el("div","mtacts");
   acts.appendChild(fbtn("btn","My teams","a:teams",function(){teamsDialog();}));
+  acts.appendChild(fbtn("btn","Competitions","a:comps",function(){
+    M.focusKey="a:comps";compsDialog();
+  }));
   acts.appendChild(fbtn("btn","Alerts","a:alerts",function(){alertsDialog();}));
   acts.appendChild(fbtn("btn","Stadium look","a:stadium",function(){
     M.focusKey="a:stadium";stadiumDialog();
@@ -396,11 +437,13 @@ function page(c){
     })(cdefs[j][0],cdefs[j][1]);
   }
   var lids=chipLeagues();
+  (function(){var fol=comps();for(var q=0;q<fol.length;q++)if(lids.indexOf(fol[q].id)<0)lids.push(fol[q].id);})();
   for(var k=0;k<lids.length;k++){
     (function(lid){
       var nm="",probe=null,ii;
       for(ii=0;ii<M.ev.length;ii++)if(M.ev[ii].lg===lid){probe=M.ev[ii];break;}
       if(probe)nm=leagueName(probe);
+      if(!nm){var cf=catFind(lid);if(cf&&cf.n)nm=cf.n;}
       if(!nm)return;
       var b=fbtn("mtchip"+(M.comp===lid?" on":""),nm,"c:"+lid,function(){
         M.focusKey="c:"+lid;M.comp=lid;M.page=0;A().render();
@@ -486,21 +529,155 @@ function matchDialog(e,fromEl){
     d.appendChild(f);
   });
 }
+/* 0.9.111: the team list he asked for. Every competition ESPN carries publishes
+   its clubs and national teams as one free, keyless list; the ones for the
+   competitions he follows are fetched once a day and cached, then searched
+   here. Nothing is typed by hand and nothing is invented. */
+function teamsCache(){try{var o=JSON.parse(localStorage.getItem(TKEY)||"{}");return o&&typeof o==="object"?o:{};}catch(e){return {};}}
+function teamsPut(slug,list){var all=teamsCache();all[slug]={t:Date.now(),list:list};try{localStorage.setItem(TKEY,JSON.stringify(all));}catch(e){}}
+function teamSources(){
+  var ids={},out=[];
+  var add=function(id){id=String(id||"");if(!id||ids[id])return;ids[id]=1;out.push(id);};
+  comps().forEach(function(c){add(c.id);});
+  TOP.forEach(add);
+  add("606"); /* the FIFA World Cup entry carries the national teams */
+  return out.slice(0,10);
+}
+function slugFor(id){
+  var cf=catFind(id);if(cf&&cf.slug)return cf.slug;
+  var a=comps();for(var i=0;i<a.length;i++)if(String(a[i].id)===String(id)&&a[i].slug)return a[i].slug;
+  return "";
+}
+function fetchTeams(cb){
+  /* the league slugs live in the same catalogue the competition picker uses,
+     so make sure it is loaded before asking ESPN for any team list */
+  fetchCat(function(){fetchTeamsNow(cb);});
+}
+function fetchTeamsNow(cb){
+  var ids=teamSources(),cache=teamsCache(),now=Date.now(),out=[],todo=[],i;
+  for(i=0;i<ids.length;i++){
+    var slug=slugFor(ids[i]);if(!slug)continue;
+    var c=cache[slug];
+    if(c&&c.list&&now-c.t<864e5){out=out.concat(c.list);continue;}
+    todo.push(slug);
+  }
+  if(!todo.length){cb(out);return;}
+  var left=todo.length,done=false;
+  var fin=function(){if(done)return;done=true;cb(out);};
+  todo.forEach(function(sl){
+    fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/"+sl+"/teams").then(function(r){return r.json();}).then(function(j){
+      var lg=((j&&j.sports)||[{}])[0].leagues||[],ts=(lg[0]&&lg[0].teams)||[],list=[],k;
+      for(k=0;k<ts.length;k++){
+        var t=ts[k]&&ts[k].team;if(!t||!t.id)continue;
+        list.push({id:String(t.id),n:String(t.displayName||t.name||""),l:String((lg[0]&&lg[0].name)||sl)});
+      }
+      if(list.length)teamsPut(sl,list);
+      out=out.concat(list);
+      if(--left<=0)fin();
+    }).catch(function(){if(--left<=0)fin();});
+  });
+}
 function teamsDialog(){
   M.dlg=true;M.retFocus=document.activeElement;
   dialog("compact",function(d){
     var f=el("div","dform");
     f.appendChild(el("h2","","My teams"));
-    f.appendChild(el("p","note","Follow a team from any match and its fixtures show up under My teams."));
-    var list=teams();
-    if(!list.length)f.appendChild(el("p","mtline","No teams followed yet."));
-    list.forEach(function(t){
-      var b=fbtn("row2","\u2605  "+t.n+"   \u2014   "+I18N.t("Remove"),"",function(){
-        toggleTeam(t);note(I18N.t("Stopped following ")+t.n);teamsDialog();
-      });
-      b.setAttribute("dir","auto");
-      f.appendChild(b);
+    f.appendChild(el("p","note","Search a club or a national team and follow it. Its fixtures then show under My teams."));
+    var inp=document.createElement("input");
+    inp.className="f sinput";inp.type="text";inp.placeholder=I18N.t("Search a team");
+    f.appendChild(inp);
+    var box=el("div","mtlist");f.appendChild(box);
+    var msg=el("p","note","Loading teams...");f.appendChild(msg);
+    var all=null;
+    var draw=function(q){
+      box.textContent="";
+      var fol=teams(),i;
+      if(fol.length){
+        box.appendChild(el("div","mtlab",I18N.t("Following")));
+        for(i=0;i<fol.length;i++)(function(t){
+          var b=fbtn("row2","\u2605  "+t.n+"   \u2014   "+I18N.t("Remove"),"",function(){
+            toggleTeam(t);note(I18N.t("Stopped following ")+t.n);draw(inp.value.trim().toLowerCase());A().render();
+          });
+          b.setAttribute("dir","auto");
+          box.appendChild(b);
+        })(fol[i]);
+      }
+      if(!all)return;
+      box.appendChild(el("div","mtlab",I18N.t("Clubs and national teams")));
+      var n=0;
+      for(i=0;i<all.length&&n<60;i++){
+        var t=all[i];
+        if(isFollowed(t.id))continue;
+        if(q&&t.n.toLowerCase().indexOf(q)<0)continue;
+        n++;
+        (function(t){
+          var b=fbtn("row2","+  "+t.n+(t.l?"   \u00B7   "+t.l:""),"",function(){
+            toggleTeam(t);note(I18N.t("Following ")+t.n);draw(inp.value.trim().toLowerCase());A().render();
+          });
+          b.setAttribute("dir","auto");
+          box.appendChild(b);
+        })(t);
+      }
+      if(!n)box.appendChild(el("p","mtline","No team matches that name."));
+    };
+    draw("");
+    fetchTeams(function(list){
+      var seen={},i;all=[];
+      /* if ESPN's team list cannot be reached from this device, fall back to the
+         teams that are in the fixtures already on screen: never an empty page. */
+      if(!list||!list.length){
+        for(i=0;i<M.ev.length;i++){
+          var e0=M.ev[i];
+          if(e0.h&&e0.h.id)list.push({id:String(e0.h.id),n:String(e0.h.n||""),l:leagueName(e0)});
+          if(e0.a&&e0.a.id)list.push({id:String(e0.a.id),n:String(e0.a.n||""),l:leagueName(e0)});
+        }
+      }
+      for(i=0;i<list.length;i++){if(!list[i]||!list[i].id||seen[list[i].id])continue;seen[list[i].id]=1;all.push(list[i]);}
+      all.sort(function(a,b){return a.n<b.n?-1:(a.n>b.n?1:0);});
+      msg.textContent=all.length?"":"Could not load the team list. Check the internet and try again.";
+      draw(inp.value.trim().toLowerCase());
     });
+    inp.oninput=function(){draw(inp.value.trim().toLowerCase());};
+    f.appendChild(fbtn("btn","Close","",function(){closeMine();}));
+    d.appendChild(f);
+  });
+}
+function compsDialog(){
+  M.dlg=true;M.retFocus=document.activeElement;
+  dialog("compact",function(d){
+    var f=el("div","dform");
+    f.appendChild(el("h2","","Competitions"));
+    f.appendChild(el("p","note","Follow any competition ESPN carries, and its matches show under All competitions."));
+    var inp=document.createElement("input");
+    inp.className="f sinput";inp.type="text";inp.placeholder=I18N.t("Search a competition");
+    f.appendChild(inp);
+    var box=el("div","mtlist");f.appendChild(box);
+    var msg=el("p","note","Loading the competition list...");f.appendChild(msg);
+    var draw=function(list,q){
+      box.textContent="";
+      var n=0;
+      for(var i=0;i<list.length&&n<80;i++){
+        var c=list[i];
+        if(q&&String(c.n).toLowerCase().indexOf(q)<0)continue;
+        n++;
+        (function(c){
+          var on=isComp(c.id);
+          var b=fbtn("row2",(on?"\u2605  ":"")+c.n+(on?"   \u2014   "+I18N.t("Following"):""),"",function(){
+            var now=toggleComp(c);
+            note((now?I18N.t("Following "):I18N.t("Stopped following "))+c.n);
+            draw(list,inp.value.trim().toLowerCase());A().render();
+          });
+          b.setAttribute("dir","auto");
+          box.appendChild(b);
+        })(c);
+      }
+      if(!n)box.appendChild(el("p","mtline","Nothing in ESPN's list matches that name."));
+    };
+    fetchCat(function(list){
+      msg.textContent=list.length?"":"Could not load the competition list. Check the internet and try again.";
+      if(list.length)draw(list,"");
+    });
+    inp.oninput=function(){fetchCat(function(list){draw(list,inp.value.trim().toLowerCase());});};
     f.appendChild(fbtn("btn","Close","",function(){closeMine();}));
     d.appendChild(f);
   });

@@ -140,6 +140,19 @@ var AR={
 "In favourites":"في المفضلة","Voice 1":"الصوت ١","Voice 2":"الصوت ٢","Beautiful adhan":"أذان جميل","Azan, Andrewler":"أذان أندرويلر","Test adhan":"تجربة الأذان","Fajr uses the same voice: no licensed Fajr recording was found, and a faked variant would be worse than an honest one.":"الفجر بالصوت نفسه: لم نجد تسجيلاً مرخّصاً لأذان الفجر، وتقليد صوت مختلف أسوأ من قوله بصراحة.",
 "Automatic":"تلقائي","Mosque scene":"مشهد المسجد","Ottoman":"عثماني","Cairo Mamluk":"قاهري مملوكي","Gulf modern":"خليجي حديث","Village masjid":"مسجد القرية",
 "All":"الكل","All movies":"كل الأفلام","All series":"كل المسلسلات","Everything in this library":"كل ما في المكتبة","Oldest":"الأقدم","Newest":"الأحدث","Top rated":"الأعلى تقييماً","A to Z":"أبجدياً","Original order":"الترتيب الأصلي",
+"Competitions":"المسابقات",
+"Search a competition":"ابحث عن مسابقة",
+"Following":"متابَع",
+"Search a team":"ابحث عن فريق",
+"Clubs and national teams":"الأندية والمنتخبات",
+"No team matches that name.":"لا يوجد فريق بهذا الاسم.",
+"No competition matches that name.":"لا توجد مسابقة بهذا الاسم.",
+"Loading teams...":"جارٍ تحميل الفرق...",
+"Loading the competition list...":"جارٍ تحميل قائمة المسابقات...",
+"Could not load the team list. Check the internet and try again.":"تعذر تحميل قائمة الفرق. تحقق من الإنترنت وحاول مرة أخرى.",
+"Could not load the competition list. Check the internet and try again.":"تعذر تحميل قائمة المسابقات. تحقق من الإنترنت وحاول مرة أخرى.",
+"Follow any competition ESPN carries, and its matches show under All competitions.":"تابع أي مسابقة يوفرها ESPN وستظهر مبارياتها تحت كل المسابقات.",
+"Search a club or a national team and follow it. Its fixtures then show under My teams.":"ابحث عن نادٍ أو منتخب وتابعه، وستظهر مبارياته تحت فرقي.",
 };
 /* Added for 0.9.14: the strings that were still falling back to English. */
 var AR2={
