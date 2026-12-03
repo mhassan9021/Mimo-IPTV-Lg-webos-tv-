@@ -1477,7 +1477,9 @@ body:not(.rtl) .eplist .ep .ept,body:not(.rtl) .eplist .ep .epp,body:not(.rtl) .
 
 /* 0.9.99: the detail page mirrors with the layout in Arabic - poster on the
    right, text on the left, shade from the same side. */
-body.rtl .det .art{left:auto;right:120px}
+/* 0.9.112: in Arabic the poster sits on the right, so a 570 wide box at right 120
+   reached into the episode list. It keeps the same 40px gap the English page has. */
+body.rtl .det .art{left:auto;right:40px}
 body.rtl .det .txt{left:120px;right:auto}
 body.rtl .det .shade{background:linear-gradient(270deg,rgba(12,13,18,0.94) 25%,rgba(12,13,18,0.60))}
 /* the row chevron lives in the gutter, never on a card */
