@@ -3941,7 +3941,9 @@ function showDetail(it){
         /* 0.9.107: the OK/Back hint line sits at the bottom of the dialog. On a
            movie with a cast row the strip used to grow over it and hide the only
            remote guidance on the page, so it now stops above the hint line. */
-        var avail=1026-Math.round(bottom)-40;
+        var h3=more.querySelector("h3");
+        var headH=h3?(h3.offsetHeight+10):40;
+        var avail=1026-Math.round(bottom)-headH;
         if(avail<200){more.style.display="none";return;}
         mstrip.style.height=Math.min(296,avail)+"px";
       }catch(e){}

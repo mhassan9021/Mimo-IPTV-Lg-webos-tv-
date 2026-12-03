@@ -3918,7 +3918,7 @@ function showDetail(it){
     var fav=btn(tx,Store.isFav(it)?I18N.t("\u2665 In favourites"):I18N.t("\u2661 Add to favourites"),function(){Store.toggleFav(it);fav.textContent=Store.isFav(it)?I18N.t("\u2665 In favourites"):I18N.t("\u2661 Add to favourites");});
     btn(tx,"Back",function(){backNav();});
     castBox=el("div","castwrap");castBox.style.display="none";tx.appendChild(castBox);
-    d.appendChild(hintsBox([["OK","Open"],["Back",""]]));
+    d.appendChild(hintsBox([["OK","Play"],["Back",""]]));
     var more=el("div","more");more.appendChild(el("h3","","More like this"));var mstrip=el("div","mstrip");more.appendChild(mstrip);wrap.appendChild(more);
     var placeMore=function(){
       try{
