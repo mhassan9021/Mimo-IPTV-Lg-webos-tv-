@@ -388,6 +388,7 @@ AR["No description"]="لا يوجد وصف";
 AR["Episode titles, plots and stills come from TVmaze (tvmaze.com) when your provider does not send them. TVmaze data is used under CC BY-SA and credited here."]="عناوين الحلقات ووصفها وصورها تأتي من TVmaze (tvmaze.com) عندما لا يرسلها المزود. بيانات TVmaze مستخدمة بموجب رخصة CC BY-SA ومذكورة هنا.";
 AR["With a description"]="مع وصف";
 AR["Data: ESPN and TheSportsDB"]="البيانات: ESPN و TheSportsDB";
+AR["API-Football key"]="مفتاح API-Football";
 AR["Fix audio / picture sync"]="ضبط الصوت مع الصورة";
 AR["Re-align now"]="أعد الضبط الآن";
 AR["End of episode"]="نهاية الحلقة";

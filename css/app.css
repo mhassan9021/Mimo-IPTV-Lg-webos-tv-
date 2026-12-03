@@ -1757,7 +1757,7 @@ body.rtl .seprow:focus{box-shadow:inset -4px 0 0 #8d6bff}
 .septtl{display:inline-block;font-size:21px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:560px;vertical-align:bottom}
 .sepdur{color:#9aa0b4;font-size:17px;margin-left:12px;white-space:nowrap}
 .sepnext{display:inline-block;background:#8d6bff;color:#fff;font-size:14px;padding:2px 8px;border-radius:6px;margin-left:10px;vertical-align:2px}
-.sepplot{color:#b9bfd0;font-size:17px;line-height:23px;max-height:46px;overflow:hidden;margin-top:5px}
+.sepplot{color:#b9bfd0;font-size:17px;line-height:23px;max-height:46px;overflow:hidden;margin-top:5px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;text-overflow:ellipsis}
 body.rtl .serpage .txt{text-align:right}
 body.rtl .septh{margin-right:0;margin-left:16px}
 body.rtl .septx{text-align:right}
@@ -1779,7 +1779,7 @@ body.rtl .sepnext{margin-left:0;margin-right:10px}
 .eptx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center}
 .epline{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .epdur{display:inline-block;color:#9aa0b4;font-size:16px;margin-left:10px;vertical-align:2px}
-.epplot{color:#b9bfd0;font-size:16px;line-height:21px;max-height:42px;overflow:hidden;margin-top:4px}
+.epplot{color:#b9bfd0;font-size:16px;line-height:21px;max-height:42px;overflow:hidden;margin-top:4px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;text-overflow:ellipsis}
 .epthumb{position:relative;flex:0 0 auto;width:160px;height:90px;border-radius:8px;overflow:hidden;margin-right:14px;background:#1b1e29;background-size:cover;background-position:center;background-repeat:no-repeat}
 .epthumb .artini{font-size:22px}
 body.rtl .epthumb{margin-right:0;margin-left:14px}
@@ -1807,9 +1807,11 @@ body.rtl .epplay{margin-left:0;margin-right:12px}
 #eppanel{width:780px;overflow:hidden;padding:26px 0 18px;display:flex;flex-direction:column;box-sizing:border-box}
 .epbody{flex:1 1 auto;min-height:0;display:flex;align-items:stretch;margin-top:2px}
 .epseas{flex:0 0 auto;width:196px;overflow-y:auto;overflow-x:hidden;padding:0 8px 0 10px}
-.epseabtn{display:flex;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;background:none;border:0;color:#9aa0b4;font:inherit;font-size:19px;font-weight:600;padding:11px 12px;border-radius:10px;margin:0 0 4px;text-align:left;white-space:nowrap;overflow:hidden}
-.epseabtn .epslab{overflow:hidden;text-overflow:ellipsis}
-.epseabtn .epsc{color:#6b7085;font-weight:700;font-size:17px;margin-left:10px;flex:0 0 auto}
+/* 0.9.113: the season and its count sit on two lines, so "Season 1" is never
+   squeezed into "Se..." by the count beside it. */
+.epseabtn{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;width:100%;box-sizing:border-box;background:none;border:0;color:#9aa0b4;font:inherit;font-size:19px;font-weight:600;padding:9px 12px;border-radius:10px;margin:0 0 4px;text-align:left;white-space:nowrap;overflow:hidden}
+.epseabtn .epslab{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.epseabtn .epsc{color:#6b7085;font-weight:700;font-size:15px;margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto}
 .epseabtn.on{background:rgba(141,107,255,0.18);color:#fff}
 .epseabtn.on .epsc{color:#33d6c5}
 .epseabtn:focus{outline:none;background:rgba(255,255,255,0.15);color:#fff;box-shadow:inset 4px 0 0 #8d6bff}
@@ -1820,8 +1822,8 @@ body.rtl .epplay{margin-left:0;margin-right:12px}
 .epseas::-webkit-scrollbar-track,.eplist::-webkit-scrollbar-track{background:rgba(255,255,255,0.05)}
 .epseas::-webkit-scrollbar-thumb,.eplist::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.28);border-radius:4px}
 body.rtl .epseas{padding:0 10px 0 8px}
-body.rtl .epseabtn{text-align:right}
-body.rtl .epseabtn .epsc{margin-left:0;margin-right:10px}
+body.rtl .epseabtn{text-align:right;align-items:flex-end}
+body.rtl .epseabtn .epsc{margin-left:0;margin-right:0}
 body.rtl .epseabtn:focus{box-shadow:inset -4px 0 0 #8d6bff}
 body.rtl .eplist{padding:0 4px 0 0}
 body.rtl .eplisthd{text-align:right}
