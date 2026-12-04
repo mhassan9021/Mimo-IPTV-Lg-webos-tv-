@@ -97,3 +97,5 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+
+/* 0.9.119: a no-op touch so the desktop build runs for this version. */
