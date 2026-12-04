@@ -2924,6 +2924,7 @@ function backFromCat(){
   restoreFocus();
 }
 function openGrid(title,items,fromRows,isSearch){
+  st.gridBack=null;
   items=collapseItems(items||[]);
   st.cat=null;st.view="grid";st.gridTitle=title;st.gridList=items;st.fromRows=!!fromRows;
   drawGrid(isSearch);
@@ -3802,8 +3803,8 @@ function episodesDialog(it,focusEp,fromDetail,season){
     }
   }).catch(function(){setStatus("Could not load episodes.");});
 }
-function similarTo(it,genre){
-  var pool=(st.data[it.type==="series"?"series":"movies"]||[]);
+function similarTo(it,genre,poolIn){
+  var pool=poolIn||(st.data[it.type==="series"?"series":"movies"]||[]);
   var tok=function(x){return norm(x).split(" ").filter(function(w){return w.length>2;});};
   var gt=tok(genre),ct=tok(it.cat),nt=tok(it.name),y=(/\b(19|20)\d\d\b/.exec(it.name||"")||[""])[0];
   var out=[];
@@ -3821,6 +3822,17 @@ function similarTo(it,genre){
   });
   out.sort(function(a,b){return b.sc-a.sc;});
   return out.slice(0,14).map(function(o){return o.x;});
+}
+/* 0.9.119: the same scoring over both pools, so the screen behind the new
+   button can offer films and series together, each title once. */
+function similarMix(it){
+  var a=similarTo(it,"",st.data.movies||[]),b=similarTo(it,"",st.data.series||[]),seen={},out=[];
+  a.concat(b).forEach(function(x){
+    var k=(x.type||"")+"|"+x.id;
+    if(seen[k])return;
+    seen[k]=1;out.push(x);
+  });
+  return out.slice(0,120);
 }
 /* ---------- 0.9.33: cast, rating and trailer ----------
    The provider is asked first (get_vod_info / get_series_info carry cast,
@@ -4052,10 +4064,24 @@ function showDetail(it){
     trailerBtn.onclick=function(){openTrailer(it);};
     tx.appendChild(trailerBtn);
     var fav=btn(tx,Store.isFav(it)?I18N.t("\u2665 In favourites"):I18N.t("\u2661 Add to favourites"),function(){Store.toggleFav(it);fav.textContent=Store.isFav(it)?I18N.t("\u2665 In favourites"):I18N.t("\u2661 Add to favourites");});
+    /* 0.9.119: More like this as its own screen, third in the row after Play and
+       the favourites button. It only exists when there is something to show, so
+       no title ever opens an empty screen. Back comes here again. */
+    var likeList=similarMix(it);
+    if(likeList.length){
+      btn(tx,"\u25A6  "+I18N.t("More Like This"),function(){
+        closeDialog();
+        openGrid(I18N.t("More Like This"),likeList,true,false);
+        st.gridBack=function(){showDetail(it);};
+      });
+    }
     btn(tx,"Back",function(){backNav();});
     castBox=el("div","castwrap");castBox.style.display="none";tx.appendChild(castBox);
     d.appendChild(hintsBox([["OK","Play"],["Back",""]]));
-    var more=el("div","more");more.appendChild(el("h3","","More like this"));var mstrip=el("div","mstrip");more.appendChild(mstrip);wrap.appendChild(more);
+    var more=el("div","more");more.appendChild(el("h3","","More like this"));var mstrip=el("div","mstrip");more.appendChild(mstrip);
+    /* 0.9.119: the row is gone from both detail pages; the button in the row
+       above is the only way in. The strip is still built because the placing
+       code below works on it, but it is never attached to the page. */
     var placeMore=function(){
       try{
         var bs=tx.querySelectorAll(".btn"),last=bs[bs.length-1];
@@ -5536,6 +5562,7 @@ function backNav(){
   if(!$("dialog").classList.contains("hidden")){closeDialog();return true;}
   if(document.getElementById("multi")){closeMulti();return true;}
   if(st.view==="grid"&&st.cat){backFromCat();return true;}
+  if(st.view==="grid"&&st.gridBack){var gb=st.gridBack;st.gridBack=null;st.view="rows";st.fromRows=false;gb();return true;}
   if(st.view==="grid"&&st.fromRows){st.view="rows";st.fromRows=false;render();restoreFocus();return true;}
   if(st.tab==="prayer"){st.tab="quran";st.view="rows";st.fromRows=false;render();restoreFocus();return true;}
   if(st.tab!=="home"){st.tab="home";st.view="rows";st.fromRows=false;render();restoreFocus();return true;}
