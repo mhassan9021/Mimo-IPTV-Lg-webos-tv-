@@ -534,6 +534,21 @@ function newest(t){
   else out={dated:false,items:l.slice()};
   return (_rowCache[ck]=out);}
 
+/* 0.9.126: one place fills in what a saved copy of a title lost. Continue
+   watching, My List and the "back from the player" copy only keep a few fields,
+   and the poster was one of the ones that could be empty, so the detail page
+   opened from Home showed a blank box. Every detail and series page now looks
+   the title up in the loaded catalogue by id (then by name) and fills only what
+   is missing. */
+var _hyIdx=null,_hyKey="";
+function hydrate(it){
+  if(!it||it.type==="live"||it.type==="episode")return it;
+  var m=st.data&&st.data.movies||[],sr=st.data&&st.data.series||[],key=m.length+"|"+sr.length+"|"+Store.active();
+  if(_hyKey!==key){_hyKey=key;_hyIdx={id:{},nm:{}};[m,sr].forEach(function(a,ti){a.forEach(function(x){_hyIdx.id[x.id]=x;var k=ti+"|"+nameKey(x.name||"");if(!_hyIdx.nm[k])_hyIdx.nm[k]=x;});});}
+  var ref=_hyIdx.id[it.id]||_hyIdx.nm[(it.type==="series"?1:0)+"|"+nameKey(it.name||"")];
+  if(ref&&ref!==it)["logo","backdrop","cat","rating","year","added","plot","streamId","seriesId","url","tmdb","imdb"].forEach(function(k){if((it[k]===undefined||it[k]===""||it[k]===null)&&ref[k])it[k]=ref[k];});
+  return it;
+}
 function seriesLogoFor(name){var a=st.data.series||[];for(var i=0;i<a.length;i++)if(a[i].name===name&&a[i].logo)return a[i].logo;return "";}
 function contItems(){
   return Store.history().filter(function(h){return h.type!=="live";}).map(function(h){
@@ -3475,6 +3490,7 @@ function epDurTxt(e){
   return mm+"m";
 }
 function seriesPage(it){
+  hydrate(it);
   var src=activeSource();setStatus("Loading episodes...");
   fetchT(Parse.xtreamApi(src,"get_series_info","&series_id="+encodeURIComponent(it.seriesId))).then(function(r){return r.json();}).then(function(info){
     var eps=Parse.mapEpisodes(src,info,it.seriesId);setStatus(st.hint);
@@ -4132,6 +4148,7 @@ function openTrailer(it){
   trailerOverlay(it,id);
 }
 function showDetail(it){
+  hydrate(it);
   var src=activeSource(),playBtn,trailerBtn,castBox,meta,plot;
   showDialog(function(d){
     var bg=el("div","bg"),sh=el("div","shade"),ar=el("div","art"),tx=el("div","txt");

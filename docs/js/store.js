@@ -8,7 +8,7 @@ var S={
   history:function(){var h=load("history",{}),p=prof()+S.active()+"|";return Object.keys(h).filter(function(k){return k.indexOf(p)===0;}).map(function(k){return h[k];}).sort(function(a,b){return b.t-a.t;});},
   progressOf:function(it){var h=load("history",{})[prof()+S.active()+"|"+it.id];return h?{pos:h.pos||0,dur:h.dur||0}:null;},
   touch:function(it,pos,dur){var h=load("history",{}),k=prof()+S.active()+"|"+it.id,o=h[k]||{};
-    h[k]={id:it.id,name:it.name,logo:it.logo,cat:it.cat,type:it.type,url:it.url,seriesId:it.seriesId,streamId:it.streamId,subs:it.subs,show:it.show,season:it.season,ep:it.ep,thumb:it.thumb,backdrop:it.backdrop,epName:it.epName,tmdb:it.tmdb,imdb:it.imdb,year:it.year,t:Date.now(),pos:pos!=null?pos:(o.pos||0),dur:dur!=null?dur:(o.dur||0)};
+    h[k]={id:it.id,name:it.name,logo:it.logo||o.logo,cat:it.cat,type:it.type,url:it.url,seriesId:it.seriesId,streamId:it.streamId,subs:it.subs,show:it.show,season:it.season,ep:it.ep,thumb:it.thumb,backdrop:it.backdrop,epName:it.epName,tmdb:it.tmdb,imdb:it.imdb,year:it.year,t:Date.now(),pos:pos!=null?pos:(o.pos||0),dur:dur!=null?dur:(o.dur||0)};
     var ks=Object.keys(h);if(ks.length>60){ks.sort(function(a,b){return h[a].t-h[b].t;}).slice(0,ks.length-60).forEach(function(x){delete h[x];});}
     save("history",h);},
   watched:function(it){var w=load("watched",{})[prof()+S.active()+"|"+it.id];return w===true?true:(w===false?false:null);},
@@ -25,7 +25,7 @@ var S={
   setActive:function(id){save("active",id);},
   favs:function(){return load("favs",{});},
   isFav:function(it){return !!S.favs()[prof()+S.active()+"|"+it.id];},
-  toggleFav:function(it){var f=S.favs(),k=prof()+S.active()+"|"+it.id;if(f[k])delete f[k];else f[k]={id:it.id,name:it.name,logo:it.logo,cat:it.cat,type:it.type,url:it.url,seriesId:it.seriesId,streamId:it.streamId};save("favs",f);return !!f[k];},
+  toggleFav:function(it){var f=S.favs(),k=prof()+S.active()+"|"+it.id;if(f[k])delete f[k];else f[k]={id:it.id,name:it.name,logo:it.logo,backdrop:it.backdrop,cat:it.cat,type:it.type,url:it.url,seriesId:it.seriesId,streamId:it.streamId};save("favs",f);return !!f[k];},
   favItems:function(){var f=S.favs(),p=prof()+S.active()+"|";return Object.keys(f).filter(function(k){return k.indexOf(p)===0;}).map(function(k){return f[k];});}
 };
 window.Store=S;
