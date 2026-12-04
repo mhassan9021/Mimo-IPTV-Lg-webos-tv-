@@ -4665,7 +4665,7 @@ function applyAspect(){
   try{var plEl=document.getElementById("player");if(plEl){plEl.style.transformOrigin="0 0";plEl.style.transform="none";}}catch(e){}
   v.style.width=(Math.round(w)+4)+"px";v.style.height=(Math.round(h)+4)+"px";
   v.style.left=(Math.round((W-w)/2)-2)+"px";v.style.top=(Math.round((H-h)/2)-2)+"px";
-  planeDiag(w,h,ps);
+  /* 0.9.117: the diagnostic line has done its job; it is out of the build. */
 }
 (function(){var v=document.getElementById("video");if(v){v.addEventListener("loadedmetadata",applyAspect);v.addEventListener("resize",applyAspect);}})();
 function stopPhonePoll(){clearInterval(player.phoneT);player.phoneT=0;try{if(svcOK())luna("phoneStop",{},3000).catch(function(){});}catch(e){}}
