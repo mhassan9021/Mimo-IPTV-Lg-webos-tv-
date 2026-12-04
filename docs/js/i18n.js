@@ -17,7 +17,11 @@ var AR={
 "Pick how the picture fills the screen. It applies the moment you choose.":"اختر طريقة ملء الصورة للشاشة. تُطبق فور الاختيار.",
 "Fit keeps the whole picture. Fill and Zoom crop the edges to remove black bars.":"الملاءمة تحفظ الصورة كاملة. التعبئة والتكبير يقصان الأطراف لإزالة الشرائط السوداء.",
 "More audio and subtitle options  \u25B8":"مزيد من خيارات الصوت والترجمة  \u25B8",
-"This stream has no subtitle tracks of its own. Open the full list to load one from a link.":"هذا البث لا يحتوي ترجمات خاصة به. افتح القائمة الكاملة لتحميل ترجمة من رابط.",
+"This stream has no subtitle tracks of its own. If text still shows at the bottom of the picture, it is burned into the video and cannot be turned off here. Open the full list to load one from a link.":"هذا البث لا يحتوي ترجمات خاصة به. لو ظهر نص أسفل الصورة رغم ذلك فهو محروق داخل الفيديو ولا يمكن إطفاؤه من هنا. افتح القائمة الكاملة لتحميل ترجمة من رابط.",
+/* 0.9.128: what the stream really offers, in plain words */
+"audio track":"مقطع صوتي","audio tracks":"مقاطع صوتية","this stream reports no separate audio track":"هذا البث لا يذكر مقطع صوت منفصل",
+"This stream has one audio track only, so there is nothing to switch. If the sound is not the language named above, that name comes from the file itself.":"هذا البث به مقطع صوتي واحد فقط، فلا يوجد ما يمكن تبديله. لو الصوت ليس اللغة المذكورة أعلاه، فالاسم مأخوذ من الملف نفسه.",
+"The TV did not switch audio: it is still playing the track it started with.":"التلفاز لم يبدّل الصوت: لا يزال يشغّل المقطع الذي بدأ به.",
 /* top bar and tabs */
 "Home":"الرئيسية","Live TV":"البث المباشر","Movies":"أفلام","Series":"مسلسلات","Multi Screen":"تعدد الشاشات","Search":"بحث","Settings":"الإعدادات",
 "User: ":"المستخدم: ","No user yet":"لا يوجد مستخدم",
@@ -92,7 +96,7 @@ var AR={
 "♡  Add to favourites":"♡  إضافة إلى المفضلة","♥  In favourites (OK to remove)":"♥  في المفضلة (OK للإزالة)",
 /* player, tracks, subtitles */
 "Subtitles":"الترجمة","IMDb":"تقييم","TMDB":"تقييم","Audio language":"لغة الصوت","Subtitles from a link (.srt or .vtt)":"ترجمة من رابط (.srt أو .vtt)","Load subtitles":"تحميل الترجمة","Find subtitles / player settings":"البحث عن ترجمة / إعدادات المشغل",
-"SubDL key: ":"مفتاح SubDL: ","This stream has no subtitle tracks. You can load a .srt or .vtt file from a link below.":"هذا البث بلا مسارات ترجمة. يمكنك تحميل ملف .srt أو .vtt من رابط أدناه.",
+"SubDL key: ":"مفتاح SubDL: ","This stream has no subtitle tracks. If text still shows at the bottom of the picture, it is burned into the video and cannot be turned off here. You can load a .srt or .vtt file from a link below.":"هذا البث بلا مسارات ترجمة. لو ظهر نص أسفل الصورة فهو محروق داخل الفيديو ولا يمكن إطفاؤه من هنا. يمكنك تحميل ملف .srt أو .vtt من رابط أدناه.",
 "No audio choice reported: the stream has one audio track, or this TV's player does not expose track switching.":"لا خيار صوت متاح: البث له مسار صوتي واحد، أو مشغل هذا التلفاز لا يتيح تبديل المسارات.",
 "Your audio and subtitle language choice is remembered for next time. Back closes this panel.":"يُحفظ اختيارك للغة الصوت والترجمة للمرة القادمة. زر الرجوع يغلق هذه اللوحة.",
 "Subtitles on a title only show if the provider or playlist supplies them. In the player you can also search subtitles.":"تظهر ترجمة العنوان فقط إذا وفرها المزود أو القائمة. ويمكنك أيضاً البحث عن ترجمة داخل المشغل.",

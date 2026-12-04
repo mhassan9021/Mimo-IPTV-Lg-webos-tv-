@@ -65,12 +65,12 @@ function toVtt(text){
 }
 
 /* ---- state ---- */
-var S={selHls:null,native:false,ck:0,cur:null,delay:0,shown:"",dt:0,want:{},wd:0,v:null,hls:null,item:null,side:[],urls:[],applied:{audio:false,sub:false},onchange:null};
+var S={selHls:null,native:false,ck:0,cur:null,delay:0,shown:"",dt:0,want:{},wd:0,audioNote:"",v:null,hls:null,item:null,side:[],urls:[],applied:{audio:false,sub:false},onchange:null};
 function prefs(){return window.Store?Store.prefs():{};}
 function setPref(k,v){if(window.Store)Store.setPref(k,v);}
 
 function begin(video,hls,item,onchange){
-  end();S.delay=0;S.selHls=null;S.native=false;S.v=video;S.hls=hls;S.item=item;S.onchange=onchange||null;S.applied={audio:false,sub:false};
+  end();S.delay=0;S.selHls=null;S.native=false;S.v=video;S.hls=hls;S.item=item;S.onchange=onchange||null;S.applied={audio:false,sub:false};S.audioNote="";
   var re=function(){apply();if(S.onchange)S.onchange();};
   if(hls&&window.Hls){
     ["AUDIO_TRACKS_UPDATED","SUBTITLE_TRACKS_UPDATED","MANIFEST_PARSED","LEVEL_LOADED","SUBTITLE_TRACK_LOADED"].forEach(function(n){if(Hls.Events[n])hls.on(Hls.Events[n],re);});
@@ -80,6 +80,10 @@ function begin(video,hls,item,onchange){
   try{if(video.audioTracks&&video.audioTracks.addEventListener)video.audioTracks.addEventListener("addtrack",re);}catch(e){}
   try{if(video.textTracks&&video.textTracks.addEventListener)video.textTracks.addEventListener("addtrack",re);}catch(e){}
   applyStyle();clearInterval(S.dt);S.dt=setInterval(drawSub,150);
+  /* 0.9.128: some TVs switch a subtitle track on by themselves and keep drawing
+     it, so text shows while the chip says Off. Turn every embedded track off at
+     start and again while the player settles, unless a subtitle is selected. */
+  [400,1500,4000,9000].forEach(function(ms){setTimeout(forceSubsOff,ms);});
   var n=0;S.wd=setInterval(function(){apply();if(++n>16)clearInterval(S.wd);},500);
   (item&&item.subs||[]).forEach(function(s){addSidecar(s.url,s.label,s.lang||guessLang(s.url)).catch(function(){});});
 }
@@ -200,11 +204,11 @@ function list(){
   if(!v)return{audio:audio,subs:subs};
   // audio
   if(S.hls&&S.hls.audioTracks&&S.hls.audioTracks.length){
-    S.hls.audioTracks.forEach(function(t,i){audio.push({label:t.name||"",lang:norm(t.lang||t.language),on:S.hls.audioTrack===i,pick:function(){S.hls.audioTrack=i;}});});
+    S.hls.audioTracks.forEach(function(t,i){audio.push({idx:i+1,label:t.name||"",lang:norm(t.lang||t.language),on:S.hls.audioTrack===i,pick:function(){S.hls.audioTrack=i;}});});
   } else if(v.audioTracks&&v.audioTracks.length){
-    for(var i=0;i<v.audioTracks.length;i++){(function(t){
-      audio.push({label:t.label||"",lang:norm(t.language),on:!!t.enabled,pick:function(){for(var j=0;j<v.audioTracks.length;j++)v.audioTracks[j].enabled=(v.audioTracks[j]===t);}});
-    })(v.audioTracks[i]);}
+    for(var i=0;i<v.audioTracks.length;i++){(function(t,i){
+      audio.push({idx:i+1,label:t.label||"",lang:norm(t.language),on:!!t.enabled,pick:function(){for(var j=0;j<v.audioTracks.length;j++)v.audioTracks[j].enabled=(v.audioTracks[j]===t);}});
+    })(v.audioTracks[i],i);}
   }
   // subtitles
   if(S.hls&&S.hls.subtitleTracks&&S.hls.subtitleTracks.length){
@@ -219,6 +223,11 @@ function list(){
   }
   return{audio:audio,subs:subs};
 }
+function forceSubsOff(){
+  var v=S.v;if(!v||S.cur)return;
+  try{if(v.textTracks)for(var i=0;i<v.textTracks.length;i++){var t=v.textTracks[i];if(t.__sidecar)continue;try{if(t.mode!=="disabled")t.mode="disabled";}catch(e){}}}catch(e){}
+  if(S.hls){try{if(S.hls.subtitleDisplay!==false)S.hls.subtitleDisplay=false;if(S.hls.subtitleTrack!==-1)S.hls.subtitleTrack=-1;}catch(e){}}
+}
 function subsOff(){var v=S.v;if(!v)return;S.selHls=-1;if(S.hls){try{S.hls.subtitleTrack=-1;}catch(e){}}setTextModes(null);}
 
 /* ---- remembered preference ---- */
@@ -228,6 +237,18 @@ function choose(kind,row){
   else{if(row)row.pick();else subsOff();setPref("subLang",row?(row.lang||"on"):"off");}
   S.applied[kind==="audio"?"audio":"sub"]=true;
   if(S.onchange)S.onchange();
+  /* 0.9.128: read back what the player really has on after an audio switch. A TV
+     can accept the call and keep the track it started with; the panel then says
+     so instead of showing a name that does not match the sound. */
+  if(kind==="audio"&&row){
+    var want=row;
+    setTimeout(function(){
+      var l2=list(),hit=null;
+      for(var i=0;i<l2.audio.length;i++)if(l2.audio[i].on){hit=l2.audio[i];break;}
+      S.audioNote=(hit&&hit.idx===want.idx)?"":"noswitch";
+      if(S.onchange)S.onchange();
+    },1500);
+  }
 }
 function apply(){
   if(!S.v)return;var p=prefs(),l=list();
@@ -257,6 +278,6 @@ function apply(){
   if(S.want.sub==="off"){if(l.subs.some(function(r){return r.on;}))subsOff();}
   else if(S.want.sub){var sr=l.subs.filter(function(r){return r.lang===S.want.sub;})[0];if(sr&&!sr.on)sr.pick();}
 }
-window.Tracks={firstCue:function(){return S.cur&&S.cur.cues&&S.cur.cues.length?String(S.cur.cues[0].text):"";},begin:begin,end:end,list:list,choose:choose,addSidecar:addSidecar,addBuffer:addBuffer,styleOf:styleOf,applyStyle:applyStyle,setDelay:setDelay,styleMode:styleMode,getDelay:getDelay,STYLE:{SIZES:SIZES,COLORS:COLORS,POSS:POSS,BGS:BGS},langName:langName,norm:norm,guessLang:guessLang,toVtt:toVtt,decode:decode};
+window.Tracks={firstCue:function(){return S.cur&&S.cur.cues&&S.cur.cues.length?String(S.cur.cues[0].text):"";},begin:begin,end:end,list:list,choose:choose,addSidecar:addSidecar,addBuffer:addBuffer,styleOf:styleOf,applyStyle:applyStyle,setDelay:setDelay,styleMode:styleMode,getDelay:getDelay,STYLE:{SIZES:SIZES,COLORS:COLORS,POSS:POSS,BGS:BGS},langName:langName,audioNote:function(){return S.audioNote;},forceSubsOff:forceSubsOff,norm:norm,guessLang:guessLang,toVtt:toVtt,decode:decode};
 if(typeof module!=="undefined")module.exports=window.Tracks;
 })();

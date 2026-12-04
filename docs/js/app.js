@@ -4975,9 +4975,14 @@ function renderPage(t,keep){
   } else if(tpage==="cc"){
     head("Subtitles");
     var l2=Tracks.list(),any2=l2.subs.some(function(r){return r.on;});
+    /* 0.9.128: the audio state in plain words, one tap from the Audio chip. */
+    var la2=l2.audio,onA2=null;
+    for(var ai=0;ai<la2.length;ai++){if(la2[ai].on){onA2=la2[ai];break;}}
+    if(la2.length)note(I18N.t("Audio")+": "+((onA2&&(onA2.label||Tracks.langName(onA2.lang)))||I18N.t("On"))+"  \u00B7 "+la2.length+" "+I18N.t(la2.length>1?"audio tracks":"audio track"));
+    else note(I18N.t("Audio")+": "+I18N.t("this stream reports no separate audio track"));
     opt((any2?"     ":"\u2713  ")+"Off",function(){Tracks.choose("sub",null);renderTracks(false);},!any2);
     l2.subs.forEach(function(r,i){opt((r.on?"\u2713  ":"     ")+trackText(r,i,"Subtitles"),function(){Tracks.choose("sub",r);renderTracks(false);},r.on);});
-    if(!l2.subs.length)note("This stream has no subtitle tracks of its own. Open the full list to load one from a link.");
+    if(!l2.subs.length)note("This stream has no subtitle tracks of its own. If text still shows at the bottom of the picture, it is burned into the video and cannot be turned off here. Open the full list to load one from a link.");
     opt("More audio and subtitle options  \u25B8",function(){navTo("tracks");});
   } else if(tpage==="style"){
     head("Subtitle style");
@@ -5143,12 +5148,16 @@ function renderTracks(keep){
   var opt=function(text,on,fn){var b=el("button","opt f"+(on?" on":""),(on?"\u2713  ":"")+text);b.onclick=fn;t.appendChild(b);return b;};
   t.appendChild(el("h3","","Audio"));
   if(!l.audio.length)t.appendChild(el("div","note","No audio choice reported: the stream has one audio track, or this TV's player does not expose track switching."));
-  l.audio.forEach(function(r,i){opt(trackText(r,i,"Audio"),r.on,function(){Tracks.choose("audio",r);renderTracks(true);});});
+  l.audio.forEach(function(r,i){opt((l.audio.length>1?((i+1)+".  "):"")+trackText(r,i,"Audio"),r.on,function(){Tracks.choose("audio",r);renderTracks(true);});});
+  /* 0.9.128: plain statements about what the stream really offers, so a label
+     that does not match the sound is visible rather than mysterious. */
+  if(l.audio.length===1)t.appendChild(el("div","note",I18N.t("This stream has one audio track only, so there is nothing to switch. If the sound is not the language named above, that name comes from the file itself.")));
+  if(Tracks.audioNote&&Tracks.audioNote()==="noswitch")t.appendChild(el("div","note",I18N.t("The TV did not switch audio: it is still playing the track it started with.")));
   t.appendChild(el("h3","","Subtitles"));
   var any=l.subs.some(function(r){return r.on;});
   opt("Off",!any,function(){Tracks.choose("sub",null);renderTracks(true);});
   l.subs.forEach(function(r,i){opt(trackText(r,i,"Subtitles"),r.on,function(){Tracks.choose("sub",r);renderTracks(true);});});
-  if(!l.subs.length)t.appendChild(el("div","note","This stream has no subtitle tracks. You can load a .srt or .vtt file from a link below."));
+  if(!l.subs.length)t.appendChild(el("div","note","This stream has no subtitle tracks. If text still shows at the bottom of the picture, it is burned into the video and cannot be turned off here. You can load a .srt or .vtt file from a link below."));
   t.appendChild(el("h3","","Subtitles from a link (.srt or .vtt)"));
   var inp=document.createElement("input");inp.className="f";inp.type="url";inp.placeholder=I18N.t("http://...");inp.id="sub_url";t.appendChild(inp);
   var msg=el("div","note",player.tmsg||"");player.tmsg="";
@@ -5275,7 +5284,10 @@ function paintChips(){
   if(chA){
     var k=chA.querySelector(".chk"),v1=chA.querySelector(".chv");
     if(k)k.textContent=I18N.t("Audio");
-    if(v1)v1.textContent=(aLab||I18N.t("On"))+(extra?"  \u00B7 +"+extra:"");
+    /* 0.9.128: say how many audio tracks the stream has, so a single track is
+       never mistaken for a choice the app is making. */
+    var aCnt=l.audio.length===1?("  \u00B7 1 "+I18N.t("audio track")):"";
+    if(v1)v1.textContent=(aLab||I18N.t("On"))+(extra?"  \u00B7 +"+extra:aCnt);
     chA.className="chip"+((aLab||extra)?" on":"");
   }
   if(chS){
