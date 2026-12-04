@@ -2144,6 +2144,6 @@ body.rtl #dialog.eps .ep .epm,body.rtl #dialog.eps .ep.nopp .epm{padding:0 24px 
 .epsart{background-position:center top}
 .eprail{padding-top:350px}
 body.rtl .epsart{left:auto;right:0}
-#dialog.eps .ep,#dialog.eps .ep.nopp{height:186px;min-height:186px}
+#dialog.eps .ep,#dialog.eps .ep.nopp{height:200px;min-height:200px}
 .eprail{padding-left:24px}
 body.rtl .eprail{padding-left:46px;padding-right:24px}
