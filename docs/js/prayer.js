@@ -581,7 +581,6 @@ function prayerPage(c){
      header are gone. He circled both and asked for them to be removed. */
   var tt=el("div","ppttl");
   var por=el("div","ppori");por.innerHTML='<span class="oln">'+ISL.lantern+'</span><span class="odv">'+ISL.divider+'</span><span class="ocr">'+ISL.crescent+'</span><span class="odv">'+ISL.divider+'</span><span class="oln">'+ISL.lantern+'</span>';
-  tt.appendChild(por);
   tt.appendChild(el("h1","",I18N.t("Prayer times")));
   var ci=city();tt.appendChild(el("div","ppcity","\u25C9  "+cityLabel(ci)+(I18N.lang()==="ar"?"":" \u00B7 "+ci[1])));
   head.appendChild(tt);
@@ -598,6 +597,7 @@ function prayerPage(c){
   sc.style.backgroundPosition=adhanFocus(ptk);
   w.appendChild(sc);
 
+  ["l","r"].forEach(function(sd){var si=el("div","ppside "+sd,"");si.innerHTML='<span class="psc">'+ISL.crescent+'</span><span class="psl">'+ISL.lantern+'</span>';w.appendChild(si);});
   var card=el("div","ppcard");
   var l=el("div","ppl"),r=el("div","ppr");
   l.appendChild(el("div","pplab","\u25F7  "+I18N.t("Local time")));
@@ -627,12 +627,12 @@ function prayerPage(c){
   w.appendChild(tiles);
 
   var dua=el("div","ppdua");
-  var o1=el("div","pporn l","");o1.innerHTML=ISL.star;dua.appendChild(o1);
+  
   var dm=el("div","ppdm");
   var dt=el("div","ppdua1","اللهم إني أسألك الهدى والتقى والعفاف والغنى");dt.setAttribute("dir","rtl");
   dm.appendChild(dt);
   if(I18N.lang()!=="ar")dm.appendChild(el("div","ppdua2",I18N.t("O Allah, grant me guidance, piety, chastity and freedom from need.")));
-  dua.appendChild(dm);var o2=el("div","pporn r","");o2.innerHTML=ISL.star;dua.appendChild(o2);
+  dua.appendChild(dm);
   w.appendChild(dua);
 
   c.appendChild(w);

@@ -2069,3 +2069,49 @@ body.rtl .septh{margin-right:0;margin-left:26px}
 .sepmore{font-size:21px;height:26px}
 #dialog.ser .hints,#dialog.eps .hints{font-size:24px}
 .serbacktop{font-size:24px;height:58px;padding:0 28px}
+
+/* 0.9.124 (second pass): no full-screen pattern anywhere. The decoration sits
+   at the sides only; the prayer page is a plain dark page. */
+#adhan.full:before,#adhan.full:after{display:none}
+#adhan .adarch{position:absolute;left:1540px;top:70px;margin:0}
+body.rtl #adhan .adarch{left:140px;margin:0}
+#adhan .adcard{padding:70px 0 0 120px}
+body.rtl #adhan .adcard{padding:70px 120px 0 0}
+.praypage .ppori{display:none}
+.praypage .pporn{display:none}
+.praypage .ppcard,.praypage[class] .ppcard{background-image:none;border-color:rgba(217,180,90,.35)}
+.praypage .pptile{border-radius:18px;padding-top:18px}
+.praypage .ppside{position:absolute;top:300px;width:230px;z-index:1;text-align:center;color:#d9b45a;opacity:.75;direction:ltr}
+.praypage .ppside.l{left:60px}
+.praypage .ppside.r{right:60px}
+.praypage .ppside .psc svg{width:70px;height:70px;display:block;margin:0 auto 24px}
+.praypage .ppside .psl svg{width:78px;height:130px;display:block;margin:0 auto}
+.praypage .ppside:before{content:"";display:block;width:200px;height:250px;margin:0 auto 26px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 260'><path d='M6 258V112C6 66 56 34 100 4c44 30 94 62 94 108v146z' fill='%23d9b45a' fill-opacity='.08' stroke='%23d9b45a' stroke-width='3'/><path d='M20 252V114C20 74 62 46 100 22c38 24 80 52 80 92v138z' fill='none' stroke='%23d9b45a' stroke-opacity='.5' stroke-width='1.5'/></svg>") no-repeat;background-size:100% 100%}
+.sepcap{flex:0 0 auto;min-height:30px}
+/* 0.9.124 (third pass): the star pattern comes back only inside the boxes, faint
+   and under the text: the lower half of each prayer tile and the clock card. */
+.praypage .pptile,.praypage .ppcard{position:relative;overflow:hidden}
+.praypage .pptile>*,.praypage .ppcard>*{position:relative;z-index:1}
+.praypage .pptile:after,.praypage .ppcard:after{content:"";position:absolute;left:0;right:0;bottom:0;z-index:0;pointer-events:none;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'><g fill='none' stroke='%23d9b45a' stroke-opacity='.38' stroke-width='1'><rect x='8' y='8' width='28' height='28'/><rect x='8' y='8' width='28' height='28' transform='rotate(45 22 22)'/><circle cx='22' cy='22' r='5'/></g></svg>") repeat;-webkit-mask-image:linear-gradient(0deg,#000 0%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(0deg,#000 0%,rgba(0,0,0,0) 100%)}
+.praypage .pptile:after{top:46%}
+.praypage .ppcard:after{top:0;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.9) 100%);mask-image:linear-gradient(90deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.9) 100%);opacity:.45}
+body.rtl .praypage .ppcard:after{-webkit-mask-image:linear-gradient(270deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.9) 100%);mask-image:linear-gradient(270deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.9) 100%)}
+.praypage .pptile:after{opacity:.55;top:58%}
+/* 0.9.124 (fourth pass): the pattern fills one part of each box only. Tiles: a
+   thin band along the bottom edge. Clock card: the lower outer corner. */
+.praypage .pptile:after{top:auto;height:30px;opacity:.9;-webkit-mask-image:linear-gradient(0deg,#000 0%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(0deg,#000 0%,rgba(0,0,0,0) 100%)}
+.praypage .ppcard:after,body.rtl .praypage .ppcard:after{top:auto;left:auto;right:0;width:420px;height:150px;opacity:.9;-webkit-mask-image:radial-gradient(ellipse at 100% 100%,#000 0%,rgba(0,0,0,0) 72%);mask-image:radial-gradient(ellipse at 100% 100%,#000 0%,rgba(0,0,0,0) 72%)}
+body.rtl .praypage .ppcard:after{right:auto;left:0;-webkit-mask-image:radial-gradient(ellipse at 0% 100%,#000 0%,rgba(0,0,0,0) 72%);mask-image:radial-gradient(ellipse at 0% 100%,#000 0%,rgba(0,0,0,0) 72%)}
+/* the corner goes under the empty half of the card, away from the text */
+.praypage .ppcard:after{left:0;right:auto;width:380px;-webkit-mask-image:radial-gradient(ellipse at 0% 100%,#000 0%,rgba(0,0,0,0) 72%);mask-image:radial-gradient(ellipse at 0% 100%,#000 0%,rgba(0,0,0,0) 72%)}
+body.rtl .praypage .ppcard:after{left:auto;right:0;-webkit-mask-image:radial-gradient(ellipse at 100% 100%,#000 0%,rgba(0,0,0,0) 72%);mask-image:radial-gradient(ellipse at 100% 100%,#000 0%,rgba(0,0,0,0) 72%)}
+/* 0.9.124 (fifth pass): the bottom of each prayer tile. A gold hairline that
+   fades at both ends with a small diamond in the middle, and under it a finer
+   star band that fades down. It has its own strip, so it never meets the time. */
+.praypage .pptile{padding-bottom:40px}
+.praypage .pptile:before{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;z-index:0;pointer-events:none;background:
+ url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'><path d='M12 1L18 6L12 11L6 6Z' fill='%23e8c872'/><path d='M12 4L14 6L12 8L10 6Z' fill='%23151925'/></svg>") no-repeat center 3px,
+ linear-gradient(90deg,rgba(232,200,114,0) 0%,rgba(232,200,114,.85) 50%,rgba(232,200,114,0) 100%) no-repeat center 8px/86% 1px,
+ linear-gradient(0deg,rgba(217,180,90,.16) 0%,rgba(217,180,90,0) 100%)}
+.praypage .pptile:after{height:24px;opacity:.75;-webkit-mask-image:linear-gradient(0deg,#000 0%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(0deg,#000 0%,rgba(0,0,0,0) 100%);background-size:30px 30px}
+.praypage .pptile.on:before{filter:brightness(1.3)}
