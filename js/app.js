@@ -5554,7 +5554,15 @@ function playerKey(e){
   else{
     if(k===K.PLAY||k===K.PAUSE){togglePlay();showCtl("c_pp");return true;}
     if(k===K.RW||k===K.FF||k===K.LEFT||k===K.RIGHT){if(!player.live){seekBy((k===K.LEFT||k===K.RW)?-10:10);osd(fmt(v.currentTime)+" / "+fmt(v.duration));}showCtl();return true;}
-    if(k===K.UP||k===K.DOWN){if(player.live||player.audio)listStep(k===K.UP?-1:1);showCtl();return true;}
+    if(k===K.UP||k===K.DOWN){
+      if(player.live||player.audio){listStep(k===K.UP?-1:1);showCtl();return true;}
+      /* 0.9.122: Up opens the whole menu again, the way it did before the
+         picture shape, the subtitle style and the sleep timer were moved behind
+         the More button: one press of Up on the remote and the card is open with
+         everything in it. Down only brings the bar back, so nothing is lost. */
+      if(k===K.UP){showCtl();openMore();return true;}
+      showCtl();return true;
+    }
     if(k===K.ENTER){if(player.failed){player.failed=false;play(player.items,player.idx);return true;}showCtl();return true;}
   }
   if(k===K.UP||k===K.DOWN){
