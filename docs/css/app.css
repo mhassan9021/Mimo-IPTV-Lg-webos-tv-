@@ -1913,3 +1913,9 @@ body.rtl .serpage .backbtn .bchev{margin-right:0;margin-left:10px}
    empty space stays inside the card. */
 .seprow.compact{height:250px;padding:18px}
 .seprow.compact .septh{width:300px;height:169px}
+
+/* 0.9.118: the quality readout. It lives inside the two player bars, so it is
+   only on screen when the controls are, and it never paints over the picture
+   on its own. */
+#cbtns .qbadge{font-size:20px;color:#c9cfe0;margin:0 12px;letter-spacing:.3px;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+#mbar .mqual{font-size:18px;color:#c9cfe0;margin-right:14px;white-space:nowrap;direction:ltr;unicode-bidi:isolate}

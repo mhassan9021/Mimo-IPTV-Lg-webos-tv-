@@ -48,6 +48,8 @@ function build(){
   var ff=el("button",null,"\u21BB10");ff.id="m_ff";ff.title="Forward 10 seconds";ff.tabIndex=-1;row.appendChild(ff);
   liveEl=el("span","mlive","LIVE");liveEl.style.display="none";row.appendChild(liveEl);
   timeEl=el("span","mtime","0:00 / 0:00");row.appendChild(timeEl);
+  /* 0.9.118: what quality is actually playing, next to the clock. */
+  var qel=el("span","mqual","");qel.id="m_qual";qel.setAttribute("dir","ltr");row.appendChild(qel);
   var mute=el("button",null,"Mute");mute.id="m_mute";mute.tabIndex=-1;row.appendChild(mute);
   vol=document.createElement("input");vol.type="range";vol.className="mvol";vol.id="mvol";vol.min=0;vol.max=100;vol.value=100;vol.tabIndex=-1;row.appendChild(vol);
   qsel=document.createElement("select");qsel.id="m_q";qsel.tabIndex=-1;row.appendChild(qsel);

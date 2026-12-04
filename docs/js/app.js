@@ -4071,6 +4071,20 @@ function showDetail(it){
            sit straight under the buttons; waiting for the poster's bottom left a
            tall empty band on movies with no cast row. */
         var room=1080-bottom-18;
+        /* 0.9.118: this ran thirty milliseconds after the page opened, then
+           again whenever the text column changed height, and it hid the strip
+           as soon as the plot and the cast row pushed it below 200 pixels of
+           room. That is the row that appeared and then vanished. The cast row
+           is the one that gives way now: it is capped so the strip keeps its
+           place, and the strip only hides when there is no room for it at all. */
+        if(room<200&&castBox.style.display!=="none"&&castBox.offsetHeight>0&&!placeMore.capped){
+          placeMore.capped=true;
+          var cut=Math.max(0,castBox.offsetHeight-(200-room));
+          castBox.style.maxHeight=Math.round(cut)+"px";
+          castBox.style.overflow="hidden";
+          placeMore();
+          return;
+        }
         if(room<130){more.style.display="none";return;}
         more.style.display="block";
         more.style.top=Math.round(bottom)+"px";more.style.bottom="auto";
@@ -4104,8 +4118,14 @@ function showDetail(it){
     });
     mstrip.addEventListener("scroll",function(){rowEdges(mstrip);});
     d._more=function(genre){
-      mstrip.textContent="";
+      /* 0.9.118: the row is painted once when the page opens, then repainted
+         when the provider's genre arrives. The genre pass scores against the
+         categories, and a genre word that no category carries scores nothing,
+         so the second pass came back empty and hid a row that was already on
+         screen. A genre pass may add to the row but never empty it. */
       var sims=similarTo(it,genre);
+      if(!sims.length&&genre)sims=similarTo(it,"");
+      mstrip.textContent="";
       if(!sims.length){more.style.display="none";return;}
       more.style.display="block";
       sims.forEach(function(x){mstrip.appendChild(card(x,sims));});
@@ -4668,6 +4688,46 @@ function applyAspect(){
   /* 0.9.117: the diagnostic line has done its job; it is out of the build. */
 }
 (function(){var v=document.getElementById("video");if(v){v.addEventListener("loadedmetadata",applyAspect);v.addEventListener("resize",applyAspect);}})();
+/* 0.9.118: what the player is actually showing. The resolution comes from the
+   level the stream is on when the player knows its levels, and from the picture
+   itself otherwise; the bitrate only when the level reports one. Both bars show
+   the same text, so the set and the computer say the same thing. */
+function qualNow(){
+  var v=document.getElementById("video"),h=(player&&player.hls)?player.hls:null,lv=null;
+  try{
+    if(h&&h.levels&&h.levels.length){
+      var i=(h.currentLevel>=0)?h.currentLevel:h.loadLevel;
+      lv=h.levels[i]||null;
+    }
+  }catch(e){}
+  var hh=(lv&&lv.height)?+lv.height:((v&&v.videoHeight)?v.videoHeight:0);
+  var br=(lv&&lv.bitrate)?+lv.bitrate:0;
+  if(!hh&&!br)return "";
+  var t=hh?(hh+"p"):"";
+  if(br){
+    var b=(br>=1e6)?((br/1e6).toFixed(1)+" Mbps"):(Math.round(br/1000)+" kbps");
+    t=t?(t+" \u00B7 "+b):b;
+  }
+  return t;
+}
+function qualPaint(){
+  var t="";
+  try{t=qualNow();}catch(e){}
+  var a=document.getElementById("qbadge"),b=document.getElementById("m_qual");
+  if(a){if(a.textContent!==t)a.textContent=t;a.style.display=t?"":"none";}
+  if(b){if(b.textContent!==t)b.textContent=t;b.style.display=t?"":"none";}
+}
+(function(){
+  var v=document.getElementById("video");
+  if(v){
+    v.addEventListener("loadedmetadata",qualPaint);
+    v.addEventListener("playing",qualPaint);
+    v.addEventListener("resize",qualPaint);
+  }
+  setInterval(function(){
+    try{if(!document.getElementById("player").classList.contains("hidden"))qualPaint();}catch(e){}
+  },2000);
+})();
 function stopPhonePoll(){clearInterval(player.phoneT);player.phoneT=0;try{if(svcOK())luna("phoneStop",{},3000).catch(function(){});}catch(e){}}
 function renderPage(t,keep){
   if(tpage!=="phone"&&player.phoneT)stopPhonePoll();
@@ -5667,7 +5727,7 @@ document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==
   document.addEventListener("focusin",function(){setTimeout(function(){upd(null);},150);});
   window.addEventListener("resize",function(){upd(null);});
 })();
-window.__app={openSleep:function(){openTracks("sleep");},openAspect:function(){openTracks("aspect");},openCC:function(){openTracks("cc");},closePanel:closeTracks,seekBy:seekBy,st:st,byName:byName,nameKey:nameKey,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem,contItems:contItems,saveProgress:saveProgress,openItem:openItem,applyPrefs:applyPrefs,episodesDialog:episodesDialog,showDetail:showDetail,vodReload:vodReload,catsOf:catsOf,catRow:catRow,openProviderCat:openProviderCat,showCtl:showCtl,hideCtl:hideCtl,collapseItems:collapseItems,collapseKey:collapseKey,openAll:openAll,allItems:allItems,openEpPanel:openEpPanel,epCount:function(){return epItems().length;}};
+window.__app={qualPaint:qualPaint,openSleep:function(){openTracks("sleep");},openAspect:function(){openTracks("aspect");},openCC:function(){openTracks("cc");},closePanel:closeTracks,seekBy:seekBy,st:st,byName:byName,nameKey:nameKey,loadSource:loadSource,norm:norm,render:render,openCat:openCat,el:el,play:play,player:player,closePlayer:closePlayer,osd:osd,aspects:function(){return ASPECTS;},addDialog:addDialog,closeDialog:closeDialog,canPrev:canPrev,canNext:canNext,prevItem:playPrev,nextItem:playNextItem,contItems:contItems,saveProgress:saveProgress,openItem:openItem,applyPrefs:applyPrefs,episodesDialog:episodesDialog,showDetail:showDetail,vodReload:vodReload,catsOf:catsOf,catRow:catRow,openProviderCat:openProviderCat,showCtl:showCtl,hideCtl:hideCtl,collapseItems:collapseItems,collapseKey:collapseKey,openAll:openAll,allItems:allItems,openEpPanel:openEpPanel,epCount:function(){return epItems().length;}};
 start();
 })();
 
