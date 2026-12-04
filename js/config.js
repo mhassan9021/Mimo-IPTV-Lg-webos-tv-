@@ -1,11 +1,11 @@
 // Branding lives here and in appinfo.json ("title", "id"). Change after naming.
-window.APP_CONFIG = { name: "Mimo IPTV", version: "0.9.126", tagline: "Bring your own playlist", subdlDefaultKey: "subdl_vR5ogLgMqoZl85j2cUm5WJllxrXsyNKfpk_v0Eo2jso", weather: { lat: 30.04, lon: 31.24, label: "Cairo" } };
+window.APP_CONFIG = { name: "Mimo IPTV", version: "0.9.127", tagline: "Bring your own playlist", subdlDefaultKey: "subdl_vR5ogLgMqoZl85j2cUm5WJllxrXsyNKfpk_v0Eo2jso", weather: { lat: 30.04, lon: 31.24, label: "Cairo" } };
 
-/* 0.9.126: series page back button and poster, episode pictures, the in-player
+/* 0.9.127: series page back button and poster, episode pictures, the in-player
    episode list for a lone episode, the prayer header without its crescents, and
    the featured hero that keeps its buttons under a long title and plot. */
 
-/* 0.9.126: the TV used to read 1.25 MB of JavaScript before the first screen
+/* 0.9.127: the TV used to read 1.25 MB of JavaScript before the first screen
    appeared, and hls.js alone is 623 KB of it. Nothing but the player needs
    hls.js, so it is loaded on demand: once, quietly, a few seconds after the
    app is up, and immediately if a stream asks for it first. ensureScript
@@ -31,7 +31,7 @@ window.ensureScript=function(src,cb){
 window.addEventListener("load",function(){
   var go=function(){
     try{window.ensureScript("js/hls.min.js");}catch(e){}
-    /* 0.9.126: the adhan reminder is a minute clock that lives in js/prayer.js,
+    /* 0.9.127: the adhan reminder is a minute clock that lives in js/prayer.js,
        and since 0.9.120 that file loads only when the Prayer or Quran screen
        opens. So a reminder that was switched on never rang unless he happened
        to be on that screen. With the reminder on, the file is fetched in the

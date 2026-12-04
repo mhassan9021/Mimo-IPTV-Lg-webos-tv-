@@ -3604,7 +3604,19 @@ function seriesPage(it){
       var ar=el("div","serposter");
       /* 0.9.121: the poster is the left column now, so the fallback is a styled
          title card, never a letter in a box */
-      artChain(ar,[it.logo,e0.thumb],{initial:"",card:it.name});
+      /* 0.9.127: when every picture in the chain is missing or fails to load (a
+         provider poster URL that 404s), the same TMDB then TVMaze lookup runs
+         that already ran for a title with no poster at all. */
+      var serFb=function(){
+        var tvmTry=function(){seriesPoster({name:it.name},function(u){if(u&&ar.parentNode)artChain(ar,[u],{initial:"",card:it.name});});};
+        if(tmdbKey())tmdbLookup(it,function(m){
+          if(m&&m.poster&&ar.parentNode)artChain(ar,["https://image.tmdb.org/t/p/w500"+m.poster],{initial:"",card:it.name,onFail:tvmTry});
+          else tvmTry();
+          if(m&&m.back&&!it.backdrop&&bg.parentNode)artChain(bg,["https://image.tmdb.org/t/p/w1280"+m.back],{initial:""});
+        });
+        else tvmTry();
+      };
+      artChain(ar,[it.logo,it.backdrop,e0.thumb],{initial:"",card:it.name,onFail:serFb});
       /* 0.9.124: the poster and the title block sit side by side in the left
          column, so the poster can be a true portrait (2:3) and the buttons and
          every season still fit under them. */
@@ -3615,15 +3627,7 @@ function seriesPage(it){
       left.appendChild(ar);left.appendChild(stx);
       /* 0.9.110: panels often carry no series logo, which left a bare
          placeholder in the poster frame. TMDB fills it, as the movie page does. */
-      if(!it.logo){
-        var tvmTry=function(){seriesPoster({name:it.name},function(u){if(u&&ar.parentNode)artChain(ar,[u],{initial:"",card:it.name});});};
-        if(tmdbKey())tmdbLookup(it,function(m){
-          if(m&&m.poster&&ar.parentNode)artChain(ar,["https://image.tmdb.org/t/p/w500"+m.poster],{initial:"",card:it.name});
-          else tvmTry();
-          if(m&&m.back&&!it.backdrop&&bg.parentNode)artChain(bg,["https://image.tmdb.org/t/p/w1280"+m.back],{initial:""});
-        });
-        else tvmTry();
-      }
+      if(!it.logo&&!it.backdrop&&!e0.thumb)serFb();
       stx.appendChild(el("h1","",it.name||""));
       stx.appendChild(el("div","meta",metaBits(it,ii,(seasons.length?countTxt(seasons.length,"Season","Seasons","season"):"")).join(" \u00B7 ")));
       var pl0=langClean(e0.plot||ii.plot||"");
@@ -3700,9 +3704,10 @@ function seriesPage(it){
         dlg._fill(map);
       });
     }
-  }).catch(function(){setStatus("Could not load episodes.");});
+  }).catch(function(e){try{console.error("epsfail",(e&&e.stack)||String(e));}catch(_){ }setStatus("Could not load episodes.");});
 }
 function episodesDialog(it,focusEp,fromDetail,season){
+  hydrate(it);
   var src=activeSource();setStatus("Loading episodes...");
   fetchT(Parse.xtreamApi(src,"get_series_info","&series_id="+encodeURIComponent(it.seriesId))).then(function(r){return r.json();}).then(function(info){
     var eps=Parse.mapEpisodes(src,info,it.seriesId);setStatus(st.hint);var ii=(info&&info.info)||{};eps.forEach(function(e){e.show=it.name;if(!e.logo)e.logo=it.logo||"";e.tmdb=ii.tmdb||ii.tmdb_id||it.tmdb||"";e.imdb=ii.imdb_id||it.imdb||"";});
@@ -3728,9 +3733,16 @@ function episodesDialog(it,focusEp,fromDetail,season){
       /* 0.9.121: this screen had no poster at all. It gets the same left column:
          the show's art behind the title and the seasons. */
       var artP=el("div","epsart");
-      artChain(artP,[it.logo],{initial:"",card:it.name});
+      /* 0.9.127: the provider poster, then the backdrop, then the first still;
+         when all fail, TMDB then TVMaze. It used to try only it.logo, which a
+         saved or opened-from-Home title often lacks, so the column was empty. */
+      var epsFb=function(){
+        var tv=function(){seriesPoster({name:it.name},function(u){if(u&&artP.parentNode)artChain(artP,[u],{initial:"",card:it.name});});};
+        if(tmdbKey())tmdbLookup(it,function(m){if(m&&m.poster&&artP.parentNode)artChain(artP,["https://image.tmdb.org/t/p/w500"+m.poster],{initial:"",card:it.name,onFail:tv});else tv();});
+        else tv();
+      };
+      artChain(artP,[it.logo,it.backdrop,eps[0]&&eps[0].thumb],{initial:"",card:it.name,onFail:epsFb});
       wrap.appendChild(artP);
-      if(!it.logo)seriesPoster({name:it.name},function(u){if(u&&artP.parentNode)artChain(artP,[u],{initial:"",card:it.name});});
       var bk2=el("button","serback f",(document.documentElement.dir==="rtl"||document.body.classList.contains("rtl")?"\u203A":"\u2039")+"  "+I18N.t("Back"));
       bk2.onclick=function(){var ev=document.createEvent("Event");ev.initEvent("keydown",true,true);ev.keyCode=Nav.KEY.BACK;ev.which=Nav.KEY.BACK;document.dispatchEvent(ev);};
       d.appendChild(bk2);
@@ -3909,7 +3921,7 @@ function episodesDialog(it,focusEp,fromDetail,season){
         if(changed2&&dlg2&&!dlg2.classList.contains("hidden")&&dlg2.classList.contains("eps")&&redraw)redraw();
       });
     }
-  }).catch(function(){setStatus("Could not load episodes.");});
+  }).catch(function(e){try{console.error("epsfail",(e&&e.stack)||String(e));}catch(_){ }setStatus("Could not load episodes.");});
 }
 function similarTo(it,genre,poolIn){
   var pool=poolIn||(st.data[it.type==="series"?"series":"movies"]||[]);
@@ -3991,7 +4003,7 @@ function artChain(node,urls,opts){
     var ini=node.querySelector(".artini");if(ini&&ini.parentNode)ini.parentNode.removeChild(ini);
   };
   var i=0,next=function(){
-    if(i>=list.length){apply("");return;}
+    if(i>=list.length){apply("");if(opts&&opts.onFail){try{opts.onFail();}catch(e){}}return;}
     var u=list[i++],im=new Image(),done=false;
     var go=function(ok){if(done)return;done=true;if(ok)apply(u);else next();};
     im.onload=function(){go(true);};im.onerror=function(){go(false);};
@@ -5320,6 +5332,7 @@ function updateCtl(){
 }
 function showCtl(focusId){
   /* one bar only: the mouse bar steps aside whenever the remote bar opens */
+  if(window.MouseBar&&MouseBar.active()){MouseBar.show();return;}
   if(window.__mbarHide)window.__mbarHide();
   var was=ctl.vis;ctl.vis=true;$("ctl").classList.remove("hidden");paintTitle();var pl0=$("player");if(pl0)pl0.classList.add("ctl-on");updateCtl();
   clearInterval(ctl.tick);ctl.tick=setInterval(updateCtl,500);

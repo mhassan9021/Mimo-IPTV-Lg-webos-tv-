@@ -169,6 +169,7 @@ function sync(){
   var epb2=document.getElementById("m_ep");
   if(epb2)epb2.style.display=((A().epCount&&A().epCount())>1)?"":"none";
 }
+function pl0(){return document.getElementById("player")||document.body;}
 function schedule(){
   clearTimeout(hideT);
   hideT=setTimeout(function(){
@@ -177,7 +178,7 @@ function schedule(){
        ever - the hover check re-armed the timer each time it fired, so the bar
        never went away unless the mouse was moved off it. Only real movement
        keeps it now; a still pointer lets it go like any other idle input. */
-    bar.classList.remove("on");
+    bar.classList.remove("on");pl0().classList.remove("mb-on");
     if(A().hideCtl)A().hideCtl();
   },3500);
 }
@@ -185,7 +186,7 @@ function show(){
   if(!playerOpen()){if(bar)bar.classList.remove("on");return;}
   if(!build())return;
   if(!bar.classList.contains("on")){
-    bar.classList.add("on");
+    bar.classList.add("on");pl0().classList.add("mb-on");
     if(A().hideCtl)A().hideCtl();
     var f=document.activeElement;
     if(f&&f!==document.body)lastFocus=f;
@@ -213,7 +214,7 @@ function onMouse(e){
   if(playerOpen())show();
 }
 /* the remote bar is the one that owns the screen on a TV */
-function hide(){hasMouse=false;if(bar)bar.classList.remove("on");}
+function hide(){hasMouse=false;if(bar)bar.classList.remove("on");pl0().classList.remove("mb-on");}
 window.__mbarHide=hide;
 document.addEventListener("mousemove",onMouse,true);
 document.addEventListener("pointerdown",function(e){
@@ -225,9 +226,14 @@ setInterval(function(){
   if(TV||!hasMouse)return;
   if(playerOpen()){if(!bar)build();else sync();}
 },900);
+/* 0.9.127: one bar per input. Once a mouse has been used on a computer, the
+   mouse bar is the only bar: a key press or a click on the picture raises it
+   too, instead of switching to the remote bar. That switch was the two
+   different bars he kept seeing. Before any mouse use, keys get the remote bar. */
 document.addEventListener("keydown",function(){
-  if(bar)bar.classList.remove("on");
+  if(hasMouse)return;
+  if(bar){bar.classList.remove("on");pl0().classList.remove("mb-on");}
   var c=document.getElementById("ctl");if(c)c.style.display="";
 },true);
-window.MouseBar={show:show,sync:sync,hide:hide};
+window.MouseBar={show:show,sync:sync,hide:hide,active:function(){return !TV&&hasMouse;}};
 })();

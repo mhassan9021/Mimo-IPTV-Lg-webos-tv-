@@ -2124,3 +2124,26 @@ body.rtl .praypage .ppcard:after{left:auto;right:0;-webkit-mask-image:radial-gra
 .serleft .serposter:after{background:linear-gradient(180deg,rgba(8,10,16,0.05) 0%,rgba(8,10,16,0.10) 24%,rgba(8,10,16,0.52) 46%,rgba(8,10,16,0.70) 72%,rgba(8,10,16,0.78) 100%)}
 .serleft .serposter:before{-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0) 7%,#000 22%,#000 100%);mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0) 7%,#000 22%,#000 100%)}
 .serleft .serposter:after{background:linear-gradient(180deg,rgba(8,10,16,0) 0%,rgba(8,10,16,0.12) 12%,rgba(8,10,16,0.50) 28%,rgba(8,10,16,0.58) 60%,rgba(8,10,16,0.68) 100%)}
+
+/* 0.9.127: the subtitles lift above whichever control bar is open, so they never
+   sit on the controls. The bar heights: remote bar about 210px, mouse bar about 150px. */
+#subtxt{transition:transform .2s}
+#player.ctl-on #subtxt{transform:translateY(-150px)}
+#player.mb-on #subtxt{transform:translateY(-100px)}
+/* 0.9.127: season screen rows. Every row has the same height, the same still and
+   the same x, whether or not it has a description, and nothing runs past the list. */
+#dialog.eps .ep,#dialog.eps .ep.nopp{height:170px;min-height:170px;box-sizing:border-box;padding:10px 14px;margin:0 0 8px;align-items:center;overflow:hidden}
+#dialog.eps .ep .epth,#dialog.eps .ep.nopp .epth{flex:0 0 240px;width:240px;height:135px}
+#dialog.eps .ep .epm,#dialog.eps .ep.nopp .epm{max-width:none;min-width:0;padding:0 0 0 24px}
+body.rtl #dialog.eps .ep .epm,body.rtl #dialog.eps .ep.nopp .epm{padding:0 24px 0 0}
+#dialog.eps .ep .ept{max-height:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dialog.eps .ep .epp{-webkit-line-clamp:2}
+/* 0.9.127: season screen left column. The poster is shown clearly in the top part
+   of the column; the shade only starts under it, where the title and seasons sit. */
+.epsart:after{background:linear-gradient(180deg,rgba(8,10,18,0) 0%,rgba(8,10,18,0) 34%,rgba(8,10,18,0.86) 58%,rgba(8,10,18,0.96) 100%)}
+.epsart{background-position:center top}
+.eprail{padding-top:350px}
+body.rtl .epsart{left:auto;right:0}
+#dialog.eps .ep,#dialog.eps .ep.nopp{height:186px;min-height:186px}
+.eprail{padding-left:24px}
+body.rtl .eprail{padding-left:46px;padding-right:24px}
