@@ -1940,3 +1940,132 @@ body.rtl .serpage .backbtn .bchev{margin-right:0;margin-left:10px}
 .hero .bg.poster{opacity:.9;filter:blur(10px) saturate(1.12) brightness(.82)}
 .hero .art{background-size:cover;background-position:center;top:104px;width:230px;height:345px}
 .hero .art.hidden{display:none}
+
+/* 0.9.124: Arabic and Islamic look for the prayer popup and the prayer page.
+   Everything is CSS or inline SVG: a repeating eight-point-star pattern, a
+   pointed arch (mihrab), a crescent, a lantern, gold lines. The calligraphy is
+   Aref Ruqaa (SIL Open Font License), cut down to the Arabic letters: 44 KB,
+   loaded only when one of these screens draws it. No figures anywhere. */
+@font-face{font-family:"Mimo Calli";src:url(../fonts/ArefRuqaa-Bold-subset.woff) format("woff");font-weight:700;font-style:normal;font-display:swap}
+.isar{font-family:"Mimo Calli","Mimo Arabic",Tahoma,serif;font-weight:700;color:#e8c872;line-height:1.25;display:block}
+.isen{display:block;font-size:.62em;color:#c7cbdb;font-weight:600;letter-spacing:.5px}
+#adhan.full:before{content:"";position:absolute;left:0;top:0;right:0;height:520px;z-index:1;pointer-events:none;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'><g fill='none' stroke='%23d9b45a' stroke-opacity='.30' stroke-width='1'><rect x='8' y='8' width='28' height='28'/><rect x='8' y='8' width='28' height='28' transform='rotate(45 22 22)'/><circle cx='22' cy='22' r='5'/></g></svg>") repeat;opacity:.9;-webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,0) 100%)}
+#adhan.full:after{content:"";position:absolute;left:22px;top:22px;right:22px;bottom:22px;z-index:1;pointer-events:none;border:2px solid rgba(217,180,90,.55);border-radius:22px;box-shadow:inset 0 0 0 8px rgba(0,0,0,0),0 0 0 1px rgba(0,0,0,.25)}
+#adhan .adcard{padding:70px 0 0 110px}
+body.rtl #adhan .adcard{padding:70px 110px 0 0}
+#adhan .adhead{display:flex;align-items:flex-start;margin-bottom:22px}
+#adhan .adarch{position:relative;flex:0 0 220px;width:220px;height:286px;margin-right:46px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 260' preserveAspectRatio='none'><path d='M6 258V112C6 66 56 34 100 4c44 30 94 62 94 108v146z' fill='%23d9b45a' fill-opacity='.10' stroke='%23d9b45a' stroke-width='3'/><path d='M18 252V114C18 74 62 46 100 20c38 26 82 54 82 94v138z' fill='none' stroke='%23d9b45a' stroke-opacity='.55' stroke-width='1.5'/></svg>") no-repeat;background-size:100% 100%;text-align:center}
+body.rtl #adhan .adarch{margin-right:0;margin-left:46px}
+#adhan .adcres{position:absolute;left:0;right:0;top:50px;height:50px;color:#e8c872}
+#adhan .adcres svg{width:50px;height:50px;display:block;margin:0 auto}
+#adhan .adar{position:absolute;left:0;right:0;top:122px;font-family:"Mimo Calli","Mimo Arabic",Tahoma,serif;font-weight:700;font-size:64px;line-height:90px;color:#f0d78a;text-shadow:0 2px 10px rgba(0,0,0,.55);direction:rtl}
+#adhan .adtx{flex:1;padding-top:30px}
+#adhan .adt{margin-bottom:8px}
+#adhan .addiv{height:24px;width:320px;color:#d9b45a;margin:2px 0 14px}
+#adhan .addiv svg{width:320px;height:24px;display:block}
+#adhan .adsw{border-color:rgba(217,180,90,.35)}
+#adhan .adsw.on{border-color:#e8c872;box-shadow:0 0 0 3px rgba(217,180,90,.85)}
+#adhan .btn.primary{background:#d9b45a;color:#1a1408;border-color:#d9b45a}
+#adhan .adl{color:#d9b45a}
+.praypage .ppori{display:flex;align-items:center;justify-content:center;color:#d9b45a;height:50px;margin-bottom:6px;direction:ltr}
+.praypage .ppori .oln svg{width:22px;height:38px;display:block}
+.praypage .ppori .ocr svg{width:38px;height:38px;display:block}
+.praypage .ppori .odv svg{width:150px;height:20px;display:block;margin:0 14px}
+.praypage .ppttl{border-color:rgba(217,180,90,.45)}
+.praypage .ppcard{border-color:rgba(217,180,90,.50);background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'><g fill='none' stroke='%23d9b45a' stroke-opacity='.30' stroke-width='1'><rect x='8' y='8' width='28' height='28'/><rect x='8' y='8' width='28' height='28' transform='rotate(45 22 22)'/><circle cx='22' cy='22' r='5'/></g></svg>");background-repeat:repeat}
+.praypage .pptile{border-color:rgba(217,180,90,.40);border-radius:90px 90px 18px 18px;padding-top:24px}
+.praypage .pptile.on{border-color:#e8c872;box-shadow:0 0 0 2px rgba(217,180,90,.7)}
+.praypage .ppn{margin-top:6px;line-height:1.1}
+.praypage .ppn .isar{font-size:38px}
+.praypage .ppn .isen{font-size:19px;margin-top:2px}
+.praypage .ppg{color:#d9b45a}
+.praypage .pptile.on .ppg{color:#f0d78a}
+.praypage .ppnext{display:flex;align-items:center}
+.praypage .ppnext .ppnxn{display:inline-block}
+.praypage .ppnext .ppnxn .isar{font-size:58px}
+.praypage .ppnext .ppnxn .isen{font-size:26px;color:#fff}
+.praypage .ppdua{border-color:rgba(217,180,90,.45)}
+.praypage .pporn{flex:0 0 34px;height:34px;border:0;border-radius:0;color:#d9b45a}
+.praypage .pporn svg{width:34px;height:34px;display:block}
+.praypage .ppchip{background:#d9b45a}
+#adhan .adhead{margin-bottom:34px}
+.praypage .ppnext .ppnxn{text-align:start}
+.praypage .ppnext .ppnxg{align-self:center}
+
+/* 0.9.124: the series page with fixed sizes. At 1920x1080: Back sits alone in a
+   strip along the top; under it the left column is 560 wide (poster 240x360, a
+   true 2:3 portrait with nothing cropped, title and facts beside it, the three
+   buttons, then every season) and the episode panel starts 56 after it. The
+   hint line has its own strip at the bottom. At 1280x720 every size steps down
+   by the same ratio. */
+.serpage .txt{left:60px;right:60px;top:100px;bottom:84px;width:auto}
+.serbacktop{top:26px;right:60px;left:auto;height:52px;box-sizing:border-box;padding:0 24px;font-size:21px;border-radius:12px;background:#222637;border:1px solid rgba(255,255,255,0.14)}
+body.rtl .serbacktop{right:auto;left:60px}
+.serleft{width:560px;flex:0 0 560px;margin-right:56px;padding:0;overflow:hidden}
+body.rtl .serleft{margin-right:0;margin-left:56px;padding:0}
+.serhead{display:flex;align-items:flex-start;margin:0 0 18px}
+.serhead .serposter{flex:0 0 240px;width:240px;height:360px;min-height:0;max-height:none;margin:0 24px 0 0;border-radius:12px}
+body.rtl .serhead .serposter{margin:0 0 0 24px}
+.sertx{flex:1 1 auto;min-width:0;height:360px;overflow:hidden}
+.serpage h1{font-size:34px;line-height:40px;max-height:120px;overflow:hidden;margin-bottom:8px}
+.serpage .meta{font-size:18px;line-height:25px;margin-bottom:10px}
+.serpage .plot{font-size:17px;line-height:23px;max-height:138px;overflow:hidden;margin-bottom:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6}
+.serbtns{margin:0 0 14px}
+.serpage .sbtn{font-size:19px;padding:0 18px;height:50px;margin:0 10px 10px 0}
+body.rtl .serpage .sbtn{margin:0 0 10px 10px}
+.sepchip{font-size:19px;height:42px;box-sizing:border-box;padding:0 14px;margin:0 0 4px}
+.sepbox{display:flex;flex-direction:column;height:100%}
+.seplist{flex:1 1 auto;height:auto;min-height:0}
+.sepmore{flex:0 0 auto}
+.seprow{height:236px;margin:0 0 10px}
+/* no 720p step here: the page is drawn on the 1920x1080 stage that index.html
+   scales to the window, so a 720p TV gets the same layout, smaller. A media
+   query on the window height would shrink it a second time. */
+/* 0.9.124: the left column is positioned relative, but an older rule still gave
+   it left:70px and top:60px, which pushed it 70px right over the episode panel
+   and 60px down. That was the overlap and the low season list. */
+.serleft,body.rtl .serleft{left:auto;right:auto;top:auto;bottom:auto}
+
+/* 0.9.124: the poster fills the left column behind everything. */
+.serleft,body.rtl .serleft{position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:28px 30px 22px;border-radius:18px;overflow:hidden;background:#10131c;box-shadow:0 14px 40px rgba(0,0,0,0.5)}
+.serleft .serposter,body.rtl .serleft .serposter{position:absolute;left:0;top:0;right:0;bottom:0;width:auto;height:auto;min-height:0;max-height:none;flex:none;margin:0;border-radius:0;box-shadow:none;background-size:cover;background-position:center top;background-repeat:no-repeat}
+.serleft .serposter:after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(8,10,16,0) 0%,rgba(8,10,16,0.30) 24%,rgba(8,10,16,0.86) 50%,rgba(8,10,16,0.96) 100%)}
+.serleft .serposter .artini{position:absolute;left:0;right:0;top:120px;font-size:44px}
+.serleft>*:not(.serposter){position:relative;z-index:1}
+.sertx{height:auto;overflow:visible;flex:0 0 auto}
+.serleft h1,.serleft .meta,.serleft .plot{text-shadow:0 2px 10px rgba(0,0,0,0.75)}
+.serpage h1{font-size:38px;line-height:44px;max-height:132px}
+.serpage .plot{max-height:72px;-webkit-line-clamp:3;margin-bottom:14px}
+.serleft .sepchip{background:rgba(255,255,255,0.06)}
+.serleft .sepchip.on{background:rgba(141,107,255,0.32)}
+.serleft .rail,.serleft .seprail{flex:0 0 auto}
+/* 0.9.124: in Arabic the chevron sits on the right of the word, with a gap, and
+   never over it. */
+body.rtl .serbacktop{direction:ltr;flex-direction:row-reverse}
+body.rtl .serbacktop .bchev{margin:0 0 0 12px}
+.serbacktop .bchev{font-size:26px;line-height:20px}
+body.rtl .serbacktop .bchev{display:inline-block;transform:scaleX(-1)}
+/* 0.9.124: the text and the choices come first, the poster is only the
+   background. Everything on this page is large enough to read from the sofa:
+   26px buttons and seasons, 46px title, 25px episode text. */
+.serleft,body.rtl .serleft{width:620px;flex:0 0 620px;padding:26px 30px 20px}
+.serpage h1{font-size:46px;line-height:52px;max-height:104px;margin-bottom:8px}
+.serpage .meta{font-size:24px;line-height:32px;margin-bottom:10px;max-height:64px;overflow:hidden}
+.serpage .plot{font-size:22px;line-height:30px;max-height:60px;-webkit-line-clamp:2;margin-bottom:14px}
+.serpage .sbtn{font-size:26px;height:66px;padding:0 24px;margin:0 12px 10px 0}
+body.rtl .serpage .sbtn{margin:0 0 10px 12px}
+.sepchip{font-size:26px;height:56px;padding:0 18px;margin:0 0 5px;border-radius:12px}
+.sepchip .sepchipN{font-size:22px}
+.sepcap{font-size:24px;margin-bottom:12px}
+.seprow{height:248px;padding:20px}
+.septh{width:316px;height:178px;margin-right:26px}
+body.rtl .septh{margin-right:0;margin-left:26px}
+.septtl{font-size:36px;line-height:42px;max-width:640px}
+.sepnum{font-size:26px}
+.sepdur{font-size:24px}
+.sepnext{font-size:20px;padding:4px 12px}
+.sepplot{font-size:25px;line-height:33px;max-height:100px;-webkit-line-clamp:3;margin-top:8px}
+.epbadge{font-size:21px;padding:5px 11px}
+.sepmore{font-size:21px;height:26px}
+#dialog.ser .hints,#dialog.eps .hints{font-size:24px}
+.serbacktop{font-size:24px;height:58px;padding:0 28px}

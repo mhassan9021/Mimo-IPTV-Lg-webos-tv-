@@ -3589,7 +3589,14 @@ function seriesPage(it){
       /* 0.9.121: the poster is the left column now, so the fallback is a styled
          title card, never a letter in a box */
       artChain(ar,[it.logo,e0.thumb],{initial:"",card:it.name});
-      left.appendChild(ar);
+      /* 0.9.124: the poster and the title block sit side by side in the left
+         column, so the poster can be a true portrait (2:3) and the buttons and
+         every season still fit under them. */
+      /* 0.9.124 (his request): the poster is the background of the whole left
+         column, shaded dark toward the bottom; the title, facts, buttons and
+         seasons sit on top of it, so nothing has to share space with it. */
+      var stx=el("div","sertx");
+      left.appendChild(ar);left.appendChild(stx);
       /* 0.9.110: panels often carry no series logo, which left a bare
          placeholder in the poster frame. TMDB fills it, as the movie page does. */
       if(!it.logo){
@@ -3601,10 +3608,10 @@ function seriesPage(it){
         });
         else tvmTry();
       }
-      left.appendChild(el("h1","",it.name||""));
-      left.appendChild(el("div","meta",metaBits(it,ii,(seasons.length?countTxt(seasons.length,"Season","Seasons","season"):"")).join(" \u00B7 ")));
+      stx.appendChild(el("h1","",it.name||""));
+      stx.appendChild(el("div","meta",metaBits(it,ii,(seasons.length?countTxt(seasons.length,"Season","Seasons","season"):"")).join(" \u00B7 ")));
       var pl0=langClean(e0.plot||ii.plot||"");
-      if(pl0){var plot=el("div","plot",pl0);plot.setAttribute("dir","auto");left.appendChild(plot);}
+      if(pl0){var plot=el("div","plot",pl0);plot.setAttribute("dir","auto");stx.appendChild(plot);}
       var btns=el("div","serbtns");
       /* 0.9.107: a panel can return a series with no episodes at all. There is
          nothing to play then, so the page shows no Play button instead of one

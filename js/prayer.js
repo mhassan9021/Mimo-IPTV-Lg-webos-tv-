@@ -254,11 +254,22 @@ function showAdhan(name,preview){
   }
   var card=el("div","adcard");
   var t=(S.times&&S.times[name])||"";/* times can be missing when the API is unreachable */
-  card.appendChild(el("div","adt",I18N.t(name)+(t?"   "+I18N.fmtHM(t):"")));
+  /* 0.9.124: a pointed arch (a mihrab) holds the name in Arabic calligraphy
+     under a crescent; the English name, the time and the line under it sit
+     beside it, over a divider with an eight-point star. */
+  var ahead=el("div","adhead"),arch=el("div","adarch");
+  var acr=el("div","adcres");acr.innerHTML=ISL.crescent;arch.appendChild(acr);
+  arch.appendChild(el("div","adar",arOf(name)));
+  ahead.appendChild(arch);
+  var atx=el("div","adtx");
+  var isAr=I18N.lang()==="ar";
+  atx.appendChild(el("div","adt",isAr?(t?I18N.fmtHM(t):I18N.t(name)):(I18N.t(name)+(t?"   "+I18N.fmtHM(t):""))));
+  var adv=el("div","addiv");adv.innerHTML=ISL.divider;atx.appendChild(adv);
   var np=nextPrayer();
   var sub=preview?I18N.t("Preview"):(playing()?I18N.t("It is prayer time. Pause what is playing?"):I18N.t("It is prayer time."));
-  card.appendChild(el("div","ads",sub));
-  if(np)card.appendChild(el("div","adnext",I18N.t("Next prayer")+"  "+I18N.t(np.name)+"  \u00B7  "+I18N.t("in")+" "+leftText()));
+  atx.appendChild(el("div","ads",sub));
+  if(np)atx.appendChild(el("div","adnext",I18N.t("Next prayer")+"  "+I18N.t(np.name)+"  \u00B7  "+I18N.t("in")+" "+leftText()));
+  ahead.appendChild(atx);card.appendChild(ahead);
   card.appendChild(el("div","adl",I18N.t("Choose a photo")));
   var th=el("div","adthrow");
   var pin=adhanPick();
@@ -534,6 +545,24 @@ var PG={
  Isha:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.4 3.8a7.6 7.6 0 1 0 5.2 12.8 8.6 8.6 0 0 1-5.2-12.8z" fill="currentColor"/><circle cx="18.2" cy="5.2" r="1.05" fill="currentColor"/><circle cx="20.6" cy="9.6" r=".8" fill="currentColor"/><circle cx="16.4" cy="9.2" r=".55" fill="currentColor"/></svg>'
 };
 var PCLS={Fajr:"g-fajr",Sunrise:"g-sunrise",Dhuhr:"g-dhuhr",Asr:"g-asr",Maghrib:"g-maghrib",Isha:"g-isha"};
+/* 0.9.124: Arabic and Islamic ornament, drawn here as small inline SVG in
+   currentColor: an eight-point star (two squares turned against each other),
+   a crescent, a lantern (fanous) and a divider. Nothing figurative, no bitmap,
+   no request. */
+var ISL={
+ star:'<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="4.6" y="4.6" width="14.8" height="14.8"/><rect x="4.6" y="4.6" width="14.8" height="14.8" transform="rotate(45 12 12)"/></g><circle cx="12" cy="12" r="1.9" fill="currentColor"/></svg>',
+ crescent:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.6 3.4a8.6 8.6 0 1 0 5 15.4 9.6 9.6 0 0 1-5-15.4z" fill="currentColor"/><path d="M19.2 4.2l.6 1.5 1.6.1-1.2 1 .4 1.6-1.4-.9-1.4.9.4-1.6-1.2-1 1.6-.1z" fill="currentColor"/></svg>',
+ lantern:'<svg viewBox="0 0 24 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="3" r="1.6"/><path d="M12 4.6v2.4"/><path d="M8.6 7h6.8l2 3.4H6.6z" fill="currentColor"/><path d="M7 10.4h10l1.8 7.4-2.2 6.4H7.4l-2.2-6.4z"/><path d="M12 10.8v13.2M8.4 17.6h7.2"/><path d="M7.6 24.2h8.8l-1 3.2H8.6z" fill="currentColor"/><path d="M12 27.6v4"/><circle cx="12" cy="33.4" r="1.5" fill="currentColor"/></g></svg>',
+ divider:'<svg viewBox="0 0 320 24" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M2 12h122M196 12h122" stroke-linecap="round"/><path d="M128 12l8-5 8 5-8 5zM176 12l8-5 8 5-8 5z" opacity=".7"/><rect x="148" y="8" width="24" height="0.01" opacity="0"/></g><g transform="translate(148 0)" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="4.6" y="4.6" width="14.8" height="14.8"/><rect x="4.6" y="4.6" width="14.8" height="14.8" transform="rotate(45 12 12)"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></g></svg>'
+};
+function arOf(k){for(var i=0;i<ARA.length;i++)if(ARA[i][0]===k)return ARA[i][1];return k;}
+/* the name in both scripts: Arabic in calligraphy, the English under it. In
+   Arabic only the calligraphy is drawn, so no word appears twice. */
+function nameBoth(k,tag){
+  var h='<span class="isar" dir="rtl">'+arOf(k)+'</span>';
+  if(I18N.lang()!=="ar")h+='<span class="isen">'+k+'</span>';
+  return h;
+}
 function period(){
   if(!S.times)return "isha";
   var n=nowMins(),f=minsOf(S.times.Fajr),sr=minsOf(S.times.Sunrise),dh=minsOf(S.times.Dhuhr),as=minsOf(S.times.Asr),mg=minsOf(S.times.Maghrib),is=minsOf(S.times.Isha);
@@ -550,7 +579,10 @@ function prayerPage(c){
   var head=el("div","pphead");
   /* 0.9.110: the two crescent marks that sat at the left and right ends of the
      header are gone. He circled both and asked for them to be removed. */
-  var tt=el("div","ppttl");tt.appendChild(el("h1","",I18N.t("Prayer times")));
+  var tt=el("div","ppttl");
+  var por=el("div","ppori");por.innerHTML='<span class="oln">'+ISL.lantern+'</span><span class="odv">'+ISL.divider+'</span><span class="ocr">'+ISL.crescent+'</span><span class="odv">'+ISL.divider+'</span><span class="oln">'+ISL.lantern+'</span>';
+  tt.appendChild(por);
+  tt.appendChild(el("h1","",I18N.t("Prayer times")));
   var ci=city();tt.appendChild(el("div","ppcity","\u25C9  "+cityLabel(ci)+(I18N.lang()==="ar"?"":" \u00B7 "+ci[1])));
   head.appendChild(tt);
   /* 0.9.88: no floating back or gear over the header. The remote BACK key returns to Quran. */
@@ -573,7 +605,7 @@ function prayerPage(c){
   l.appendChild(big);l.appendChild(cd);l.appendChild(el("div","ppsub2",""));
   r.appendChild(el("div","pplab",I18N.t("Next prayer")));
   var n0=nextPrayer();
-  var nx=el("div","ppnext","");nx.innerHTML='<span class="ppnxg">'+PG[(n0?n0.name:"Fajr")]+'</span>'+arName(n0?n0.name:"Fajr");r.appendChild(nx);
+  var nx=el("div","ppnext","");nx.innerHTML='<span class="ppnxg">'+PG[(n0?n0.name:"Fajr")]+'</span><span class="ppnxn">'+nameBoth(n0?n0.name:"Fajr")+'</span>';r.appendChild(nx);
   var chip=el("div","ppchip","\u25F7  "+cdText());
   r.appendChild(chip);
   var ad=el("button","ppadhan f",adhanOn()?("\u25C9  "+I18N.t("Adhan reminder: on")):("\u25CB  "+I18N.t("Adhan reminder: off")));
@@ -586,7 +618,7 @@ function prayerPage(c){
     (function(k){
       var t=el("div","pptile");
       var g=el("div","ppg "+PCLS[k],"");g.innerHTML=PG[k];t.appendChild(g);
-      t.appendChild(el("div","ppn",arName(k)));
+      var pn=el("div","ppn","");pn.innerHTML=nameBoth(k);t.appendChild(pn);
       var tv=el("div","ppv",S.times?I18N.fmtHM(S.times[k]):"--:--");
       t.appendChild(tv);
       tileEls[k]=t;tiles.appendChild(t);
@@ -595,12 +627,12 @@ function prayerPage(c){
   w.appendChild(tiles);
 
   var dua=el("div","ppdua");
-  dua.appendChild(el("div","pporn l",""));
+  var o1=el("div","pporn l","");o1.innerHTML=ISL.star;dua.appendChild(o1);
   var dm=el("div","ppdm");
   var dt=el("div","ppdua1","اللهم إني أسألك الهدى والتقى والعفاف والغنى");dt.setAttribute("dir","rtl");
   dm.appendChild(dt);
   if(I18N.lang()!=="ar")dm.appendChild(el("div","ppdua2",I18N.t("O Allah, grant me guidance, piety, chastity and freedom from need.")));
-  dua.appendChild(dm);dua.appendChild(el("div","pporn r",""));
+  dua.appendChild(dm);var o2=el("div","pporn r","");o2.innerHTML=ISL.star;dua.appendChild(o2);
   w.appendChild(dua);
 
   c.appendChild(w);
@@ -610,7 +642,7 @@ function prayerPage(c){
     cd.textContent=gregLine();
     l.querySelector(".ppsub2").textContent=hijriLine();
     var n=nextPrayer(),cur2=currentPrayer();
-    var nx2=r.querySelector(".ppnext");nx2.innerHTML='<span class="ppnxg">'+PG[(n?n.name:"Fajr")]+'</span>'+arName(n?n.name:"Fajr");
+    var nx2=r.querySelector(".ppnext");nx2.innerHTML='<span class="ppnxg">'+PG[(n?n.name:"Fajr")]+'</span><span class="ppnxn">'+nameBoth(n?n.name:"Fajr")+'</span>';
     chip.textContent="\u25F7  "+cdText();
     /* the photo follows the prayer as the day moves, not only on first paint */
     var ptk2=photoForPrayer(((currentPrayer()||{}).name)||"Fajr");var pd="praypage pp-"+ptk2;if(w.className!==pd)w.className=pd;
