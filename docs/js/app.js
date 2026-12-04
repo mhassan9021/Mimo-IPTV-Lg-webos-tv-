@@ -3327,6 +3327,16 @@ function tvmazeBase(){return window.__tvmazeBase||"https://api.tvmaze.com";}
    empty: the real episode name, a plot line and a still for each episode. TVMaze
    needs no key and no account. The answer is cached on the TV for a week, so a
    series is asked once and the list opens instantly after that. */
+/* 0.9.121: many panels send no series cover at all, and then the poster frame
+   was empty. TVMaze already answers the same free lookup that fills the episode
+   titles and stills, and it carries the show's own poster, so the series page
+   asks it for one instead of leaving the column blank. */
+function seriesPoster(it,cb){
+  if(!it)return cb("");
+  if(it.logo)return cb(it.logo);
+  if(typeof lookupEpData!=="function")return cb("");
+  try{lookupEpData(it.name,function(map){cb((map&&map.__show)||"");});}catch(e){cb("");}
+}
 function lookupEpData(showName,done){
   /* 0.9.113: a miss used to be kept for a whole day, so one failed lookup (a
      rate limit, a dropped connection) left a series without titles, plots and
@@ -3523,20 +3533,28 @@ function seriesPage(it){
          seasons run under it, and the season's cards fill the right, the way he
          asked for after the reference photo. */
       var bg=el("div","bg"),sh=el("div","shade"),tx=el("div","txt");
-      artChain(bg,[e0.thumb,it.logo],{initial:ini});
+      /* 0.9.121: no letter on the page background. It floated in the middle of
+         the screen, under the episode list, and read as a stray character. */
+      artChain(bg,[e0.thumb,it.logo],{initial:""});
       var wrap=el("div","det nobd serwrap");wrap.appendChild(bg);wrap.appendChild(sh);wrap.appendChild(tx);d.appendChild(wrap);
       var left=el("div","serleft"),right=el("div","serright");
       tx.appendChild(left);tx.appendChild(right);
       var ar=el("div","serposter");
-      artChain(ar,[it.logo,e0.thumb],{initial:ini});
+      /* 0.9.121: the poster is the left column now, so the fallback is a styled
+         title card, never a letter in a box */
+      artChain(ar,[it.logo,e0.thumb],{initial:"",card:it.name});
       left.appendChild(ar);
       /* 0.9.110: panels often carry no series logo, which left a bare
          placeholder in the poster frame. TMDB fills it, as the movie page does. */
-      if(tmdbKey()&&!it.logo)tmdbLookup(it,function(m){
-        if(!m)return;
-        if(m.poster&&ar.parentNode)artChain(ar,["https://image.tmdb.org/t/p/w500"+m.poster],{initial:ini});
-        if(m.back&&!it.backdrop&&bg.parentNode)artChain(bg,["https://image.tmdb.org/t/p/w1280"+m.back],{initial:ini});
-      });
+      if(!it.logo){
+        var tvmTry=function(){seriesPoster({name:it.name},function(u){if(u&&ar.parentNode)artChain(ar,[u],{initial:"",card:it.name});});};
+        if(tmdbKey())tmdbLookup(it,function(m){
+          if(m&&m.poster&&ar.parentNode)artChain(ar,["https://image.tmdb.org/t/p/w500"+m.poster],{initial:"",card:it.name});
+          else tvmTry();
+          if(m&&m.back&&!it.backdrop&&bg.parentNode)artChain(bg,["https://image.tmdb.org/t/p/w1280"+m.back],{initial:""});
+        });
+        else tvmTry();
+      }
       left.appendChild(el("h1","",it.name||""));
       left.appendChild(el("div","meta",metaBits(it,ii,(seasons.length?countTxt(seasons.length,"Season","Seasons","season"):"")).join(" \u00B7 ")));
       var pl0=langClean(e0.plot||ii.plot||"");
@@ -3638,6 +3656,12 @@ function episodesDialog(it,focusEp,fromDetail,season){
          a plain row with its episode count. Right: the season line and wide
          episode rows, a still with its badge and progress, title, plot, length. */
       var wrap=el("div","epwrap");d.appendChild(wrap);
+      /* 0.9.121: this screen had no poster at all. It gets the same left column:
+         the show's art behind the title and the seasons. */
+      var artP=el("div","epsart");
+      artChain(artP,[it.logo],{initial:"",card:it.name});
+      wrap.appendChild(artP);
+      if(!it.logo)seriesPoster({name:it.name},function(u){if(u&&artP.parentNode)artChain(artP,[u],{initial:"",card:it.name});});
       var bk2=el("button","serback f",(document.documentElement.dir==="rtl"||document.body.classList.contains("rtl")?"\u203A":"\u2039")+"  "+I18N.t("Back"));
       bk2.onclick=function(){var ev=document.createEvent("Event");ev.initEvent("keydown",true,true);ev.keyCode=Nav.KEY.BACK;ev.which=Nav.KEY.BACK;document.dispatchEvent(ev);};
       d.appendChild(bk2);
@@ -3888,7 +3912,7 @@ function artChain(node,urls,opts){
     var keep=String(node.className||"").replace(/\s*(noart|contain|posth)\b/g,"");
     if(!u){
       node.className=keep+" noart";
-      if(!node.querySelector(".artini"))node.appendChild(el("span","artini",String(opts.initial||"")));
+      if(!node.querySelector(".artini"))node.appendChild(el("span","artini"+(opts.card?" card":""),String(opts.card||opts.initial||"")));
       node.style.backgroundImage="";return;
     }
     var sz=(opts.sizeOf&&opts.sizeOf(u))||opts.size||"cover";
@@ -4059,7 +4083,7 @@ function showDetail(it){
   showDialog(function(d){
     var bg=el("div","bg"),sh=el("div","shade"),ar=el("div","art"),tx=el("div","txt");
     var iniD=(String(it.name||"").replace(/[^0-9A-Za-z\u0600-\u06FF]+/g," ").replace(/^\s+/,"").charAt(0)||"").toUpperCase();
-    artChain(bg,[it.backdrop,it.logo],{initial:iniD});
+    artChain(bg,[it.backdrop,it.logo],{initial:""});
     artChain(ar,[it.logo,it.backdrop],{initial:iniD,sizeOf:function(u){return u===it.logo?"contain":"cover";}});
     if(tmdbKey())tmdbLookup(it,function(m){
       if(!m)return;

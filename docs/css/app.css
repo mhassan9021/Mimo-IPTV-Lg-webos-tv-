@@ -1184,6 +1184,12 @@ body.rtl #player.ctl-on #osd{padding-left:56px;padding-right:148px}
    title, the plot and the length. Nothing has a border until it is focused. ---- */
 #dialog.eps{background:#0b0d14;padding:0}
 .epwrap{position:absolute;left:60px;right:60px;top:50px;bottom:86px;display:flex}
+/* 0.9.121: the poster fills the left column of the episode screen, behind the
+   title and the seasons, the same as the series page */
+.epsart{position:absolute;left:0;top:0;width:460px;bottom:0;border-radius:20px;background:#12141d center top/cover no-repeat;z-index:0;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.epsart:after{content:"";position:absolute;left:0;right:0;top:0;bottom:0;background:linear-gradient(180deg,rgba(8,10,18,0.72) 0%,rgba(8,10,18,0.8) 42%,rgba(8,10,18,0.94) 100%)}
+.epsart .artini{position:relative;z-index:1}
+.eprail{position:relative;z-index:2}
 .eprail{flex:0 0 460px;display:flex;flex-direction:column;min-width:0;padding-right:46px}
 .epmain{flex:1 1 auto;display:flex;flex-direction:column;min-width:0}
 body.rtl .eprail{padding-right:0;padding-left:46px}
@@ -1698,14 +1704,21 @@ body.rtl #adhan .adswlab{left:0;right:0;text-align:right}
    chips, and the episode list itself, in Mimo's own colours. ---- */
 /* 0.9.113: poster and name and seasons down the left, the season's cards on
    the right, the same page in both languages. */
-.serpage .txt{left:60px;right:60px;top:64px;width:auto;display:flex;align-items:flex-start}
+.serpage .txt{left:60px;right:60px;top:44px;bottom:96px;width:auto;display:flex;align-items:stretch}
 /* 0.9.114: the left column carries the poster, the title, the chips, the buttons
    and the season list, so it takes more of the page than it did, and the poster
    is a full portrait rather than a thumbnail. */
-.serleft{position:static;flex:0 0 auto;width:460px;display:flex;flex-direction:column;min-width:0;margin-right:48px}
+/* 0.9.121: the poster sits above the series info and takes every pixel the
+   info and the seasons leave. It is as large as the column allows and nothing
+   has to be scrolled to see the title, the buttons or the season list. */
+.serleft{position:relative;flex:0 0 auto;width:460px;display:flex;flex-direction:column;justify-content:flex-start;min-width:0;margin-right:48px}
 .serright{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
-.serposter{width:300px;height:450px;border-radius:12px;background-color:#14161f;background-size:cover;background-position:center;background-repeat:no-repeat;margin-bottom:16px;box-shadow:0 14px 34px rgba(0,0,0,0.55)}
+.serposter{position:relative;flex:1 1 auto;width:100%;min-height:260px;max-height:640px;margin:0 0 16px;border-radius:14px;background-color:#14161f;background-size:contain;background-position:center center;background-repeat:no-repeat;box-shadow:0 14px 34px rgba(0,0,0,0.55)}
 .serposter .artini{font-size:40px;letter-spacing:0}
+/* 0.9.121: a series with no poster gets its own name on a card, not one letter */
+.serposter.noart,.epsart.noart{background:linear-gradient(160deg,#22263f 0%,#2c2140 55%,#14161f 100%)}
+.artini.card{font-size:26px;line-height:1.32;letter-spacing:0;font-weight:700;text-align:center;padding:0 26px;color:rgba(255,255,255,0.92)}
+.serposter .artini.card{font-size:32px;padding:0 30px}
 body.rtl .serleft{margin-right:0;margin-left:48px}
 .serpage h1{font-size:33px;line-height:39px;margin-bottom:6px}
 /* 0.9.114: a 720p television reports 1280 by 720, so the column and the poster
@@ -1713,7 +1726,7 @@ body.rtl .serleft{margin-right:0;margin-left:48px}
 @media (max-height:820px){
   .serleft{width:380px;margin-right:34px}
   body.rtl .serleft{margin-right:0;margin-left:34px}
-  .serposter{width:250px;height:375px}
+  .serleft{padding:22px 22px 18px}
   .serpage h1{font-size:29px;line-height:34px}
   .serpage .sbtn{font-size:16px;padding:8px 13px;margin:0 8px 6px 0}
   body.rtl .serpage .sbtn{margin:0 0 6px 8px}
