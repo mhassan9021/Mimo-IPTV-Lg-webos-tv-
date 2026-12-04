@@ -153,7 +153,10 @@ function checkAdhan(){
     if(KEYS[i]==="Sunrise")continue;
     m=minsOf(S.times[KEYS[i]]);
     if(m<0)continue;
-    if(n>=m&&n<m+1&&!wasFired(KEYS[i])){markFired(KEYS[i]);showAdhan(KEYS[i]);return;}
+    /* 0.9.123: the clock ticks every 20 s, and a TV that was asleep or busy can
+       land on the minute after. Two minutes of grace means a late tick still
+       rings instead of losing the prayer for the day. */
+    if(n>=m&&n<m+2&&!wasFired(KEYS[i])){markFired(KEYS[i]);showAdhan(KEYS[i]);return;}
   }
 }
 function playing(){
@@ -235,6 +238,20 @@ function showAdhan(name,preview){
   box.className="full adth-"+key;
   var art=el("div","adart adart-"+key);art.style.backgroundImage="url('"+adhanPhoto(key)+"')";art.style.backgroundPosition=adhanFocus(key);box.appendChild(art);
   if(!preview)adhanPlay();
+  /* 0.9.123: the picture waits for the adhan. A movie or an episode is paused
+     and resumed where it stopped; a live channel is muted instead of paused,
+     because a paused live stream can come back at a stall or a jump, and muted
+     is the same silence without risking the picture. If he had already paused
+     the video, nothing here touches it and nothing resumes it. */
+  if(!preview){
+    try{
+      var vv=$("video"),pl=A()&&A().player;
+      if(vv&&!vv.paused&&!vv.ended){
+        if(pl&&pl.live){S.liveMute=true;vv.muted=true;}
+        else{S.resumeAt=vv.currentTime||0;vv.pause();}
+      }
+    }catch(e){}
+  }
   var card=el("div","adcard");
   var t=(S.times&&S.times[name])||"";/* times can be missing when the API is unreachable */
   card.appendChild(el("div","adt",I18N.t(name)+(t?"   "+I18N.fmtHM(t):"")));
@@ -271,6 +288,7 @@ function showAdhan(name,preview){
     var pb=el("button","btn f","Pause playback");
     pb.onclick=function(){
       try{var v=$("video");if(v)v.pause();}catch(e){}
+      S.resumeAt=null;S.liveMute=false;   /* he chose to stay paused */
       hideAdhan();
       if(A().osd)A().osd(I18N.t("Paused for prayer"),true);
     };
@@ -304,6 +322,16 @@ function hideAdhan(){
   if(!box)return;
   box.classList.add("hidden");box.textContent="";
   adhanStop();
+  /* 0.9.123: back to the picture exactly where it was, and only if the adhan
+     was what stopped it */
+  try{
+    var vv=$("video");
+    if(vv&&S.liveMute){vv.muted=false;S.liveMute=false;}
+    else if(vv&&S.resumeAt!=null){
+      var at=S.resumeAt;S.resumeAt=null;
+      if(vv.paused){try{vv.currentTime=at;}catch(e){}var q=vv.play();if(q&&q.catch)q.catch(function(){});}
+    }
+  }catch(e){}
   var a=A();
   if(a.st){var f=document.querySelector(".tab.on");if(f)f.focus({preventScroll:true});}
 }

@@ -542,6 +542,17 @@ function contItems(){
     if(h.show){c.name=h.show+"  \u00B7  S"+h.season+" E"+h.ep;if(!c.logo)c.logo=seriesLogoFor(h.show);}
     return c;});
 }
+/* 0.9.123: one card per title on Home too. Four episodes of one series used to
+   fill four cards with the same poster; the newest one of each series stays and
+   the rest are dropped. The My tab already worked this way. */
+function homeCont(){
+  var hist=contItems(),seen={},out=[];
+  hist.forEach(function(x){
+    var k=x.type==="episode"?("s|"+nameKey(x.show||x.name||"")):("i|"+String(x.id||x.name||""));
+    if(seen[k])return;seen[k]=1;out.push(x);
+  });
+  return out;
+}
 var histByShow=null;
 function lastEpOf(name){var best=null;Store.history().forEach(function(h){if(h.type==="episode"&&h.show===name&&(!best||h.t>best.t))best=h;});return best;}
 function minsLabel(pr,pre){
@@ -569,7 +580,7 @@ function rowDefs(tab){
     return defs;
   }
   if(tab==="home"){
-    var hist=contItems();hist.forEach(function(x){x._resume=1;});
+    var hist=homeCont();hist.forEach(function(x){x._resume=1;});
     if(hist.length)defs.push({title:"Continue watching",items:hist});
     ["movies","series"].forEach(function(t){var r=topRated(t);if(r.length)defs.push({title:"Top rated "+(t==="movies"?"movies":"series"),items:r});});
     ["movies","series"].forEach(function(t){var n=newest(t);if(n.items.length)defs.push({title:(n.dated?"Recently added ":"Start of your list \u00B7 ")+(t==="movies"?"movies":"series"),items:n.items});});
@@ -610,7 +621,7 @@ function myLists(){
 }
 function resumable(it){var pr=Store.progressOf(it);return it&&it.type!=="live"&&pr&&pr.dur>0&&pr.pos>10&&pr.pos<pr.dur-30;}
 function pickHero(tab){
-  if(tab==="home"){var h=contItems().filter(resumable)[0];if(h){h._resume=true;return h;}}
+  if(tab==="home"){var h=homeCont().filter(resumable)[0];if(h){h._resume=true;return h;}}
   var types=tab==="home"?["movies","series","live"]:[tab];
   for(var k=0;k<types.length;k++){
     var l=(st.data[types[k]]||[]).slice(0,40).filter(function(i){return i.logo;});
@@ -844,12 +855,46 @@ function movieMeta(it,info){
   if(du)bits.push(du.trim().replace(/ /g,"\u00A0"));
   return bits.join("  \u00B7  ");
 }
+/* 0.9.123: the portrait poster on its own, for the card on the right of the
+   hero. A Continue watching episode has no art of its own, so the show's
+   poster stands in. */
+function heroPoster(it,inf){
+  var p=inf&&(inf.poster_path||inf.cover_big||inf.movie_image);p=Array.isArray(p)?p[0]:p;
+  if(p)return p;
+  if(!it)return "";
+  if(it.logo)return it.logo;
+  if(it.thumb)return it.thumb;
+  var show=it.show||"";
+  if(show){
+    var p2=seriesLogoFor(show);if(p2)return p2;
+    var h=Store.history();
+    for(var i=0;i<h.length;i++){if(h[i].show===show&&(h[i].thumb||h[i].logo))return h[i].thumb||h[i].logo;}
+  }
+  return "";
+}
 function heroEl(it){
   var h=el("div","hero"),bg=el("div","bg"),sh=el("div","shade"),info=el("div","info");
-  var seed=heroBack(it,null);
+  /* 0.9.123: the hero always carries a picture. The provider often sends no
+     backdrop, and a Continue watching episode usually has none at all, so the
+     poster stands in: dimmed and softened behind the words, sharp in the card
+     on the right. The slow pan in the stylesheet then runs on a real picture
+     instead of a black band. */
+  var bd=(it&&it.backdrop)||"";
+  var back=heroBack(it,null),poster=heroPoster(it,null),seed=back||poster,acard=null;
+  var isBd=!!bd&&back===bd;   /* a real wide backdrop, not a poster standing in */
   art(bg,seed);
-  if(seed)bg.classList.add(it.backdrop?"sharp":"poster");else bg.classList.add("artless");
+  if(isBd)bg.classList.add("sharp");else if(poster)bg.classList.add("poster");
+  else{
+    /* nothing to show at all: a drawn panel in the title's own colour, not a
+       black band. The slow pan runs on it like on a picture. */
+    var hh=0,nm=String(it.name||"Mimo");for(var hi=0;hi<nm.length;hi++)hh=(hh*31+nm.charCodeAt(hi))%360;
+    bg.style.background="radial-gradient(120% 90% at 78% 6%,hsl("+hh+",44%,27%) 0%,hsl("+hh+",40%,15%) 46%,#0c0d12 100%)";
+    bg.classList.add("artless");
+  }
   h.appendChild(bg);h.appendChild(sh);
+  var addArt=function(u){if(!u||acard)return;acard=el("div","art");art(acard,u);h.appendChild(acard);};
+  addArt(poster);
+  if(seed)probeArt(bg,seed,function(){bg.classList.remove("sharp","poster");bg.classList.add("artless");if(acard){acard.classList.add("hidden");acard=null;}});
   /* 0.9.94: no "Continue watching" tag on the hero - the row heading right under
      it already says that, and the same words twice on one screen is noise. */
   var tagTxt=it._resume?"":(it.type==="series"?"Featured series":it.type==="live"?"Live now":"Featured movie");
@@ -878,7 +923,8 @@ function heroEl(it){
     if(!inf||!h.parentNode)return;
     var b=inf.backdrop_path;b=Array.isArray(b)?b[0]:b;var post=false;
     if(!b){b=inf.poster_path;b=Array.isArray(b)?b[0]:b;post=!!b;}
-    if(b){var im=new Image();im.onload=function(){art(bg,b);bg.classList.add("sharp");if(post)bg.classList.add("poster");else bg.classList.remove("poster");};im.src=b;}
+    if(post&&b)addArt(b);
+    if(b){var im=new Image();im.onload=function(){if(!h.parentNode)return;art(bg,b);if(post){bg.classList.add("poster");bg.classList.remove("sharp");}else{bg.classList.add("sharp");bg.classList.remove("poster");}};im.src=b;}
     meta.textContent=it.type==="movies"?movieMeta(it,inf):heroMeta(it,inf);
     plot.textContent=langClean(String(inf.plot||inf.description||"").slice(0,260));
   };
@@ -4095,7 +4141,7 @@ function showDetail(it){
     meta=el("div","meta",typeLabel(it.type)+(it.cat?" \u00B7 "+it.cat:""));tx.appendChild(meta);
     plot=el("div","plot","");plot.setAttribute("dir","auto");tx.appendChild(plot);
     var prg=Store.progressOf(it),canRes=it.type!=="series"&&prg&&prg.dur>0&&prg.pos>10&&prg.pos<prg.dur-30;
-    playBtn=btn(tx,it.type==="series"?"Episodes":(canRes?"Resume":"Play"),function(){if(it.type==="series"){episodesDialog(it,null,true);}else{closeDialog();playWithCtx(it);}},true);
+    playBtn=btn(tx,it.type==="series"?"Episodes":(canRes?"Resume":"Play"),function(){if(it.type==="series"){episodesDialog(it,null,true);}else{player.ret={movie:it};closeDialog();playWithCtx(it);}},true);
     /* Trailer sits next to Play and only appears when a trailer id is known,
        so no title ever shows a button that does nothing. */
     trailerBtn=el("button","btn f trailer","\u25B6  "+I18N.t("Trailer"));
@@ -4562,15 +4608,37 @@ function startVodWatch(v){
   });
 })();
 function closePlayer(){
-  clearTimeout(player.sleepT);player.sleepAt=0;player.sleepM=0;hideCtl();stopMedia();refreshProgress();$("player").classList.add("hidden");try{pumpImgs();}catch(e){}
-  /* 0.9.68: an episode goes back to its own episode list, not to Home. */
+  clearTimeout(player.sleepT);player.sleepAt=0;player.sleepM=0;hideCtl();stopMedia();
+  /* 0.9.123: Back goes straight back to the screen the title came from. Home
+     used to be redrawn first (refreshProgress) and the player was hidden at
+     once, so the picture flashed Home and then jumped to the episode list. */
   var r=player.ret;player.ret=null,it0=player.items[player.idx]||{};
-  if(r&&r.series&&r.eps){var cur=player.items[player.idx],epId=(cur&&cur.id)||r.epId;
-    setTimeout(function(){try{episodesDialog(r.series,epId,false,(cur&&cur.season)||0);}catch(e){restoreFocus();}},40);return;}
-  var as0=activeSource();
-  if(it0&&it0.type==="episode"&&it0.seriesId&&as0&&as0.kind==="xtream"){
-    var sv={type:"series",id:"s"+it0.seriesId,seriesId:it0.seriesId,name:it0.show||it0.showName||it0.name,logo:it0.logo||""};
-    setTimeout(function(){try{episodesDialog(sv,it0.id,false,it0.season||0);}catch(e){restoreFocus();}},40);return;}
+  if(r&&r.movie){
+    $("player").classList.add("hidden");try{pumpImgs();}catch(e){}
+    setTimeout(function(){try{showDetail(r.movie);}catch(e){restoreFocus();}},0);
+    return;
+  }
+  var epsRet=null;
+  if(r&&r.series&&r.eps){
+    var cur=player.items[player.idx];
+    epsRet={series:r.series,epId:(cur&&cur.id)||r.epId,season:(cur&&cur.season)||0};
+  }else{
+    var as0=activeSource();
+    if(it0&&it0.type==="episode"&&it0.seriesId&&as0&&as0.kind==="xtream"){
+      epsRet={series:{type:"series",id:"s"+it0.seriesId,seriesId:it0.seriesId,name:it0.show||it0.showName||it0.name,logo:it0.logo||""},epId:it0.id,season:it0.season||0};
+    }
+  }
+  if(epsRet){
+    /* the last frame of the episode stays on screen until the episode list is
+       ready, so Home is never seen in between */
+    var done=false;
+    var fin=function(){if(done)return;done=true;clearInterval(iv);clearTimeout(guard);$("player").classList.add("hidden");try{pumpImgs();}catch(e){}};
+    var guard=setTimeout(function(){fin();restoreFocus();},3000);
+    var iv=setInterval(function(){var dl=$("dialog");if(dl&&!dl.classList.contains("hidden"))fin();},25);
+    try{episodesDialog(epsRet.series,epsRet.epId,false,epsRet.season);}catch(e){fin();restoreFocus();}
+    return;
+  }
+  refreshProgress();$("player").classList.add("hidden");try{pumpImgs();}catch(e){}
   restoreFocus();
 }
 /* 0.9.79: an information line that is asked to stay used to stay for ever if
@@ -5252,8 +5320,12 @@ function ctlKey(k){
   }
   if((k===K.UP||k===K.DOWN)&&scrub.on)scrubCancel();
   var onChip=!!(cur&&cur.className&&/(^| )chip( |$)/.test(cur.className));
-  if(k===K.UP){if(player.live||player.audio){listStep(-1);}else if(onSeek){var fc=firstChip();if(fc)fc.focus({preventScroll:true});}return true;}
-  if(k===K.DOWN){if(player.live||player.audio){listStep(1);}else if(onChip){$("c_seek").focus({preventScroll:true});}return true;}
+  /* 0.9.123: on live TV Up opens the Mimo menu even while the bar is showing,
+     so the key does the same thing whether the bar is up or not. Down keeps the
+     bar where it is. The channel changes on the remote's CH keys and on the
+     bar's prev/next buttons. Radio keeps Up/Down for the stations. */
+  if(k===K.UP){if(player.audio){listStep(-1);}else if(player.live){openMore();}else if(onSeek){var fc=firstChip();if(fc)fc.focus({preventScroll:true});}return true;}
+  if(k===K.DOWN){if(player.audio){listStep(1);}else if(player.live){showCtl();}else if(onChip){$("c_seek").focus({preventScroll:true});}return true;}
   if(k===K.ENTER){if(scrub.on&&onSeek){scrubCommit();return true;}if(scrub.on)scrubCancel();if(onSeek||!cur||!$("ctl").contains(cur))togglePlay();else cur.click();return true;}
   return false;
 }
@@ -5545,6 +5617,10 @@ function playerKey(e){
     if(k===K.UP||k===K.DOWN){Nav.move(k===K.UP?"up":"down");return true;}
     return false;
   }
+  /* 0.9.123: the remote's CH+ / CH- keys change the live channel, now that Up
+     opens the menu. PageUp/PageDown arrive as 33/34 on most sets, 427/428 on
+     the LG magic remote. */
+  if((k===33||k===427||k===34||k===428)&&player.live){listStep((k===33||k===427)?-1:1);return true;}
   if(k===K.INFO||k===K.YELLOW){openTracks();return true;}
   if(k>=48&&k<=57&&!player.live&&!(document.activeElement&&document.activeElement.id==="c_seek")&&isFinite(v.duration)&&v.duration>0){var pct=(k-48)*10;try{v.currentTime=v.duration*pct/100;}catch(e){}showCtl();osd("Jumped to "+pct+"%  ("+fmt(v.duration*pct/100)+")");return true;}
   if(k===K.RED){openTracks("menu");return true;}
@@ -5555,7 +5631,10 @@ function playerKey(e){
     if(k===K.PLAY||k===K.PAUSE){togglePlay();showCtl("c_pp");return true;}
     if(k===K.RW||k===K.FF||k===K.LEFT||k===K.RIGHT){if(!player.live){seekBy((k===K.LEFT||k===K.RW)?-10:10);osd(fmt(v.currentTime)+" / "+fmt(v.duration));}showCtl();return true;}
     if(k===K.UP||k===K.DOWN){
-      if(player.live||player.audio){listStep(k===K.UP?-1:1);showCtl();return true;}
+      /* 0.9.123: on live TV Up opens the menu like the More button and Down
+         brings the bar back; channel changing moves to the remote's CH keys,
+         which are handled a few lines above, and to the bar's prev/next. */
+      if(player.audio){listStep(k===K.UP?-1:1);showCtl();return true;}
       /* 0.9.122: Up opens the whole menu again, the way it did before the
          picture shape, the subtitle style and the sleep timer were moved behind
          the More button: one press of Up on the remote and the card is open with

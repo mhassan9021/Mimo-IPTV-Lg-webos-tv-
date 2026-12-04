@@ -1896,8 +1896,8 @@ body.rtl .serpage .backbtn .bchev{margin-right:0;margin-left:10px}
    stand-in for the moving hero in the reference app. One composited layer and
    a CSS transform, so it costs the TV nothing else; it stops for anyone who
    asked their system for reduced motion. */
-@keyframes mimoHeroPan{0%{transform:scale(1.06) translate3d(0,0,0)}100%{transform:scale(1.15) translate3d(-2%,-1.4%,0)}}
-.hero .bg{animation:mimoHeroPan 36s ease-in-out infinite alternate;will-change:transform}
+@keyframes mimoHeroPan{0%{transform:scale(1.04) translate3d(1.6%,0.8%,0)}100%{transform:scale(1.18) translate3d(-2.6%,-1.6%,0)}}
+.hero .bg{animation:mimoHeroPan 30s ease-in-out infinite alternate;will-change:transform}
 @media (prefers-reduced-motion:reduce){.hero .bg{animation:none}}
 
 /* 0.9.114 diagnostic line over the picture */
@@ -1932,3 +1932,11 @@ body.rtl .serpage .backbtn .bchev{margin-right:0;margin-left:10px}
    on its own. */
 #cbtns .qbadge{font-size:20px;color:#c9cfe0;margin:0 12px;letter-spacing:.3px;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
 #mbar .mqual{font-size:18px;color:#c9cfe0;margin-right:14px;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+
+/* 0.9.123: the hero always has a picture. When the provider sends no backdrop,
+   the poster itself becomes the backdrop: dimmed and softened so the words stay
+   readable, with the sharp poster in the card on the right. The slow pan above
+   then runs on a real picture instead of a black band. */
+.hero .bg.poster{opacity:.9;filter:blur(10px) saturate(1.12) brightness(.82)}
+.hero .art{background-size:cover;background-position:center;top:104px;width:230px;height:345px}
+.hero .art.hidden{display:none}
