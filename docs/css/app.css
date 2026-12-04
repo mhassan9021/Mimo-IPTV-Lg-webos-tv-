@@ -69,7 +69,7 @@ html{background:radial-gradient(circle at 78% 6%,rgba(141,107,255,0.15),#0c0d12 
 #dialog p.note{color:#868ca1;font-size:22px;margin-top:22px}
 #dialog.detail{padding:0}
 .det{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden}
-.det .bg{position:absolute;top:-40px;right:-40px;bottom:-40px;left:-40px;background-size:cover;background-position:center;filter:blur(30px) brightness(.4)}
+.det .bg{position:absolute;top:-40px;right:-40px;bottom:-40px;left:-40px;background-size:cover;background-position:center;filter:blur(14px) brightness(.4)}
 .det .shade{position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(90deg,rgba(12,13,18,0.94) 25%,rgba(12,13,18,0.60))}
 .det .art{position:absolute;left:120px;top:150px;width:400px;height:600px;border-radius:14px;background-size:cover;background-position:center;background-color:#1b1e29;box-shadow:0 20px 70px #000}
 .det .txt{position:absolute;left:620px;top:150px;width:1100px}
@@ -319,8 +319,8 @@ body.rtl .sp-plat .pl svg{margin-right:0;margin-left:9px}
 .btn.danger:focus{outline:4px solid #fff}
 
 .det .art{display:block;left:1300px;top:20px;width:570px;height:950px}
-.det .bg{filter:blur(30px) brightness(.4)}
-.det.sharp .bg{filter:blur(34px) brightness(.42)}
+.det .bg{filter:blur(14px) brightness(.4)}
+.det.sharp .bg{filter:blur(16px) brightness(.42)}
 .det .shade{background:linear-gradient(90deg,rgba(12,13,18,0.97) 0%,rgba(12,13,18,0.95) 42%,rgba(12,13,18,0.55) 72%,rgba(12,13,18,0.30) 100%),linear-gradient(0deg,rgba(12,13,18,0.97) 10%,rgba(12,13,18,0.00) 55%)}
 .det .txt{left:90px;top:110px;width:1150px}
 .det .plot{max-height:144px;margin-bottom:26px}

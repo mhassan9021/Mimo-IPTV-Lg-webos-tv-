@@ -2033,6 +2033,7 @@ function settingsPane0(sec,pane){
     cityPhotos(cg);
   } else if(sec==="prayer"){
     if(window.Prayer)window.Prayer.pane(pane);
+    else if(window.ensureScript)window.ensureScript("js/prayer.js",function(ok){if(ok&&st.tab==="settings"){try{settingsPane("prayer",pane);}catch(e){}}});
     return;
   } else if(sec==="library"){
     pane.appendChild(el("h2","","Library and sorting"));
@@ -2130,6 +2131,20 @@ function updBack(){
   var show=(st.view==="grid")||(st.tab&&st.tab!=="home");
   n.classList.toggle("hidden",!show);
 }
+/* 0.9.120: Matches, Quran and Prayer are no longer parsed at launch. A tab
+   loads its own script the first time it is opened and draws itself when the
+   script arrives. Leaving the tab before then draws nothing, so the screen
+   never changes under the user. */
+function lazyPage(c,src,tab,then){
+  var ph=el("div","empty",I18N.t("Loading..."));c.appendChild(ph);
+  if(!window.ensureScript){ph.textContent=I18N.t("This page could not load.");return;}
+  var fail=function(){ph.textContent=I18N.t("This page could not load.");};
+  window.ensureScript(src,function(ok){
+    if(!ok){fail();return;}
+    if(then){window.ensureScript(then,function(ok2){if(!ok2){fail();return;}if(st.tab===tab)render();});return;}
+    if(st.tab===tab)render();
+  });
+}
 function render(){
   I18N.apply();
   try{document.body.classList.toggle("prayerpage",st.tab==="prayer");}catch(e){}
@@ -2149,9 +2164,9 @@ function render(){
   var nfb=document.getElementById("navfs");if(nfb){var onfs=!!(document.fullscreenElement||document.webkitFullscreenElement);var fl=onfs?I18N.t("Exit fullscreen"):I18N.t("Fullscreen");nfb.setAttribute("aria-label",fl);nfb.title=fl;}
   var c=$("content");c.textContent="";c.scrollTop=0;
   var t=st.tab;
-  if(t==="matches"){if(window.Matches)window.Matches.page(c);return;}
-  if(t==="quran"){if(window.Quran)window.Quran.page(c);return;}
-  if(t==="prayer"){if(window.Prayer)window.Prayer.page(c);return;}
+  if(t==="matches"){if(window.Matches)window.Matches.page(c);else lazyPage(c,"js/matches.js","matches");return;}
+  if(t==="quran"){if(window.Quran)window.Quran.page(c);else lazyPage(c,"js/quran-data.js","quran","js/quran.js");return;}
+  if(t==="prayer"){if(window.Prayer)window.Prayer.page(c);else lazyPage(c,"js/prayer.js","prayer");return;}
   if(t==="settings"){settingsPage();return;}
   if(t==="search"&&st.view!=="grid"){var si=searchPage();if(!st.noFocus)si.focus({preventScroll:true});return;}
   if(t==="favs"){st.tab="home";t="home";}
@@ -4367,6 +4382,18 @@ function play(items,idx){
      player as an empty url, which asked the server for "/undefined". Say so
      instead of opening a stream that cannot exist. */
   if(!items[idx].url){osd(I18N.t("This row has no stream from your provider."),true);return;}
+  /* 0.9.120: hls.js is not part of the launch any more. If a stream needs it
+     and it is not here yet, fetch it once and start the stream when it lands. */
+  if(!window.Hls&&window.ensureScript&&!window.__hlsTry&&/\.m3u8(\?|$)/i.test(items[idx].url||"")){
+    window.__hlsTry=1;
+    setStatus(I18N.t("Starting..."));
+    window.ensureScript("js/hls.min.js",function(ok){
+      window.__hlsTry=0;
+      if(!ok){osd(I18N.t("Could not play this channel here"),true);return;}
+      play(items,idx);
+    });
+    return;
+  }
   if(window.__pvStop)window.__pvStop();
   /* 0.9.74: stop the old item while the player still points at it, so its own
      position is saved to it and not carried into the episode being opened. */
@@ -5659,7 +5686,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
   function weather(){var c=sel(),w=c?{lat:c[3],lon:c[4],label:(I18N.lang()==="ar"?c[1]:c[0])}:(window.APP_CONFIG&&APP_CONFIG.weather);if(!w||!window.fetch)return;
     fetch("https://api.open-meteo.com/v1/forecast?latitude="+w.lat+"&longitude="+w.lon+"&current=temperature_2m").then(function(r){return r.json();}).then(function(j){var t=j&&j.current&&j.current.temperature_2m;if(typeof t==="number"){wx=Math.round(t)+"\u00B0 "+(w.label||"");tick();}}).catch(function(){});}
   window.MimoClock={parts:function(c){return parts(c);},cities:function(){return CC;},refresh:function(){wx="";tick();weather();}};
-  tick();setInterval(tick,20000);weather();setInterval(weather,1800000);
+  tick();setInterval(tick,20000);setTimeout(weather,3000);setInterval(weather,1800000);
 })();
 
 /* ---------- 0.9.90: one canvas rule for every screen ----------
@@ -5677,7 +5704,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
 
 /* ---------- start ---------- */
 var splashAt=Date.now();
-function hideSplash(){var sp=$("splash");if(!sp||sp.classList.contains("out"))return;var w=Math.max(0,1100-(Date.now()-splashAt));setTimeout(function(){sp.classList.add("out");sp.style.display="none";if(sp.parentNode)sp.parentNode.removeChild(sp);},w);}
+function hideSplash(){var sp=$("splash");if(!sp||sp.classList.contains("out"))return;var w=Math.max(0,450-(Date.now()-splashAt));setTimeout(function(){sp.classList.add("out");sp.style.display="none";if(sp.parentNode)sp.parentNode.removeChild(sp);},w);}
 setTimeout(hideSplash,45000);
 function start(){
   render();
