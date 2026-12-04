@@ -225,6 +225,9 @@ function list(){
 }
 function forceSubsOff(){
   var v=S.v;if(!v||S.cur)return;
+  /* never undo a subtitle the viewer chose, or one that is still being applied */
+  if(S.selHls!=null&&S.selHls>=0)return;
+  if(S.want&&S.want.sub&&S.want.sub!=="off")return;
   try{if(v.textTracks)for(var i=0;i<v.textTracks.length;i++){var t=v.textTracks[i];if(t.__sidecar)continue;try{if(t.mode!=="disabled")t.mode="disabled";}catch(e){}}}catch(e){}
   if(S.hls){try{if(S.hls.subtitleDisplay!==false)S.hls.subtitleDisplay=false;if(S.hls.subtitleTrack!==-1)S.hls.subtitleTrack=-1;}catch(e){}}
 }
