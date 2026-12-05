@@ -423,7 +423,7 @@ function applyPrefs(){
 var srcCache={};
 var diskTried={};
 function saveLib(src){try{if((src.kind==="xtream"||src.kind==="m3u")&&window.FileStore&&st.raw&&(st.raw.live.length+st.raw.movies.length+st.raw.series.length)>0)FileStore.put("lib."+src.id,JSON.stringify({sig:JSON.stringify(src),at:Date.now(),raw:st.raw,cats:st.cats||null}),function(){});}catch(e){}}
-function loadSource(src,force,bg){
+function loadSource(src,force,bg,retry){
   var myTok=0;
   /* 0.9.53: show the last saved library at once, then refresh quietly in the background */
   if(!force&&!bg&&(src.kind==="xtream"||src.kind==="m3u")&&window.FileStore&&!diskTried[src.id]&&!(srcCache[src.id])){
@@ -447,11 +447,17 @@ function loadSource(src,force,bg){
   }
   var myLD=null;
   if(bg){myLD=LD={live:[],movies:[],series:[]};}
-  else{myTok=st.loadTok=(st.loadTok||0)+1;LD=null;st.loaded=false;st.lastError="";st.data={live:[],movies:[],series:[]};st.view="rows";
+  else{myTok=st.loadTok=(st.loadTok||0)+1;LD=null;st.loaded=false;
+    /* 0.9.130: a retry keeps the reason on screen instead of dropping back to
+       "Loading your library" for another 40 seconds, which is what made a
+       blocked provider look like a frozen app. */
+    if(!retry){st.lastError="";st.retryNote="";}
+    else{st.retryNote="Trying again now...";}
+    st.data={live:[],movies:[],series:[]};st.view="rows";
     st.slow=false;clearTimeout(st.slowT);
-    st.slowT=setTimeout(function(){if(!st.loaded&&!st.lastError){st.slow=true;render();}},45000);
+    if(!retry)st.slowT=setTimeout(function(){if(!st.loaded&&!st.lastError){st.slow=true;render();}},45000);
     render();
-  setStatus("Loading "+src.name+"...");}
+  setStatus(retry?"Trying again...":"Loading "+src.name+"...");}
   var T=myLD||st.data;
   if(src.kind==="free"){
     st.loadTok=(st.loadTok||0)+1;
@@ -503,7 +509,7 @@ function loadSource(src,force,bg){
   return p.then(function(){
     if(myTok!==st.loadTok)return;
     _rowCache={};st.raw={live:st.data.live,movies:st.data.movies,series:st.data.series};srcCache[src.id]={raw:st.raw,at:Date.now(),sig:JSON.stringify(src)};applyPrefs();saveLib(src);
-    st.loaded=true;
+    st.loaded=true;st.retryNote="";st.autoTry=0;
     var d=st.data;
     st.tab="home";st.view="rows";
     if(src.kind==="stalker"&&!d.movies.length&&!d.series.length)st.tab="live";
@@ -513,18 +519,20 @@ function loadSource(src,force,bg){
     if(myTok!==st.loadTok)return;
     var m=(e&&e.name==="AbortError")?"Timed out after 40 seconds. The server is slow or blocked.":(e&&(e.message||e.final))||"Unknown error ("+String(e)+").";
     if(/^(Failed to fetch|NetworkError|Load failed|TypeError)/i.test(m)) m="Could not reach the server. Either the address is wrong, the TV is offline, or the provider blocks requests from apps (browser CORS block). Check the address first.";
-    st.lastError=m;st.slow=false;clearTimeout(st.slowT);
+    st.lastError=m;st.slow=false;clearTimeout(st.slowT);st.retryNote="";
     var gw=/Next try in (\d+) seconds/.exec(m);
     st.errKind=gw?"gate":/rate limiting|blocked this TV/.test(m)?"rate":/No address answered|Could not reach|Timed out|no connection/i.test(m)?"net":"other";
     clearTimeout(st.retryT);
-    if(st.errKind==="gate"){st.retryT=setTimeout(function(){var a=activeSource();if(a&&!st.loaded)loadSource(a);},(+gw[1]+2)*1000);m+=" The app retries by itself after that.";st.lastError=m;}
-    else if(st.errKind==="net"&&(st.autoTry||0)<3){st.autoTry=(st.autoTry||0)+1;st.retryT=setTimeout(function(){var a=activeSource();if(a&&!st.loaded){G.last=0;loadSource(a);}},15000);}
-    else if(st.errKind==="other"&&(st.autoTry||0)<1){st.autoTry=1;st.retryT=setTimeout(function(){var a=activeSource();if(a&&!st.loaded)loadSource(a);},8000);m+=" Trying once more automatically in a few seconds.";st.lastError=m;}
-    setStatus("Could not load: "+m);
+    if(st.errKind==="gate"){var gs=(+gw[1]+2);st.retryT=setTimeout(function(){var a=activeSource();if(a&&!st.loaded)loadSource(a,false,false,true);},gs*1000);st.retryNote="The app tries again by itself in "+gs+" seconds.";}
+    else if(st.errKind==="net"&&(st.autoTry||0)<3){st.autoTry=(st.autoTry||0)+1;st.retryT=setTimeout(function(){var a=activeSource();if(a&&!st.loaded){G.last=0;loadSource(a,false,false,true);}},15000);st.retryNote="Trying again in 15 seconds (attempt "+(st.autoTry+1)+" of 4).";}
+    else if(st.errKind==="other"&&(st.autoTry||0)<1){st.autoTry=1;st.retryT=setTimeout(function(){var a=activeSource();if(a&&!st.loaded)loadSource(a,false,false,true);},8000);st.retryNote="Trying once more in a few seconds.";}
+    /* 0.9.130: the reason is on the screen itself now, so the bottom line
+       says it briefly instead of running the whole message under the clock. */
+    setStatus("Could not load.");
     render();
   });
 }
-try{window.addEventListener("online",function(){var a=activeSource();if(a&&!st.loaded&&st.errKind==="net"){G.last=0;loadSource(a);}});}catch(e){}
+try{window.addEventListener("online",function(){var a=activeSource();if(a&&!st.loaded&&st.errKind==="net"){G.last=0;loadSource(a,false,false,!!st.lastError);}});}catch(e){}
 
 
 /* ---------- rendering ---------- */
@@ -2253,8 +2261,14 @@ function render(){
   var any=st.data.live.length+st.data.movies.length+st.data.series.length;
   if(!any){
     if(!activeSource()||(!st.loaded&&!st.lastError)){welcomeHome(c,!activeSource());return;}
-    c.appendChild(el("div","empty",st.lastError?"Could not load: "+st.lastError:"Nothing here."));
-    if(st.lastError){var rb=el("button","btn f primary","Retry now");rb.id="retrybtn";rb.onclick=function(){var a=activeSource();if(!a)return;G.last=0;st.autoTry=0;loadSource(a,true);};c.appendChild(rb);if(!st.noFocus)rb.focus({preventScroll:true});}
+    /* 0.9.130: these diagnostics are English, so they are laid out left to
+       right even in the Arabic interface, where the RTL paragraph direction
+       put the full stops at the front of every line. */
+    var em=el("div","empty",st.lastError?"Could not load: "+st.lastError:"Nothing here.");
+    if(st.lastError){em.setAttribute("dir","ltr");em.style.textAlign="left";}
+    c.appendChild(em);
+    if(st.lastError&&st.retryNote){var rn=el("p","ssub",st.retryNote);rn.style.marginTop="10px";rn.setAttribute("dir","ltr");rn.style.textAlign="left";c.appendChild(rn);}
+    if(st.lastError){var rb=el("button","btn f primary","Retry now");rb.id="retrybtn";rb.onclick=function(){var a=activeSource();if(!a)return;G.last=0;st.autoTry=0;clearTimeout(st.retryT);st.retryNote="";loadSource(a,true);};c.appendChild(rb);if(!st.noFocus)rb.focus({preventScroll:true});}
     return;
   }
   if(t==="live"){if((Store.prefs().liveStyle||"list")==="grid"){livePage(c);var lf=$("live_cat");if(lf&&!st.noFocus)lf.focus({preventScroll:true});}else{livePageC(c);var lf2=c.querySelector(".lrow2")||c.querySelector(".lcat");if(lf2&&!st.noFocus)lf2.focus({preventScroll:true});}return;}
