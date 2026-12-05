@@ -141,8 +141,18 @@ function cssUrl(u){return 'url("'+String(u||"").replace(/["\\\n\r]/g,"")+'")';}
 
 /* ---------- data loading ---------- */
 function fetchT(url,ms,raw){
-  var ctl=window.AbortController?new AbortController():null, t=setTimeout(function(){if(ctl)ctl.abort();},ms||40000);
-  return fetch(url,ctl?{signal:ctl.signal}:{}).then(function(r){clearTimeout(t);if(!r.ok&&!raw)throw new Error("Server answered "+r.status);if(raw==="keep")return r;if(!r.ok){return r.text().then(function(tx){throw new Error("Server answered HTTP "+r.status+(tx?": "+tx.replace(/\s+/g," ").trim().slice(0,70):"")+" (wrong login, expired account, or blocked).");});}return r;});
+  var lim=ms||40000;
+  var ctl=window.AbortController?new AbortController():null, t=setTimeout(function(){if(ctl)ctl.abort();},lim);
+  /* 0.9.129: a TV without AbortController (webOS 4 and older, Chromium 53) had
+     no timeout at all, so a provider that accepted the connection and never
+     answered left the app on "Loading your library" for ever. The race gives
+     every request a hard end even there. */
+  var p0=fetch(url,ctl?{signal:ctl.signal}:{});
+  if(!ctl){
+    var slow=new Promise(function(_,rej){setTimeout(function(){var e=new Error("No answer from the server after "+Math.round(lim/1000)+" seconds.");e.name="TimeoutError";rej(e);},lim+1000);});
+    p0=Promise.race([p0,slow]);
+  }
+  return p0.then(function(r){clearTimeout(t);if(!r.ok&&!raw)throw new Error("Server answered "+r.status);if(raw==="keep")return r;if(!r.ok){return r.text().then(function(tx){throw new Error("Server answered HTTP "+r.status+(tx?": "+tx.replace(/\s+/g," ").trim().slice(0,70):"")+" (wrong login, expired account, or blocked).");});}return r;});
 }
 function bytesToText(buf){
   var u=new Uint8Array(buf);
@@ -422,7 +432,7 @@ function loadSource(src,force,bg){
       FileStore.get("lib."+src.id,function(text){
         var c=null;try{c=text?JSON.parse(text):null;}catch(e){c=null;}
         if(c&&c.raw&&c.sig===JSON.stringify(src)&&Date.now()-c.at<7*86400000&&(c.raw.live.length+c.raw.movies.length+c.raw.series.length)>0){
-          st.loadTok=(st.loadTok||0)+1;          clearTimeout(st.retryT);st.raw=c.raw;st.cats=c.cats||null;st.data={live:c.raw.live,movies:c.raw.movies,series:c.raw.series};_rowCache={};applyPrefs();st.lastError="";st.loaded=true;st.tab="home";st.view="rows";st.cat=null;
+          st.loadTok=(st.loadTok||0)+1;          clearTimeout(st.retryT);st.raw=c.raw;st.cats=c.cats||null;st.data={live:c.raw.live,movies:c.raw.movies,series:c.raw.series};_rowCache={};applyPrefs();st.lastError="";st.loaded=true;st.slow=false;clearTimeout(st.slowT);st.tab="home";st.view="rows";st.cat=null;
           setStatus(st.data.live.length+" live, "+st.data.movies.length+" movies, "+st.data.series.length+" series (saved copy, refreshing). "+st.hint);render();focusHero();
           res();loadSource(src,true,true);
         } else {res(loadSource(src,force));}
@@ -437,7 +447,10 @@ function loadSource(src,force,bg){
   }
   var myLD=null;
   if(bg){myLD=LD={live:[],movies:[],series:[]};}
-  else{myTok=st.loadTok=(st.loadTok||0)+1;LD=null;st.loaded=false;st.lastError="";st.data={live:[],movies:[],series:[]};st.view="rows";render();
+  else{myTok=st.loadTok=(st.loadTok||0)+1;LD=null;st.loaded=false;st.lastError="";st.data={live:[],movies:[],series:[]};st.view="rows";
+    st.slow=false;clearTimeout(st.slowT);
+    st.slowT=setTimeout(function(){if(!st.loaded&&!st.lastError){st.slow=true;render();}},45000);
+    render();
   setStatus("Loading "+src.name+"...");}
   var T=myLD||st.data;
   if(src.kind==="free"){
@@ -500,7 +513,7 @@ function loadSource(src,force,bg){
     if(myTok!==st.loadTok)return;
     var m=(e&&e.name==="AbortError")?"Timed out after 40 seconds. The server is slow or blocked.":(e&&(e.message||e.final))||"Unknown error ("+String(e)+").";
     if(/^(Failed to fetch|NetworkError|Load failed|TypeError)/i.test(m)) m="Could not reach the server. Either the address is wrong, the TV is offline, or the provider blocks requests from apps (browser CORS block). Check the address first.";
-    st.lastError=m;
+    st.lastError=m;st.slow=false;clearTimeout(st.slowT);
     var gw=/Next try in (\d+) seconds/.exec(m);
     st.errKind=gw?"gate":/rate limiting|blocked this TV/.test(m)?"rate":/No address answered|Could not reach|Timed out|no connection/i.test(m)?"net":"other";
     clearTimeout(st.retryT);
@@ -660,7 +673,11 @@ function welcomeHome(c,needSource){
   var info=el("div","info");
   info.appendChild(el("div","tag","Mimo IPTV"));
   info.appendChild(el("h1","",needSource?"Your TV, your library":"Loading your library"));
-  info.appendChild(el("div","meta",needSource?"Add your own provider login or playlist to fill this screen with channels, movies and series.":"Fetching channels and artwork from your provider..."));
+  /* 0.9.129: after 45 seconds the loading line says what to check, instead of
+     the same sentence for ever. */
+  var metaTxt=needSource?"Add your own provider login or playlist to fill this screen with channels, movies and series."
+    :(st.slow?"Still loading. A very large provider can take a few minutes. If this never finishes, check that the same login works on your phone, then close and open the app again.":"Fetching channels and artwork from your provider...");
+  info.appendChild(el("div","meta",metaTxt));
   if(needSource){var b=el("button","btn f primary","Add your source");b.onclick=function(){addDialog("xtream");};info.appendChild(b);var fb2=el("button","btn f","Watch free channels");fb2.onclick=function(){Store.setActive("free");loadSource(FREE_SRC);};info.appendChild(fb2);}
   h.appendChild(info);c.appendChild(h);
   var rows=el("div","rows");
