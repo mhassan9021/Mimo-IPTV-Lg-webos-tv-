@@ -17,7 +17,11 @@ function viewSize(){
 function fit(){
   var d=document.documentElement,b=document.body,s=viewSize(),w=s.w,h=s.h;
   lastW=w;lastH=h;
-  var k=tvShell?1:Math.min(w/1920,h/1080);
+  /* 0.9.131: a 4K panel gives the app a 3840x2160 viewport, and keeping the
+     canvas at 1920x1080 left the app in the middle of the screen with black
+     all round it. A TV still never shrinks below the native canvas, but it
+     now grows to fill a screen that is bigger than 1920x1080. */
+  var k=tvShell?Math.max(1,Math.min(w/1920,h/1080)):Math.min(w/1920,h/1080);
   if(!(k>0))k=1;
   k=Math.max(0.25,Math.min(3,k));
   /* A fractional scale leaves the 1920x1080 canvas straddling a device pixel
@@ -60,6 +64,12 @@ function fit(){
    raise the same event in the desktop shell, so the size is also watched. */
 function fitIfChanged(){var s=viewSize();if(s.w!==lastW||s.h!==lastH)fit();}
 window.addEventListener("resize",fit);
+/* 0.9.131: the first fit can run before the body is there, which left a 4K
+   TV unscaled until something happened to resize the window. Run it again
+   once the page is parsed and once everything has loaded. */
+try{document.addEventListener("DOMContentLoaded",fit);}catch(e){}
+window.addEventListener("load",fit);
+setTimeout(fit,0);setTimeout(fit,300);setTimeout(fit,1500);
 window.addEventListener("orientationchange",fit);
 document.addEventListener("fullscreenchange",fit);
 try{if(window.visualViewport)window.visualViewport.addEventListener("resize",fit);}catch(e){}
