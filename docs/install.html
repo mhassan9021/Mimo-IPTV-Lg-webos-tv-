@@ -433,11 +433,21 @@ ares-install -d tv mimo-iptv-lg-webos.ipk</code></pre>
     if(ar)ar.textContent=ar.textContent.replace(/[0-9]+\.[0-9]+\.[0-9]+/,v);
     if(en)en.textContent=en.textContent.replace(/[0-9]+\.[0-9]+\.[0-9]+/,v);
   }
+  function fromConfig(){
+    try{
+      fetch('js/config.js',{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
+        var m=/version:\s*"([0-9][0-9.]*)"/.exec(t);if(m)paint(m[1]);
+      }).catch(function(){});
+    }catch(e){}
+  }
+  /* the release the download buttons actually point at wins; the app's own
+     version is the fallback when the API cannot be reached */
   try{
-    fetch('js/config.js',{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
-      var m=/version:\s*"([0-9][0-9.]*)"/.exec(t);if(m)paint(m[1]);
-    }).catch(function(){});
-  }catch(e){}
+    fetch('https://api.github.com/repos/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest',{cache:'no-store'})
+      .then(function(r){return r.json();})
+      .then(function(j){var t=(j&&j.tag_name)||'';var m=/v?([0-9]+\.[0-9]+\.[0-9]+)/.exec(t);if(m)paint(m[1]);else fromConfig();})
+      .catch(fromConfig);
+  }catch(e){fromConfig();}
 })();
 </script>
 </body></html>
