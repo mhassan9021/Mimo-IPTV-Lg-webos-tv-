@@ -667,6 +667,15 @@ function pickHero(tab){
   return null;
 }
 function art(div,url){if(url)div.style.backgroundImage=cssUrl(url);}
+/* 0.9.132: sets the series-page artwork and records whether it is a poster or a
+   wide wordmark, so the panel can show it whole instead of stretching a logo
+   across a tall column and blurring the rest. */
+function serSetArt(ar,u,wide){
+  if(!u||!ar)return;
+  ar.style.backgroundImage='url("'+String(u).replace(/"/g,"%22")+'")';
+  ar.className=String(ar.className||"").replace(/\s*(wide|noart)\b/g,"").replace(/\s+$/,"")+(wide?" wide":"");
+  var ini=ar.querySelector(".artini");if(ini&&ini.parentNode)ini.parentNode.removeChild(ini);
+}
 /* 0.9.94: a still that fails to load leaves a real placeholder instead of an
    empty block. Providers often list a still URL that 404s. */
 function probeArt(div,url,onFail){
@@ -2187,6 +2196,7 @@ function settingsPane0(sec,pane){
   }
 }
 function gotoSettings(sec){
+  histPush();
   try{closeTracks();}catch(e){}
   try{if($("player")&&!$("player").classList.contains("hidden"))closePlayer();}catch(e){}
   st.secNow=sec||"playback";st.tab="settings";st.view="rows";st.fromRows=false;render();
@@ -2987,6 +2997,7 @@ function allSortSet(v){
   try{Store.setPref("allSort",v);}catch(e){}
 }
 function openCat(title,items){
+  histPush();
   items=collapseItems(items||[]);
   st.view="grid";updBack();st.fromRows=true;st.cat={title:title,items:items,sort:"orig",shown:60};st.gridTitle=title;st.gridList=items;
   drawCat();var f=$("cat_sort");if(f)f.focus({preventScroll:true});
@@ -3031,6 +3042,7 @@ function backFromCat(){
   restoreFocus();
 }
 function openGrid(title,items,fromRows,isSearch){
+  histPush();
   st.gridBack=null;
   items=collapseItems(items||[]);
   st.cat=null;st.view="grid";st.gridTitle=title;st.gridList=items;st.fromRows=!!fromRows;
@@ -3106,12 +3118,17 @@ document.addEventListener("focusin",function(e){
   $("content").addEventListener("scroll",function(){
     var ct=this,tp=$("top");
     if(tp)tp.classList.toggle("solid",ct.scrollTop>40);
-    var now=Date.now();if(now-sweepT<350)return;sweepT=now;
-    var lim=ct.scrollTop+ct.clientHeight+500,cs=ct.querySelectorAll(".card"),n=0;
-    for(var i=0;i<cs.length;i++){var cd=cs[i];if(!cd._src||!cd._img||cd._img.src)continue;
-      var top=0,nd=cd;while(nd&&nd!==ct){top+=nd.offsetTop||0;nd=nd.offsetParent;}
-      if(top<lim&&top+340>ct.scrollTop-500){cd._tries=0;queueImg(cd);if(++n>30)break;}}
-    if(n)pumpImgs();
+    /* 0.9.132: the poster sweep waits for the scroll to settle. Running it
+       inside the scroll measured every card's offset while the remote was still
+       moving, which is the second half of the stall on a TV. */
+    clearTimeout(sweepT);
+    sweepT=setTimeout(function(){
+      var lim=ct.scrollTop+ct.clientHeight+500,cs=ct.querySelectorAll(".card"),n=0;
+      for(var i=0;i<cs.length;i++){var cd=cs[i];if(!cd._src||!cd._img||cd._img.src)continue;
+        var top=0,nd=cd;while(nd&&nd!==ct){top+=nd.offsetTop||0;nd=nd.offsetParent;}
+        if(top<lim&&top+340>ct.scrollTop-500){cd._tries=0;queueImg(cd);if(++n>30)break;}}
+      if(n)pumpImgs();
+    },220);
   });
 })();
 
@@ -3647,7 +3664,35 @@ function seriesPage(it){
         });
         else tvmTry();
       };
-      artChain(ar,[it.logo,it.backdrop,e0.thumb],{initial:"",card:it.name,onFail:serFb});
+      /* 0.9.132: measure the picture the panel actually got. A poster fills the
+         column; a wide wordmark (many panels send the logo as the cover) is
+         drawn whole and sharp near the top, and a real TMDB poster replaces it
+         when there is one. */
+      (function(){
+        var list=[];[it.logo,it.backdrop,e0.thumb].forEach(function(u){u=String(u||"").replace(/^\s+|\s+$/g,"");if(u&&list.indexOf(u)<0)list.push(u);});
+        var i=0;
+        var next=function(){
+          if(i>=list.length){serFb();return;}
+          var u=list[i++],im=new Image(),done=false;
+          var ok=function(){
+            if(done)return;done=true;
+            var wide=((im.naturalWidth||1)/(im.naturalHeight||1))>1.25;
+            serSetArt(ar,u,wide);
+            left.className="serleft"+(wide?" wide":"");
+            if(wide&&tmdbKey())tmdbLookup(it,function(m){
+              if(!m||!m.poster||!ar.parentNode)return;
+              var pu="https://image.tmdb.org/t/p/w500"+m.poster,im2=new Image();
+              im2.onload=function(){if(ar.parentNode){serSetArt(ar,pu,false);left.className="serleft";}};
+              im2.src=pu;
+            });
+          };
+          var bad=function(){if(done)return;done=true;next();};
+          im.onload=ok;im.onerror=bad;im.src=u;
+          if(im.complete&&im.naturalWidth>0)ok();
+          setTimeout(bad,9000);
+        };
+        next();
+      })();
       /* 0.9.124: the poster and the title block sit side by side in the left
          column, so the poster can be a true portrait (2:3) and the buttons and
          every season still fit under them. */
@@ -5771,14 +5816,42 @@ function rowsNav(d){
   if(t)t.focus({preventScroll:true});
   return true;
 }
-/* 0.9.99: one navigation function behind the remote Back key and every
-   on-screen Back control, so the two can never disagree about the destination
-   and neither drops the viewer on Home when they came from somewhere else. */
+/* 0.9.132: Back retraces the pages he actually walked through. Every move to a
+   new page or list records the one it left, so Back returns there, with the same
+   scroll position and the same card focused, instead of falling through to Home.
+   Dialogs keep their own Back (an episode list returns to its series page). */
+var HIST=[],HISTMAX=20;
+function histSnap(){
+  var c=$("content"),a=document.activeElement,fi=-1;
+  try{var fl=[].slice.call(document.querySelectorAll("#content .f"));fi=fl.indexOf(a);}catch(e){}
+  return {tab:st.tab,view:st.view,fromRows:!!st.fromRows,secNow:st.secNow,
+    cat:st.cat?{title:st.cat.title,items:st.cat.items,sort:st.cat.sort,shown:st.cat.shown}:null,
+    gridTitle:st.gridTitle,gridList:st.gridList,
+    scroll:c?c.scrollTop:0,fi:fi,tabBtn:(a&&a.dataset&&a.dataset.tab)||""};
+}
+function histPush(){
+  var h=histSnap(),p=HIST[HIST.length-1];
+  if(p&&p.tab===h.tab&&p.view===h.view&&String(p.gridTitle||"")===String(h.gridTitle||"")&&String((p.cat&&p.cat.title)||"")===String((h.cat&&h.cat.title)||""))return;
+  HIST.push(h);if(HIST.length>HISTMAX)HIST.shift();
+}
+function histRestore(h){
+  st.tab=h.tab;st.view=h.view;st.fromRows=h.fromRows;st.secNow=h.secNow;
+  st.cat=h.cat||null;st.gridTitle=h.gridTitle;st.gridList=h.gridList;
+  st.noFocus=true;
+  try{render();}finally{st.noFocus=false;}
+  var c=$("content"),fl=[];
+  try{fl=[].slice.call(document.querySelectorAll("#content .f"));}catch(e){}
+  var t=(h.fi>=0&&fl[h.fi])?fl[h.fi]:null;
+  if(!t&&h.tabBtn)t=document.querySelector('.tab[data-tab="'+h.tabBtn+'"]');
+  if(t){try{t.focus({preventScroll:true});}catch(e){}}
+  if(c)c.scrollTop=h.scroll||0;
+}
 function backNav(){
   if(document.getElementById("trailerov")){closeTrailer();return true;}
   var od=document.querySelector(".dd .ddl");if(od&&od.parentNode&&od.parentNode._open){var bb0=od.parentNode.querySelector(".ddb");od.parentNode._open();if(bb0)bb0.focus({preventScroll:true});return true;}
   if(!$("dialog").classList.contains("hidden")){closeDialog();return true;}
   if(document.getElementById("multi")){closeMulti();return true;}
+  if(HIST.length){histRestore(HIST.pop());return true;}
   if(st.view==="grid"&&st.cat){backFromCat();return true;}
   if(st.view==="grid"&&st.gridBack){var gb=st.gridBack;st.gridBack=null;st.view="rows";st.fromRows=false;gb();return true;}
   if(st.view==="grid"&&st.fromRows){st.view="rows";st.fromRows=false;render();restoreFocus();return true;}
@@ -5852,6 +5925,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
   b.onclick=function(){
     var t=b.dataset.tab;
     if(t==="multi"){openMulti();return;}
+    histPush();
     if(t==="sources"){st.tab="settings";st.view="rows";st.fromRows=false;render();return;}
     st.tab=t;st.view="rows";st.fromRows=false;render();
   };
@@ -5900,7 +5974,14 @@ setTimeout(hideSplash,45000);
 function start(){
   render();
   var s=activeSource()||Store.sources()[0];
-  if(s){Store.setActive(s.id);var lp=loadSource(s);if(lp&&lp.then)lp.then(hideSplash,hideSplash);else hideSplash();var t=document.querySelector(".tab.on");if(t)t.focus({preventScroll:true});}
+  if(s){Store.setActive(s.id);var lp=loadSource(s);
+    /* 0.9.132: the splash is the app's own cover, not a waiting room for the
+       provider. It lifts as soon as the first screen is drawn, so opening the
+       app no longer waits for the library to arrive; the skeleton fills in
+       behind it and the rows appear as the data lands. */
+    hideSplash();
+    if(lp&&lp.then)lp.then(function(){},function(){});
+    var t=document.querySelector(".tab.on");if(t)t.focus({preventScroll:true});}
   else{hideSplash();setStatus("Welcome. Press OK on Add your source.");setTimeout(function(){var b=document.querySelector("#content .hero .btn");if(b)b.focus({preventScroll:true});},50);}
 }
 $("ccbtn").onclick=function(){openTracks();};

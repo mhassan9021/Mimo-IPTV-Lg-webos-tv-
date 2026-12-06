@@ -47,10 +47,16 @@ html{background:radial-gradient(circle at 78% 6%,rgba(141,107,255,0.15),#0c0d12 
 .card .heart{position:absolute;top:8px;right:10px;font-size:28px;color:#ff6b8a;text-shadow:0 0 6px #000}
 /* 0.9.68: Netflix-style focus: the card lifts a little, gets a thin white edge
    and a soft glow instead of a hard white box around the four corners. */
-.card:focus,.card.focus,.card:hover{outline:none;transform:scale(1.08);z-index:5;border-radius:10px;
-  box-shadow:0 0 0 3px rgba(255,255,255,0.95),0 16px 40px rgba(0,0,0,0.78),0 0 44px rgba(141,107,255,0.28);
-  transition:transform .12s ease-out,box-shadow .12s ease-out}
-.card{transition:transform .12s ease-out,box-shadow .12s ease-out}
+.card:focus,.card.focus,.card:hover{outline:none;transform:scale(1.07);z-index:5;border-radius:10px;
+  box-shadow:0 0 0 3px rgba(255,255,255,0.95),0 8px 18px rgba(0,0,0,0.72);
+  transition:transform .1s ease-out}
+/* 0.9.132: the focus lift used to animate a 40px shadow and a 44px glow at the
+   same time as the scale, and on a TV that repaint was the stall he felt when
+   moving down the rows with the remote. One cheap shadow, a shorter lift, and
+   the card is promoted only while it holds the focus, so the row around it is
+   never repainted. */
+.card{transition:transform .1s ease-out;contain:layout style}
+.card:focus,.card.focus{will-change:transform;backface-visibility:hidden}
 .seeall{display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;background:#1b1e29;white-space:normal;text-align:center;padding:20px}
 /* grid view */
 .gridwrap{padding:110px 56px 80px 56px}
@@ -2125,6 +2131,15 @@ body.rtl .praypage .ppcard:after{left:auto;right:0;-webkit-mask-image:radial-gra
 .serleft .serposter:before{-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0) 7%,#000 22%,#000 100%);mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0) 7%,#000 22%,#000 100%)}
 .serleft .serposter:after{background:linear-gradient(180deg,rgba(8,10,16,0) 0%,rgba(8,10,16,0.12) 12%,rgba(8,10,16,0.50) 28%,rgba(8,10,16,0.58) 60%,rgba(8,10,16,0.68) 100%)}
 
+/* 0.9.132: a wide wordmark is shown whole, sharp, near the top of the column,
+   with no blur and no crop: the artwork appears and the words printed on it
+   stay readable. A real poster still fills the column behind the text. */
+.serleft .serposter.wide{background-size:contain;background-position:center center;background-repeat:no-repeat}
+.serleft .serposter.wide:before,.serleft .serposter.wide:after{display:none}
+/* 0.9.132: the wide artwork gets its own band at the top of the column and the
+   words follow straight under it, so no empty half sits between them. */
+.serleft.wide{justify-content:flex-start}
+.serleft.wide .serposter{position:relative;left:auto;top:auto;right:auto;bottom:auto;flex:0 0 auto;width:100%;height:290px;min-height:0;max-height:none;margin:0 0 18px;border-radius:14px;background-color:#161a26}
 /* 0.9.127: the subtitles lift above whichever control bar is open, so they never
    sit on the controls. The bar heights: remote bar about 210px, mouse bar about 150px. */
 #subtxt{transition:transform .2s}
