@@ -3694,8 +3694,18 @@ function seriesPage(it){
           var ok=function(){
             if(done)return;done=true;
             var wide=((im.naturalWidth||1)/(im.naturalHeight||1))>1.25;
+            var small=(im.naturalWidth||0)<420;
             serSetArt(ar,u,wide);
             left.className="serleft"+(wide?" wide":"");
+            /* 0.9.134: a cover that is small is blown up to fill the column and
+               reads as a blur whatever the styling does. When TMDB has the show,
+               its poster replaces it. */
+            if(small&&!wide&&tmdbKey())tmdbLookup(it,function(m){
+              if(!m||!m.poster||!ar.parentNode)return;
+              var pu2="https://image.tmdb.org/t/p/w500"+m.poster,im3=new Image();
+              im3.onload=function(){if(ar.parentNode&&(im3.naturalWidth||0)>=(im.naturalWidth||0))serSetArt(ar,pu2,false);};
+              im3.src=pu2;
+            });
             if(wide&&tmdbKey())tmdbLookup(it,function(m){
               if(!m||!m.poster||!ar.parentNode)return;
               var pu="https://image.tmdb.org/t/p/w500"+m.poster,im2=new Image();
@@ -3717,7 +3727,16 @@ function seriesPage(it){
          column, shaded dark toward the bottom; the title, facts, buttons and
          seasons sit on top of it, so nothing has to share space with it. */
       var stx=el("div","sertx");
-      left.appendChild(ar);left.appendChild(stx);
+      /* 0.9.134: the words, the buttons and the season list sit in one panel of
+         their own at the bottom of the column, so the picture above them is left
+         whole. Before this they sat straight on a darkened copy of the poster,
+         and that is the fade he kept seeing. */
+      var panel=el("div","serpanel");
+      /* 0.9.134: the poster keeps the whole left column to itself, the way the
+         movie page already draws it, and the words, the buttons and the seasons
+         stand beside it instead of on top of it. Nothing is drawn over the
+         picture now. */
+      left.appendChild(ar);right.appendChild(panel);panel.appendChild(stx);
       /* 0.9.110: panels often carry no series logo, which left a bare
          placeholder in the poster frame. TMDB fills it, as the movie page does. */
       if(!it.logo&&!it.backdrop&&!e0.thumb)serFb();
@@ -3750,7 +3769,7 @@ function seriesPage(it){
       backB.appendChild(document.createTextNode(I18N.t("Back")));
       backB.onclick=function(){closeDialog();};
       wrap.appendChild(backB);
-      left.appendChild(btns);
+      panel.appendChild(btns);
       /* 0.9.113: the seasons and their counts stand in a column on the left, the
          season picked fills the wide cards beside it, and the cards carry the
          episode number on the picture the way the reference he sent does. */
@@ -3765,7 +3784,7 @@ function seriesPage(it){
         c.onclick=function(){curSeason=sn;drawChips();drawList(sn);};
         chipEls[sn]=c;rail.appendChild(c);
       });
-      left.appendChild(rail);
+      panel.appendChild(rail);
       sbox.appendChild(scap);
       listBox=el("div","seplist");sbox.appendChild(listBox);
       /* 0.9.113: a season longer than the frame says there is more below, the
@@ -4575,6 +4594,24 @@ function seriesCtx(it){
     var ctl=$("ctl");if(ctl&&!ctl.classList.contains("hidden"))updateCtl();
   }).catch(function(){});
 }
+/* 0.9.134: how long a title is allowed to stay silent before it is treated as
+   dead. A provider whose mp4 is not built for streaming sends nothing for a long
+   time while the browser hunts for the index at the end of the file, and the app
+   used to call that a stall after twelve seconds. It now waits, and only a real
+   failure (the element raised an error, or the source is gone) counts at once. */
+function vodLoadCheck(){
+  var v=$("video");
+  if(!v||v.readyState>=2||!player.loading)return;
+  var hard=!!v.error||v.networkState===3;
+  if(!hard&&(player.loadWait||0)<2){
+    player.loadWait=(player.loadWait||0)+1;
+    osd(I18N.t("Still loading from your provider..."),true);
+    player.loadT=setTimeout(vodLoadCheck,30000);
+    return;
+  }
+  if(player.vodReloads<3)vodReload(player.pendingSeek||player.lastPos||0,I18N.t("The stream stopped answering. Reconnecting..."));
+  else osd(I18N.t("This episode is not answering yet. Press Back and open it again."),true);
+}
 function play(items,idx){
   if(idx<0||!items[idx])return;
   /* 0.9.89: a row the provider gave no stream id for used to be handed to the
@@ -4648,21 +4685,21 @@ function play(items,idx){
   clearTimeout(player.loadT);
   if(!player.live){
     osd(I18N.t("Loading..."),true);
-    var clearLoad=function(){player.loading=false;clearTimeout(player.loadT);fadeOsd();};
+    player.loadWait=0;
+    var clearLoad=function(){player.loading=false;player.started=true;player.loadWait=0;clearTimeout(player.loadT);fadeOsd();};
     v.onplaying=clearLoad;v.onloadeddata=clearLoad;v.addEventListener("timeupdate",function tu(){if(v.currentTime>0.3&&!v.paused){v.removeEventListener("timeupdate",tu);clearLoad();}});
-    player.loadT=setTimeout(function(){
-      var vv=$("video");
-      if(vv&&vv.readyState<2){
-        if(player.vodReloads<3)vodReload(player.pendingSeek||player.lastPos||0,I18N.t("The stream stopped answering. Reconnecting..."));
-        else osd(I18N.t("This episode is not answering yet. Press Back and open it again."),true);
-      }
-    },15000);
+    player.loadT=setTimeout(vodLoadCheck,15000);
   }
   /* 0.9.79: a stream that goes quiet mid-episode used to freeze the picture with
      no word at all. Say it is buffering, and take the word back when frames move. */
   v.onwaiting=function(){if(player.live||player.audio||player.loading)return;osd(I18N.t("Buffering..."),true);};
   v.onplaying=function(){player.loading=false;fadeOsd();};
   v.onerror=function(){clearTimeout(player.loadT);if(player.stages&&player.stageNext){player.stageNext();return;}
+    /* 0.9.134: a title that fails on the very first ask is retried by itself,
+       quietly, before anything is said on screen. This is the leaving and
+       re-entering he was doing by hand: the same URL, asked again a moment
+       later, usually plays. */
+    if(!player.live&&!player.audio&&!player.started&&player.vodReloads<3){clearTimeout(player.loadT);setTimeout(function(){if(!player.started)vodReload(0,null);},700);return;}
     if(!player.live&&!player.audio&&(player.lastPos>1||v.currentTime>1)){vodReload(player.lastPos||v.currentTime,I18N.t("The stream stopped answering. Reconnecting..."));return;}
     osd(I18N.t("Cannot play this stream."),true);};
 }
@@ -4674,6 +4711,7 @@ function saveProgress(){
   };}
   paintTitle();sleepTick();
   if(v&&!player.live)player.lastPos=v.currentTime||0;
+  if(player.vodReloads&&v&&v.currentTime>60)player.vodReloads=0;
   if(!it||player.live||!isFinite(v.duration)||v.duration<=0||v.currentTime<1)return;
   var pos=v.currentTime>v.duration-30?0:v.currentTime;
   Store.touch(it,pos,v.duration);
@@ -4703,6 +4741,11 @@ function vodReload(at,why){
   } else v.src=url;
   Tracks.begin(v,player.hls,it,function(){if(!$("tracks").classList.contains("hidden"))renderTracks(true);});
   var q=v.play();if(q&&q.catch)q.catch(function(){});
+  /* 0.9.134: the reload gets the same deadline as an opening. Before this a
+     reload that hung left "Reconnecting to the stream..." on the screen with
+     nothing behind it, because the only watchdog had been cleared. */
+  player.loading=true;player.loadWait=0;
+  clearTimeout(player.loadT);player.loadT=setTimeout(vodLoadCheck,20000);
   updateCtl();
 }
 function startVodWatch(v){
@@ -4710,6 +4753,11 @@ function startVodWatch(v){
   player.stallT=setInterval(function(){
     if(player.live||player.audio||!v)return;
     if($("player").classList.contains("hidden"))return;
+    /* 0.9.134: opening a title is not a stall. This watcher counted the first
+       buffer as a dead stream and reloaded after twelve seconds, which is the
+       "Reconnecting to the stream..." line he saw on so many movies. It watches
+       only once the picture has actually started. */
+    if(player.loading||!player.started){still=0;lastT=v.currentTime||0;return;}
     if(v.paused||v.seeking||scrub.on){still=0;lastT=v.currentTime||0;return;}
     var ct=v.currentTime||0;
     if(Math.abs(ct-lastT)>0.25){lastT=ct;still=0;return;}

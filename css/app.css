@@ -2138,7 +2138,7 @@ body.rtl .praypage .ppcard:after{left:auto;right:0;-webkit-mask-image:radial-gra
 .serleft .serposter.wide:before,.serleft .serposter.wide:after{display:none}
 /* 0.9.132: the wide artwork gets its own band at the top of the column and the
    words follow straight under it, so no empty half sits between them. */
-.serleft.wide{justify-content:flex-start}
+.serleft.wide{justify-content:flex-start;align-self:flex-start;background:transparent;box-shadow:none;padding:0;overflow:visible}
 .serleft.wide .serposter{position:relative;left:auto;top:auto;right:auto;bottom:auto;flex:0 0 auto;width:100%;height:290px;min-height:0;max-height:none;margin:0 0 18px;border-radius:14px;background-color:#161a26}
 /* 0.9.133: the line under the app's name while the library arrives */
 .loadwrap{margin-top:24px;width:520px;max-width:100%}
@@ -2149,6 +2149,20 @@ body.rtl .praypage .ppcard:after{left:auto;right:0;-webkit-mask-image:radial-gra
 /* the six-pixel bar is the one thing that keeps moving in the light mode: it is
    the only sign that the app is working, and it costs nothing */
 body.pf-nomotion .loadbar i{animation:loadslide 1.15s ease-in-out infinite !important}
+/* 0.9.134: the artwork is shown at full strength. The blurred copy of the
+   poster and the dark wash over it are gone, because that wash is the fade he
+   kept seeing. The words get their own panel, which fades in only where the text
+   starts, so nothing is drawn over the picture itself. */
+.serleft .serposter:before,.serleft .serposter:after{display:none}
+.serpanel{position:relative;z-index:1}
+/* 0.9.134: the poster is the left column, whole and sharp, with nothing over it.
+   The words and the season list stand in the right column above the episodes,
+   which is how the movie page already draws a poster. */
+.serleft:not(.wide),body.rtl .serleft:not(.wide){width:420px;flex:0 0 420px;padding:0;justify-content:flex-start;background:transparent;box-shadow:none;overflow:visible}
+.serleft:not(.wide) .serposter{position:relative;left:auto;top:auto;right:auto;bottom:auto;flex:0 0 auto;width:100%;height:630px;min-height:0;max-height:none;margin:0;border-radius:14px;background-size:contain;background-position:center top;background-repeat:no-repeat;background-color:#14161f;box-shadow:0 14px 34px rgba(0,0,0,0.55)}
+.serright .serpanel{margin:0 0 22px}
+.serright .serpanel .serbtns{margin-top:18px}
+.serright .serpanel .seprail{max-width:620px}
 /* 0.9.127: the subtitles lift above whichever control bar is open, so they never
    sit on the controls. The bar heights: remote bar about 210px, mouse bar about 150px. */
 #subtxt{transition:transform .2s}

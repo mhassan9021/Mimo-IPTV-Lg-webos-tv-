@@ -235,5 +235,27 @@ document.addEventListener("keydown",function(){
   if(bar){bar.classList.remove("on");pl0().classList.remove("mb-on");}
   var c=document.getElementById("ctl");if(c)c.style.display="";
 },true);
+/* 0.9.134: he asked for this on the TV. A magic remote moves a pointer and turns
+   a wheel, and neither used to do anything over a playing film. Moving the
+   pointer or turning the wheel now brings up the remote bar, which is the bar a
+   TV already uses. It still goes away on its own after five seconds without
+   input, and it never shows over an open panel. */
+function overlayOpen(){
+  var ids=["tracks","eppanel","dialog"];
+  for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(e&&!e.classList.contains("hidden"))return true;}
+  return false;
+}
+var tvMoveT=0;
+function tvReveal(){
+  if(!playerOpen()||overlayOpen())return;
+  var a=A();if(!a.showCtl)return;
+  var now=Date.now();if(now-tvMoveT<220)return;tvMoveT=now;
+  a.showCtl();
+}
+if(TV){
+  document.addEventListener("mousemove",tvReveal,true);
+  document.addEventListener("pointermove",tvReveal,true);
+  document.addEventListener("wheel",tvReveal,{capture:true,passive:true});
+}
 window.MouseBar={show:show,sync:sync,hide:hide,active:function(){return !TV&&hasMouse;}};
 })();
