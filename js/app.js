@@ -4599,10 +4599,25 @@ function seriesCtx(it){
    time while the browser hunts for the index at the end of the file, and the app
    used to call that a stall after twelve seconds. It now waits, and only a real
    failure (the element raised an error, or the source is gone) counts at once. */
+function reopenNow(){
+  var its=player.items,ix=player.idx;
+  if(!its||!its[ix])return false;
+  player.__reopening=1;
+  try{play(its,ix);}finally{player.__reopening=0;}
+  return true;
+}
 function vodLoadCheck(){
   var v=$("video");
   if(!v||v.readyState>=2||!player.loading)return;
   var hard=!!v.error||v.networkState===3;
+  /* 0.9.135: is the element fetching anything at all? A slow provider still
+     reports metadata, buffered data or an open connection. An element with none
+     of those is stuck, and waiting longer does not help it. */
+  var moving=v.readyState>=1||v.networkState===2||(v.buffered&&v.buffered.length>0);
+  if(!hard&&!moving&&!player.started&&(player.reopens||0)<2){
+    player.reopens=(player.reopens||0)+1;
+    if(reopenNow())return;
+  }
   if(!hard&&(player.loadWait||0)<2){
     player.loadWait=(player.loadWait||0)+1;
     osd(I18N.t("Still loading from your provider..."),true);
@@ -4647,12 +4662,16 @@ function play(items,idx){
   osd(cleanName(it.name)+(player.live?(items.length>1?"   (Up/Down: channel, Info: audio and subtitles)":"   (Info: audio and subtitles)"):"   (Up: audio and subtitles)"));
   var url=it.url,isHls=/\.m3u8(\?|$)/i.test(url),eng=Store.prefs().engine||"hlsjs";
   player.isHls=isHls;player.fellBack=false;
+  /* 0.9.135: a new title has not started yet. This stayed true from the previous
+     film, so the checks that decide whether to open it again never ran. */
+  player.started=false;player.loadWait=0;
   /* 0.9.27: Quran radio is a plain Shoutcast MP3 stream, not video. It plays in
      its own audio element and gets a simple listening screen, so the video
      player's "cannot play" path never runs for it. */
   if(it.quran){playAudio(it);return;}
   player.stages=null;player.failed=false;clearInterval(player.wd);
   player.vodReloads=0;player.pendingSeek=null;player.pauseAt=0;player.lastPos=0;clearInterval(player.stallT);
+  if(!player.__reopening)player.reopens=0;
   if(player.live&&!it.quran&&/^https?:/i.test(url))player.stages=liveStages(url,eng);
   if(player.stages){runStages(it,v);}
   else if(isHls&&eng!=="native"&&window.Hls&&Hls.isSupported()){
@@ -4686,7 +4705,7 @@ function play(items,idx){
   if(!player.live){
     osd(I18N.t("Loading..."),true);
     player.loadWait=0;
-    var clearLoad=function(){player.loading=false;player.started=true;player.loadWait=0;clearTimeout(player.loadT);fadeOsd();};
+    var clearLoad=function(){player.loading=false;player.started=true;player.loadWait=0;player.reopens=0;clearTimeout(player.loadT);fadeOsd();};
     v.onplaying=clearLoad;v.onloadeddata=clearLoad;v.addEventListener("timeupdate",function tu(){if(v.currentTime>0.3&&!v.paused){v.removeEventListener("timeupdate",tu);clearLoad();}});
     player.loadT=setTimeout(vodLoadCheck,15000);
   }
@@ -4699,7 +4718,7 @@ function play(items,idx){
        quietly, before anything is said on screen. This is the leaving and
        re-entering he was doing by hand: the same URL, asked again a moment
        later, usually plays. */
-    if(!player.live&&!player.audio&&!player.started&&player.vodReloads<3){clearTimeout(player.loadT);setTimeout(function(){if(!player.started)vodReload(0,null);},700);return;}
+    if(!player.live&&!player.audio&&!player.started&&(player.reopens||0)<2){clearTimeout(player.loadT);player.reopens=(player.reopens||0)+1;setTimeout(function(){if(!player.started)reopenNow();},700);return;}
     if(!player.live&&!player.audio&&(player.lastPos>1||v.currentTime>1)){vodReload(player.lastPos||v.currentTime,I18N.t("The stream stopped answering. Reconnecting..."));return;}
     osd(I18N.t("Cannot play this stream."),true);};
 }
@@ -6135,6 +6154,22 @@ start();
     var t=document.activeElement||document;t.dispatchEvent(ev);
   }
   function onWheel(e){
+    /* 0.9.135: inside the player a wheel notch raises the bar and does nothing
+       else. It used to be turned into an Up or Down key press, and a Down with
+       the player open walked the app out to another section, which is what he
+       saw when he scrolled while a film was opening. An open panel keeps the
+       wheel for its own scrolling. */
+    var pl0=document.getElementById("player");
+    if(pl0&&!pl0.classList.contains("hidden")){
+      var open0=false;
+      ["tracks","eppanel","dialog"].forEach(function(id){var el0=document.getElementById(id);if(el0&&!el0.classList.contains("hidden"))open0=true;});
+      if(open0)return;
+      var ae=document.activeElement;
+      if(ae&&ae.tagName==="INPUT")return;
+      e.preventDefault();e.stopPropagation();
+      if(window.__app&&window.__app.showCtl)window.__app.showCtl();
+      return;
+    }
     var a=document.activeElement;if(a&&a.tagName==="INPUT")return;
     var dy=e.deltaY||0,dx=e.deltaX||0;
     if(e.wheelDelta&&!dy&&!dx)dy=-e.wheelDelta;
