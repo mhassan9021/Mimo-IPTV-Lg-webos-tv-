@@ -606,7 +606,11 @@ function prayerPage(c){
   sc.style.backgroundPosition=adhanFocus(ptk);
   w.appendChild(sc);
 
-  ["l","r"].forEach(function(sd){var si=el("div","ppside "+sd,"");si.innerHTML='<span class="psc">'+ISL.crescent+'</span><span class="psl">'+ISL.lantern+'</span>';w.appendChild(si);});
+  /* 0.9.137: the two mihrab shapes that stood at the edges are gone. In their
+     place a small gold rosette sits in the open side of each half of the card,
+     the same star the tiles already use, faint enough that the time and the
+     countdown still lead. */
+  var ROSETTE='<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><g fill="none" stroke="#d9b45a" stroke-width="1.2" stroke-opacity="0.8"><rect x="26" y="26" width="68" height="68"/><rect x="26" y="26" width="68" height="68" transform="rotate(45 60 60)"/><circle cx="60" cy="60" r="31"/><circle cx="60" cy="60" r="18"/><path d="M60 4v12M60 104v12M4 60h12M104 60h12"/></g></svg>';
   var card=el("div","ppcard");
   var l=el("div","ppl"),r=el("div","ppr");
   l.appendChild(el("div","pplab","\u25F7  "+I18N.t("Local time")));
@@ -620,6 +624,8 @@ function prayerPage(c){
   var ad=el("button","ppadhan f",adhanOn()?("\u25C9  "+I18N.t("Adhan reminder: on")):("\u25CB  "+I18N.t("Adhan reminder: off")));
   ad.onclick=function(){setP("prayerAdhan",adhanOn()?0:1);ad.textContent=adhanOn()?("\u25C9  "+I18N.t("Adhan reminder: on")):("\u25CB  "+I18N.t("Adhan reminder: off"));};
   r.appendChild(ad);
+  var ornL=el("div","porn l","");ornL.innerHTML=ROSETTE;l.appendChild(ornL);
+  var ornR=el("div","porn r","");ornR.innerHTML=ROSETTE;r.appendChild(ornR);
   card.appendChild(l);card.appendChild(r);w.appendChild(card);
 
   var tiles=el("div","pptiles"),tileEls={};
