@@ -1334,13 +1334,23 @@ body.rtl .ppr{padding-left:0;padding-right:36px}
 .ppn{font-size:21px;color:#c7cbdb;margin-top:4px}
 .pptile.on .ppn{color:#fff}
 .ppv{font-size:34px;font-weight:800;margin-top:4px;direction:ltr;white-space:nowrap}
-.ppdua{display:flex;align-items:center;width:1180px;margin:0 auto;background:rgba(20,23,33,0.86);border:1px solid rgba(51,214,197,0.30);border-radius:18px;padding:16px 24px;box-sizing:border-box}
+.ppdua{display:flex;align-items:center;justify-content:center;width:1180px;margin:0 auto;background:rgba(20,23,33,0.86);border:1px solid rgba(217,180,90,0.55);border-radius:18px;padding:12px 24px;box-sizing:border-box;position:relative}
+/* 0.9.137: he asked for the dua to sit inside an Islamic frame rather than a
+   plain bar. Two gold hairlines and a faint wash, in the same gold the prayer
+   screen already uses, with a small star at each end. Nothing louder than that. */
+.ppdua:before{content:"";position:absolute;left:6px;right:6px;top:6px;bottom:6px;border:1px solid rgba(217,180,90,0.22);border-radius:13px;pointer-events:none}
+.ppdua:after{content:"";position:absolute;left:22px;right:22px;top:0;height:1px;background:linear-gradient(90deg,rgba(217,180,90,0),rgba(217,180,90,0.55),rgba(217,180,90,0));pointer-events:none}
+/* the small diamond the prayer tiles already use, one at each end of the dua */
+.ppdm{position:relative;width:100%}
+.ppdm:before,.ppdm:after{content:"";position:absolute;top:50%;width:16px;height:16px;margin-top:-8px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'><path d='M8 1L15 8L8 15L1 8Z' fill='none' stroke='%23d9b45a' stroke-opacity='.75' stroke-width='1.2'/><path d='M8 5L11 8L8 11L5 8Z' fill='%23d9b45a' fill-opacity='.55'/></svg>") no-repeat center/contain}
+.ppdm:before{left:-8px}
+.ppdm:after{right:-8px}
 .pporn{flex:0 0 34px;height:34px;border:2px solid rgba(51,214,197,0.55);border-radius:8px}
 .pporn.r{margin-left:18px}
 .pporn.l{margin-right:18px}
 .ppdm{flex:1;text-align:center}
-.ppdua1{font-size:26px;line-height:1.5;color:#eceef5}
-.ppdua2{font-size:18px;color:#9aa1b8;margin-top:4px}
+.ppdua1{font-size:27px;line-height:1.55;color:#f3ead6;text-align:center}
+.ppdua2{font-size:18px;color:#c9c2b0;margin-top:5px;text-align:center}
 
 /* ---- 0.9.86: each prayer tile carries the light of its own hour, and the page
    takes the light of the hour it is now. Vectors and gradients only. ---- */
@@ -2087,7 +2097,10 @@ body.rtl #adhan .adcard{padding:70px 120px 0 0}
 .praypage .pporn{display:none}
 .praypage .ppcard,.praypage[class] .ppcard{background-image:none;border-color:rgba(217,180,90,.35)}
 .praypage .pptile{border-radius:18px;padding-top:18px}
-.praypage .ppside{position:absolute;top:300px;width:230px;z-index:1;text-align:center;color:#d9b45a;opacity:.75;direction:ltr}
+/* 0.9.137: he asked for the two mihrab shapes at the left and right edges to go.
+   The middle of the screen keeps everything. */
+.praypage .ppside{display:none}
+.praypage .ppside.off{position:absolute;top:300px;width:230px;z-index:1;text-align:center;color:#d9b45a;opacity:.75;direction:ltr}
 .praypage .ppside.l{left:60px}
 .praypage .ppside.r{right:60px}
 .praypage .ppside .psc svg{width:70px;height:70px;display:block;margin:0 auto 24px}

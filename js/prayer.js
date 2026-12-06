@@ -237,7 +237,10 @@ function showAdhan(name,preview){
   box.textContent="";
   box.className="full adth-"+key;
   var art=el("div","adart adart-"+key);art.style.backgroundImage="url('"+adhanPhoto(key)+"')";art.style.backgroundPosition=adhanFocus(key);box.appendChild(art);
-  if(!preview)adhanPlay();
+  /* 0.9.137: redrawing this card must not start the adhan again from the first
+     word. It is only started when nothing is playing yet, so a redraw for a
+     language change, or any other reason, leaves the recitation where it is. */
+  if(!preview&&!(ADH_A&&!ADH_A.paused))adhanPlay();
   /* 0.9.123: the picture waits for the adhan. A movie or an episode is paused
      and resumed where it stopped; a live channel is muted instead of paused,
      because a paused live stream can come back at a stall or a jump, and muted
@@ -270,9 +273,14 @@ function showAdhan(name,preview){
   atx.appendChild(el("div","ads",sub));
   if(np)atx.appendChild(el("div","adnext",I18N.t("Next prayer")+"  "+I18N.t(np.name)+"  \u00B7  "+I18N.t("in")+" "+leftText()));
   ahead.appendChild(atx);card.appendChild(ahead);
+  /* 0.9.137: he asked for this. The photo is chosen in the prayer settings, not
+     on the card that appears at prayer time, and picking one there restarted the
+     adhan from the beginning. The chooser stays in the preview, which is what
+     the settings screen opens, where nothing is playing. */
+  var th=null,pin=adhanPick();
+  if(preview){
   card.appendChild(el("div","adl",I18N.t("Choose a photo")));
-  var th=el("div","adthrow");
-  var pin=adhanPick();
+  th=el("div","adthrow");
   var ab=el("button","adsw f adsw-auto"+(pin==="auto"?" on":""));
   ab.appendChild(el("span","adswlab",I18N.t("Automatic")));
   ab.appendChild(el("span","adswsub",I18N.t("Follows the prayer")));
@@ -294,6 +302,7 @@ function showAdhan(name,preview){
     th.appendChild(b);
   });
   card.appendChild(th);
+  }
   var row=el("div","adr");
   if(!preview&&playing()){
     var pb=el("button","btn f","Pause playback");
@@ -626,12 +635,34 @@ function prayerPage(c){
   }
   w.appendChild(tiles);
 
+  /* 0.9.137: a different dua for each prayer, following the same next prayer the
+     screen already shows. Every one is a well known text quoted as it is commonly
+     written, with its source noted beside it:
+       Fajr    - Ibn Majah 925, graded hasan (dua after the dawn prayer)
+       Dhuhr   - Muslim 2721
+       Asr     - Bukhari 6369
+       Maghrib - Abu Dawud 792, graded hasan
+       Isha    - Bukhari 6324 (said before sleeping)
+     Nothing here is composed for the app. */
+  var PDUA={
+    Fajr:{ar:"اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا",
+      en:"O Allah, I ask You for knowledge that is of benefit, a good provision, and deeds that will be accepted."},
+    Dhuhr:{ar:"اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى",
+      en:"O Allah, I ask You for guidance, piety, chastity and freedom from need."},
+    Asr:{ar:"اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْبُخْلِ وَالْجُبْنِ",
+      en:"O Allah, I seek refuge in You from anxiety and sorrow, from weakness and laziness, from miserliness and cowardice."},
+    Maghrib:{ar:"اللَّهُمَّ إِنِّي أَسْأَلُكَ الْجَنَّةَ، وَأَعُوذُ بِكَ مِنَ النَّارِ",
+      en:"O Allah, I ask You for Paradise and I seek refuge in You from the Fire."},
+    Isha:{ar:"اللَّهُمَّ بِاسْمِكَ أَمُوتُ وَأَحْيَا",
+      en:"O Allah, in Your name I die and I live."}
+  };
+  var npx=nextPrayer(),duaKey=(npx&&PDUA[npx.name])?npx.name:"Dhuhr";
   var dua=el("div","ppdua");
-  
   var dm=el("div","ppdm");
-  var dt=el("div","ppdua1","اللهم إني أسألك الهدى والتقى والعفاف والغنى");dt.setAttribute("dir","rtl");
+  var dt=el("div","ppdua1",PDUA[duaKey].ar);dt.setAttribute("dir","rtl");dt.id="ppdua1";
   dm.appendChild(dt);
-  if(I18N.lang()!=="ar")dm.appendChild(el("div","ppdua2",I18N.t("O Allah, grant me guidance, piety, chastity and freedom from need.")));
+  var de=null;
+  if(I18N.lang()!=="ar"){de=el("div","ppdua2",PDUA[duaKey].en);de.id="ppdua2";dm.appendChild(de);}
   dua.appendChild(dm);
   w.appendChild(dua);
 
@@ -651,6 +682,14 @@ function prayerPage(c){
       var on=(cur2&&k===cur2.name);
       tileEls[k].className="pptile"+(on?" on":"");
     }}
+    /* the dua follows the next prayer too, so it changes during the day */
+    var dk2=(n&&PDUA[n.name])?n.name:"Dhuhr";
+    if(dk2!==duaKey){
+      duaKey=dk2;
+      var e1=document.getElementById("ppdua1"),e2=document.getElementById("ppdua2");
+      if(e1)e1.textContent=PDUA[dk2].ar;
+      if(e2)e2.textContent=PDUA[dk2].en;
+    }
   };
   paint();
   window.__prayTick=setInterval(paint,1000);
