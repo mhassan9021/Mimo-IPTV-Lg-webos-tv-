@@ -384,9 +384,12 @@ function loadXtream0(src,probe){
     if(probe)return r;
     if(info.user_info.status&&!/active/i.test(info.user_info.status)) throw {final:"Account status is "+info.user_info.status+"."};
     var api=function(a){return getDiag(Parse.xtreamApi(src,a),30000,1).then(function(d){try{return JSON.parse(d.text);}catch(e){return null;}}).catch(function(){return null;});};
-    var seq=["get_live_categories","get_live_streams","get_vod_categories","get_vod_streams","get_series_categories","get_series"],res=[],k=0;
-    var nxt=function(){if(k>=seq.length)return Promise.resolve();var a=seq[k++];return api(a).then(function(x){res.push(x);return nxt();});};
-    return nxt().then(function(){
+    /* 0.9.133: the six provider calls used to run one after another, so the
+       wait was the sum of all six: on a big library that is the twelve seconds
+       he sat through. They are independent, so they now run together and the
+       wait is the slowest one, not the total. */
+    var seq=["get_live_categories","get_live_streams","get_vod_categories","get_vod_streams","get_series_categories","get_series"];
+    return Promise.all(seq.map(function(a){return api(a);})).then(function(res){
       st.cats={live:res[0]||[],movies:res[2]||[],series:res[4]||[]};
       T.live=Parse.mapXtream(src,"live",res[0],res[1]);
       T.movies=Parse.mapXtream(src,"movies",res[2],res[3]);
@@ -400,7 +403,14 @@ function mergeFree(){
   if(Store.prefs().freeCh===false||!window.FREE_CHANNELS)return;
   window.FREE_CHANNELS.forEach(function(c,i){st.raw.live.push({id:"f"+i,name:c.name,logo:"",cat:"Free official channels",type:"live",url:c.url});});
 }
-function applyPerf(){var p=Store.prefs(),light=p.perfMode==="light",b=document.body;
+/* 0.9.133: a TV starts light. The glow, the zoom and the motion are the three
+   things its GPU pays for on every key press, and he asked for the app to be
+   lighter; the setting in Performance still turns them back on. */
+function tvLike(){
+  try{if(window.luna||window.tizen)return true;}catch(e){}
+  return /web0s|webos|netcast|tizen|smart-tv|smarttv|hbbtv/i.test(navigator.userAgent||"");
+}
+function applyPerf(){var p=Store.prefs(),light=(p.perfMode?p.perfMode==="light":tvLike()),b=document.body;
   b.className=b.className.replace(/\b(pf-light|pf-noglow|pf-nozoom|pf-nomotion)\b/g,"").replace(/\s+/g," ");
   if(light)b.className+=" pf-light";
   if(light||p.perfGlow==="off")b.className+=" pf-noglow";
@@ -690,6 +700,17 @@ function welcomeHome(c,needSource){
   var info=el("div","info");
   info.appendChild(el("div","tag","Mimo IPTV"));
   info.appendChild(el("h1","",needSource?"Your TV, your library":"Loading your library"));
+  /* 0.9.133: while the library arrives this screen is the app's own mark and
+     one honest line, not a row of coloured placeholder cards. The placeholders
+     read as a demo, which is what he saw and asked about. */
+  if(!needSource){
+    var lw=el("div","loadwrap");
+    var bar=el("div","loadbar");bar.appendChild(el("i","",""));
+    lw.appendChild(bar);
+    var as1=null;try{as1=activeSource();}catch(e){}
+    lw.appendChild(el("div","loadsrc",as1?(as1.name||"your provider"):"your provider"));
+    info.appendChild(lw);
+  }
   /* 0.9.129: after 45 seconds the loading line says what to check, instead of
      the same sentence for ever. */
   var metaTxt=needSource?"Add your own provider login or playlist to fill this screen with channels, movies and series."
@@ -697,12 +718,6 @@ function welcomeHome(c,needSource){
   info.appendChild(el("div","meta",metaTxt));
   if(needSource){var b=el("button","btn f primary","Add your source");b.onclick=function(){addDialog("xtream");};info.appendChild(b);var fb2=el("button","btn f","Watch free channels");fb2.onclick=function(){Store.setActive("free");loadSource(FREE_SRC);};info.appendChild(fb2);}
   h.appendChild(info);c.appendChild(h);
-  var rows=el("div","rows");
-  ["Continue watching","Popular movies","Series","Live TV"].forEach(function(n){
-    var r=el("div","row");r.appendChild(el("h2","",n));var st2=el("div","strip ghost");
-    for(var i=0;i<9;i++){var g=el("div","card ghostcard");g.style.background="linear-gradient("+(140+i*23)+"deg,hsl("+((i*47+n.length*19)%360)+",45%,24%),hsl("+((i*47+n.length*19+60)%360)+",50%,11%))";st2.appendChild(g);}
-    r.appendChild(st2);rows.appendChild(r);});
-  c.appendChild(rows);
 }
 function infoReq(it){
   var src=activeSource();if(!src||src.kind!=="xtream")return null;
@@ -2242,6 +2257,7 @@ function lazyPage(c,src,tab,then){
   });
 }
 function render(){
+  window.__navTok=(window.__navTok||0)+1;
   I18N.apply();
   try{document.body.classList.toggle("prayerpage",st.tab==="prayer");}catch(e){}
   if(st.tab!=="settings"){try{if(window.Audit)window.Audit.stop();}catch(e){}}
@@ -3134,6 +3150,7 @@ document.addEventListener("focusin",function(e){
 
 /* ---------- dialogs ---------- */
 function showDialog(build,cls){
+  window.__navTok=(window.__navTok||0)+1;
   var d=$("dialog");d.textContent="";d.className=cls||"";document.body.classList.add("dlgopen");build(d);d.classList.remove("hidden");
   var f=Nav.focusables()[0];if(f)f.focus({preventScroll:true});
 }
@@ -3151,7 +3168,7 @@ function confirmExit(){
     setTimeout(function(){ex.focus({preventScroll:true});},30);
   });
 }
-function closeDialog(){var d0=$("dialog");document.body.classList.remove("dlgopen");if(st.phoneTimer){clearInterval(st.phoneTimer);st.phoneTimer=0;try{luna("phoneStop",{},3000).catch(function(){});}catch(e){}}
+function closeDialog(){window.__navTok=(window.__navTok||0)+1;var d0=$("dialog");document.body.classList.remove("dlgopen");if(st.phoneTimer){clearInterval(st.phoneTimer);st.phoneTimer=0;try{luna("phoneStop",{},3000).catch(function(){});}catch(e){}}
   /* 0.9.78: a dialog can name where Back should go. The episode list uses it to
      return to the series page it was opened from, instead of dropping the viewer
      all the way out to the grid. */
@@ -5979,8 +5996,12 @@ function start(){
        provider. It lifts as soon as the first screen is drawn, so opening the
        app no longer waits for the library to arrive; the skeleton fills in
        behind it and the rows appear as the data lands. */
-    hideSplash();
-    if(lp&&lp.then)lp.then(function(){},function(){});
+    /* 0.9.133: the branded splash covers the wait and hands over straight to
+       the library. It only lifts early (at six seconds) when the provider is
+       still answering, and then the loading page takes over. */
+    var shown=false,go=function(){if(shown)return;shown=true;hideSplash();};
+    if(lp&&lp.then)lp.then(go,go);
+    setTimeout(go,6000);
     var t=document.querySelector(".tab.on");if(t)t.focus({preventScroll:true});}
   else{hideSplash();setStatus("Welcome. Press OK on Add your source.");setTimeout(function(){var b=document.querySelector("#content .hero .btn");if(b)b.focus({preventScroll:true});},50);}
 }

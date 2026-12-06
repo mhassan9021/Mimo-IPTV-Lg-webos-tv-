@@ -2140,6 +2140,15 @@ body.rtl .praypage .ppcard:after{left:auto;right:0;-webkit-mask-image:radial-gra
    words follow straight under it, so no empty half sits between them. */
 .serleft.wide{justify-content:flex-start}
 .serleft.wide .serposter{position:relative;left:auto;top:auto;right:auto;bottom:auto;flex:0 0 auto;width:100%;height:290px;min-height:0;max-height:none;margin:0 0 18px;border-radius:14px;background-color:#161a26}
+/* 0.9.133: the line under the app's name while the library arrives */
+.loadwrap{margin-top:24px;width:520px;max-width:100%}
+.loadbar{height:6px;border-radius:3px;background:rgba(255,255,255,0.14);overflow:hidden}
+.loadbar i{display:block;height:100%;width:34%;border-radius:3px;background:linear-gradient(90deg,#4aa3ff,#8d6bff);animation:loadslide 1.15s ease-in-out infinite}
+@keyframes loadslide{0%{transform:translateX(-45%)}100%{transform:translateX(320%)}}
+.loadsrc{margin-top:14px;font-size:23px;color:#9aa1b8;letter-spacing:.2px}
+/* the six-pixel bar is the one thing that keeps moving in the light mode: it is
+   the only sign that the app is working, and it costs nothing */
+body.pf-nomotion .loadbar i{animation:loadslide 1.15s ease-in-out infinite !important}
 /* 0.9.127: the subtitles lift above whichever control bar is open, so they never
    sit on the controls. The bar heights: remote bar about 210px, mouse bar about 150px. */
 #subtxt{transition:transform .2s}

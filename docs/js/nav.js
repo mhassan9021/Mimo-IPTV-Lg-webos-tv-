@@ -8,8 +8,20 @@ function scope(){
   return d;
 }
 function visible(el){var r=el.getBoundingClientRect();return r.width>0&&r.height>0;}
+/* 0.9.133: every press used to walk the whole screen and measure every
+   focusable element, which on a big page is the cost that made the cursor feel
+   late on the TV. The list is built once per screen and reused until the screen
+   changes (render, a dialog opening or closing, more rows arriving). */
+var fcache={tok:-1,list:null};
+function ftok(){return window.__navTok||0;}
 function focusables(){
-  return Array.prototype.slice.call(scope().querySelectorAll(".f")).filter(visible);
+  if(fcache.tok===ftok()&&fcache.list){
+    var keep=[];
+    for(var i=0;i<fcache.list.length;i++){var e=fcache.list[i];if(e.isConnected!==false)keep.push(e);}
+    return keep;
+  }
+  var l=Array.prototype.slice.call(scope().querySelectorAll(".f")).filter(visible);
+  fcache.tok=ftok();fcache.list=l;return l.slice();
 }
 function move(dir){
   var cur=document.activeElement, list=focusables();
