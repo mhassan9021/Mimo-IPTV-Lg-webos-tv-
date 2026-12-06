@@ -245,10 +245,16 @@ function overlayOpen(){
   for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(e&&!e.classList.contains("hidden"))return true;}
   return false;
 }
-var tvMoveT=0;
-function tvReveal(){
+var tvMoveT=0,tvX=-1,tvY=-1;
+function tvReveal(e){
   if(!playerOpen()||overlayOpen())return;
   var a=A();if(!a.showCtl)return;
+  /* 0.9.136: a resting pointer must not keep the bar up. Only a real movement
+     counts, so a remote left on the table cannot swallow the Back button. */
+  if(e&&e.clientX!=null){
+    if(tvX>=0&&Math.abs(e.clientX-tvX)<8&&Math.abs(e.clientY-tvY)<8)return;
+    tvX=e.clientX;tvY=e.clientY;
+  }
   var now=Date.now();if(now-tvMoveT<220)return;tvMoveT=now;
   a.showCtl();
 }

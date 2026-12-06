@@ -2158,11 +2158,14 @@ body.pf-nomotion .loadbar i{animation:loadslide 1.15s ease-in-out infinite !impo
 /* 0.9.134: the poster is the left column, whole and sharp, with nothing over it.
    The words and the season list stand in the right column above the episodes,
    which is how the movie page already draws a poster. */
-.serleft:not(.wide),body.rtl .serleft:not(.wide){width:420px;flex:0 0 420px;padding:0;justify-content:flex-start;background:transparent;box-shadow:none;overflow:visible}
-.serleft:not(.wide) .serposter{position:relative;left:auto;top:auto;right:auto;bottom:auto;flex:0 0 auto;width:100%;height:630px;min-height:0;max-height:none;margin:0;border-radius:14px;background-size:contain;background-position:center top;background-repeat:no-repeat;background-color:#14161f;box-shadow:0 14px 34px rgba(0,0,0,0.55)}
-.serright .serpanel{margin:0 0 22px}
-.serright .serpanel .serbtns{margin-top:18px}
-.serright .serpanel .seprail{max-width:620px}
+/* 0.9.136: he asked for the arrangement he already liked - poster in the left
+   column with the name, the facts and the buttons under it - so it is back
+   exactly as it was, with one difference: the poster is drawn once, sharp, and
+   nothing smeared or darkened is laid over it. The words sit in their own panel
+   at the bottom of the column, which is what that panel is for. */
+.serleft:not(.wide) .serpanel{background:#0e1119;border-radius:16px 16px 0 0;padding:24px 26px 4px;margin:0 -30px -20px;box-shadow:0 -20px 46px rgba(0,0,0,0.6)}
+.serleft:not(.wide) .serpanel .serbtns{margin-bottom:16px}
+.serleft:not(.wide) .serposter{background-position:center top}
 /* 0.9.127: the subtitles lift above whichever control bar is open, so they never
    sit on the controls. The bar heights: remote bar about 210px, mouse bar about 150px. */
 #subtxt{transition:transform .2s}
