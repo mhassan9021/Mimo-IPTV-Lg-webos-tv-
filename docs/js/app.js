@@ -5434,9 +5434,9 @@ function scrubArm(){
 function scrubCommit(){
   if(!scrub.on)return;var v=$("video"),t=scrub.t;scrubEnd();
   try{v.currentTime=t;}catch(e){}
-  osd(fmt(t)+" / "+fmt(v.duration));updateCtl();
+  osd(fmt(t)+" / "+fmt(v.duration));updateCtl();ctlArm();
 }
-function scrubCancel(){if(!scrub.on)return false;scrubEnd();updateCtl();return true;}
+function scrubCancel(){if(!scrub.on)return false;scrubEnd();updateCtl();ctlArm();return true;}
 var ctl={vis:false,t:0,tick:0};
 function cleanName(n){
   var s=String(n||"").replace(/^(S\d+\s*E\d+)\s+S0*\d+\s*E0*\d+\b[\s\-:.]*/i,"$1  ").replace(/\s+/g," ").replace(/^ | $/g,"");
@@ -5533,6 +5533,10 @@ function showCtl(focusId){
   clearTimeout(ctl.t);ctl.t=setTimeout(hideCtl,5000);
   if(!was||focusId){var f=$(focusId||"c_pp");if(f)f.focus({preventScroll:true});}
 }
+/* 0.9.139: the five second hide is armed again after a seek. A seek cleared the
+   timer on purpose (a seek cursor must not vanish under your hand) and nothing
+   put it back, so the bar stayed on screen until another key came. */
+function ctlArm(){if(!ctl.vis)return;clearTimeout(ctl.t);var va=$("video");if(va.paused||scrub.on)return;ctl.t=setTimeout(hideCtl,5000);}
 function hideCtl(){if(scrub.on)scrubCancel();if(!$("video").paused)fadeOsd();ctl.vis=false;clearInterval(ctl.tick);clearTimeout(ctl.t);$("ctl").classList.add("hidden");var pt0=$("ptitle");if(pt0)pt0.style.display="none";var pl1=$("player");if(pl1)pl1.classList.remove("ctl-on");if(document.activeElement&&document.activeElement.blur&&$("ctl").contains(document.activeElement))document.activeElement.blur();}
 function togglePlay(){var v=$("video");if(v.paused)v.play();else v.pause();updateCtl();}
 (function(){var b=document.getElementById("c_big");if(b)b.onclick=function(){togglePlay();showCtl();};})();
@@ -6121,10 +6125,10 @@ var csl=$("c_sl");if(csl)csl.onclick=function(){openTracks("sleep");};
   function pctAt(e){var r=$("cbar").getBoundingClientRect();if(!r.width)return 0;
     return Math.max(0,Math.min(1,isAR()?((r.right-e.clientX)/r.width):((e.clientX-r.left)/r.width)));}
   var drag=false;
-  function setAt(e){var v=$("video");if(!isFinite(v.duration)||!v.duration)return;v.currentTime=v.duration*pctAt(e);updateCtl();}
+  function setAt(e){var v=$("video");if(!isFinite(v.duration)||!v.duration)return;clearTimeout(ctl.t);v.currentTime=v.duration*pctAt(e);updateCtl();}
   s.addEventListener("mousedown",function(e){var v=$("video");if(player.live||!isFinite(v.duration)||!v.duration)return;e.preventDefault();scrubEnd();drag=true;setAt(e);});
   document.addEventListener("mousemove",function(e){if(drag)setAt(e);});
-  document.addEventListener("mouseup",function(){drag=false;});
+  document.addEventListener("mouseup",function(){if(!drag)return;drag=false;ctlArm();});
 })();
 document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&$("dialog").contains(t)){$("dialog").scrollTop=0;}});
 /* 0.9.64: click / tap / pointer-OK on the picture pauses or resumes, like Netflix. Controls, the close button and the mouse bar are not the picture, so clicking them does nothing extra. Double click goes fullscreen where the browser allows it. */
@@ -6179,6 +6183,7 @@ start();
     var t=document.activeElement||document;t.dispatchEvent(ev);
   }
   function onWheel(e){
+    wheelAt=Date.now();
     /* 0.9.135: inside the player a wheel notch raises the bar and does nothing
        else. It used to be turned into an Up or Down key press, and a Down with
        the player open walked the app out to another section, which is what he
@@ -6217,13 +6222,22 @@ start();
   /* Scrolling is only ever the user's own scroll: wheel, scrollbar, touch or the
      arrow keys. Mouse position near an edge never scrolls anything. */
   /* safety net: if the TV delivers press and release but no click, open the item */
-  var clickSeen=0,downEl=null;
+  var clickSeen=0,downEl=null,wheelAt=0;
   document.addEventListener("click",function(){clickSeen=Date.now();},true);
   document.addEventListener("mousedown",function(e){downEl=e.target&&e.target.closest?e.target.closest(".f"):null;},true);
   document.addEventListener("mouseup",function(e){
     var f=e.target&&e.target.closest?e.target.closest(".f"):null;
     if(!f||f!==downEl||f.tagName==="INPUT")return;var t0=Date.now();
-    setTimeout(function(){if(clickSeen<t0&&document.body.contains(f))f.click();},120);
+    /* 0.9.139: a magic remote wheel notch reaches the page as a scroll and a
+       press-release that carries no click. The fallback below took that for a
+       real press and pressed whatever was focused, so a wheel over the Play
+       button after Back started the same film again. A release that has a
+       scroll either side of it is the scroll, not a press. */
+    setTimeout(function(){
+      if(clickSeen>=t0)return;
+      if(Date.now()-wheelAt<700)return;
+      if(document.body.contains(f))f.click();
+    },200);
   },true);
   document.addEventListener("mousewheel",function(e){if(!("onwheel" in document))onWheel(e);},false);
 })();
