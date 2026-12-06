@@ -3736,7 +3736,7 @@ function seriesPage(it){
          movie page already draws it, and the words, the buttons and the seasons
          stand beside it instead of on top of it. Nothing is drawn over the
          picture now. */
-      left.appendChild(ar);right.appendChild(panel);panel.appendChild(stx);
+      left.appendChild(ar);left.appendChild(panel);panel.appendChild(stx);
       /* 0.9.110: panels often carry no series logo, which left a bare
          placeholder in the poster frame. TMDB fills it, as the movie page does. */
       if(!it.logo&&!it.backdrop&&!e0.thumb)serFb();
@@ -4599,6 +4599,25 @@ function seriesCtx(it){
    time while the browser hunts for the index at the end of the file, and the app
    used to call that a stall after twelve seconds. It now waits, and only a real
    failure (the element raised an error, or the source is gone) counts at once. */
+/* 0.9.136: Xtream panels often report a container extension that does not match
+   the file they actually serve, so the address the app builds is a 404 or a file
+   the set will not decode, while the same title is fine under another extension.
+   Before a title is called unplayable, the other common extension is tried. */
+function altExtTry(){
+  var it=player.items&&player.items[player.idx];
+  if(!it||!it.url)return false;
+  var m=/^(.*)\.([A-Za-z0-9]{2,4})(\?.*)?$/.exec(it.url);
+  if(!m)return false;
+  var cur=m[2].toLowerCase();
+  player.triedExt=player.triedExt||[];
+  var cand=["mp4","mkv","avi"].filter(function(x){return x!==cur&&player.triedExt.indexOf(x)<0;});
+  if(!cand.length)return false;
+  var nx=cand[0];
+  player.triedExt.push(nx);
+  it.url=m[1]+"."+nx+(m[3]||"");
+  reopenNow();
+  return true;
+}
 function reopenNow(){
   var its=player.items,ix=player.idx;
   if(!its||!its[ix])return false;
@@ -4614,6 +4633,7 @@ function vodLoadCheck(){
      reports metadata, buffered data or an open connection. An element with none
      of those is stuck, and waiting longer does not help it. */
   var moving=v.readyState>=1||v.networkState===2||(v.buffered&&v.buffered.length>0);
+  if(!hard&&!moving&&!player.started&&altExtTry())return;
   if(!hard&&!moving&&!player.started&&(player.reopens||0)<2){
     player.reopens=(player.reopens||0)+1;
     if(reopenNow())return;
@@ -4665,6 +4685,7 @@ function play(items,idx){
   /* 0.9.135: a new title has not started yet. This stayed true from the previous
      film, so the checks that decide whether to open it again never ran. */
   player.started=false;player.loadWait=0;
+  if(!player.__reopening)player.triedExt=[];
   /* 0.9.27: Quran radio is a plain Shoutcast MP3 stream, not video. It plays in
      its own audio element and gets a simple listening screen, so the video
      player's "cannot play" path never runs for it. */
@@ -4718,6 +4739,7 @@ function play(items,idx){
        quietly, before anything is said on screen. This is the leaving and
        re-entering he was doing by hand: the same URL, asked again a moment
        later, usually plays. */
+    if(!player.live&&!player.audio&&!player.started&&altExtTry()){clearTimeout(player.loadT);return;}
     if(!player.live&&!player.audio&&!player.started&&(player.reopens||0)<2){clearTimeout(player.loadT);player.reopens=(player.reopens||0)+1;setTimeout(function(){if(!player.started)reopenNow();},700);return;}
     if(!player.live&&!player.audio&&(player.lastPos>1||v.currentTime>1)){vodReload(player.lastPos||v.currentTime,I18N.t("The stream stopped answering. Reconnecting..."));return;}
     osd(I18N.t("Cannot play this stream."),true);};
@@ -5834,7 +5856,10 @@ function playerKey(e){
   if(k>=48&&k<=57&&!player.live&&!(document.activeElement&&document.activeElement.id==="c_seek")&&isFinite(v.duration)&&v.duration>0){var pct=(k-48)*10;try{v.currentTime=v.duration*pct/100;}catch(e){}showCtl();osd("Jumped to "+pct+"%  ("+fmt(v.duration*pct/100)+")");return true;}
   if(k===K.RED){openTracks("menu");return true;}
   if(scrub.on&&(k===K.BACK||k===K.ESC||k===K.BKSP)){scrubCancel();return true;}
-  if(k===K.BACK||k===K.ESC||k===K.BKSP||k===K.STOP){if(ctl.vis&&k!==K.STOP){hideCtl();return true;}hideCtl();closePlayer();return true;}
+  /* 0.9.136: Back always goes back. It used to only hide the control bar when the
+     bar was up, and since moving the magic remote now raises the bar, picking the
+     remote up was enough to make Back hide the bar and go nowhere. */
+  if(k===K.BACK||k===K.ESC||k===K.BKSP||k===K.STOP){hideCtl();closePlayer();return true;}
   if(ctl.vis){if(ctlKey(k))return true;}
   else{
     if(k===K.PLAY||k===K.PAUSE){togglePlay();showCtl("c_pp");return true;}
