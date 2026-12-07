@@ -135,6 +135,9 @@ function pinWrap(p){
   var c={},k;
   for(k in p)if(p.hasOwnProperty(k))c[k]=p[k];
   if(c.parental&&typeof c.parental==="object"&&c.parental.pin)c.parental={on:c.parental.on,pin:encVal(c.parental.pin)};
+  /* a key the user typed (their own SubDL, TMDB or API-Football key) is a
+     credential too, so it is kept the same way as the PIN */
+  for(k in c)if(c.hasOwnProperty(k)&&/Key$/.test(k)&&typeof c[k]==="string")c[k]=encVal(c[k]);
   if(c.profiles&&c.profiles.length){
     c.profiles=c.profiles.map(function(x){
       var y={},j;
@@ -150,6 +153,7 @@ function pinUnwrap(p){
   var c={},k;
   for(k in p)if(p.hasOwnProperty(k))c[k]=p[k];
   if(c.parental&&typeof c.parental==="object"&&c.parental.pin)c.parental={on:c.parental.on,pin:decVal(c.parental.pin)};
+  for(k in c)if(c.hasOwnProperty(k)&&/Key$/.test(k)&&typeof c[k]==="string")c[k]=decVal(c[k]);
   if(c.profiles&&c.profiles.length){
     c.profiles=c.profiles.map(function(x){
       var y={},j;
