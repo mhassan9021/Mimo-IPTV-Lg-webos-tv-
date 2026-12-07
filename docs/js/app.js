@@ -45,9 +45,15 @@ function inPl(c,pl){var cat=c.cat||"News";
   if(pl==="doc")return cat==="Documentary"||cat==="Movies and Culture";if(pl==="kids")return cat==="Kids";if(pl==="rel")return cat==="Religion";return true;}
 function freePlList(){var a=window.FREE_CHANNELS||[];return FREE_PL.filter(function(p){return a.some(function(c){return inPl(c,p[0]);});});}
 function freeChans(){var pl=Store.prefs().freePl||"all";return (window.FREE_CHANNELS||[]).filter(function(c){return inPl(c,pl);});}
+/* Store builds ship with no bundled channel catalogue. One flag in config.js,
+   false by default, turns the whole free-channels feature off; the GitHub and
+   web builds leave it false and behave exactly as before. js/freech.js is not
+   edited: the store package simply carries an empty catalogue. */
+var STORE_BUILD=!!(window.APP_CONFIG&&window.APP_CONFIG.storeBuild);
+if(STORE_BUILD)window.FREE_CHANNELS=[];
 var FREE_SRC={id:"free",name:"Free channels",kind:"free"};
-function allSources(){return Store.sources().concat([FREE_SRC]);}
-function activeSource(){var id=Store.active();if(id==="free")return FREE_SRC;return Store.sources().filter(function(s){return s.id===id;})[0]||null;}
+function allSources(){return Store.sources().concat(STORE_BUILD?[]:[FREE_SRC]);}
+function activeSource(){var id=Store.active();if(id==="free")return STORE_BUILD?null:FREE_SRC;return Store.sources().filter(function(s){return s.id===id;})[0]||null;}
 
 /* ---------- playlist files kept on the device ---------- */
 var fileMem={};   /* text for this session, so a large file is read once */
@@ -400,7 +406,7 @@ function loadXtream0(src,probe){
 }
 var ADULT=/(\bxxx\b|adult|porn|\b18\s*\+|\+\s*18|erotic|\bsex\b|\u0644\u0644\u0643\u0628\u0627\u0631)/i;
 function mergeFree(){
-  if(Store.prefs().freeCh===false||!window.FREE_CHANNELS)return;
+  if(STORE_BUILD||Store.prefs().freeCh===false||!window.FREE_CHANNELS)return;
   window.FREE_CHANNELS.forEach(function(c,i){st.raw.live.push({id:"f"+i,name:c.name,logo:"",cat:"Free official channels",type:"live",url:c.url});});
 }
 /* 0.9.133: a TV starts light. The glow, the zoom and the motion are the three
@@ -716,7 +722,7 @@ function welcomeHome(c,needSource){
   var metaTxt=needSource?"Add your own provider login or playlist to fill this screen with channels, movies and series."
     :(st.slow?"Still loading. A very large provider can take a few minutes. If this never finishes, check that the same login works on your phone, then close and open the app again.":"Fetching channels and artwork from your provider...");
   info.appendChild(el("div","meta",metaTxt));
-  if(needSource){var b=el("button","btn f primary","Add your source");b.onclick=function(){addDialog("xtream");};info.appendChild(b);var fb2=el("button","btn f","Watch free channels");fb2.onclick=function(){Store.setActive("free");loadSource(FREE_SRC);};info.appendChild(fb2);}
+  if(needSource){var b=el("button","btn f primary","Add your source");b.onclick=function(){addDialog("xtream");};info.appendChild(b);if(!STORE_BUILD){var fb2=el("button","btn f","Watch free channels");fb2.onclick=function(){Store.setActive("free");loadSource(FREE_SRC);};info.appendChild(fb2);}}
   h.appendChild(info);c.appendChild(h);
 }
 function infoReq(it){
@@ -1344,7 +1350,7 @@ function appendRows(){
   rowState.n=end;
 }
 /* ---------- settings ---------- */
-var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["apifoot","API-Football key"],["clock","Clock and weather"],["prayer","Prayer times"],["library","Library and sorting"],["profiles","Profiles"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["audit","Maintenance"],["about","About"],["exit","Exit"]];
+var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["apifoot","API-Football key"],["clock","Clock and weather"],["prayer","Prayer times"],["library","Library and sorting"],["profiles","Profiles"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["audit","Maintenance"],["about","About"],["exit","Exit"]].filter(function(s){return !(STORE_BUILD&&s[0]==="free");});
 var LANGS=[["","Automatic"],["ar","Arabic"],["en","English"],["fr","French"],["es","Spanish"],["tr","Turkish"],["de","German"],["it","Italian"]];
 var SORTS=[["provider","Provider order"],["added","Recently added"],["rating","Top rated"],["year","Year (newest first)"],["az","A to Z"]];
 var acctInfo={};
@@ -1947,6 +1953,7 @@ function settingsPane(sec,pane){
   try{var h=pane.querySelector("h2");if(h&&window.Icons&&Icons.has(sec))Icons.prepend(h,sec);}catch(e){}
 }
 function settingsPane0(sec,pane){
+  if(STORE_BUILD&&sec==="free")sec="accounts";
   if(sec!=="tmdb")tmdbStopPhone();
   pane.textContent="";
   if(profileKids()&&KIDSLOCK.indexOf(sec)>=0){
