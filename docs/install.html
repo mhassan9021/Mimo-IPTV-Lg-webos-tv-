@@ -95,7 +95,7 @@ html[lang="ar"] .lang-ar.inl,html[lang="en"] .lang-en.inl{display:inline}
 <div class="wrap">
 
 <section class="hero">
-  <div class="pill"><span class="lang-ar inl">الإصدار 0.9.139</span><span class="lang-en inl">Version 0.9.139</span></div>
+  <div class="pill"><span class="lang-ar inl">الإصدار 0.9.154</span><span class="lang-en inl">Version 0.9.154</span></div>
   <h1><span class="lang-ar">تثبيت Mimo IPTV على تلفازك أو جهازك</span><span class="lang-en">Install Mimo IPTV on your TV or device</span></h1>
   <p class="lead"><span class="lang-ar">اختر جهازك وستظهر لك خطواته فقط مع الفيديو ورابط التنزيل.</span><span class="lang-en">Pick your device and you get only its steps, its video and its download.</span></p>
 </section>
@@ -441,12 +441,22 @@ ares-install -d tv mimo-iptv-lg-webos.ipk</code></pre>
       }).catch(function(){});
     }catch(e){}
   }
-  /* the release the download buttons actually point at wins; the app's own
-     version is the fallback when the API cannot be reached */
+  /* the newest published build wins, prerelease or not: the Android download
+     now points at a specific release, and /releases/latest only moves when a
+     full release is published, so reading latest alone showed an older version
+     than the page was serving. The app's own version is the fallback. */
   try{
-    fetch('https://api.github.com/repos/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest',{cache:'no-store'})
+    fetch('https://api.github.com/repos/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases?per_page=10',{cache:'no-store'})
       .then(function(r){return r.json();})
-      .then(function(j){var t=(j&&j.tag_name)||'';var m=/v?([0-9]+\.[0-9]+\.[0-9]+)/.exec(t);if(m)paint(m[1]);else fromConfig();})
+      .then(function(list){
+        var pick='',i,j;
+        for(i=0;i<(list||[]).length;i++){
+          j=list[i];
+          if(j&&!j.draft&&/^v?[0-9]+\.[0-9]+\.[0-9]+$/.test(String(j.tag_name||''))){pick=j.tag_name;break;}
+        }
+        var m=/v?([0-9]+\.[0-9]+\.[0-9]+)/.exec(pick);
+        if(m)paint(m[1]);else fromConfig();
+      })
       .catch(fromConfig);
   }catch(e){fromConfig();}
 })();
