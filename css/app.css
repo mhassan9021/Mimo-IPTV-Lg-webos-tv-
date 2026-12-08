@@ -204,9 +204,6 @@ body.prayerpage #clock{display:none}
 .sp-name{font-size:84px;font-weight:800;margin-top:12px;letter-spacing:1px}
 .sp-name span{background:linear-gradient(90deg,#8d6bff,#33d6c5);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sp-tag{font-size:30px;color:#c4c8d8;margin-top:10px}
-.sp-line{width:420px;height:4px;margin:56px auto 18px;background:rgba(255,255,255,0.13);border-radius:4px;overflow:hidden}
-.sp-line i{display:block;width:40%;height:100%;background:linear-gradient(90deg,#8d6bff,#33d6c5);border-radius:4px;transform:translate3d(-110%,0,0);animation:spl 1.4s cubic-bezier(0.45,0,0.55,1) infinite;will-change:transform;backface-visibility:hidden}
-@keyframes spl{0%{transform:translate3d(-110%,0,0)}100%{transform:translate3d(260%,0,0)}}
 .sp-load{font-size:22px;color:#868ca1}
 .sp-plat{display:flex;justify-content:center;align-items:center;margin-top:44px;opacity:0;animation:spf .9s ease .55s forwards}
 .sp-plat .pl{display:inline-flex;align-items:center;font-size:20px;color:#e2e5ef;background:rgba(255,255,255,0.085);
@@ -747,18 +744,18 @@ body.rtl .sedge.l .sg:after{transform:rotate(45deg);margin:-13px 0 0 -15px}
 .mthead h1{font-size:44px;line-height:50px;margin-bottom:6px}
 .mthead .ssub{font-size:22px;color:#9aa0b4}
 .mtacts{display:flex;align-items:center}
-.mtacts .btn{font-size:21px;padding:11px 26px;border-radius:26px;background:#1b1e29;color:#e6e9f2;margin-left:12px}
+.mtacts .btn{font-size:21px;padding:11px 26px;border-radius:26px;background:rgba(20,23,32,0.58);color:#e6e9f2;margin-left:12px}
 .mtacts .btn:focus{outline:4px solid #8d6bff;background:#fff;color:#0c0d12;transform:none}
 .mtf{display:flex;align-items:center;margin:4px 0 12px 0}
-.mtf .btn{font-size:21px;padding:10px 24px;border-radius:26px;background:#161824;color:#cfd3e6;margin-right:12px}
+.mtf .btn{font-size:21px;padding:10px 24px;border-radius:26px;background:rgba(15,18,27,0.55);color:#cfd3e6;margin-right:12px}
 .mtf .btn.on{background:#fff;color:#0c0d12;font-weight:700}
 .mtf .btn:focus{outline:4px solid #8d6bff;background:#fff;color:#0c0d12;transform:none}
 .mtchips{display:flex;align-items:center;overflow:hidden;height:44px;margin-bottom:14px;white-space:nowrap}
-.mtchip{flex:0 0 auto;font-size:19px;padding:8px 18px;border-radius:22px;background:#141721;color:#b4b9cb;border:1px solid #232838;margin-right:10px;max-width:340px;overflow:hidden;text-overflow:ellipsis}
+.mtchip{flex:0 0 auto;font-size:19px;padding:8px 18px;border-radius:22px;background:rgba(15,18,27,0.55);color:#b4b9cb;border:1px solid #232838;margin-right:10px;max-width:340px;overflow:hidden;text-overflow:ellipsis}
 .mtchip.on{background:linear-gradient(90deg,#3b2f7a,#1f5f66);color:#fff;border-color:#3b2f7a;font-weight:700}
 .mtchip:focus{outline:3px solid #fff;color:#fff}
 .mtlist{display:flex;flex-direction:column}
-.mtrow{display:flex;align-items:center;width:100%;height:86px;background:#141721;border:0;border-radius:12px;margin-bottom:8px;color:#eceef5;padding:0 24px}
+.mtrow{display:flex;align-items:center;width:100%;height:86px;background:rgba(13,16,24,0.52);border:0;border-radius:12px;margin-bottom:8px;color:#eceef5;padding:0 24px}
 .mtrow .mth,.mtrow .mta{flex:1 1 0;display:flex;align-items:center;min-width:0}
 .mtrow .mta{justify-content:flex-end}
 .mtrow .mtname{font-size:25px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -766,19 +763,21 @@ body.rtl .sedge.l .sg:after{transform:rotate(45deg);margin:-13px 0 0 -15px}
 .mtrow .mtmid{flex:0 0 330px;text-align:center;line-height:1.12;overflow:hidden}
 .mtrow .mttime{font-size:25px;font-weight:700;letter-spacing:1px;line-height:1.15}
 .mtrow .mtlg{font-size:17px;line-height:1.2;color:#9aa0b4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mtrow .mtdt{font-size:15px;line-height:1.25;color:#6f7689;white-space:nowrap;overflow:hidden}
+.mtrow .mtdt{font-size:15px;line-height:1.25;color:#9aa3b8;white-space:nowrap;overflow:hidden}
+.mtrow .mtname,.mtrow .mtlg,.mtrow .mtdt,.mtrow .mttime{text-shadow:0 2px 8px rgba(0,0,0,0.75)}
+.mtcredit,.mtpage{text-shadow:0 2px 8px rgba(0,0,0,0.75)}
 .mtrow.live .mttime{color:#33d6c5}
-.mtrow.live{background:#12211f}
+.mtrow.live{background:rgba(9,42,37,0.52)}
 .mtrow.fav .mtname{color:#ffd479}
-.mtrow:focus{outline:4px solid #fff;background:#1e2231}
-.mtrow.live:focus{background:#173330}
+.mtrow:focus{outline:4px solid #fff;background:rgba(30,34,49,0.74)}
+.mtrow.live:focus{background:rgba(23,51,48,0.74)}
 .mtmsg{font-size:24px;color:#868ca1;padding:40px 4px}
 .mtfoot{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
-.mtcredit{font-size:17px;color:#6f7689;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1100px}
+.mtcredit{font-size:17px;color:#aeb6c9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1100px}
 .mtpager{display:flex;align-items:center}
-.mtpager .btn{font-size:20px;padding:8px 20px;border-radius:22px;background:#1b1e29;color:#e6e9f2;margin:0}
+.mtpager .btn{font-size:20px;padding:8px 20px;border-radius:22px;background:rgba(20,23,32,0.58);color:#e6e9f2;margin:0}
 .mtpager .btn:focus{outline:4px solid #8d6bff;background:#fff;color:#0c0d12;transform:none}
-.mtpage{font-size:19px;color:#9aa0b4;margin:0 16px}
+.mtpage{font-size:19px;color:#c3c9da;margin:0 16px}
 #dialog.compact .mtline{font-size:22px;color:#c4c8d8;margin:4px 0}
 #dialog.compact .dform .row2{margin:6px 0;font-size:23px;padding:12px 18px}
 
@@ -1633,7 +1632,12 @@ body.rtl .epdcap{text-align:right}
    drawn in the app (one SVG over a CSS gradient), so it costs nothing to
    install and nothing to load. ---- */
 .mtc{position:relative}
-.mtstage{position:absolute;left:0;top:66px;right:0;height:192px;overflow:hidden;border-radius:18px;z-index:0}
+/* 0.9.154: the stadium photo used to be a 192px band behind the title. It is the
+   whole page background now, edge to edge, with the fixtures, the chips and the
+   footer sitting on top of it. Row heights, paging and the focus outline are
+   untouched; only the fills became see-through. */
+.mtc{position:relative}
+.mtstage{position:absolute;left:-56px;right:-56px;top:-104px;bottom:auto;height:auto;min-height:1184px;overflow:hidden;border-radius:0;z-index:0;background-size:cover;background-repeat:no-repeat}
 .mtstage svg{position:absolute;left:0;bottom:0;width:100%;height:192px;display:block}
 .mtstage::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:
   linear-gradient(180deg,rgba(11,13,20,0.30) 0%,rgba(11,13,20,0.10) 46%,rgba(11,13,20,0.30) 82%,#0b0d14 100%)}
@@ -1648,6 +1652,8 @@ body.rtl .epdcap{text-align:right}
 /* the picker: the same shape as the mosque picker, one preview per look */
 .stprev{position:relative;height:200px;border-radius:14px;overflow:hidden;margin:6px 0 16px}
 .stprev .mtstage{position:absolute;left:0;top:0;right:0;bottom:0;height:auto;border-radius:14px}
+/* light dim only: the picture has to stay visible under the rows */
+.mtc .mtstage::after{background:linear-gradient(180deg,rgba(11,13,20,0.50) 0%,rgba(11,13,20,0.34) 32%,rgba(11,13,20,0.42) 66%,rgba(11,13,20,0.60) 100%)}
 .stmtop{display:none}
 .stprev .mtstage svg{height:200px}
 .strow{display:flex;align-items:stretch;margin:0 0 16px}
@@ -1735,6 +1741,17 @@ body.rtl #adhan .adswlab{left:0;right:0;text-align:right}
 .serposter.noart,.epsart.noart{background:linear-gradient(160deg,#22263f 0%,#2c2140 55%,#14161f 100%)}
 .artini.card{font-size:26px;line-height:1.32;letter-spacing:0;font-weight:700;text-align:center;padding:0 26px;color:rgba(255,255,255,0.92)}
 .serposter .artini.card{font-size:32px;padding:0 30px}
+/* 0.9.141: the poster box keeps its size; the picture is shown whole inside it
+   and the space it leaves is filled with a blurred, darkened copy of the same
+   picture, so nothing is cropped and there are no black bars. A picture that
+   fails to load removes both layers and leaves the title card. */
+.serposter{overflow:hidden}
+.serposter .spbg{position:absolute;left:-8%;top:-8%;right:-8%;bottom:-8%;background-size:cover;background-position:center center;background-repeat:no-repeat;-webkit-filter:blur(24px) brightness(0.55) saturate(1.05);filter:blur(24px) brightness(0.55) saturate(1.05);z-index:0}
+.serposter .spim{position:absolute;left:0;top:0;width:100%;height:100%;background-size:contain;background-position:center center;background-repeat:no-repeat;z-index:1;display:block;border:0}
+/* 0.9.141: with no artwork at all the box shows the title card. It used to
+   inherit the generic card size, which cut it in half inside the poster box, so
+   it is centred in the whole box here. */
+.serleft .serposter .artini.card{position:absolute;left:0;right:0;top:0;bottom:auto;width:auto;height:auto;max-width:none;max-height:none;background:transparent;box-shadow:none;border-radius:0;overflow:visible;display:block;padding:90px 34px 0;text-align:center;font-size:34px;line-height:1.3}
 body.rtl .serleft{margin-right:0;margin-left:48px}
 .serpage h1{font-size:33px;line-height:39px;margin-bottom:6px}
 /* 0.9.114: a 720p television reports 1280 by 720, so the column and the poster
@@ -2044,7 +2061,11 @@ body.rtl .serpage .sbtn{margin:0 0 10px 10px}
 
 /* 0.9.124: the poster fills the left column behind everything. */
 .serleft,body.rtl .serleft{position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:28px 30px 22px;border-radius:18px;overflow:hidden;background:#10131c;box-shadow:0 14px 40px rgba(0,0,0,0.5)}
-.serleft .serposter,body.rtl .serleft .serposter{position:absolute;left:0;top:0;right:0;bottom:0;width:auto;height:auto;min-height:0;max-height:none;flex:none;margin:0;border-radius:0;box-shadow:none;background-size:cover;background-position:center top;background-repeat:no-repeat}
+/* 0.9.144: the picture keeps its own box in the column, the words follow it in
+   normal flow, and the box is only as big as the picture itself: no plate, no
+   frame, no blurred copy behind it. The box is sized in serSetArt from the
+   picture's own aspect and the room left above the words. */
+.serleft .serposter,body.rtl .serleft .serposter{position:relative;left:auto;top:auto;right:auto;bottom:auto;width:auto;height:auto;min-height:0;max-height:none;flex:0 0 auto;align-self:flex-start;margin:0 0 14px;border-radius:0;box-shadow:none;background:none;overflow:visible}
 .serleft .serposter:after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(8,10,16,0) 0%,rgba(8,10,16,0.30) 24%,rgba(8,10,16,0.86) 50%,rgba(8,10,16,0.96) 100%)}
 .serleft .serposter .artini{position:absolute;left:0;right:0;top:120px;font-size:44px}
 .serleft>*:not(.serposter){position:relative;z-index:1}
@@ -2067,9 +2088,9 @@ body.rtl .serbacktop .bchev{display:inline-block;transform:scaleX(-1)}
 .serleft,body.rtl .serleft{width:620px;flex:0 0 620px;padding:26px 30px 20px}
 .serpage h1{font-size:46px;line-height:52px;max-height:104px;margin-bottom:8px}
 .serpage .meta{font-size:24px;line-height:32px;margin-bottom:10px;max-height:64px;overflow:hidden}
-.serpage .plot{font-size:22px;line-height:30px;max-height:60px;-webkit-line-clamp:2;margin-bottom:14px}
-.serpage .sbtn{font-size:26px;height:66px;padding:0 24px;margin:0 12px 10px 0}
-body.rtl .serpage .sbtn{margin:0 0 10px 12px}
+.serpage .plot{font-size:22px;line-height:30px;max-height:32px;-webkit-line-clamp:1;margin-bottom:12px}
+.serpage .sbtn{font-size:22px;height:58px;padding:0 16px;margin:0 10px 8px 0}
+body.rtl .serpage .sbtn{margin:0 0 8px 10px}
 .sepchip{font-size:26px;height:56px;padding:0 18px;margin:0 0 5px;border-radius:12px}
 .sepchip .sepchipN{font-size:22px}
 .sepcap{font-size:24px;margin-bottom:12px}
@@ -2156,16 +2177,16 @@ body.rtl .praypage .ppcard:after{left:auto;right:0;-webkit-mask-image:radial-gra
 /* 0.9.132: the wide artwork gets its own band at the top of the column and the
    words follow straight under it, so no empty half sits between them. */
 .serleft.wide{justify-content:flex-start;align-self:flex-start;background:transparent;box-shadow:none;padding:0;overflow:visible}
-.serleft.wide .serposter{position:relative;left:auto;top:auto;right:auto;bottom:auto;flex:0 0 auto;width:100%;height:290px;min-height:0;max-height:none;margin:0 0 18px;border-radius:14px;background-color:#161a26}
+.serleft.wide .serposter{position:relative;left:auto;top:auto;right:auto;bottom:auto;flex:0 0 auto;align-self:flex-start;width:100%;height:290px;min-height:0;max-height:none;margin:0 0 14px;border-radius:0;box-shadow:none;background:none;overflow:visible}
 /* 0.9.133: the line under the app's name while the library arrives */
 .loadwrap{margin-top:24px;width:520px;max-width:100%}
 .loadbar{height:6px;border-radius:3px;background:rgba(255,255,255,0.14);overflow:hidden}
-.loadbar i{display:block;height:100%;width:34%;border-radius:3px;background:linear-gradient(90deg,#4aa3ff,#8d6bff);animation:loadslide 1.15s ease-in-out infinite}
+.loadbar i{display:block;height:100%;width:4%;border-radius:3px;background:linear-gradient(90deg,#4aa3ff,#8d6bff);transition:width .35s ease-out}
 @keyframes loadslide{0%{transform:translateX(-45%)}100%{transform:translateX(320%)}}
 .loadsrc{margin-top:14px;font-size:23px;color:#9aa1b8;letter-spacing:.2px}
 /* the six-pixel bar is the one thing that keeps moving in the light mode: it is
    the only sign that the app is working, and it costs nothing */
-body.pf-nomotion .loadbar i{animation:loadslide 1.15s ease-in-out infinite !important}
+body.pf-nomotion .loadbar i{transition:none}
 /* 0.9.134: the artwork is shown at full strength. The blurred copy of the
    poster and the dark wash over it are gone, because that wash is the fade he
    kept seeing. The words get their own panel, which fades in only where the text
@@ -2205,3 +2226,82 @@ body.rtl .epsart{left:auto;right:0}
 #dialog.eps .ep,#dialog.eps .ep.nopp{height:200px;min-height:200px}
 .eprail{padding-left:24px}
 body.rtl .eprail{padding-left:46px;padding-right:24px}
+/* 0.9.142: the phone sign-in card, sized for reading from the sofa */
+#dialog.pairmode{padding:0;overflow:auto}
+#dialog.pairmode:not(.hidden){display:flex;align-items:center;justify-content:center}
+.pairwrap{width:1300px;max-width:calc(100% - 80px);box-sizing:border-box;padding:52px 60px 44px;background:#0f1119;border:1px solid #242a3b;border-radius:26px;box-shadow:0 30px 90px #000a}
+.pairwrap h2{font-size:44px;line-height:1.15;margin:0 0 22px}
+.pairwrap .note:empty{display:none}
+.pairwrap .phonebox{display:flex;align-items:flex-start;margin:0}
+.pairwrap .qr{width:340px;height:340px;padding:12px;margin:0 44px 0 0;image-rendering:pixelated}
+body.rtl .pairwrap .qr{margin:0 0 0 44px}
+.pairright{flex:1 1 auto;min-width:0}
+.pairtv{font-size:26px;font-weight:700;color:#33d6c5;margin:0 0 18px}
+.paircode{font-size:104px;font-weight:800;line-height:1;letter-spacing:2px;color:#fff;margin:0 0 24px;font-variant-numeric:tabular-nums}
+body.rtl .paircode{text-align:right}
+.pairstep{font-size:26px;line-height:1.4;margin:0 0 12px;color:#e8ecf7;max-width:820px}
+.pnum{display:inline-block;min-width:36px;color:#33d6c5;font-weight:800;margin:0 10px 0 0}
+body.rtl .pnum{margin:0 0 0 10px}
+.pairurl{font-size:22px;color:#9aa0b6;margin:16px 0 0;word-break:break-all}
+body.rtl .pairurl{text-align:right}
+.pairhint{font-size:20px;color:#6f768c;margin:2px 0 0}
+body.rtl .pairhint{text-align:right}
+.pairwait{font-size:26px;color:#b4b9cb;margin:20px 0 0}
+.pairacts{margin:34px 0 0}
+
+/* 0.9.145: the season rail on the series page is capped by serSetArt and
+   scrolls instead of eating the picture; its scrollbar is hidden because the
+   remote moves it by focusing a season. A series with no usable art gets a
+   real portrait box for its title card instead of a thin strip. */
+.serleft .seprail{overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.serleft .seprail::-webkit-scrollbar{width:0;height:0}
+.serleft .seprail .sepchip{flex:0 0 auto}
+.serleft .serposter.noart,body.rtl .serleft .serposter.noart{width:280px;height:400px;min-height:0;align-self:center}
+
+/* 0.9.146: the season list on the series page shows a slice of the next season
+   and a band that says there are more, so the list never looks finished when it
+   is not. The same band appears at the top once it is scrolled. The band is
+   drawn over the list, so it costs the picture above no room. */
+.srailwrap{position:relative;flex:0 0 auto;min-width:0}
+.srailmore{position:absolute;left:0;right:0;bottom:0;height:30px;display:none;align-items:center;justify-content:center;font-size:17px;font-weight:600;color:#e8ebf6;background:#0e1119;border-radius:0 0 12px 12px;pointer-events:none;z-index:2}
+.srailmore.on{display:flex}
+.srailmore.up{top:0;bottom:auto;border-radius:12px 12px 0 0;background:#0e1119}
+body.rtl .srailmore{direction:rtl}
+
+/* 0.9.147: the season list's own scrollbar. A thin track with a bright thumb
+   sized to how much of the list is visible, drawn only when seasons do not all
+   fit, so it reads across the room instead of a band across the list. */
+.srailbar{position:absolute;top:2px;bottom:2px;right:-4px;width:10px;border-radius:5px;background:rgba(255,255,255,0.20);display:none;z-index:2}
+.srailbar i{position:absolute;left:0;right:0;top:0;background:linear-gradient(180deg,#b7a4ff,#7d5cff);border-radius:5px;box-shadow:0 0 10px rgba(141,107,255,0.7)}
+body.rtl .srailbar{right:auto;left:-4px}
+
+/* 0.9.148: the picture can never be taller than the room above the words,
+   whatever the measurement says, so a slow or re-entered page can never draw
+   the text on top of the art. */
+.serleft .serposter{max-height:100%}
+
+/* 0.9.148: the words panel can never run past the bottom of the page. It is
+   capped to the room under the picture, and the season box inside it is capped
+   at three whole rows by the page's own measurement. */
+.serleft .serpanel{max-height:calc(100% - var(--serposter,394px));overflow:hidden}
+.serleft:not(.wide) .serpanel{padding:12px 24px 2px}
+.serpage h1{margin:0 0 4px}
+.serpage .meta{margin-bottom:4px}
+.serpage .plot{margin-bottom:6px}
+.serleft .serbtns{margin:0 0 4px}
+
+/* 0.9.149: coming back from an episode used to stretch the show's art down the
+   whole left column with the title, the actions and the seasons drawn over it.
+   The art is a box of its own at the top of the column now, sized by the same
+   measurement as the show's own page, and everything else follows under it. */
+.epsart{position:relative;left:auto;top:auto;bottom:auto;width:auto;height:auto;margin:0 auto 12px;border-radius:14px;flex:0 0 auto;align-self:center;background-position:center center}
+.epsart:after{display:none}
+.eprail{padding-top:0}
+.epseasons{flex:0 0 auto;padding-right:14px}
+.epsart.noart{width:160px;height:240px}
+
+/* 0.9.150: the mark on a finished episode, on the show page's rows. It sits on
+   the picture like the episode number does, so no row changes height. */
+.septick{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;background:rgba(51,214,197,0.94);color:#08221f;font-size:21px;font-weight:800;display:flex;align-items:center;justify-content:center;z-index:3;line-height:1}
+body.rtl .septick{right:auto;left:8px}
+.seprow.seen .septtl{color:#dfe3ee}

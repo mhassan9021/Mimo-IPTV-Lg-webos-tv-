@@ -38,3 +38,4 @@ phone.onstop=keepOff;
 service.register("phoneStart",function(message){keepOn();phone.start(function(r){if(r.error)message.respond({returnValue:false,error:r.error});else{r.returnValue=true;message.respond(r);}},(message.payload||{}).mode,(message.payload||{}).label);});
 service.register("phonePoll",function(message){var r=phone.poll((message.payload||{}).token);r.returnValue=true;message.respond(r);});
 service.register("phoneStop",function(message){phone.stop();message.respond({returnValue:true});});
+service.register("phoneReport",function(message){message.respond(phone.report(message.payload||{}));});

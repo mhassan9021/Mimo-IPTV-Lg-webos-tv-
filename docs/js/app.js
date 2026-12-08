@@ -388,6 +388,7 @@ function loadXtream0(src,probe){
     var info=r.info;
     G.last=0;
     if(probe)return r;
+    loadPTick();
     if(info.user_info.status&&!/active/i.test(info.user_info.status)) throw {final:"Account status is "+info.user_info.status+"."};
     var api=function(a){return getDiag(Parse.xtreamApi(src,a),30000,1).then(function(d){try{return JSON.parse(d.text);}catch(e){return null;}}).catch(function(){return null;});};
     /* 0.9.133: the six provider calls used to run one after another, so the
@@ -395,7 +396,7 @@ function loadXtream0(src,probe){
        he sat through. They are independent, so they now run together and the
        wait is the slowest one, not the total. */
     var seq=["get_live_categories","get_live_streams","get_vod_categories","get_vod_streams","get_series_categories","get_series"];
-    return Promise.all(seq.map(function(a){return api(a);})).then(function(res){
+    return Promise.all(seq.map(function(a){return api(a).then(function(x){loadPTick();return x;});})).then(function(res){
       st.cats={live:res[0]||[],movies:res[2]||[],series:res[4]||[]};
       T.live=Parse.mapXtream(src,"live",res[0],res[1]);
       T.movies=Parse.mapXtream(src,"movies",res[2],res[3]);
@@ -436,6 +437,72 @@ function applyPrefs(){
   });
   st.data=out;
 }
+/* 0.9.145: the loading bar is driven by the real load. It used to be a CSS
+   animation on an empty bar, and on his set that animation never ran, so the bar
+   sat still for the whole wait. Now every finished step of the real work moves
+   it: the login, then each of the six provider lists. */
+/* 0.9.146: on his set the bar still stood still with the step-driven width,
+   because the long part of the wait is one step (the login) and a bar that only
+   moves when a step lands looks frozen for the whole of it. It now also walks on
+   a plain timer: inside the step it is on, it eases toward just under the next
+   step, so the fill is always moving and never claims a step that has not
+   landed. The transform and the animation are cleared inline as well as in the
+   stylesheet, so an old cached stylesheet cannot freeze the fill off screen. */
+var LOADP={done:0,total:0,at:0,timer:null,shown:0};
+function loadPCeil(){return LOADP.total>0?Math.min(100,LOADP.done/LOADP.total*100):0;}
+function loadPSet(el,pc){
+  if(!el)return;
+  var w=(Math.round(pc*10)/10)+"%";
+  el.style.width=w;
+  el.style.transform="none";
+  el.style.animation="none";
+  el.style.webkitAnimation="none";
+  el.setAttribute("data-pc",String(Math.round(pc)));
+  /* 0.9.146: on his set the line painted the first width and then stopped
+     updating, which is the opening screen keeping one painted layer. The fill
+     is replaced by a fresh node whenever the width moves, so each step is a new
+     paint instead of an update to a layer the TV has already cached. */
+  var par=el.parentNode,prev=el.getAttribute("data-w");
+  if(par&&prev!==w&&(prev===null||Math.abs(parseFloat(w)-parseFloat(prev))>=0.5)){
+    var fresh=el.cloneNode(false);
+    fresh.setAttribute("data-w",w);
+    fresh.style.width=w;
+    par.replaceChild(fresh,el);
+  }
+}
+function loadPPaint(){
+  var ceil=loadPCeil(),next=LOADP.total>0?Math.min(100,(LOADP.done+1)/LOADP.total*100):0;
+  /* the fill starts at a visible 4% and walks from there, so the first seconds
+     of the wait move too instead of sitting under the floor */
+  var base=Math.max(4,ceil),pc=base;
+  var gap=next-base;
+  if(gap>0){
+    var cap=Math.min(gap-3,gap*0.85);
+    if(cap<0)cap=0;
+    var el=Math.max(0,Date.now()-LOADP.at);
+    pc=base+cap*(1-Math.exp(-el/12000));
+  }
+  if(pc>99)pc=99;
+  if(pc<4)pc=4;
+  LOADP.shown=pc;
+  loadPSet(document.querySelector("#splash .sp-line i"),pc);
+  loadPSet(document.getElementById("loadfill"),pc);
+}
+function loadPStart(total){
+  LOADP.done=0;LOADP.total=total||0;LOADP.at=Date.now();LOADP.shown=0;
+  loadPPaint();
+  if(LOADP.timer)clearInterval(LOADP.timer);
+  LOADP.timer=setInterval(loadPPaint,250);
+}
+function loadPTick(){if(LOADP.total>0&&LOADP.done<LOADP.total)LOADP.done++;LOADP.at=Date.now();loadPPaint();}
+function loadPStop(){if(LOADP.timer){clearInterval(LOADP.timer);LOADP.timer=null;}}
+function loadPDone(cb){
+  loadPStop();
+  var sp=document.querySelector("#splash .sp-line i"),f=document.getElementById("loadfill");
+  if(!sp&&!f){cb();return;}
+  loadPSet(sp,100);loadPSet(f,100);
+  setTimeout(cb,200);
+}
 var srcCache={};
 var diskTried={};
 function saveLib(src){try{if((src.kind==="xtream"||src.kind==="m3u")&&window.FileStore&&st.raw&&(st.raw.live.length+st.raw.movies.length+st.raw.series.length)>0)FileStore.put("lib."+src.id,JSON.stringify({sig:JSON.stringify(src),at:Date.now(),raw:st.raw,cats:st.cats||null}),function(){});}catch(e){}}
@@ -472,6 +539,7 @@ function loadSource(src,force,bg,retry){
     st.data={live:[],movies:[],series:[]};st.view="rows";
     st.slow=false;clearTimeout(st.slowT);
     if(!retry)st.slowT=setTimeout(function(){if(!st.loaded&&!st.lastError){st.slow=true;render();}},45000);
+    loadPStart((src.kind==="xtream"||(src.kind==="m3u"&&xtreamFromUrl(src.url)))?7:1);
     render();
   setStatus(retry?"Trying again...":"Loading "+src.name+"...");}
   var T=myLD||st.data;
@@ -530,8 +598,13 @@ function loadSource(src,force,bg,retry){
     st.tab="home";st.view="rows";
     if(src.kind==="stalker"&&!d.movies.length&&!d.series.length)st.tab="live";
     setStatus(d.live.length+" live, "+d.movies.length+" movies, "+d.series.length+" series. "+st.hint);
-    render();focusHero();
+    /* the opening screen reaches the end of the bar before it lifts, so the
+       hand-over reads as finished instead of cut off at 86% */
+    return new Promise(function(done){
+      loadPDone(function(){if(myTok===st.loadTok){render();focusHero();}done();});
+    });
   }).catch(function(e){
+    loadPStop();
     if(myTok!==st.loadTok)return;
     var m=(e&&e.name==="AbortError")?"Timed out after 40 seconds. The server is slow or blocked.":(e&&(e.message||e.final))||"Unknown error ("+String(e)+").";
     if(/^(Failed to fetch|NetworkError|Load failed|TypeError)/i.test(m)) m="Could not reach the server. Either the address is wrong, the TV is offline, or the provider blocks requests from apps (browser CORS block). Check the address first.";
@@ -686,11 +759,143 @@ function art(div,url){if(url)div.style.backgroundImage=cssUrl(url);}
 /* 0.9.132: sets the series-page artwork and records whether it is a poster or a
    wide wordmark, so the panel can show it whole instead of stretching a logo
    across a tall column and blurring the rest. */
-function serSetArt(ar,u,wide){
+/* 0.9.141: the poster box keeps the size it has. The picture is drawn whole
+   inside it and never cropped; the space it leaves is filled with a blurred,
+   darkened copy of the same picture, so there are no bars and no cut artwork.
+   Two layers inside the box: .spbg behind, .spim in front. A picture that fails
+   to load takes both away and leaves the title card the box already had. */
+/* 0.9.149: one place decides how big a show's picture is. The show's own page
+   and the page he lands on after an episode use the same measurement, so the
+   picture cannot come out twice the size on one of them. When the picture sits
+   inside the words panel (the episode page) its own height is left out of the
+   measurement, otherwise it would count itself and shrink to nothing. */
+function fitArtBox(ar,panel,nw,nh){
+    if(!nw||!nh)return;
+    var asp=nw/nh,col=ar.parentNode;
+    var cs=null;try{cs=getComputedStyle(col);}catch(e){}
+    var padX=cs?((parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0)):0;
+    var padY=cs?((parseFloat(cs.paddingTop)||0)+(parseFloat(cs.paddingBottom)||0)):0;
+    var colW=(col&&col.clientWidth)||620;
+    var maxW=Math.max(200,colW-padX);
+    /* the column itself can be as short as its own contents, so the room is
+       measured on the page block that holds the column */
+    var host=(col&&col.parentNode)||col;
+    var inside=!!(panel&&panel.contains&&panel.contains(ar));
+    var room=inside?((host&&host.clientHeight)||0):Math.max((col&&col.clientHeight)||0,(host&&host.clientHeight)||0);
+    var contentH=Math.max(0,room-padY);
+    /* 0.9.148: coming back from the player the page is built again while it is
+       still hidden, so the column has no height and the words panel measures
+       zero. Sizing the picture from that made it take the whole column and put
+       the words on top of the art. When the page is not laid out yet the fit
+       waits for the next frames instead of applying a wrong size. */
+    var used0=(panel&&panel.offsetHeight)||0;
+    if(!col||!panel||room<200||used0<40){
+      ar._tries=(ar._tries||0)+1;
+      /* 0.9.151: a page that is built before it is on screen measures zero.
+         Instead of giving up after a second and keeping a wrong size, the fit
+         keeps waiting for a real measurement for up to twenty seconds, so the
+         column ends up the same size whatever route opened the page. */
+      if(ar._tries<100){setTimeout(function(){if(ar.parentNode)fitArtBox(ar,panel,nw,nh);},200);return;}
+    }
+    ar._tries=0;
+    var rail=panel?panel.querySelector(".seprail"):null;
+    if(rail)rail.style.maxHeight="none";
+    /* the stylesheet caps the panel to the room under the picture; while the
+       page is being measured the cap must be off, or the words measure as the
+       cap instead of as their real height and the picture takes the whole page */
+    if(panel)panel.style.maxHeight="none";
+    var railPitch=61;
+    if(rail&&rail.children&&rail.children.length>1){var pt=rail.children[1].offsetTop-rail.children[0].offsetTop;if(pt>0)railPitch=pt;}
+    /* 0.9.148: three whole season rows are visible at rest and the rest scroll
+       under them. The picture takes what is left, the description line gives way
+       before the picture or the title does, and the words can never reach the
+       footer because the panel is capped to the room under the picture. */
+    var rows=3;
+    var plot=panel?panel.querySelector(".plot"):null;
+    var hardFloor=300;
+    var railH=rail?rail.offsetHeight:0;
+    var railRows=Math.min(railH,rows*railPitch);
+    /* when the picture lives inside the words panel, the panel is stretched to
+       the page and its own box says nothing about how much the words need: the
+       words are measured from the first line under the picture to the last */
+    var wordsH=function(){
+      if(!inside)return (panel&&panel.offsetHeight)||0;
+      var kids=[],i2;
+      for(i2=0;i2<panel.children.length;i2++){if(panel.children[i2]!==ar)kids.push(panel.children[i2]);}
+      if(!kids.length)return 0;
+      var t0=kids[0].getBoundingClientRect().top,b0=kids[kids.length-1].getBoundingClientRect().bottom;
+      return Math.round(b0-t0);
+    };
+    var withRail=function(px){
+      if(rail)rail.style.maxHeight=px+"px";
+      var u=wordsH();
+      return {used:u,h:Math.round(Math.min(maxW/asp,contentH-14-u)),railPx:px};
+    };
+    var best=withRail(railRows);
+    if(best.h<hardFloor&&plot&&plot.style.display!=="none"){
+      plot.style.display="none";
+      best=withRail(railRows);
+    }
+    var h=Math.min(best.h,380),used=best.used;
+    if(h<hardFloor){
+      /* even without the description three rows do not fit under a picture at
+         its floor: the picture keeps its floor and the box shows whole rows */
+      h=hardFloor;
+      var panelH0=Math.max(0,used-(rail?rail.offsetHeight:0));
+      var n=Math.max(1,Math.floor((contentH-14-h-panelH0)/railPitch));
+      var b2=withRail(Math.min(railH,n*railPitch));
+      used=b2.used;
+    }
+    var w=Math.round(h*asp);
+    if(w>maxW){w=Math.round(maxW);h=Math.round(w/asp);}
+    ar.style.width=w+"px";ar.style.height=h+"px";
+    ar.style.flex="0 0 auto";
+    ar.style.alignSelf="center";
+    try{if(col){col.style.setProperty("--serpanel",used+"px");col.style.setProperty("--serposter",(h+14)+"px");}}catch(e){}
+    if(rail&&rail._bar)rail._bar();
+    if(panel)panel.style.maxHeight="";
+    try{window.__serfit={contentH:contentH,panelH0:Math.round(used-(rail?rail.offsetHeight:0)),railH:railH,railPitch:railPitch,railPx:rail?rail.style.maxHeight:"",used:used,h:h,w:w,plot:plot?getComputedStyle(plot).display:"-"};}catch(e){}
+  };
+function serSetArt(ar,u,wide,card){
   if(!u||!ar)return;
-  ar.style.backgroundImage='url("'+String(u).replace(/"/g,"%22")+'")';
+  var url='url("'+String(u).replace(/"/g,"%22")+'")';
+  ar.style.backgroundImage="";
   ar.className=String(ar.className||"").replace(/\s*(wide|noart)\b/g,"").replace(/\s+$/,"")+(wide?" wide":"");
   var ini=ar.querySelector(".artini");if(ini&&ini.parentNode)ini.parentNode.removeChild(ini);
+  /* 0.9.144 (his words: "put the poster without any frames as it is"): no plate,
+     no frame and no blurred copy behind the picture. The picture gets a box of
+     its own shape, as large as the room above the words allows, flush with the
+     start of the column, and the name and buttons follow straight under it. */
+  var bg0=ar.querySelector(".spbg");if(bg0&&bg0.parentNode)bg0.parentNode.removeChild(bg0);
+  var im=ar.querySelector(".spim");
+  if(!im){im=el("div","spim");ar.appendChild(im);}
+  im.style.backgroundImage=url;
+  im.setAttribute("data-u",String(u));
+  /* 0.9.145: the picture has a floor of its own and the season list gives way.
+     With six seasons the list used to take 366px of the column, which left the
+     picture a 75px strip: it is now capped at a quarter of the column and
+     scrolls, and the picture never goes below its floor however many seasons a
+     series has. The picture is centred in the column, as he asked. */
+  var fit=function(nw,nh){fitArtBox(ar,ar.nextElementSibling,nw,nh);};
+  var probe=new Image(),done=false;
+  var fail=function(){
+    if(done)return;done=true;
+    if(im.getAttribute("data-u")!==String(u))return;
+    if(im.parentNode)im.parentNode.removeChild(im);
+    ar.style.backgroundImage="";ar.style.height="";ar.style.width="";
+    ar.className=String(ar.className||"").replace(/\s*(wide|noart)\b/g,"").replace(/\s+$/,"")+" noart";
+    if(!ar.querySelector(".artini"))ar.appendChild(el("span","artini card",String(card||"")));
+  };
+  probe.onload=function(){
+    if(done)return;done=true;
+    if(im.getAttribute("data-u")!==String(u))return;
+    fit(probe.naturalWidth,probe.naturalHeight);
+    /* the words below can finish laying out a moment later: fit once more */
+    setTimeout(function(){if(ar.parentNode)fit(probe.naturalWidth,probe.naturalHeight);},600);
+  };
+  probe.onerror=fail;
+  probe.src=u;
+  setTimeout(fail,15000);
 }
 /* 0.9.94: a still that fails to load leaves a real placeholder instead of an
    empty block. Providers often list a still URL that 404s. */
@@ -711,18 +916,20 @@ function welcomeHome(c,needSource){
      read as a demo, which is what he saw and asked about. */
   if(!needSource){
     var lw=el("div","loadwrap");
-    var bar=el("div","loadbar");bar.appendChild(el("i","",""));
+    var bar=el("div","loadbar");var fill=el("i","","");fill.id="loadfill";bar.appendChild(fill);
     lw.appendChild(bar);
     var as1=null;try{as1=activeSource();}catch(e){}
     lw.appendChild(el("div","loadsrc",as1?(as1.name||"your provider"):"your provider"));
     info.appendChild(lw);
+    loadPPaint();
   }
   /* 0.9.129: after 45 seconds the loading line says what to check, instead of
      the same sentence for ever. */
   var metaTxt=needSource?"Add your own provider login or playlist to fill this screen with channels, movies and series."
     :(st.slow?"Still loading. A very large provider can take a few minutes. If this never finishes, check that the same login works on your phone, then close and open the app again.":"Fetching channels and artwork from your provider...");
   info.appendChild(el("div","meta",metaTxt));
-  if(needSource){var b=el("button","btn f primary","Add your source");b.onclick=function(){addDialog("xtream");};info.appendChild(b);if(!STORE_BUILD){var fb2=el("button","btn f","Watch free channels");fb2.onclick=function(){Store.setActive("free");loadSource(FREE_SRC);};info.appendChild(fb2);}}
+  if(needSource){var b=el("button","btn f primary",svcOK()?I18N.t("Sign in from your phone (QR)"):"Add your source");b.onclick=function(){if(svcOK())phoneDialog("login");else addDialog("xtream");};info.appendChild(b);
+    if(svcOK()){var bt=el("button","btn f","Type the details on the TV instead");bt.onclick=function(){addDialog("xtream");};info.appendChild(bt);}if(!STORE_BUILD){var fb2=el("button","btn f","Watch free channels");fb2.onclick=function(){Store.setActive("free");loadSource(FREE_SRC);};info.appendChild(fb2);}}
   h.appendChild(info);c.appendChild(h);
 }
 function infoReq(it){
@@ -2020,7 +2227,7 @@ function settingsPane0(sec,pane){
     pane.appendChild(el("h2","","Add account"));
     var c=setCard(pane,"Xtream login","Server, port, username and password from your provider.");
     sbtn(c,"Type on the TV",function(){addDialog("xtream");},"primary");
-    if(svcOK())sbtn(c,"Fill from phone (QR)",function(){phoneDialog();});
+    if(svcOK())sbtn(c,I18N.t("Sign in from your phone (QR)"),function(){phoneDialog("login");},"primary");
     var c2=setCard(pane,"Playlist link","An M3U link from your provider.");
     sbtn(c2,"Add playlist link",function(){addDialog("m3u");});
     if(svcOK())sbtn(c2,"Fill from phone (QR)",function(){phoneDialog("key",function(u){st.pendingUrl=u.trim();addDialog("m3u");},"Playlist link");});
@@ -3312,28 +3519,86 @@ function importDialog(pre){
   });
 }
 function selfNote(parent,r){if(r&&r.selfTest===false){parent.appendChild(el("p","note",I18N.t("Warning: the TV could not reach its own helper page (")+(r.selfWhy||"blocked")+I18N.t("). The phone will not reach it either. Type the details on the TV instead.")));}}
+/* 0.9.142: the QR sign-in. The TV shows a four digit code beside the QR and the
+   phone has to type it, so a photographed code is not enough: whoever pairs is
+   looking at this TV. The phone pastes the provider login, the TV tests it
+   against the provider, saves it and loads the library with no remote press. */
+function tvLabel(){
+  var p=Store.prefs(),l=p.tvLabel;
+  if(!l){var a="23456789ABCDEFGHJKLMNPQRSTUVWXYZ",t="";for(var i=0;i<4;i++)t+=a.charAt(Math.floor(Math.random()*a.length));l=t;Store.setPref("tvLabel",t);}
+  return "Mimo IPTV "+l;
+}
+function pairSignIn(d,pr,state){
+  var s;
+  if(d&&d.kind==="m3u")s={name:d.name||"My playlist",kind:"m3u",url:d.url};
+  else s={name:(d&&d.name)||"My provider",kind:"xtream",server:joinServer((d&&d.server)||"",""),user:(d&&d.user)||"",pass:(d&&d.pass)||""};
+  var report=function(ok,detail){
+    luna("phoneReport",{token:pr.token,code:pr.code,ok:ok?1:0,detail:String(detail||"").slice(0,280),channels:""},8000).catch(function(){});
+  };
+  var finish=function(ok,detail){
+    report(ok,detail);
+    if(!ok){if(state)state.textContent=detail||I18N.t("The provider did not accept that login.");return;}
+    Store.addSource(s);closeDialog();loadSource(s);
+  };
+  if(s.kind==="m3u"){finish(true,I18N.t("Playlist saved on the TV."));return;}
+  if(state)state.textContent=I18N.t("Testing the login with your provider...");
+  loadXtream(s,true).then(function(r){
+    if(r&&r.info){
+      var ui=r.info.user_info||{},bits=[];
+      if(ui.status)bits.push(I18N.t("Account status")+": "+ui.status);
+      if(ui.exp_date&&+ui.exp_date>0)bits.push(I18N.t("expires")+" "+fmtDate(ui.exp_date));
+      finish(true,bits.join(", ")||I18N.t("Signed in."));
+    }else finish(false,I18N.t("The provider did not accept that login."));
+  },function(e){finish(false,String((e&&e.message)||I18N.t("Login failed")).slice(0,200));});
+}
 function phoneDialog(mode,onkey,label){
   showDialog(function(d){
     d.classList.add("compact");
-    d.appendChild(el("h2","",mode==="key"?"Send "+(label||"text")+" from your phone":"Type from your phone"));
-    var box=el("div","phonebox");d.appendChild(box);
-    var msg=el("p","note","Starting...");box.appendChild(msg);
-    var cancel=btn(d,"Cancel",function(){closeDialog();});
+    var login=mode==="login";
+    if(login)d.classList.add("pairmode");
+    var wrap=d;
+    if(login){wrap=el("div","pairwrap","");d.appendChild(wrap);}
+    wrap.appendChild(el("h2","",login?I18N.t("Sign in from your phone"):(mode==="key"?"Send "+(label||"text")+" from your phone":"Type from your phone")));
+    var msg=el("p","note","Starting...");wrap.appendChild(msg);
+    var acts=el("div","pairacts","");
+    var cancel=btn(acts,"Cancel",function(){closeDialog();});
     if(!svcOK()){msg.textContent=I18N.t("This needs the Mimo helper service, which is not available in this install. Type the details here instead.");return;}
-    luna("phoneStart",{mode:mode||"",label:label||""},12000).then(function(r){
+    luna("phoneStart",{mode:login?"login":(mode||""),label:login?tvLabel():(label||"")},12000).then(function(r){
+      msg.textContent="";
+      var box=el("div","phonebox","");wrap.appendChild(box);wrap.appendChild(acts);
       var img=document.createElement("img");img.className="qr";
       try{var q=qrcode(0,"M");q.addData(r.url);q.make();img.src=q.createDataURL(8,16);}catch(e){}
-      box.textContent="";box.appendChild(img);selfNote(box,r);
-      var t=el("div","qrtext","");t.appendChild(el("p","","1. Connect your phone to the same Wi-Fi as this TV."));t.appendChild(el("p","","2. Scan the code (or open the address below)."));t.appendChild(el("p","",mode==="key"?"3. Paste it and press Send to TV.":"3. Fill in the form and press Send to TV."));t.appendChild(el("p","qrurl",r.url.replace(/\?t=.*/,"")+"  (private code in the QR)"));box.appendChild(t);
+      box.appendChild(img);
+      var right=el("div",login?"pairright":"qrtext","");box.appendChild(right);
+      var state=null;
+      if(login){
+        right.appendChild(el("p","pairtv",I18N.t("This TV")+": "+(r.tv||tvLabel())));
+        var cd=el("div","paircode",String(r.code||"").split("").join(" "));cd.setAttribute("dir","ltr");right.appendChild(cd);
+        [I18N.t("Scan the code with your phone camera."),I18N.t("Type the 4 digits shown here on your phone."),I18N.t("Paste the login your provider sent you. The TV signs in by itself.")].forEach(function(sx,i){
+          var p=el("p","pairstep","");p.appendChild(el("b","pnum",String(i+1)));p.appendChild(document.createTextNode(sx));right.appendChild(p);
+        });
+        var uu=el("p","pairurl",r.url.replace(/\?t=.*/,""));uu.setAttribute("dir","ltr");right.appendChild(uu);
+        right.appendChild(el("p","pairhint",I18N.t("(private code in the QR)")));
+        state=el("p","pairwait",I18N.t("Waiting for your phone..."));
+        right.appendChild(state);
+      }else{
+        right.appendChild(el("p","","1. Connect your phone to the same Wi-Fi as this TV."));
+        right.appendChild(el("p","","2. Scan the code (or open the address below)."));
+        right.appendChild(el("p","",mode==="key"?"3. Paste it and press Send to TV.":"3. Fill in the form and press Send to TV."));
+        right.appendChild(el("p","qrurl",r.url.replace(/\?t=.*/,"")+"  "+I18N.t("(private code in the QR)")));
+      }
+      selfNote(wrap,r);
       st.phoneTimer=setInterval(function(){
         luna("phonePoll",{token:r.token},8000).then(function(x){
+          if(x.locked){clearInterval(st.phoneTimer);st.phoneTimer=0;if(state)state.textContent=I18N.t("Pairing closed after five wrong codes. Open it again on the TV.");return;}
           if(x.expired){clearInterval(st.phoneTimer);st.phoneTimer=0;msg.textContent=I18N.t("Expired. Close and try again.");return;}
           if(!x.done)return;
           clearInterval(st.phoneTimer);st.phoneTimer=0;
+          if(login){pairSignIn(x.data,r,state);return;}
           if(mode==="key"){var got=(x.data&&x.data.key)||"";if(!got){msg.textContent=I18N.t("The phone sent an empty answer. Close this and try again.");return;}closeDialog();if(onkey)onkey(got);return;}
-          var dd=x.data,src={name:dd.name||"My provider",kind:"xtream",server:joinServer(dd.server,dd.port),user:dd.user,pass:dd.pass};
+          var dd=x.data,src={name:dd.name||I18N.t("My provider"),kind:"xtream",server:joinServer(dd.server,dd.port),user:dd.user,pass:dd.pass};
           closeDialog();st.pendingX=src;addDialog("xtream");
-        st.pollFail=0;}).catch(function(e){st.pollFail=(st.pollFail||0)+1;if(st.pollFail>=3){var pe=document.getElementById("phoneerr");if(!pe){pe=el("p","note","");pe.id="phoneerr";box.appendChild(pe);}pe.textContent=I18N.t("The helper on the TV is not answering (")+((e&&e.message)||"error")+"). Close this and try again.";}});
+        st.pollFail=0;}).catch(function(e){st.pollFail=(st.pollFail||0)+1;if(st.pollFail>=3){var pe=document.getElementById("phoneerr");if(!pe){pe=el("p","note","");pe.id="phoneerr";wrap.appendChild(pe);}pe.textContent=I18N.t("The helper on the TV is not answering (")+((e&&e.message)||"error")+"). Close this and try again.";}});
       },2000);
     },function(e){msg.textContent=SVCDEAD?I18N.t("Phone entry is not installed on this TV (its helper service is missing). Install the latest .ipk, or type the details on the TV."):I18N.t("Could not start: ")+((e&&e.message)||"helper failed")+". Type the details on the TV instead.";});
   });
@@ -3377,7 +3642,7 @@ function addDialog(kind,edit){
           else tmsg.textContent=I18N.t("No login reply. User \"")+t.user+"\" (upper/lower case matters), password "+t.pass.length+" chars. Press Save and load for the full list of what was tried.";
         },function(e){tmsg.textContent=String((e&&e.message)||"failed").slice(0,420);});
       });
-      if(svcOK())btn(row,"Fill from phone (QR)",function(){phoneDialog();});
+      if(svcOK())btn(row,I18N.t("Sign in from your phone (QR)"),function(){phoneDialog("login");});
     } else if(kind==="m3u"&&svcOK())btn(row,"Type link from phone (QR)",function(){phoneDialog("key",function(u){st.pendingUrl=u.trim();addDialog("m3u",edit);},"Playlist link");});
     btn(row,"Cancel",closeDialog);
     d.appendChild(row);
@@ -3561,7 +3826,7 @@ function epDurTxt(e){
   if(mm>=60){return Math.floor(mm/60)+"h "+(mm%60<10?"0":"")+(mm%60)+"m";}
   return mm+"m";
 }
-function seriesPage(it){
+function seriesPage(it,restore){
   hydrate(it);
   var src=activeSource();setStatus("Loading episodes...");
   fetchT(Parse.xtreamApi(src,"get_series_info","&series_id="+encodeURIComponent(it.seriesId))).then(function(r){return r.json();}).then(function(info){
@@ -3576,6 +3841,9 @@ function seriesPage(it){
     var started=!!(Store.progressOf(e0)&&Store.progressOf(e0).pos>10);
     var ini=(String(it.name||"").replace(/[^0-9A-Za-z\u0600-\u06FF]+/g," ").replace(/^\s+/,"").charAt(0)||"").toUpperCase();
     var curSeason=(seasons.indexOf(e0.season)>=0)?e0.season:(seasons[0]||1);
+    /* 0.9.152: coming back from an episode returns to this page, on the season
+       and at the offset he left it, instead of guessing another screen */
+    if(restore&&restore.season!=null&&seasons.indexOf(restore.season)>=0)curSeason=restore.season;
     var rowEls={},chipEls={},listBox=null,scap=null,moreS=null,paintMoreS=null;
     /* 0.9.110: rows without a still ask TMDB one at a time, in order, so a
        24-episode season does not fire 24 lookups at once. The series poster
@@ -3617,7 +3885,13 @@ function seriesPage(it){
       eps.forEach(function(e,i){
         if(e.season!==season)return;
         var pl0=langClean(e.plot);
-        var row=el("button","seprow f"+(i===contIdx?" nextup":"")+(pl0?"":" compact"));
+        /* 0.9.150: the row says how far into the episode he is, the same way the
+           list after Back does. The row keeps its fixed height: the bar sits on
+           the picture and the words share the line the length already uses. */
+        var pr0=Store.progressOf(e),w0=Store.watched(e)===true;
+        var f0=(pr0&&pr0.dur>0&&pr0.pos>0)?pr0.pos/pr0.dur:0;
+        var pct0=(f0>0.001)?Math.max(1,Math.min(100,Math.round(f0*100))):0;
+        var row=el("button","seprow f"+(i===contIdx?" nextup":"")+(pl0?"":" compact")+(w0?" seen":""));
         var th=el("div","septh");
         /* 0.9.110: a panel often sends no still for an episode. Showing the
            series poster beats a grey box with the season number in it, and the
@@ -3626,6 +3900,8 @@ function seriesPage(it){
         if(!e.thumb&&tmdbKey())stillQ.push({it:it,sn:e.season,ep:e.ep,th:th});
         /* 0.9.113: the number sits on the picture, as in the reference */
         th.appendChild(el("span","epbadge","S"+e.season+": E"+(e.ep<10?"0":"")+e.ep));
+        if(w0)th.appendChild(el("span","septick","\u2713"));
+        else if(pct0){var pb0=el("div","epbar2"),pi0=el("div","");pi0.style.width=pct0+"%";pb0.appendChild(pi0);th.appendChild(pb0);}
         row.appendChild(th);
         var tx=el("div","septx");
         var line=el("div","sepline");
@@ -3636,6 +3912,8 @@ function seriesPage(it){
            picture and a longer text, and keeps the ones without one compact
            under a plain "No description" line. */
         var durTxt=epDurTxt(e);
+        if(w0)durTxt=(durTxt?durTxt+" \u00B7 ":"")+I18N.t("Watched");
+        else if(pct0&&pr0)durTxt=(durTxt?durTxt+" \u00B7 ":"")+minsLabel({pos:pr0.pos,dur:pr0.dur},"");
         if(pl0){
           var pd=el("div","sepplot",pl0);pd.setAttribute("dir","auto");tx.appendChild(pd);
           if(durTxt)tx.appendChild(el("div","sepdl",durTxt));
@@ -3648,7 +3926,15 @@ function seriesPage(it){
           tx.appendChild(nl);
         }
         row.appendChild(tx);
-        row.onclick=function(){closeDialog();play(eps,i);};
+        row.onclick=function(){player.ret={series:it,fromSeries:true,season:curSeason,listTop:listBox?listBox.scrollTop:0,epId:e.id,eps:eps};closeDialog();play(eps,i);};
+        /* hold OK marks the episode watched or unwatched, here as well */
+        row._toggle=function(){
+          Store.setWatched(e,Store.watched(e)!==true);
+          var keep=e.season;
+          drawList(keep);
+          var again=rowEls[keep+"x"+e.ep];
+          if(again&&again.focus)try{again.focus({preventScroll:true});}catch(x){}
+        };
         rowEls[e.season+"x"+e.ep]=row;
         listBox.appendChild(row);
       });
@@ -3680,9 +3966,14 @@ function seriesPage(it){
          provider poster URL that 404s), the same TMDB then TVMaze lookup runs
          that already ran for a title with no poster at all. */
       var serFb=function(){
-        var tvmTry=function(){seriesPoster({name:it.name},function(u){if(u&&ar.parentNode)artChain(ar,[u],{initial:"",card:it.name});});};
+        /* 0.9.141: when the last lookup finds nothing either, the box gets the
+         title card instead of standing there empty. */
+      var tvmTry=function(){seriesPoster({name:it.name},function(u){
+        if(!ar.parentNode)return;
+        if(u)artChain(ar,[u],{initial:"",card:it.name,onArt:function(x){serSetArt(ar,x,false,it.name);}});
+        else artChain(ar,[],{initial:"",card:it.name});});};
         if(tmdbKey())tmdbLookup(it,function(m){
-          if(m&&m.poster&&ar.parentNode)artChain(ar,["https://image.tmdb.org/t/p/w500"+m.poster],{initial:"",card:it.name,onFail:tvmTry});
+          if(m&&m.poster&&ar.parentNode)artChain(ar,["https://image.tmdb.org/t/p/w500"+m.poster],{initial:"",card:it.name,onFail:tvmTry,onArt:function(x){serSetArt(ar,x,false,it.name);}});
           else tvmTry();
           if(m&&m.back&&!it.backdrop&&bg.parentNode)artChain(bg,["https://image.tmdb.org/t/p/w1280"+m.back],{initial:""});
         });
@@ -3702,7 +3993,7 @@ function seriesPage(it){
             if(done)return;done=true;
             var wide=((im.naturalWidth||1)/(im.naturalHeight||1))>1.25;
             var small=(im.naturalWidth||0)<420;
-            serSetArt(ar,u,wide);
+            serSetArt(ar,u,wide,it.name);
             left.className="serleft"+(wide?" wide":"");
             /* 0.9.134: a cover that is small is blown up to fill the column and
                reads as a blur whatever the styling does. When TMDB has the show,
@@ -3710,13 +4001,13 @@ function seriesPage(it){
             if(small&&!wide&&tmdbKey())tmdbLookup(it,function(m){
               if(!m||!m.poster||!ar.parentNode)return;
               var pu2="https://image.tmdb.org/t/p/w500"+m.poster,im3=new Image();
-              im3.onload=function(){if(ar.parentNode&&(im3.naturalWidth||0)>=(im.naturalWidth||0))serSetArt(ar,pu2,false);};
+              im3.onload=function(){if(ar.parentNode&&(im3.naturalWidth||0)>=(im.naturalWidth||0))serSetArt(ar,pu2,false,it.name);};
               im3.src=pu2;
             });
             if(wide&&tmdbKey())tmdbLookup(it,function(m){
               if(!m||!m.poster||!ar.parentNode)return;
               var pu="https://image.tmdb.org/t/p/w500"+m.poster,im2=new Image();
-              im2.onload=function(){if(ar.parentNode){serSetArt(ar,pu,false);left.className="serleft";}};
+              im2.onload=function(){if(ar.parentNode){serSetArt(ar,pu,false,it.name);left.className="serleft";}};
               im2.src=pu;
             });
           };
@@ -3757,8 +4048,11 @@ function seriesPage(it){
          reading "Sundefined:Eundefined". */
       var playB=null;
       if(eps.length){
-        playB=el("button","sbtn f primary","\u25B6  "+(started?I18N.t("Resume"):I18N.t("Play"))+"  S"+e0.season+":E"+(e0.ep<10?"0":"")+e0.ep);
-        playB.onclick=function(){closeDialog();play(eps,contIdx);};
+        /* 0.9.151: "Resume  S1:E01" was long enough to push More Like This onto a
+           second row and cost the column a row of height. Resume keeps the word
+           and drops the episode tag, so the three buttons stay on one row. */
+        playB=el("button","sbtn f primary","\u25B6  "+(started?I18N.t("Resume"):I18N.t("Play")+"  S"+e0.season+":E"+(e0.ep<10?"0":"")+e0.ep));
+        playB.onclick=function(){player.ret={series:it,fromSeries:true,season:curSeason,listTop:listBox?listBox.scrollTop:0,epId:(eps[contIdx]||{}).id,eps:eps};closeDialog();play(eps,contIdx);};
         btns.appendChild(playB);
       }
       var favB=el("button","sbtn f",Store.isFav(it)?"\u2665  "+I18N.t("In favourites"):"\u2661  "+I18N.t("My List"));
@@ -3781,6 +4075,12 @@ function seriesPage(it){
          season picked fills the wide cards beside it, and the cards carry the
          episode number on the picture the way the reference he sent does. */
       var rail=el("div","seprail");
+      /* 0.9.146: he scrolled the season list by accident and found four more
+         seasons nobody told him about. The list now shows a slice of the next
+         season and a "more seasons below" band, and the same band at the top
+         once it is scrolled. */
+      var railWrap=el("div","srailwrap"),railBar=el("div","srailbar",""),railThumb=el("i","","");
+      railBar.appendChild(railThumb);
       var sbox=el("div","sepbox");
       scap=el("div","sepcap","");
       seasons.forEach(function(sn){
@@ -3791,7 +4091,28 @@ function seriesPage(it){
         c.onclick=function(){curSeason=sn;drawChips();drawList(sn);};
         chipEls[sn]=c;rail.appendChild(c);
       });
-      panel.appendChild(rail);
+      /* 0.9.145: the rail is capped and scrolls, so a season reached with the
+         remote is scrolled into view instead of being focused out of sight. */
+      rail.addEventListener("focusin",function(e){
+        var t=e.target;if(!t||!t.scrollIntoView)return;
+        try{t.scrollIntoView({block:"nearest"});}catch(x){}
+      });
+      /* 0.9.147: he did not want a band across the list. The list carries a slim
+         scrollbar beside it instead, so it is obvious there is more and how far
+         down he is. The bar is only drawn when the seasons do not all fit. */
+      rail._bar=function(){
+        var ch=rail.clientHeight,total=rail.scrollHeight,over=total-ch;
+        if(over<=4){railBar.style.display="none";return;}
+        railBar.style.display="block";
+        var trackH=ch-4;
+        var th=Math.max(28,Math.round(trackH*(ch/total)));
+        var top=Math.round((trackH-th)*(rail.scrollTop/over));
+        railThumb.style.height=th+"px";
+        railThumb.style.top=top+"px";
+      };
+      rail.onscroll=function(){if(rail._bar)rail._bar();};
+      railWrap.appendChild(rail);railWrap.appendChild(railBar);
+      panel.appendChild(railWrap);
       sbox.appendChild(scap);
       listBox=el("div","seplist");sbox.appendChild(listBox);
       /* 0.9.113: a season longer than the frame says there is more below, the
@@ -3806,7 +4127,8 @@ function seriesPage(it){
       listBox.onscroll=function(){paintMoreS();};
       right.appendChild(sbox);
       drawList(curSeason);
-      d.appendChild(hintsBox([["OK","Play"],["Back",""]]));
+      if(restore&&restore.top&&listBox){listBox.scrollTop=restore.top;setTimeout(function(){if(listBox)listBox.scrollTop=restore.top;},60);}
+      d.appendChild(hintsBox([["OK","Play"],["Hold OK","Watched on/off"],["Back",""]]));
       setTimeout(function(){(playB||favB).focus({preventScroll:true});},30);
       d._fill=function(map){
         if(!map)return;
@@ -3825,7 +4147,7 @@ function seriesPage(it){
     }
   }).catch(function(e){try{console.error("epsfail",(e&&e.stack)||String(e));}catch(_){ }setStatus("Could not load episodes.");});
 }
-function episodesDialog(it,focusEp,fromDetail,season){
+function episodesDialog(it,focusEp,fromDetail,season,restoreTop){
   hydrate(it);
   var src=activeSource();setStatus("Loading episodes...");
   fetchT(Parse.xtreamApi(src,"get_series_info","&series_id="+encodeURIComponent(it.seriesId))).then(function(r){return r.json();}).then(function(info){
@@ -3856,17 +4178,21 @@ function episodesDialog(it,focusEp,fromDetail,season){
          when all fail, TMDB then TVMaze. It used to try only it.logo, which a
          saved or opened-from-Home title often lacks, so the column was empty. */
       var epsFb=function(){
-        var tv=function(){seriesPoster({name:it.name},function(u){if(u&&artP.parentNode)artChain(artP,[u],{initial:"",card:it.name});});};
-        if(tmdbKey())tmdbLookup(it,function(m){if(m&&m.poster&&artP.parentNode)artChain(artP,["https://image.tmdb.org/t/p/w500"+m.poster],{initial:"",card:it.name,onFail:tv});else tv();});
+        var tv=function(){seriesPoster({name:it.name},function(u){if(u&&artP.parentNode)artChain(artP,[u],{initial:"",card:it.name,onArt:epsFit});});};
+        if(tmdbKey())tmdbLookup(it,function(m){if(m&&m.poster&&artP.parentNode)artChain(artP,["https://image.tmdb.org/t/p/w500"+m.poster],{initial:"",card:it.name,onFail:tv,onArt:epsFit});else tv();});
         else tv();
       };
-      artChain(artP,[it.logo,it.backdrop,eps[0]&&eps[0].thumb],{initial:"",card:it.name,onFail:epsFb});
-      wrap.appendChild(artP);
+      /* 0.9.149: the picture is a box of its own on this page too, measured the
+         same way as on the show's page, instead of a plate stretched down the
+         whole column with the words over it. */
+      var epsFit=function(u){var im=new Image();im.onload=function(){fitArtBox(artP,rail,im.naturalWidth||1,im.naturalHeight||1);};im.onerror=function(){};im.src=u;};
       var bk2=el("button","serback f",(document.documentElement.dir==="rtl"||document.body.classList.contains("rtl")?"\u203A":"\u2039")+"  "+I18N.t("Back"));
       bk2.onclick=function(){var ev=document.createEvent("Event");ev.initEvent("keydown",true,true);ev.keyCode=Nav.KEY.BACK;ev.which=Nav.KEY.BACK;document.dispatchEvent(ev);};
       d.appendChild(bk2);
-      var rail=el("div","eprail"),mainC=el("div","epmain");
+      var rail=el("div","eprail serpanel"),mainC=el("div","epmain");
       wrap.appendChild(rail);wrap.appendChild(mainC);
+      rail.appendChild(artP);
+      artChain(artP,[it.logo,it.backdrop,eps[0]&&eps[0].thumb],{initial:"",card:it.name,onFail:epsFb,onArt:epsFit});
       var showBox=el("div","epshow");
       showBox.appendChild(el("div","eptitle2",it.name||""));
       rail.appendChild(showBox);
@@ -3880,7 +4206,21 @@ function episodesDialog(it,focusEp,fromDetail,season){
       acts.appendChild(favB);
       if(it._trailer){var trB=el("button","epact2 f","\u25B6  "+I18N.t("Trailer"));trB.onclick=function(){openTrailer(it);};acts.appendChild(trB);}
       rail.appendChild(acts);
-      var srows=el("div","epseasons");rail.appendChild(srows);
+      /* 0.9.149: three whole seasons visible, the rest scroll under them, with
+         the same bright scrollbar as the show's own page beside the list */
+      var srows=el("div","epseasons seprail");
+      var sWrap=el("div","srailwrap"),sBar=el("div","srailbar",""),sThumb=el("i","","");
+      sBar.appendChild(sThumb);sWrap.appendChild(srows);sWrap.appendChild(sBar);rail.appendChild(sWrap);
+      srows._bar=function(){
+        var ch=srows.clientHeight,total=srows.scrollHeight,over=total-ch;
+        if(over<=4){sBar.style.display="none";return;}
+        sBar.style.display="block";
+        var trackH=ch-4;
+        var th=Math.max(28,Math.round(trackH*(ch/total)));
+        var top=Math.round((trackH-th)*(srows.scrollTop/over));
+        sThumb.style.height=th+"px";sThumb.style.top=top+"px";
+      };
+      srows.onscroll=function(){if(srows._bar)srows._bar();};
       var cap=el("div","epcap","");mainC.appendChild(cap);
       /* 0.9.102: a quiet line that says how much of this season really carries a
          description in the page's language, so a half-filled list is visible
@@ -3963,11 +4303,27 @@ function episodesDialog(it,focusEp,fromDetail,season){
           if(i===focusIdx)focusEl=c;
           c._toggle=function(){Store.setWatched(e,!epState(e).w);var y=box.scrollTop,fi=i;focusIdx=fi;draw();box.scrollTop=y;var nb=box.querySelectorAll(".ep");for(var q=0;q<nb.length;q++){if(nb[q]._idx===fi){nb[q].focus({preventScroll:true});break;}}};
           c._idx=i;
-          c.onclick=function(){d._onBack=null;player.ret={series:it,epId:e.id,eps:eps};closeDialog();play(eps,i);};
+          c.onclick=function(){d._onBack=null;player.ret={series:it,epId:e.id,eps:eps,listTop:box.scrollTop,listSeason:cur};closeDialog();play(eps,i);};
           c.onfocus=function(){var q=box;while(q){if(q.scrollLeft)q.scrollLeft=0;q=q.parentNode;}var t=c.offsetTop,h=c.offsetHeight;if(t<box.scrollTop)box.scrollTop=t-6;else if(t+h>box.scrollTop+box.clientHeight)box.scrollTop=t+h-box.clientHeight+6;setTimeout(paintMore,80);};
           box.appendChild(c);
         });
-        if(focusEl){var tt=focusEl.offsetTop-6;box.scrollTop=Math.max(0,tt);}
+        /* 0.9.151: coming back from an episode used to park the list on the
+           episode he played, so the row above it showed as a clipped sliver and
+           the list was no longer where he left it. The list goes back to the
+           offset he had, and when there is no such offset the row he is on is
+           shown whole with a whole row above it. */
+        if(focusEl){
+          var tt;
+          if(restoreTop!=null){tt=restoreTop;restoreTop=null;}
+          else{var pv=focusEl.previousElementSibling;tt=focusEl.offsetTop-(pv?(pv.offsetHeight+10):0);}
+          box.scrollTop=Math.max(0,tt);
+          if(focusEl.offsetTop<box.scrollTop||focusEl.offsetTop+focusEl.offsetHeight>box.scrollTop+box.clientHeight){
+            var vis=null,k2=box.children;
+            for(var vi=0;vi<k2.length;vi++){var vv=k2[vi];
+              if(vv.offsetTop>=box.scrollTop&&vv.offsetTop+vv.offsetHeight<=box.scrollTop+box.clientHeight){vis=vv;break;}}
+            if(vis&&vis.focus)try{vis.focus({preventScroll:true});}catch(x){}
+          }
+        }
         /* TVMaze needs no key and already has the show's episode images on most
            devices; it fills the rows the provider left blank, before the poster. */
         lookupEpData(it.name,function(map){
@@ -4120,6 +4476,8 @@ function artChain(node,urls,opts){
     node.style.backgroundSize=sz;
     node.style.backgroundImage='url("'+u.replace(/"/g,"%22")+'")';
     var ini=node.querySelector(".artini");if(ini&&ini.parentNode)ini.parentNode.removeChild(ini);
+    /* 0.9.141: a caller that draws its own layers can take the picture here */
+    if(opts.onArt){try{opts.onArt(u);}catch(e){}}
   };
   var i=0,next=function(){
     if(i>=list.length){apply("");if(opts&&opts.onFail){try{opts.onFail();}catch(e){}}return;}
@@ -4683,6 +5041,11 @@ function play(items,idx){
      no next episode. The series is fetched in the background and attached. */
   if(items.length===1&&items[idx].type==="episode"&&items[idx].seriesId)seriesCtx(items[idx]);
   var it=items[idx],v=$("video");
+  /* 0.9.154: a channel or title started from a list (Live TV, a category, search
+     results, favourites, a Home row) used to leave no record of where it was
+     started, so Back fell through to Home. The page he is on is remembered here
+     unless the caller already named a page to come back to. */
+  if(!player.ret)player.ret={page:histSnap()};
   $("player").classList.remove("hidden");
   applyAspect();try{v.playbackRate=1;v.preload="auto";}catch(e){}
   player.live=(it.type==="live");
@@ -4763,7 +5126,12 @@ function saveProgress(){
   if(!it||player.live||!isFinite(v.duration)||v.duration<=0||v.currentTime<1)return;
   var pos=v.currentTime>v.duration-30?0:v.currentTime;
   Store.touch(it,pos,v.duration);
-  if(it.type==="series"||it.season||it.ep){if(v.currentTime>=v.duration*0.9||v.currentTime>v.duration-30){if(Store.watched(it)!==true)Store.setWatched(it,true);}}
+  if(it.type==="series"||it.season||it.ep){
+    if(v.currentTime>=v.duration*0.9||v.currentTime>v.duration-30){if(Store.watched(it)!==true)Store.setWatched(it,true);}
+    /* 0.9.150: watching a finished episode again takes its mark off once he is
+       a minute in, so a replay is not still sitting there as finished */
+    else if(Store.watched(it)===true&&v.currentTime>60)Store.setWatched(it,false);
+  }
 }
 function stopMedia(){clearInterval(player.wd);player.wd=0;clearInterval(player.stallT);player.stallT=0;player.stTok=(player.stTok||0)+1;player.stageNext=null;scrubEnd();stopAudio();hideAudioScreen();if(player)player.audio=false;var v=$("video");clearInterval(player.progT);try{saveProgress();}catch(e){}Tracks.end();closeTracks();if(player.hls){try{player.hls.destroy();}catch(e){}player.hls=null;}try{v.pause();}catch(e){}v.removeAttribute("src");try{v.load();}catch(e){}}
 /* ---------- 0.9.68: the stream picks itself up ----------
@@ -4838,15 +5206,50 @@ function closePlayer(){
      used to be redrawn first (refreshProgress) and the player was hidden at
      once, so the picture flashed Home and then jumped to the episode list. */
   var r=player.ret;player.ret=null,it0=player.items[player.idx]||{};
+  /* 0.9.152: an episode started from the show page goes back to the show page,
+     with the same season and the same list offset. It used to fall through to
+     the episode list page, which has its own row size, so the screen came back
+     looking like a different one. */
+  if(r&&r.fromSeries){
+    player.returning=true;
+    var done2=false;
+    var fin2=function(){if(done2)return;done2=true;clearInterval(iv2);clearTimeout(g2);$("player").classList.add("hidden");try{pumpImgs();}catch(e){}
+      /* a remote can send Back twice for one press; keep swallowing for a moment */
+      setTimeout(function(){player.returning=false;},700);};
+    var g2=setTimeout(function(){fin2();restoreFocus();},3000);
+    var iv2=setInterval(function(){var dl=$("dialog");if(dl&&!dl.classList.contains("hidden"))fin2();},25);
+    try{seriesPage(r.series,{season:r.season,top:r.listTop});}catch(e){fin2();restoreFocus();}
+    return;
+  }
+  /* 0.9.154: a movie played from its own page hid the player first and built the
+     page on the next tick, so Home showed in between and the movie page arrived
+     after it. The page is built under the last frame of the stream now and the
+     player is only hidden once that page is up. */
   if(r&&r.movie){
+    player.returning=true;
+    var done3=false;
+    var fin3=function(){if(done3)return;done3=true;clearInterval(iv3);clearTimeout(g3);$("player").classList.add("hidden");try{pumpImgs();}catch(e){}
+      setTimeout(function(){player.returning=false;},700);};
+    var g3=setTimeout(function(){fin3();restoreFocus();},3000);
+    var iv3=setInterval(function(){var dl=$("dialog");if(dl&&!dl.classList.contains("hidden"))fin3();},20);
+    try{showDetail(r.movie);}catch(e){fin3();restoreFocus();}
+    return;
+  }
+  /* 0.9.154: a channel or title started from a list goes back to that list, at
+     the same section and the same position, with the page drawn under the last
+     frame so Home is never seen in between. */
+  if(r&&r.page){
+    player.returning=true;
+    try{refreshProgress();}catch(e){}
+    try{histRestore(r.page);}catch(e){restoreFocus();}
     $("player").classList.add("hidden");try{pumpImgs();}catch(e){}
-    setTimeout(function(){try{showDetail(r.movie);}catch(e){restoreFocus();}},0);
+    setTimeout(function(){player.returning=false;},700);
     return;
   }
   var epsRet=null;
   if(r&&r.series&&r.eps){
     var cur=player.items[player.idx];
-    epsRet={series:r.series,epId:(cur&&cur.id)||r.epId,season:(cur&&cur.season)||0};
+    epsRet={series:r.series,epId:(cur&&cur.id)||r.epId,season:(cur&&cur.season)||0,listTop:r.listTop};
   }else{
     var as0=activeSource();
     if(it0&&it0.type==="episode"&&it0.seriesId&&as0&&as0.kind==="xtream"){
@@ -4856,11 +5259,13 @@ function closePlayer(){
   if(epsRet){
     /* the last frame of the episode stays on screen until the episode list is
        ready, so Home is never seen in between */
+    player.returning=true;
     var done=false;
-    var fin=function(){if(done)return;done=true;clearInterval(iv);clearTimeout(guard);$("player").classList.add("hidden");try{pumpImgs();}catch(e){}};
+    var fin=function(){if(done)return;done=true;clearInterval(iv);clearTimeout(guard);$("player").classList.add("hidden");try{pumpImgs();}catch(e){}
+      setTimeout(function(){player.returning=false;},700);};
     var guard=setTimeout(function(){fin();restoreFocus();},3000);
     var iv=setInterval(function(){var dl=$("dialog");if(dl&&!dl.classList.contains("hidden"))fin();},25);
-    try{episodesDialog(epsRet.series,epsRet.epId,false,epsRet.season);}catch(e){fin();restoreFocus();}
+    try{episodesDialog(epsRet.series,epsRet.epId,false,epsRet.season,epsRet.listTop);}catch(e){fin();restoreFocus();}
     return;
   }
   refreshProgress();$("player").classList.add("hidden");try{pumpImgs();}catch(e){}
@@ -5968,6 +6373,11 @@ function histRestore(h){
 }
 function backNav(){
   if(document.getElementById("trailerov")){closeTrailer();return true;}
+  /* 0.9.153: the on-screen Back arrow in the player called this straight away,
+     so it walked the page stack while the stream was still open and landed on
+     Home. Whatever brings Back here with a stream running now closes the player
+     first, which puts back the page he started the episode from. */
+  if(!$("player").classList.contains("hidden")){closePlayer();return true;}
   var od=document.querySelector(".dd .ddl");if(od&&od.parentNode&&od.parentNode._open){var bb0=od.parentNode.querySelector(".ddb");od.parentNode._open();if(bb0)bb0.focus({preventScroll:true});return true;}
   if(!$("dialog").classList.contains("hidden")){closeDialog();return true;}
   if(document.getElementById("multi")){closeMulti();return true;}
@@ -5982,6 +6392,9 @@ function backNav(){
 document.addEventListener("keydown",function(e){
   showBar();
   var k=e.keyCode;
+  /* 0.9.153: while a page is being rebuilt behind the last frame of the stream,
+     a second Back press or a held key must not walk on to Home */
+  if(player.returning&&(k===K.BACK||k===K.ESC||k===K.BKSP)){e.preventDefault();return;}
   if(document.getElementById("trailerov")){
     var tov=document.getElementById("trailerov");
     if(k===K.BACK||k===K.ESC||k===K.BKSP||k===K.STOP){e.preventDefault();closeTrailer();return;}
@@ -5995,7 +6408,7 @@ document.addEventListener("keydown",function(e){
   if(k===K.UP||k===K.DOWN){e.preventDefault();if(!rowsNav(k===K.UP?-1:1))Nav.move(k===K.UP?"up":"down");return;}
   if(k===K.ENTER){
     if(inInput)return;
-    if(a&&a.classList.contains("ep")&&a._toggle){e.preventDefault();if(e.repeat)return;held=false;holdT=setTimeout(function(){held=true;var x=document.activeElement;if(x&&x._toggle)x._toggle();},600);return;}
+    if(a&&(a.classList.contains("ep")||a.classList.contains("seprow"))&&a._toggle){e.preventDefault();if(e.repeat)return;held=false;holdT=setTimeout(function(){held=true;var x=document.activeElement;if(x&&x._toggle)x._toggle();},600);return;}
     if(a&&(a.classList.contains("card")||a.classList.contains("lrow2"))&&a._item){e.preventDefault();if(e.repeat)return;held=false;holdT=setTimeout(function(){held=true;var x=document.activeElement;if(x&&x.classList.contains("lrow2")&&x._item)liveRowOptions(x._item);else toggleFavOn(x);},600);return;}
     return;
   }
