@@ -2222,7 +2222,7 @@ function settingsPane0(sec,pane){
   } else if(sec==="language"){
     pane.appendChild(el("h2","",I18N.t("Language")));
     var cl2=setCard(pane,I18N.t("Language"),I18N.t("Interface language. English stays the fallback for anything not yet translated."));
-    cycle(cl2,I18N.t("Language"),[["en","English"],["ar","العربية"]],Store.prefs().lang||"en",function(v){Store.setPref("lang",v);I18N.apply();if(window.MimoClock)MimoClock.refresh();render();});
+    cycle(cl2,I18N.t("Language"),[["en","English"],["ar","العربية"],["fr","Français"]],Store.prefs().lang||"en",function(v){Store.setPref("lang",v);I18N.apply();if(window.MimoClock)MimoClock.refresh();render();});
   } else if(sec==="add"){
     pane.appendChild(el("h2","","Add account"));
     var c=setCard(pane,"Xtream login","Server, port, username and password from your provider.");
