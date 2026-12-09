@@ -4921,7 +4921,7 @@ function runStages(it,v){
     var s=stages[i];
     if(i>0){stageTeardown(v);osd(cleanName(it.name)+"   ("+I18N.t("Trying another way to open this channel...")+")",true);}
     if(s.mode==="hls"){
-      var h=new Hls();player.hls=h;
+      var h=new Hls();player.hls=h;player.qFix=-1;
       h.on(Hls.Events.ERROR,function(_,d){if(d&&d.fatal&&tok===player.stTok&&player.hls===h)next();});
       h.loadSource(s.url);h.attachMedia(v);
     } else {v.src=s.url;}
@@ -5066,7 +5066,7 @@ function play(items,idx){
   if(player.live&&!it.quran&&/^https?:/i.test(url))player.stages=liveStages(url,eng);
   if(player.stages){runStages(it,v);}
   else if(isHls&&eng!=="native"&&window.Hls&&Hls.isSupported()){
-    player.hls=new Hls();player.hls.loadSource(url);player.hls.attachMedia(v);
+    player.hls=new Hls();player.qFix=-1;player.hls.loadSource(url);player.hls.attachMedia(v);
     player.hls.on(Hls.Events.ERROR,function(_,d){
       if(!d.fatal)return;
       if(!player.fellBack&&player.hls){ // hls.js could not play it: try the TV's built-in player once
@@ -5152,7 +5152,7 @@ function vodReload(at,why){
   try{v.pause();v.removeAttribute("src");v.load();}catch(e){}
   var url=it.url,isHls=/\.m3u8(\?|$)/i.test(url),eng=Store.prefs().engine||"hlsjs";
   if(isHls&&eng!=="native"&&window.Hls&&Hls.isSupported()){
-    var h=new Hls();player.hls=h;h.loadSource(url);h.attachMedia(v);
+    var h=new Hls();player.hls=h;player.qFix=-1;h.loadSource(url);h.attachMedia(v);
     h.on(Hls.Events.ERROR,function(_,d){if(d&&d.fatal&&player.hls===h){player.hls=null;try{v.src=url;var q2=v.play();if(q2&&q2.catch)q2.catch(function(){});}catch(e){}}});
   } else v.src=url;
   Tracks.begin(v,player.hls,it,function(){if(!$("tracks").classList.contains("hidden"))renderTracks(true);});
@@ -5504,6 +5504,36 @@ function qualPaint(){
   },2000);
 })();
 function stopPhonePoll(){clearInterval(player.phoneT);player.phoneT=0;try{if(svcOK())luna("phoneStop",{},3000).catch(function(){});}catch(e){}}
+/* 0.9.156: the picture quality of an hls.js stream, chosen by hand from the
+   same menu that holds audio and subtitles. Auto is the default and what the
+   player did before. The entry only exists when the stream really carries more
+   than one quality, so a single-quality movie shows nothing new. */
+function qualityLevels(){try{return (player.hls&&player.hls.levels)||[];}catch(e){return [];}}
+function qualityName(lv,i){
+  lv=lv||{};var h=lv.height?Math.round(lv.height):0;
+  var nm=h?(h+"p"):("Level "+(i+1));
+  if(lv.bitrate)nm+="  ("+(lv.bitrate/1e6).toFixed(1)+" Mbps)";
+  return nm;
+}
+/* The choice is remembered on the player as well as handed to hls.js, because
+   hls.js reports the new currentLevel only after it has switched: the menu would
+   otherwise keep the tick on the old quality for a few seconds. */
+function qualityFixed(){return (typeof player.qFix==="number")?player.qFix:-1;}
+function qualityNow(){
+  var l=qualityLevels();if(l.length<2)return "";
+  var f=qualityFixed();
+  if(f>=0&&l[f])return qualityName(l[f],f);
+  return I18N.t("Automatic");
+}
+function setQuality(i){
+  var h=player.hls;if(!h||!h.levels)return;
+  player.qFix=i;
+  try{
+    if(i<0){h.nextLevel=-1;h.loadLevel=-1;}
+    else{h.nextLevel=i;h.loadLevel=i;h.currentLevel=i;}
+  }catch(e){}
+  setStatus(I18N.t("Picture quality")+": "+(i<0?I18N.t("Automatic"):qualityName(h.levels[i]||{},i)));
+}
 function renderPage(t,keep){
   if(tpage!=="phone"&&player.phoneT)stopPhonePoll();
   var a=document.activeElement,idx=keep?Array.prototype.indexOf.call(t.querySelectorAll(".f"),a):1;
@@ -5548,6 +5578,7 @@ function renderPage(t,keep){
     cyc("Sleep timer",SLEEPS.map(function(x){return [x,x==="ep"?"End of episode":(x?x+" minutes":"Off")];}),player.sleepM||0,function(x){setSleep(x==="ep"?"ep":+x);});
     if(sm)note("Playback stops in about "+sm+" min.");
     opt("Stream information",go("info"));
+    if(qualityLevels().length>1)opt(I18N.t("Picture quality")+":   "+qualityNow()+"   \u25BE",go("quality"));
   } else if(tpage==="sleep"){
     head("Sleep timer",CLOCK_SVG);
     note("The picture stops when the timer runs out.");
@@ -5609,6 +5640,19 @@ function renderPage(t,keep){
     var tl=Tracks.list();rows.push("Audio tracks: "+tl.audio.length+"   Subtitle tracks: "+tl.subs.length);
     rows.forEach(function(r){note(r);});
     opt("Refresh",function(){renderTracks(true);});
+  } else if(tpage==="quality"){
+    head(I18N.t("Picture quality"));
+    var ql=qualityLevels(),qh=player.hls;
+    if(ql.length<2){
+      note(I18N.t("This stream offers one quality only."));
+    } else {
+      var qcur=qualityFixed();
+      opt((qcur<0?"\u2713  ":"     ")+I18N.t("Auto (the player chooses)"),function(){setQuality(-1);renderTracks(false);});
+      ql.forEach(function(lv,i){
+        opt((qcur===i?"\u2713  ":"     ")+qualityName(lv,i),function(){setQuality(i);renderTracks(false);});
+      });
+      note(I18N.t("Auto follows your connection. A fixed quality keeps the picture there even if it starts to buffer."));
+    }
   } else if(tpage==="find"){
     findDefaults();
     head("Find subtitles");
