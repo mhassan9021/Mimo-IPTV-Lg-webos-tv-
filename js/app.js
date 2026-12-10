@@ -448,7 +448,7 @@ function applyPrefs(){
    step, so the fill is always moving and never claims a step that has not
    landed. The transform and the animation are cleared inline as well as in the
    stylesheet, so an old cached stylesheet cannot freeze the fill off screen. */
-var LOADP={done:0,total:0,at:0,timer:null,shown:0};
+var LOADP={done:0,total:0,at:0,timer:null,shown:0,end:0};
 function loadPCeil(){return LOADP.total>0?Math.min(100,LOADP.done/LOADP.total*100):0;}
 function loadPSet(el,pc){
   if(!el)return;
@@ -470,38 +470,44 @@ function loadPSet(el,pc){
     par.replaceChild(fresh,el);
   }
 }
+/* 0.9.161: the line walks on its own clock and only ever follows the real work,
+   it never jumps. A provider that answers in 200 ms used to fill the whole bar
+   in one paint, which reads as a broken line; now it climbs by a fixed step
+   every 100 ms and reaches the end only when the library is really in. */
+function loadPTarget(){
+  var step=LOADP.total>0?Math.min(100,(LOADP.done+1)/LOADP.total*100):0;
+  var creep=Math.min(92,4+(Date.now()-LOADP.at)/16);
+  var t=Math.max(4,step,creep);
+  if(LOADP.end)t=100;
+  return Math.min(100,t);
+}
 function loadPPaint(){
-  var ceil=loadPCeil(),next=LOADP.total>0?Math.min(100,(LOADP.done+1)/LOADP.total*100):0;
-  /* the fill starts at a visible 4% and walks from there, so the first seconds
-     of the wait move too instead of sitting under the floor */
-  var base=Math.max(4,ceil),pc=base;
-  var gap=next-base;
-  if(gap>0){
-    var cap=Math.min(gap-3,gap*0.85);
-    if(cap<0)cap=0;
-    var el=Math.max(0,Date.now()-LOADP.at);
-    pc=base+cap*(1-Math.exp(-el/12000));
-  }
-  if(pc>99)pc=99;
+  var t=loadPTarget();
+  var pc=LOADP.shown||0;
+  if(pc<t)pc=Math.min(t,pc+6);
+  if(pc>t)pc=t;
   if(pc<4)pc=4;
   LOADP.shown=pc;
   loadPSet(document.querySelector("#splash .sp-line i"),pc);
   loadPSet(document.getElementById("loadfill"),pc);
+  if(LOADP.end&&pc>=100){loadPStop();if(LOADP.cb){var f=LOADP.cb;LOADP.cb=null;f();}}
 }
 function loadPStart(total){
-  LOADP.done=0;LOADP.total=total||0;LOADP.at=Date.now();LOADP.shown=0;
+  LOADP.done=0;LOADP.total=total||0;LOADP.at=Date.now();LOADP.shown=0;LOADP.end=0;
   loadPPaint();
   if(LOADP.timer)clearInterval(LOADP.timer);
-  LOADP.timer=setInterval(loadPPaint,250);
+  LOADP.timer=setInterval(loadPPaint,100);
 }
-function loadPTick(){if(LOADP.total>0&&LOADP.done<LOADP.total)LOADP.done++;LOADP.at=Date.now();loadPPaint();}
+function loadPTick(){if(LOADP.total>0&&LOADP.done<LOADP.total)LOADP.done++;LOADP.at=Date.now();}
 function loadPStop(){if(LOADP.timer){clearInterval(LOADP.timer);LOADP.timer=null;}}
 function loadPDone(cb){
-  loadPStop();
   var sp=document.querySelector("#splash .sp-line i"),f=document.getElementById("loadfill");
-  if(!sp&&!f){cb();return;}
-  loadPSet(sp,100);loadPSet(f,100);
-  setTimeout(cb,200);
+  if(!sp&&!f){loadPStop();cb();return;}
+  LOADP.end=1;
+  if(!LOADP.timer){LOADP.timer=setInterval(loadPPaint,100);}
+  if(LOADP.shown>=100){loadPStop();loadPSet(sp,100);loadPSet(f,100);setTimeout(cb,150);return;}
+  LOADP.cb=function(){loadPSet(sp,100);loadPSet(f,100);setTimeout(cb,150);};
+  setTimeout(function(){if(LOADP.cb){var g=LOADP.cb;LOADP.cb=null;loadPStop();loadPSet(sp,100);loadPSet(f,100);g();}},1800);
 }
 var srcCache={};
 var diskTried={};
@@ -6802,10 +6808,14 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
 
 /* ---------- start ---------- */
 var splashAt=Date.now();
-function hideSplash(){var sp=$("splash");if(!sp||sp.classList.contains("out"))return;var w=Math.max(0,450-(Date.now()-splashAt));setTimeout(function(){sp.classList.add("out");sp.style.display="none";if(sp.parentNode)sp.parentNode.removeChild(sp);},w);}
+/* 0.9.161: the launch line must always be seen to run and to finish, so the
+   cover stays for a moment even when the library is already on the disk. */
+function splashFillEnd(){var sp=document.querySelector("#splash .sp-line i");if(sp){try{loadPSet(sp,100);}catch(e){}}}
+function hideSplash(){var sp=$("splash");if(!sp||sp.classList.contains("out"))return;var w=Math.max(0,1800-(Date.now()-splashAt));setTimeout(function(){sp.classList.add("out");sp.style.display="none";if(sp.parentNode)sp.parentNode.removeChild(sp);},w);}
 setTimeout(hideSplash,45000);
 function start(){
   render();
+  try{loadPStart(7);}catch(e){}
   var s=activeSource()||Store.sources()[0];
   if(s){Store.setActive(s.id);var lp=loadSource(s);
     /* 0.9.132: the splash is the app's own cover, not a waiting room for the
@@ -6819,7 +6829,7 @@ function start(){
     if(lp&&lp.then)lp.then(go,go);
     setTimeout(go,6000);
     var t=document.querySelector(".tab.on");if(t)t.focus({preventScroll:true});}
-  else{hideSplash();setStatus("Welcome. Press OK on Add your source.");setTimeout(function(){var b=document.querySelector("#content .hero .btn");if(b)b.focus({preventScroll:true});},50);}
+  else{splashFillEnd();hideSplash();setStatus("Welcome. Press OK on Add your source.");setTimeout(function(){var b=document.querySelector("#content .hero .btn");if(b)b.focus({preventScroll:true});},50);}
 }
 $("ccbtn").onclick=function(){openTracks();};
 $("c_rw").onclick=function(){seekBy(-10);};$("c_ff").onclick=function(){seekBy(10);};$("c_pp").onclick=togglePlay;

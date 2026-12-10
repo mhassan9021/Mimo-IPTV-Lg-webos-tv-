@@ -205,6 +205,12 @@ body.prayerpage #clock{display:none}
 .sp-name span{background:linear-gradient(90deg,#8d6bff,#33d6c5);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sp-tag{font-size:30px;color:#c4c8d8;margin-top:10px}
 .sp-load{font-size:22px;color:#868ca1}
+/* 0.9.161: the launch line. The app painted a bar that was not in the page, so
+   nothing ever moved on any set. The fill is a real element now and its width is
+   set by a timer, with a fresh node on each step, because this TV keeps the
+   first painted layer of the launch screen. */
+.sp-line{width:420px;height:6px;margin:16px auto 0;border-radius:4px;background:rgba(255,255,255,0.14);overflow:hidden}
+.sp-line i{display:block;height:100%;width:4%;border-radius:4px;background:linear-gradient(90deg,#4aa3ff,#8d6bff)}
 .sp-plat{display:flex;justify-content:center;align-items:center;margin-top:44px;opacity:0;animation:spf .9s ease .55s forwards}
 .sp-plat .pl{display:inline-flex;align-items:center;font-size:20px;color:#e2e5ef;background:rgba(255,255,255,0.085);
   border:1px solid rgba(255,255,255,0.17);border-radius:999px;padding:9px 18px 9px 14px;margin:0 5px}
