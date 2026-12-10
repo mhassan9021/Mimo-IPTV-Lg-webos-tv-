@@ -2417,7 +2417,7 @@ function settingsPane0(sec,pane){
     var shellNote="";
     if(/shell=windows/.test(q))shellNote=", Windows desktop build, hardware acceleration "+(/gpu=off/.test(q)?"off":"on");
     else if(/Electron/i.test(navigator.userAgent))shellNote=", desktop build";
-    var vl=el("p","ssub","Version "+(APP_CONFIG.version||"")+shellNote);
+    var vl=el("p","ssub","Version "+(APP_CONFIG.version||"")+(APP_CONFIG.build?"  \u00B7  "+APP_CONFIG.build:"")+shellNote);
     vl.style.fontWeight="700";c.appendChild(vl);
     c.appendChild(el("p","ssub","Developed by Mohamed A. Hassan"));
     var tv=el("p","ssub",I18N.t("Episode titles, plots and stills come from TVmaze (tvmaze.com) when your provider does not send them. TVmaze data is used under CC BY-SA and credited here."));
@@ -2805,6 +2805,15 @@ function openMulti(){
 function livePageC(c){
   if(!live._init){live._init=1;var lk=Store.prefs()["liveLast_"+Store.active()];if(lk&&live.cat==="all"&&!live.q)live.cat=lk;}
   var w=el("div","lcw");c.appendChild(w);
+  /* 0.9.158: this page is laid out inside the stage and never needs the page to
+     scroll. Something on a real LG still moved the whole page up while the
+     focus went down the channels, so the page is pinned here: any movement is
+     put back at once, whatever moved it. */
+  var pinTop=function(){var cc=$("content");if(cc&&cc.scrollTop)cc.scrollTop=0;try{if(window.scrollY||window.scrollX)window.scrollTo(0,0);}catch(e){}};
+  w.addEventListener("focusin",pinTop);
+  w.addEventListener("scroll",pinTop,true);
+  c.addEventListener("scroll",pinTop);
+  setTimeout(pinTop,0);setTimeout(pinTop,120);
   /* top tabs: Favourites / Channels / Guide / Events */
   var tabs=el("div","ltabs"),tabBtns=[];
   var tabMode=function(){return live.mode==="ch"?(live.cat==="fav"?"fav":"ch"):live.mode;};

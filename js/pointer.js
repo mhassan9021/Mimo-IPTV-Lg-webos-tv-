@@ -125,6 +125,9 @@ document.addEventListener("focusin",function(e){
   if(window.__ptrNavAt&&Date.now()-window.__ptrNavAt<600)return;
   var el=e.target;
   if(!el||el.nodeType!==1||!el.getBoundingClientRect)return;
+  /* 0.9.158: the Live TV page scrolls its own columns and must never drag the
+     page with it. */
+  if(el.closest&&el.closest(".lcw"))return;
   var n=el.parentNode;
   while(n&&n.nodeType===1&&n!==document.body){
     var cs=getComputedStyle(n);
