@@ -5003,6 +5003,7 @@ function altExtTry(){
 function reopenNow(){
   var its=player.items,ix=player.idx;
   if(!its||!its[ix])return false;
+  player.__reopenAt=Date.now();
   player.__reopening=1;
   try{play(its,ix);}finally{player.__reopening=0;}
   return true;
@@ -5029,6 +5030,24 @@ function vodLoadCheck(){
   if(player.vodReloads<3)vodReload(player.pendingSeek||player.lastPos||0,I18N.t("The stream stopped answering. Reconnecting..."));
   else osd(I18N.t("This episode is not answering yet. Press Back and open it again."),true);
 }
+/* 0.9.159: a set can ignore the play() issued in the same breath as an address
+   change, so a channel picked from the quality list came back paused with the
+   big play button on screen. While the app wants the picture running, ask the
+   element again until it is: after a quality change, and if opening a panel
+   left it paused. A pause the viewer asked for sets wantPlay off, so this never
+   fights the remote. */
+function wantKick(){
+  var v=$("video");
+  if(!v||!player.wantPlay||player.audio)return;
+  if(document.hidden)return;
+  var pl=$("player");if(!pl||pl.classList.contains("hidden"))return;
+  if(!v.paused)return;
+  try{var q=v.play();if(q&&q.catch)q.catch(function(){});}catch(e){}
+}
+function kickOn(){
+  clearInterval(player.kickT);
+  player.kickT=setInterval(wantKick,600);
+}
 function play(items,idx){
   if(idx<0||!items[idx])return;
   /* 0.9.89: a row the provider gave no stream id for used to be handed to the
@@ -5051,6 +5070,7 @@ function play(items,idx){
   /* 0.9.74: stop the old item while the player still points at it, so its own
      position is saved to it and not carried into the episode being opened. */
   stopMedia();
+  player.wantPlay=true;kickOn();
   closeEpPanel();closeMore();
   player.items=items;player.idx=idx;stopNextUp();
   /* 0.9.110: an episode opened on its own - from Continue watching, history or a
@@ -5155,7 +5175,7 @@ function saveProgress(){
     else if(Store.watched(it)===true&&v.currentTime>60)Store.setWatched(it,false);
   }
 }
-function stopMedia(){clearInterval(player.wd);player.wd=0;clearInterval(player.stallT);player.stallT=0;player.stTok=(player.stTok||0)+1;player.stageNext=null;scrubEnd();stopAudio();hideAudioScreen();if(player)player.audio=false;var v=$("video");clearInterval(player.progT);try{saveProgress();}catch(e){}Tracks.end();closeTracks();if(player.hls){try{player.hls.destroy();}catch(e){}player.hls=null;}try{v.pause();}catch(e){}v.removeAttribute("src");try{v.load();}catch(e){}}
+function stopMedia(){clearInterval(player.wd);player.wd=0;clearInterval(player.kickT);player.kickT=0;player.wantPlay=false;clearInterval(player.stallT);player.stallT=0;player.stTok=(player.stTok||0)+1;player.stageNext=null;scrubEnd();stopAudio();hideAudioScreen();if(player)player.audio=false;var v=$("video");clearInterval(player.progT);try{saveProgress();}catch(e){}Tracks.end();closeTracks();if(player.hls){try{player.hls.destroy();}catch(e){}player.hls=null;}try{v.pause();}catch(e){}v.removeAttribute("src");try{v.load();}catch(e){}}
 /* ---------- 0.9.68: the stream picks itself up ----------
    A provider closes an idle session, so coming back from a long pause left a
    dead picture and the only way out was to restart the app. The stream is now
@@ -5403,6 +5423,7 @@ function hideSleepWarn(){var box=$("sleepwarn");if(box){clearInterval(box._t);bo
 function sleepNow(){
   var v=$("video");clearTimeout(player.sleepT);clearTimeout(player.sleepWarnT);hideSleepWarn();
   player.sleepAt=0;player.sleepM=0;
+  player.wantPlay=false;
   try{if(v){v.pause();}}catch(e){}
   closePlayer();
   st.tab="home";st.view="rows";try{render();}catch(e){}
@@ -6074,11 +6095,14 @@ function showCtl(focusId){
    put it back, so the bar stayed on screen until another key came. */
 function ctlArm(){if(!ctl.vis)return;clearTimeout(ctl.t);var va=$("video");if(va.paused||scrub.on)return;ctl.t=setTimeout(hideCtl,5000);}
 function hideCtl(){if(scrub.on)scrubCancel();if(!$("video").paused)fadeOsd();ctl.vis=false;clearInterval(ctl.tick);clearTimeout(ctl.t);$("ctl").classList.add("hidden");var pt0=$("ptitle");if(pt0)pt0.style.display="none";var pl1=$("player");if(pl1)pl1.classList.remove("ctl-on");if(document.activeElement&&document.activeElement.blur&&$("ctl").contains(document.activeElement))document.activeElement.blur();}
-function togglePlay(){var v=$("video");if(v.paused)v.play();else v.pause();updateCtl();}
+function togglePlay(){var v=$("video");if(v.paused){player.wantPlay=true;v.play();}else{player.wantPlay=false;v.pause();}updateCtl();}
 (function(){var b=document.getElementById("c_big");if(b)b.onclick=function(){togglePlay();showCtl();};})();
 function ctlKey(k){
   var v=$("video"),cur=document.activeElement,ids=["c_back","ch_audio","ch_subs","ch_next","c_pp","c_seek","c_st","c_pv","c_nx"].filter(function(i){var e=$(i);return e&&getComputedStyle(e).display!=="none";});
   clearTimeout(ctl.t);if(!v.paused&&!scrub.on)ctl.t=setTimeout(hideCtl,5000);
+  /* 0.9.159: a stream that was just reopened must not be paused by the same
+     press that closed the quality list. */
+  if(k===K.ENTER&&player.__reopenAt&&Date.now()-player.__reopenAt<900)return true;
   if(k===K.PLAY||k===K.PAUSE){togglePlay();return true;}
   if(k===K.RW){seekBy(-10);osd(fmt($("video").currentTime)+" / "+fmt($("video").duration));return true;}if(k===K.FF){seekBy(10);osd(fmt($("video").currentTime)+" / "+fmt($("video").duration));return true;}
   var onSeek=cur&&cur.id==="c_seek";
