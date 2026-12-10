@@ -5444,6 +5444,14 @@ function trackText(r,i,kind){
 (function(){var tp=document.getElementById("tracks");if(tp)tp.addEventListener("focusin",function(e){var f=e.target;if(!f||f.tagName==="INPUT")return;var tt=f.offsetTop,h=f.offsetHeight;if(tt<tp.scrollTop+40)tp.scrollTop=Math.max(0,tt-60);else if(tt+h>tp.scrollTop+tp.clientHeight-40)tp.scrollTop=tt+h-tp.clientHeight+60;});})();
 var pickS=null,tpage="tracks",tstack=[],FIND_LANGS=["ar","en","fr","es","tr","de","it","pt","ru","fa","he","ur","hi","id","ms","nl","pl","sv","el","ro","zh","ja","ko","th","vi","cs","hu","bg","sr","hr","da","fi","no","uk","ku","bn"];
 var ASPECTS=[["fit","Fit (original shape)"],["fill","Fill screen (crop the edges)"],["stretch","Stretch to screen"],["zoom","Zoom 125%"],["4:3","Force 4:3"]];
+/* 0.9.164: short names for the "same as ..." reasons, and one helper that says
+   which options cannot change the picture for the stream that is playing. */
+var ASPECT_SHORT={fit:"Fit",fill:"Fill",stretch:"Stretch",zoom:"Zoom 125%"};ASPECT_SHORT["4:3"]="Force 4:3";
+function aspectSame(k){
+  var cur=aspectBox(aspectKey()),bx=aspectBox(k);
+  return bx.w===cur.w&&bx.h===cur.h;
+}
+function aspectCurName(){return ASPECT_SHORT[aspectKey()]||"";}
 var SPEEDS=[0.5,0.75,1,1.25,1.5,2],SLEEPS=[0,15,30,45,60,90,120,"ep"];
 var findS={lang:"",q:"",results:null,msg:"",busy:false,key:""};
 function subEnv(){
@@ -5883,18 +5891,14 @@ function renderPage(t,keep){
   } else if(tpage==="aspect"){
     head("Aspect ratio");
     note("Pick how the picture fills the screen. It applies the moment you choose.");
-    var ak=aspectKey(),cur=aspectBox(ak),curName="";
-    var SHORT={fit:"Fit",fill:"Fill",stretch:"Stretch",zoom:"Zoom 125%"};
-    SHORT["4:3"]="Force 4:3";
-    ASPECTS.forEach(function(r){if(String(r[0])===String(ak))curName=SHORT[r[0]]||r[1];});
+    var ak=aspectKey(),cur=aspectBox(ak),curName=aspectCurName();
     ASPECTS.forEach(function(r){
       var on=String(r[0])===String(ak);
-      var bx=aspectBox(r[0]);
       /* 0.9.164: an option that would produce exactly the box already on screen
          cannot change anything for this stream, so it says so instead of looking
          broken. The option in use is never greyed, and every row still takes the
          focus, so nothing is skipped or stuck. */
-      var same=!on&&bx.w===cur.w&&bx.h===cur.h;
+      var same=!on&&aspectSame(r[0]);
       var label=(on?"\u2713  ":"     ")+r[1]+(same?("   \u2014  "+I18N.t("same as ")+curName+I18N.t(" for this stream")):"");
       opt(label,function(){Store.setPref("aspect",aspectPref(r[0]));applyAspect();osd(I18N.t("Aspect ratio")+": "+r[1]);renderTracks(false);},on,same);
     });
@@ -6063,12 +6067,21 @@ function tracksBack(){
   closeTracks();
 }
 function closeTracks(){tpage="tracks";tstack=[];if(player.phoneT)stopPhonePoll();var t=$("tracks");if(t&&!t.classList.contains("hidden")){t.classList.add("hidden");t.textContent="";}}
+/* 0.9.164: the player menus are placed from their own measured height instead of
+   a CSS transform, so a set that ignores transforms still gets them centred. */
+function centrePanel(el0){
+  if(!el0)return;
+  var h=el0.offsetHeight||0;
+  if(!h)return;
+  el0.style.top=Math.max(0,Math.round((1080-h)/2))+"px";
+}
 function openTracks(page){var t=$("tracks");tstack=[];tpage=(typeof page==="string")?page:"tracks";t.classList.remove("hidden");renderTracks(false);}
-function renderTracks(keep){
+function renderTracks(keep){return renderTracks0(keep);}
+function renderTracks0(keep){
   window.__navTok=(window.__navTok||0)+1;
   var t=$("tracks"),a=document.activeElement;
   if(keep&&a&&a.tagName==="INPUT")return;
-  if(tpage!=="tracks"){renderPage(t,keep);return;}
+  if(tpage!=="tracks"){renderPage(t,keep);centrePanel(t);return;}
   var idx=keep?Array.prototype.indexOf.call(t.querySelectorAll(".f"),a):1;
   t.textContent="";
   tracksHead(t,"Audio and subtitles");
@@ -6106,6 +6119,7 @@ function renderTracks(keep){
   var bk=el("button","opt f","Back");bk.onclick=function(){closeTracks();};t.appendChild(bk);
   t.appendChild(el("div","note","Your audio and subtitle language choice is remembered for next time. Back closes this panel."));
   var fs=t.querySelectorAll(".f"),f=fs[Math.max(0,Math.min(idx,fs.length-1))];if(f)f.focus({preventScroll:true});
+  centrePanel(t);
 }
 /* ---- seeking with the remote: the bar takes focus, Left/Right move a seek cursor in growing steps, digits type an exact time, OK jumps, Back or leaving the bar cancels without seeking ---- */
 var scrub={on:false,t:0,streak:0,last:0,dir:0,step:10,typed:""};
@@ -6530,10 +6544,12 @@ function renderMore(){
   box.appendChild(el("div","mtitle",(it.show||cleanName(it.name)||"")+yr));
   if(mmP.page==="main"){
     mmHead(box,I18N.t("Picture"));
-    var ak=aspectKey();
+    var ak=aspectKey(),cn=aspectCurName();
     ASPECTS.forEach(function(r){
       var on=String(r[0])===String(ak);
-      mmRow(box,I18N.t(r[1]),"",function(){Store.setPref("aspect",aspectPref(r[0]));applyAspect();renderMore();},on);
+      var same=!on&&aspectSame(r[0]);
+      var row=mmRow(box,I18N.t(r[1]),same?(I18N.t("same as ")+cn):"",function(){Store.setPref("aspect",aspectPref(r[0]));applyAspect();renderMore();},on);
+      if(same)row.className+=" dim";
     });
     mmHead(box,I18N.t("More"));
     mmRow(box,I18N.t("Subtitle style"),subStyleTxt(),function(){closeMore();openTracks("style");});
