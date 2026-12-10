@@ -2494,7 +2494,7 @@ function lazyPage(c,src,tab,then){
     if(st.tab===tab)render();
   });
 }
-function render(){live.key=null;return render0();}
+function render(){return render0();}
 function render0(){
   window.__navTok=(window.__navTok||0)+1;
   I18N.apply();
@@ -2513,7 +2513,7 @@ function render0(){
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){b.classList.toggle("on",b.dataset.tab===st.tab||(b.dataset.tab==="sources"&&st.tab==="settings"));});
   try{updBack();var nbk=document.getElementById("navback");if(nbk){var bl=document.getElementById("navbacklab");if(bl)bl.textContent=I18N.t("Back");if(!nbk._wired){nbk._wired=1;nbk.onclick=function(){backNav();};}}}catch(e){}
   var nfb=document.getElementById("navfs");if(nfb){var onfs=!!(document.fullscreenElement||document.webkitFullscreenElement);var fl=onfs?I18N.t("Exit fullscreen"):I18N.t("Fullscreen");nfb.setAttribute("aria-label",fl);nfb.title=fl;}
-  var c=$("content");c.textContent="";c.scrollTop=0;
+  var c=$("content");c.textContent="";c.scrollTop=0;c.classList.remove("nofx");
   var t=st.tab;
   if(t==="matches"){if(window.Matches)window.Matches.page(c);else lazyPage(c,"js/matches.js","matches");return;}
   if(t==="quran"){if(window.Quran)window.Quran.page(c);else lazyPage(c,"js/quran-data.js","quran","js/quran.js");return;}
@@ -2825,18 +2825,15 @@ function openMulti(){
   MS.tiles[0].pick.focus({preventScroll:true});
 }
 function livePageC(c){
-  live.key=null;
   if(!live._init){live._init=1;var lk=Store.prefs()["liveLast_"+Store.active()];if(lk&&live.cat==="all"&&!live.q)live.cat=lk;}
   var w=el("div","lcw");c.appendChild(w);
-  /* 0.9.158: this page is laid out inside the stage and never needs the page to
-     scroll. Something on a real LG still moved the whole page up while the
-     focus went down the channels, so the page is pinned here: any movement is
-     put back at once, whatever moved it. */
-  var pinTop=function(){var cc=$("content");if(cc&&cc.scrollTop)cc.scrollTop=0;try{if(window.scrollY||window.scrollX)window.scrollTo(0,0);}catch(e){}};
-  w.addEventListener("focusin",pinTop);
-  w.addEventListener("scroll",pinTop,true);
-  c.addEventListener("scroll",pinTop);
-  setTimeout(pinTop,0);setTimeout(pinTop,120);
+  /* 0.9.163: the page jump came from the page itself being the nearest
+     scrollable ancestor of a row. 0.9.158 pinned the page back to 0 after the
+     fact, which on his set stopped the columns from moving as well. This page is
+     laid out inside the stage and never needs the page to scroll, so the page
+     container simply cannot scroll while it is shown: the columns are the only
+     things that move. The class is cleared on every other render. */
+  var cc0=$("content");if(cc0)cc0.classList.add("nofx");
   /* top tabs: Favourites / Channels / Guide / Events */
   var tabs=el("div","ltabs"),tabBtns=[];
   var tabMode=function(){return live.mode==="ch"?(live.cat==="fav"?"fav":"ch"):live.mode;};
@@ -2936,87 +2933,64 @@ function livePageC(c){
   sClear.onclick=function(){si.value="";live.q="";live.shown=60;fillList();si.focus({preventScroll:true});};
   var mng=el("button","btn f lcs","Manage / find categories");mng.onclick=function(){rememberFocus();liveCatDialog();};colA.appendChild(mng);
   var catBtns=[];
-  var scrollInto=function(box,t){var top=t.offsetTop,h=t.offsetHeight;if(top<box.scrollTop+6)box.scrollTop=Math.max(0,top-6);else if(top+h>box.scrollTop+box.clientHeight-6)box.scrollTop=top+h-box.clientHeight+60;};
-  /* 0.9.160: both columns are drawn as a moving window of the rows that fit,
-     instead of a tall list that is scrolled. On a real LG the page pin stopped
-     the page from moving (good) but the columns did not move either, so nothing
-     past the first screen could be reached. The window now moves with the focus,
-     so the rows change without any scrolling at all. */
-  var catTop=function(){return Math.max(0,live.catTop||0);};
-  var catPer=function(){
-    var used=(sWrap.offsetHeight||0)+(mng.offsetHeight||0)+20;
-    return Math.max(3,Math.floor(((colA.clientHeight||880)-used)/70));
+  /* 0.9.163: both columns are ordinary scroll containers again and are drawn
+     whole. The moving-window rows of 0.9.160/161 passed in emulation and failed
+     on his set, where nothing moved at all, so the list is no longer rebuilt to
+     follow the focus: the container itself scrolls, moved by setting scrollTop
+     straight from the row's rectangle. No scrollIntoView anywhere. */
+  var scrollInto=function(box,t){
+    if(!box||!t)return;
+    var r,b;
+    try{r=t.getBoundingClientRect();b=box.getBoundingClientRect();}catch(e){return;}
+    if(!r.height||!b.height)return;
+    var pad=8;
+    if(r.top<b.top+pad)box.scrollTop=Math.max(0,box.scrollTop-(b.top+pad-r.top));
+    else if(r.bottom>b.bottom-pad)box.scrollTop=box.scrollTop+(r.bottom-b.bottom+pad);
   };
   var drawCats=function(){
     catBtns.forEach(function(b){if(b.parentNode)b.parentNode.removeChild(b);});catBtns=[];
-    var per=catPer(),top=Math.min(catTop(),Math.max(0,cats.length-per)),end=Math.min(cats.length,top+per);
-    live.catTop=top;
-    for(var i=top;i<end;i++)(function(x){
+    cats.forEach(function(x){
       var b=el("button","lcat f"+(x.k===live.cat?" on":""));b.appendChild(el("span","lcn",x.name));b.appendChild(el("span","lcc",String(x.n)));
-      b.onclick=function(){live.cat=x.k;live.mode="ch";live.shown=60;live.top=0;Store.setPref("liveLast_"+Store.active(),x.k);catBtns.forEach(function(y){y.classList.remove("on");});b.classList.add("on");tabBtns.forEach(function(y,i2){y.classList.toggle("on",i2===1);});fillList();var f=colB.querySelector(".lrow2");if(f)f.focus({preventScroll:true});};
+      b.onclick=function(){live.cat=x.k;live.mode="ch";live.shown=60;Store.setPref("liveLast_"+Store.active(),x.k);catBtns.forEach(function(y){y.classList.remove("on");});b.classList.add("on");tabBtns.forEach(function(y,i2){y.classList.toggle("on",i2===1);});fillList();var f=colB.querySelector(".lrow2");if(f)f.focus({preventScroll:true});};
       colA.appendChild(b);catBtns.push(b);
-    })(cats[i]);
+    });
   };
   drawCats();
   var jump=function(n){
     var i=catBtns.indexOf(document.activeElement);if(i<0)return;
-    var per=catBtns.length,j=i+n;
-    if(j>=per&&catTop()+per<cats.length){live.catTop=catTop()+per;drawCats();var b1=catBtns[Math.min(per-1,n)];if(b1)b1.focus({preventScroll:true});return;}
-    if(j<0&&catTop()>0){live.catTop=Math.max(0,catTop()-per);drawCats();var b2=catBtns[0];if(b2)b2.focus({preventScroll:true});return;}
-    j=Math.max(0,Math.min(per-1,j));if(catBtns[j])catBtns[j].focus({preventScroll:true});
+    var j=Math.max(0,Math.min(catBtns.length-1,i+n));
+    if(catBtns[j])catBtns[j].focus({preventScroll:true});
   };
+  colA.addEventListener("focusin",function(e){var t=e.target;if(t&&t.classList&&t.classList.contains("lcat"))scrollInto(colA,t);});
   colA.addEventListener("keydown",function(e){
     var k=e.keyCode;
-    if(k===40||k===38){
-      var i=catBtns.indexOf(document.activeElement);
-      if(i>=0){
-        if(k===40&&i===catBtns.length-1&&catTop()+catBtns.length<cats.length){
-          e.preventDefault();e.stopPropagation();live.catTop=catTop()+1;drawCats();
-          var b1=catBtns[catBtns.length-1];if(b1)b1.focus({preventScroll:true});return;
-        }
-        if(k===38&&i===0&&catTop()>0){
-          e.preventDefault();e.stopPropagation();live.catTop=catTop()-1;drawCats();
-          var b2=catBtns[0];if(b2)b2.focus({preventScroll:true});return;
-        }
-      }
-    }
     if(k===33||k===427){e.preventDefault();e.stopPropagation();jump(-8);}else if(k===34||k===428){e.preventDefault();e.stopPropagation();jump(8);}
   },true);
   var wl=0;colA.addEventListener("wheel",function(e){e.preventDefault();e.stopPropagation();var n=Date.now();if(n-wl<50)return;wl=n;jump(e.deltaY>0?3:-3);},{passive:false,capture:true});
   var title=el("div","lctitle","");
   var list=el("div","lclist");
   colB.appendChild(title);colB.appendChild(list);
-  colB.addEventListener("focusin",function(e){var t=e.target;if(t._item){showPv(t._item);scrollInto(list,t);}else if(t._it){showPv(t._it);scrollInto(list,t);}});
-  /* 0.9.160: the channel list moves its window with the focus, so Down past the
-     last drawn row brings the next row in instead of asking the list to scroll.
-     The press is taken here, before the page's own arrow-key movement, or the
-     focus would walk out of the list instead of bringing the next rows in. */
-  var listTop=function(){return Math.max(0,live.top||0);};
-  var focusRow=function(j){var rows=list.querySelectorAll(".lrow2");var b=rows[j];if(b)b.focus({preventScroll:true});};
-  live.key=function(k){
-    var cur=document.activeElement,z;
-    var rows=[].slice.call(list.querySelectorAll(".lrow2"));
-    var i=-1;
-    if(rows.length){
-      i=rows.indexOf(cur);
-      if(i<0&&cur&&cur._it){for(z=0;z<rows.length;z++){if(rows[z]._item===cur._it){i=z;break;}}}
-    }
-    if(i>=0){
-      var items=liveItems(),per=rows.length,top=listTop(),j=i+(k===K.DOWN?1:-1);
-      if(j>=0&&j<per){var b=rows[j];if(b){b.focus({preventScroll:true});return true;}}
-      if(j>=per&&top+per<items.length){live.top=top+1;fillList();focusRow(per-1);return true;}
-      if(j<0&&top>0){live.top=top-1;fillList();focusRow(0);return true;}
-      return false;
-    }
-    var ci=catBtns.indexOf(cur);
-    if(ci>=0){
-      var j2=ci+(k===K.DOWN?1:-1);
-      if(j2>=0&&j2<catBtns.length){catBtns[j2].focus({preventScroll:true});return true;}
-      if(j2>=catBtns.length&&catTop()+catBtns.length<cats.length){live.catTop=catTop()+1;drawCats();var b1=catBtns[catBtns.length-1];if(b1)b1.focus({preventScroll:true});return true;}
-      if(j2<0&&catTop()>0){live.catTop=catTop()-1;drawCats();var b2=catBtns[0];if(b2)b2.focus({preventScroll:true});return true;}
-      return false;
-    }
-    return false;
+  var rowsOf=function(){return [].slice.call(list.querySelectorAll(".lrow2"));};
+  colB.addEventListener("focusin",function(e){
+    var t=e.target;
+    if(t._item||t._it){showPv(t._item||t._it);scrollInto(list,t);}
+    if(t._item)growNear(t);
+  });
+  /* 0.9.163: the list is drawn in pages of 60 rows so a 5,000 channel provider
+     does not build 5,000 buttons, but walking down to the end of what is drawn
+     brings the next page in without touching the row that has the focus. */
+  var growNear=function(t){
+    var rows=rowsOf(),i=rows.indexOf(t);
+    if(i<0||i<rows.length-6)return;
+    growList();
+  };
+  var growList=function(){
+    var items=liveItems(),have=rowsOf().length;
+    if(have>=items.length)return;
+    var to=Math.min(items.length,have+60);
+    live.shown=to;
+    drawRows(items,have,to);
+    syncMore(items);
   };
   var guideChain=function(rows){
     var src=activeSource();if(!src||src.kind!=="xtream")return;
@@ -3033,33 +3007,54 @@ function livePageC(c){
     };
     step();
   };
+  var drawRows=function(items,a,to){
+    for(var i=a;i<to;i++)(function(it,idx){
+      var rb=el("button","lrow2 f"+(pvP.it===it?" on2":""));
+      rb.appendChild(el("div","lnum",String(idx+1)));
+      var lg=el("div","lg2",initials(it.name));rb.appendChild(lg);
+      var tx=el("div","lt2");tx.appendChild(el("div","ln2",it.name||""));var sub=el("div","lc2",it.cat||"");tx.appendChild(sub);rb.appendChild(tx);
+      var bars=el("div","lbars");bars.appendChild(el("i"));bars.appendChild(el("i"));bars.appendChild(el("i"));rb.appendChild(bars);
+      rb._item=it;
+      if(it.logo){var im=document.createElement("img");im.alt="";im.onload=function(){lg.textContent="";lg.appendChild(im);};im.src=it.logo;}
+      rb.onclick=function(){rememberFocus();openItem(it,liveItems());};
+      list.appendChild(rb);
+      var hb=el("button","lfav f"+(Store.isFav(it)?" on":""),Store.isFav(it)?"\u2665":"\u2661");hb._it=it;hb.onclick=function(){toggleF(it);};hearts.push(hb);list.appendChild(hb);
+      if(live.mode==="guide")it._gsub=sub;
+    })(items[i],i);
+  };
+  var moreBtn=null;
+  var syncMore=function(items){
+    if(moreBtn&&moreBtn.parentNode)moreBtn.parentNode.removeChild(moreBtn);moreBtn=null;
+    var have=rowsOf().length;
+    if(have>=items.length)return;
+    moreBtn=el("button","card ltile lmore f",I18N.t("Show more\n")+(items.length-have)+I18N.t(" left"));
+    moreBtn.onclick=function(){growList();var nx=rowsOf()[have];if(nx){nx.focus({preventScroll:true});scrollInto(list,nx);}};
+    list.appendChild(moreBtn);
+  };
+  list.addEventListener("scroll",function(){if(list.scrollTop+list.clientHeight>list.scrollHeight-260)growList();});
   var fillList=function(){
-    list.textContent="";list.scrollTop=0;hearts=[];
+    var keepIt=null;
+    try{var ae=document.activeElement;if(ae&&ae._item&&list.contains(ae))keepIt=ae._item;}catch(e){}
+    list.textContent="";list.scrollTop=0;hearts=[];moreBtn=null;
     live._g=(live._g||0)+1;
     if(live.mode==="events"){
       title.textContent=I18N.t("Events");
       list.appendChild(el("div","empty","No live events from this source. Events show here when a provider supplies them."));
       return;
     }
-    var items=liveItems(),per=Math.max(3,Math.floor((list.clientHeight||736)/102));
-    var top=Math.min(listTop(),Math.max(0,items.length-per)),to=Math.min(items.length,top+per);
-    live.top=top;
+    var items=liveItems(),to=Math.min(items.length,Math.max(30,live.shown||60));
     title.textContent=(live.mode==="guide"?I18N.t("Guide")+"  \u00B7  ":"")+I18N.t(catLabel())+"  \u00B7  "+items.length+I18N.t(" channels");
     if(!items.length){list.appendChild(el("div","empty",live.cat==="fav"?"No favourite channels yet. Hold OK on a channel to add one.":live.cat==="hist"?"Nothing watched yet.":"No channels match."));return;}
-    for(var i=top;i<to;i++)(function(it,idx){
-      var b=el("button","lrow2 f"+(pvP.it===it?" on2":""));
-      b.appendChild(el("div","lnum",String(idx+1)));
-      var lg=el("div","lg2",initials(it.name));b.appendChild(lg);
-      var tx=el("div","lt2");tx.appendChild(el("div","ln2",it.name||""));var sub=el("div","lc2",it.cat||"");tx.appendChild(sub);b.appendChild(tx);
-      var bars=el("div","lbars");bars.appendChild(el("i"));bars.appendChild(el("i"));bars.appendChild(el("i"));b.appendChild(bars);
-      b._item=it;
-      if(it.logo){var im=document.createElement("img");im.alt="";im.onload=function(){lg.textContent="";lg.appendChild(im);};im.src=it.logo;}
-      b.onclick=function(){rememberFocus();openItem(it,items);};
-      list.appendChild(b);
-      var hb=el("button","lfav f"+(Store.isFav(it)?" on":""),Store.isFav(it)?"\u2665":"\u2661");hb._it=it;hb.onclick=function(){toggleF(it);};hearts.push(hb);list.appendChild(hb);
-      if(live.mode==="guide")it._gsub=sub;
-    })(items[i],i);
+    drawRows(items,0,to);
+    syncMore(items);
     if(live.mode==="guide")guideChain(items.slice(0,to));
+    /* a rebuild must not leave the column with no focus, nor leave the row that
+       had it outside the visible part of the column */
+    if(keepIt){
+      var rows=rowsOf(),tgt=null;
+      for(var z=0;z<rows.length;z++){if(rows[z]._item===keepIt){tgt=rows[z];break;}}
+      if(tgt){try{tgt.focus({preventScroll:true});}catch(e){}scrollInto(list,tgt);}
+    }
   };
   fillList();
   return w;
@@ -3386,7 +3381,7 @@ function openGrid(title,items,fromRows,isSearch){
 function drawGrid(isSearch){
   updBack();
   if(st.cat)return drawCat();
-  var c=$("content");c.textContent="";c.scrollTop=0;
+  var c=$("content");c.textContent="";c.scrollTop=0;c.classList.remove("nofx");
   var w=el("div","gridwrap");w.appendChild(el("h2","",st.gridTitle));
   
   if(!st.gridList.length){w.appendChild(el("div","empty",st.tab==="favs"?"No favourites yet. Hold OK on a title to add one.":st.tab==="search"?"Nothing to show.":"Nothing here."));c.appendChild(w);return;}
@@ -5189,11 +5184,8 @@ function play(items,idx){
   osd(cleanName(it.name)+(player.live?(items.length>1?"   (Up/Down: channel, Info: audio and subtitles)":"   (Info: audio and subtitles)"):"   (Up: audio and subtitles)"));
   var url=it.url,isHls=/\.m3u8(\?|$)/i.test(url),eng=Store.prefs().engine||"hlsjs";
   player.isHls=isHls;player.fellBack=false;
-  /* 0.9.157: a different stream starts with no pinned quality and a fresh look
-     at the qualities it offers. */
-  if(!player.pin||player.pin.base!==it.url)player.pin=null;
-  if(!player.qv||player.qv.url!==it.url){player.qv=null;player.qFix=-1;}
-  qualityProbe(it.url);
+  /* 0.9.163: he asked for no quality choice at all: the picture is whatever the
+     stream provides, so the app no longer reads or offers qualities here. */
   /* 0.9.135: a new title has not started yet. This stayed true from the previous
      film, so the checks that decide whether to open it again never ran. */
   player.started=false;player.loadWait=0;
@@ -5794,7 +5786,6 @@ function qualityProbe(url){
       var cur=player.items&&player.items[player.idx];
       if(!cur||cur.url!==url)return;
       player.qv={url:url,list:out};
-      if(tpage==="quality"&&!$("tracks").classList.contains("hidden"))renderTracks(true);
     }).catch(function(){clearTimeout(t);done();});
   }catch(e){clearTimeout(t);done();}
 }
@@ -5843,7 +5834,6 @@ function renderPage(t,keep){
     cyc("Sleep timer",SLEEPS.map(function(x){return [x,x==="ep"?"End of episode":(x?x+" minutes":"Off")];}),player.sleepM||0,function(x){setSleep(x==="ep"?"ep":+x);});
     if(sm)note("Playback stops in about "+sm+" min.");
     opt("Stream information",go("info"));
-    if(qualityLevels().length>1)opt(I18N.t("Picture quality")+":   "+qualityNow()+"   \u25BE",go("quality"));
   } else if(tpage==="sleep"){
     head("Sleep timer",CLOCK_SVG);
     note("The picture stops when the timer runs out.");
@@ -5905,19 +5895,6 @@ function renderPage(t,keep){
     var tl=Tracks.list();rows.push("Audio tracks: "+tl.audio.length+"   Subtitle tracks: "+tl.subs.length);
     rows.forEach(function(r){note(r);});
     opt("Refresh",function(){renderTracks(true);});
-  } else if(tpage==="quality"){
-    head(I18N.t("Picture quality"));
-    var ql=qualityLevels(),qh=player.hls;
-    if(ql.length<2){
-      note(qualityProbing()?I18N.t("Checking the qualities this stream offers..."):I18N.t("This stream offers one quality only."));
-    } else {
-      var qcur=qualityFixed();
-      opt((qcur<0?"\u2713  ":"     ")+I18N.t("Auto (the player chooses)"),function(){setQuality(-1);renderTracks(false);});
-      ql.forEach(function(lv,i){
-        opt((qcur===i?"\u2713  ":"     ")+qualityName(lv,i),function(){setQuality(i);renderTracks(false);});
-      });
-      note(I18N.t("Auto follows your connection. A fixed quality keeps the picture there even if it starts to buffer."));
-    }
   } else if(tpage==="find"){
     findDefaults();
     head("Find subtitles");
@@ -6726,7 +6703,7 @@ document.addEventListener("keydown",function(e){
   if(!$("player").classList.contains("hidden")){if(playerKey(e))e.preventDefault();return;}
   var a=document.activeElement,inInput=a&&a.tagName==="INPUT";
   if(k===K.LEFT||k===K.RIGHT){if(inInput)return;e.preventDefault();Nav.move(k===K.LEFT?"left":"right");return;}
-  if(k===K.UP||k===K.DOWN){e.preventDefault();if(live.key&&live.key(k))return;if(!rowsNav(k===K.UP?-1:1))Nav.move(k===K.UP?"up":"down");return;}
+  if(k===K.UP||k===K.DOWN){e.preventDefault();if(!rowsNav(k===K.UP?-1:1))Nav.move(k===K.UP?"up":"down");return;}
   if(k===K.ENTER){
     if(inInput)return;
     if(a&&(a.classList.contains("ep")||a.classList.contains("seprow"))&&a._toggle){e.preventDefault();if(e.repeat)return;held=false;holdT=setTimeout(function(){held=true;var x=document.activeElement;if(x&&x._toggle)x._toggle();},600);return;}
