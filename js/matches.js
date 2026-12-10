@@ -394,7 +394,10 @@ function scoreText(e){
 function paintList(w){
   var box=el("div","mtlist");
   var rows=filtered();
-  var pages=Math.max(1,Math.ceil(rows.length/PER));
+  /* 0.9.164: the page no longer moves on this screen. Every match of the chosen
+     filter is drawn into the list and the list scrolls inside its own box, the
+     same shape as the Live TV columns, so there are no pages to turn. */
+  var pages=1;
   if(M.page>pages-1)M.page=pages-1;
   if(M.page<0)M.page=0;
   if(!M.loaded&&!M.err){
@@ -405,7 +408,7 @@ function paintList(w){
   }else if(!rows.length){
     box.appendChild(el("div","mtmsg",M.comp==="myteams"?"No matches for the teams you follow in this range.":"No matches in this range."));
   }else{
-    var from=M.page*PER,to=Math.min(rows.length,from+PER);
+    var from=0,to=rows.length;
     for(var i=from;i<to;i++){
       (function(e){
         var b=el("button","mtrow f");
@@ -434,6 +437,18 @@ function paintList(w){
       })(rows[i]);
     }
   }
+  /* the focused match is brought into the list by moving the list itself, never
+     the page: the page cannot scroll on this screen */
+  box.addEventListener("focusin",function(e){
+    var t=e.target;
+    if(!t||!t.classList||!t.classList.contains("mtrow"))return;
+    var r,b;
+    try{r=t.getBoundingClientRect();b=box.getBoundingClientRect();}catch(x){return;}
+    if(!r.height||!b.height)return;
+    var pad=8;
+    if(r.top<b.top+pad)box.scrollTop=Math.max(0,box.scrollTop-(b.top+pad-r.top));
+    else if(r.bottom>b.bottom-pad)box.scrollTop=box.scrollTop+(r.bottom-b.bottom+pad);
+  });
   w.appendChild(box);
   return {pages:pages,count:rows.length};
 }
@@ -532,6 +547,8 @@ function page(c){
   foot.appendChild(pg);
   w.appendChild(foot);
   c.appendChild(w);
+  /* the page itself is locked on Matches; only the list moves */
+  try{c.classList.add("nofx");c.scrollTop=0;}catch(e){}
 
   /* focus: back to what the user last chose, otherwise the first match */
   var target=null;

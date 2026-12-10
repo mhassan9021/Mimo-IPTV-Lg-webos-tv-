@@ -110,14 +110,22 @@ video::cue{font-size:44px;line-height:1.25;color:#fff;background:rgba(0,0,0,.65)
 #ccbtn{position:absolute;right:56px;top:28px;font-size:24px;padding:10px 20px;border-radius:8px;border:0;background:rgba(42,46,61,0.80);color:#fff;transition:opacity .4s}
 #ccbtn.fade{opacity:0}
 #ccbtn:focus{outline:4px solid #8d6bff}
-#tracks{position:absolute;right:0;top:0;bottom:0;width:820px;background:rgba(12,13,18,0.96);padding:48px 48px;overflow:hidden;z-index:5}
-#tracks h3{font-size:30px;margin:22px 0 10px;color:#33d6c5}
-#tracks .opt{display:block;width:100%;text-align:left;font-size:26px;padding:12px 16px;margin:6px 0;border:0;border-radius:8px;background:#171b26;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 0.9.164: the player menus are a centred panel on the 1920x1080 stage with type
+   and row heights that read from the sofa, instead of a sheet down the right edge.
+   Every player menu uses this one element, so they all move with it. */
+#tracks{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);right:auto;bottom:auto;width:1180px;max-height:960px;background:rgba(10,11,16,0.97);padding:40px 52px;border-radius:22px;box-shadow:0 26px 90px rgba(0,0,0,0.65);overflow-y:auto;overflow-x:hidden;z-index:5;scrollbar-width:none}
+#tracks::-webkit-scrollbar{width:0;height:0;display:none}
+#tracks h3{font-size:38px;margin:26px 0 12px;color:#33d6c5}
+#tracks .opt{display:block;width:100%;text-align:left;font-size:34px;line-height:1.25;padding:20px 26px;margin:10px 0;border:0;border-radius:14px;background:#171b26;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tracks .opt.on{background:#2b2350}
+/* 0.9.164: an option that cannot change the picture for this stream reads as
+   greyed but still takes the focus */
+#tracks .opt.dim{color:#8a90a6;background:#12151e}
+#tracks .opt.dim:focus{color:#dfe3f0;background:#2a3047}
 /* 0.9.74: every level of the player panel carries its own Back in the header */
 #tracks .thead{display:flex;align-items:center;margin:0 0 12px}
 #tracks .thead h3{margin:0;flex:1 1 auto}
-#tracks .thead .theadback{display:block;width:auto;flex:0 0 auto;margin:0 16px 0 0;padding:10px 20px;font-size:24px}
+#tracks .thead .theadback{display:block;width:auto;flex:0 0 auto;margin:0 20px 0 0;padding:14px 26px;font-size:28px}
 body.rtl #tracks .thead .theadback{margin:0 0 0 16px}
 #tracks .thead .theadtitle{display:flex;align-items:center}
 #tracks .thead .theadtitle .clk{margin:0 12px 0 0;color:#33d6c5}
@@ -127,8 +135,8 @@ body.rtl #tracks .thead .theadtitle .clk{margin:0 0 0 12px}
 #m_sleep{display:inline-flex;align-items:center}
 #m_sleep .clk{margin-right:6px}
 #tracks .opt:focus{outline:4px solid #8d6bff;background:#2a3047}
-#tracks .note{font-size:21px;color:#868ca1;margin:10px 0;white-space:normal;line-height:28px}
-#tracks input{display:block;width:100%;font-size:24px;padding:12px;border-radius:8px;border:2px solid #333b4f;background:#171b26;color:#fff;margin:8px 0}
+#tracks .note{font-size:24px;color:#9aa0b4;margin:12px 0;white-space:normal;line-height:34px}
+#tracks input{display:block;width:100%;font-size:30px;padding:16px;border-radius:12px;border:2px solid #333b4f;background:#171b26;color:#fff;margin:10px 0}
 #tracks input:focus{outline:4px solid #8d6bff}
 .card .bar{position:absolute;left:0;right:0;bottom:0;height:7px;background:rgba(255,255,255,0.20)}
 .card .bar i{display:block;height:100%;background:#8d6bff}
@@ -429,7 +437,7 @@ body.rtl .sp-plat .pl svg{margin-right:0;margin-left:9px}
 .pvhint{font-size:19px;color:#868ca1;margin-top:16px}
 #dialog.compact .catlist{height:640px;overflow:hidden;position:relative}
 #dialog.compact .catlist .opt{margin:6px 0}
-#tracks{overflow:hidden}
+#tracks{overflow-y:auto;overflow-x:hidden}
 /* 0.9.99: the preview is back in the 0.9.94 place - above the bar, inside it -
    with the red outline gone and a quiet border instead. */
 #cscrub{position:absolute;top:-104px;left:0;display:none;background:rgba(12,12,16,0.95);border:1px solid rgba(255,255,255,0.18);color:#fff;font-size:38px;font-weight:700;line-height:1.1;padding:12px 26px;border-radius:14px;white-space:nowrap;z-index:9;text-align:center;box-shadow:0 8px 26px rgba(0,0,0,0.55)}
@@ -747,7 +755,7 @@ body.rtl .sedge.l .sg:after{transform:rotate(45deg);margin:-13px 0 0 -15px}
 #mbar.on~#m_close{display:block}
 
 /* ---------- matches ---------- */
-.mtc{padding:104px 56px 0 56px}
+.mtc{padding:104px 56px 0 56px;height:1036px;box-sizing:border-box;overflow:hidden}
 .mthead{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px}
 .mthead h1{font-size:44px;line-height:50px;margin-bottom:6px}
 .mthead .ssub{font-size:22px;color:#9aa0b4}

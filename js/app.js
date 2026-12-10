@@ -3434,7 +3434,19 @@ document.addEventListener("focusin",function(e){
   /* 0.9.157: the Live TV page scrolls its own columns. This handler still ran on
      its channel rows and scrolled the whole page up as the focus went down, so
      the rows he was heading for slid out of view. */
+  /* 0.9.164: the player menus are one centred panel that can be taller than the
+     screen; the focused row is brought into it the same way, by moving the panel. */
+  var tp0=t.closest&&t.closest("#tracks");
+  if(tp0){
+    var tr0=t.getBoundingClientRect(),pr0=tp0.getBoundingClientRect(),pad0=10;
+    if(tr0.top<pr0.top+pad0)tp0.scrollTop=Math.max(0,tp0.scrollTop-(pr0.top+pad0-tr0.top));
+    else if(tr0.bottom>pr0.bottom-pad0)tp0.scrollTop=tp0.scrollTop+(tr0.bottom-pr0.bottom+pad0);
+    return;
+  }
   if(t.closest(".lcw"))return;
+  /* 0.9.164: the Matches page is locked and scrolls its own list, so the page
+     must not be moved when a match row takes the focus. */
+  if(t.closest(".mtc"))return;
   if(t.closest(".hero")){c.scrollTop=0;return;}
   var row=t.closest(".row"),strip=t.closest(".strip");
   if(IQ.pending.length)setTimeout(pumpImgs,0);
@@ -5431,7 +5443,7 @@ function trackText(r,i,kind){
 /* ---- player settings pages (inside the side panel) ---- */
 (function(){var tp=document.getElementById("tracks");if(tp)tp.addEventListener("focusin",function(e){var f=e.target;if(!f||f.tagName==="INPUT")return;var tt=f.offsetTop,h=f.offsetHeight;if(tt<tp.scrollTop+40)tp.scrollTop=Math.max(0,tt-60);else if(tt+h>tp.scrollTop+tp.clientHeight-40)tp.scrollTop=tt+h-tp.clientHeight+60;});})();
 var pickS=null,tpage="tracks",tstack=[],FIND_LANGS=["ar","en","fr","es","tr","de","it","pt","ru","fa","he","ur","hi","id","ms","nl","pl","sv","el","ro","zh","ja","ko","th","vi","cs","hu","bg","sr","hr","da","fi","no","uk","ku","bn"];
-var ASPECTS=[["fit","Fit (original shape)"],["fill","Fill screen (crop the edges)"],["stretch","Stretch to screen"],["zoom","Zoom 125%"],["16:9","Force 16:9"],["4:3","Force 4:3"]];
+var ASPECTS=[["fit","Fit (original shape)"],["fill","Fill screen (crop the edges)"],["stretch","Stretch to screen"],["zoom","Zoom 125%"],["4:3","Force 4:3"]];
 var SPEEDS=[0.5,0.75,1,1.25,1.5,2],SLEEPS=[0,15,30,45,60,90,120,"ep"];
 var findS={lang:"",q:"",results:null,msg:"",busy:false,key:""};
 function subEnv(){
@@ -5561,19 +5573,27 @@ function planeDiag(w,h,ps){
     clearTimeout(planeDiag.t);planeDiag.t=setTimeout(function(){d.style.display="none";},20000);
   }catch(e){}
 }
-function applyAspect(){
-  var v=$("video"),a=aspectKey(),W=1920,H=1080;
+/* 0.9.164: the box a picture option produces, in one place, so the menu can say
+   which options would give the same box as the one in use and the sizing itself
+   cannot drift from that answer. */
+function aspectBox(k){
+  var v=$("video"),W=1920,H=1080;
   /* 0.9.115: a stream that reports the same width and height, or none at all,
      is not square: it has not told us its shape yet, and believing it made the
      picture a square box in the middle of the screen. Those reports take the
      screen shape instead. */
   var r=16/9;
-  if(v.videoWidth&&v.videoHeight&&v.videoWidth!==v.videoHeight)r=v.videoWidth/v.videoHeight;
+  if(v&&v.videoWidth&&v.videoHeight&&v.videoWidth!==v.videoHeight)r=v.videoWidth/v.videoHeight;
   var w=W,h=H;
-  if(a==="fit"){if(r>W/H){h=W/r;}else{w=H*r;}}
-  else if(a==="fill"){if(r>W/H){w=H*r;}else{h=W/r;}}
-  else if(a==="zoom"){if(r>W/H){h=W/r;}else{w=H*r;}w*=1.25;h*=1.25;}
-  else if(a==="4:3"){w=1440;}
+  if(k==="fit"){if(r>W/H){h=W/r;}else{w=H*r;}}
+  else if(k==="fill"){if(r>W/H){w=H*r;}else{h=W/r;}}
+  else if(k==="zoom"){if(r>W/H){h=W/r;}else{w=H*r;}w*=1.25;h*=1.25;}
+  else if(k==="4:3"){w=1440;}
+  return {w:Math.round(w),h:Math.round(h)};
+}
+function applyAspect(){
+  var v=$("video"),a=aspectKey(),W=1920,H=1080;
+  var bx=aspectBox(a),w=bx.w,h=bx.h;
   v.style.objectFit="fill";v.style.position="absolute";
   /* Two pixels of overscan on every side. A hardware video surface whose edge
      lands exactly on the canvas edge can show a sliver of unpainted texture
@@ -5602,7 +5622,19 @@ function applyAspect(){
   v.style.left=(Math.round((W-w)/2)-2)+"px";v.style.top=(Math.round((H-h)/2)-2)+"px";
   /* 0.9.117: the diagnostic line has done its job; it is out of the build. */
 }
-(function(){var v=document.getElementById("video");if(v){v.addEventListener("loadedmetadata",applyAspect);v.addEventListener("resize",applyAspect);}})();
+(function(){var v=document.getElementById("video");if(v){
+  v.addEventListener("loadedmetadata",function(){applyAspect();repaintAspect();});
+  v.addEventListener("resize",function(){applyAspect();repaintAspect();});
+}})();
+/* 0.9.164: a different stream makes a different set of options identical, so the
+   open picture menu is redrawn when the stream's shape changes. */
+function repaintAspect(){
+  try{
+    if(tpage!=="aspect")return;
+    var t=document.getElementById("tracks");
+    if(t&&!t.classList.contains("hidden"))renderTracks(true);
+  }catch(e){}
+}
 /* 0.9.118: what the player is actually showing. The resolution comes from the
    level the stream is on when the player knows its levels, and from the picture
    itself otherwise; the bitrate only when the level reports one. Both bars show
@@ -5802,7 +5834,7 @@ function renderPage(t,keep){
   var v=$("video"),it=curItem();
   var head=function(x,icon){tracksHead(t,x,icon);};
   var note=function(x){t.appendChild(el("div","note",x));};
-  var opt=function(x,fn,on){var b=el("button","opt f"+(on?" on":""),x);b.onclick=fn;t.appendChild(b);return b;};
+  var opt=function(x,fn,on,dim){var b=el("button","opt f"+(on?" on":"")+(dim?" dim":""),x);b.onclick=fn;t.appendChild(b);return b;};
   var go=function(p){return function(){tstack.push(tpage);tpage=p;renderTracks(false);};};
   var navTo=function(p){tstack.push(tpage);tpage=p;renderTracks(false);};
   var cyc=function(label,list,cur,set,head){
@@ -5851,10 +5883,20 @@ function renderPage(t,keep){
   } else if(tpage==="aspect"){
     head("Aspect ratio");
     note("Pick how the picture fills the screen. It applies the moment you choose.");
-    var ak=aspectKey();
+    var ak=aspectKey(),cur=aspectBox(ak),curName="";
+    var SHORT={fit:"Fit",fill:"Fill",stretch:"Stretch",zoom:"Zoom 125%"};
+    SHORT["4:3"]="Force 4:3";
+    ASPECTS.forEach(function(r){if(String(r[0])===String(ak))curName=SHORT[r[0]]||r[1];});
     ASPECTS.forEach(function(r){
       var on=String(r[0])===String(ak);
-      opt((on?"\u2713  ":"     ")+r[1],function(){Store.setPref("aspect",aspectPref(r[0]));applyAspect();osd(I18N.t("Aspect ratio")+": "+r[1]);renderTracks(false);},on);
+      var bx=aspectBox(r[0]);
+      /* 0.9.164: an option that would produce exactly the box already on screen
+         cannot change anything for this stream, so it says so instead of looking
+         broken. The option in use is never greyed, and every row still takes the
+         focus, so nothing is skipped or stuck. */
+      var same=!on&&bx.w===cur.w&&bx.h===cur.h;
+      var label=(on?"\u2713  ":"     ")+r[1]+(same?("   \u2014  "+I18N.t("same as ")+curName+I18N.t(" for this stream")):"");
+      opt(label,function(){Store.setPref("aspect",aspectPref(r[0]));applyAspect();osd(I18N.t("Aspect ratio")+": "+r[1]);renderTracks(false);},on,same);
     });
     note("Fit keeps the whole picture. Fill and Zoom crop the edges to remove black bars.");
   } else if(tpage==="cc"){

@@ -128,6 +128,7 @@ document.addEventListener("focusin",function(e){
   /* 0.9.158: the Live TV page scrolls its own columns and must never drag the
      page with it. */
   if(el.closest&&el.closest(".lcw"))return;
+  if(el.closest&&el.closest(".mtc"))return;
   var n=el.parentNode;
   while(n&&n.nodeType===1&&n!==document.body){
     var cs=getComputedStyle(n);
