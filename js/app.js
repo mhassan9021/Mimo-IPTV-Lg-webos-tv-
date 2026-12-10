@@ -2991,6 +2991,10 @@ function livePageC(c){
     live.shown=to;
     drawRows(items,have,to);
     syncMore(items);
+    /* 0.9.163: the key movement caches the focusable list per screen. Rows added
+       after it was built were not in it, so the focus stopped at the last row of
+       the first page and the rest of a long list could not be reached. */
+    window.__navTok=(window.__navTok||0)+1;
   };
   var guideChain=function(rows){
     var src=activeSource();if(!src||src.kind!=="xtream")return;
@@ -3055,6 +3059,7 @@ function livePageC(c){
       for(var z=0;z<rows.length;z++){if(rows[z]._item===keepIt){tgt=rows[z];break;}}
       if(tgt){try{tgt.focus({preventScroll:true});}catch(e){}scrollInto(list,tgt);}
     }
+    window.__navTok=(window.__navTok||0)+1;
   };
   fillList();
   return w;
