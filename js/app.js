@@ -3327,6 +3327,10 @@ document.addEventListener("touchstart",function(){window.__ptrNavAt=Date.now();}
 document.addEventListener("focusin",function(e){
   if(window.__ptrNavAt&&Date.now()-window.__ptrNavAt<600)return;
   var t=e.target,c=$("content");if(!t||!c.contains(t))return;
+  /* 0.9.157: the Live TV page scrolls its own columns. This handler still ran on
+     its channel rows and scrolled the whole page up as the focus went down, so
+     the rows he was heading for slid out of view. */
+  if(t.closest(".lcw"))return;
   if(t.closest(".hero")){c.scrollTop=0;return;}
   var row=t.closest(".row"),strip=t.closest(".strip");
   if(IQ.pending.length)setTimeout(pumpImgs,0);
@@ -4888,9 +4892,10 @@ function playAudio(it){
 function hostOf(u){var m=/^https?:\/\/([^\/]+)/i.exec(u||"");return m?m[1].toLowerCase():"";}
 function liveStages(url,eng){
   var st2=[],isH=/\.m3u8(\?|$)/i.test(url),hlsOK=window.Hls&&Hls.isSupported()&&eng!=="native";
+  var nat=(player.pin&&player.pin.base===url&&player.pin.url)?player.pin.url:url;
   if(isH){
     if(hlsOK)st2.push({k:"hls",url:url,mode:"hls"});
-    st2.push({k:"native",url:url,mode:"native"});
+    st2.push({k:"native",url:nat,mode:"native"});
     if(/\/live\/[^\/]+\/[^\/]+\/\d+\.m3u8(\?.*)?$/i.test(url))st2.push({k:"ts",url:url.replace(/\.m3u8(\?.*)?$/i,".ts"),mode:"native"});
     var pref=(Store.prefs()["fmt:"+hostOf(url)]||"");
     if(pref){st2.sort(function(a,b){return (a.k===pref?0:1)-(b.k===pref?0:1);});}
@@ -5052,6 +5057,11 @@ function play(items,idx){
   osd(cleanName(it.name)+(player.live?(items.length>1?"   (Up/Down: channel, Info: audio and subtitles)":"   (Info: audio and subtitles)"):"   (Up: audio and subtitles)"));
   var url=it.url,isHls=/\.m3u8(\?|$)/i.test(url),eng=Store.prefs().engine||"hlsjs";
   player.isHls=isHls;player.fellBack=false;
+  /* 0.9.157: a different stream starts with no pinned quality and a fresh look
+     at the qualities it offers. */
+  if(!player.pin||player.pin.base!==it.url)player.pin=null;
+  if(!player.qv||player.qv.url!==it.url){player.qv=null;player.qFix=-1;}
+  qualityProbe(it.url);
   /* 0.9.135: a new title has not started yet. This stayed true from the previous
      film, so the checks that decide whether to open it again never ran. */
   player.started=false;player.loadWait=0;
@@ -5508,7 +5518,12 @@ function stopPhonePoll(){clearInterval(player.phoneT);player.phoneT=0;try{if(svc
    same menu that holds audio and subtitles. Auto is the default and what the
    player did before. The entry only exists when the stream really carries more
    than one quality, so a single-quality movie shows nothing new. */
-function qualityLevels(){try{return (player.hls&&player.hls.levels)||[];}catch(e){return [];}}
+function qualityLevels(){try{if(player.hls&&player.hls.levels&&player.hls.levels.length)return player.hls.levels;}catch(e){}return qualityVariants();}
+/* 0.9.157: a set that plays the stream with its own built-in player has no level
+   list to ask, so the app reads the stream's master playlist itself and offers
+   the qualities it names. Picking one reopens the stream on that quality. */
+function qualityVariants(){var q=player.qv;return (q&&q.list&&q.list.length>1)?q.list:[];}
+function qualityProbing(){return !!player.qvBusy;}
 function qualityName(lv,i){
   lv=lv||{};var h=lv.height?Math.round(lv.height):0;
   var nm=h?(h+"p"):("Level "+(i+1));
@@ -5526,15 +5541,67 @@ function qualityNow(){
   return I18N.t("Automatic");
 }
 function setQuality(i){
-  var h=player.hls;if(!h||!h.levels)return;
+  var h=player.hls;
   player.qFix=i;
+  if(h&&h.levels&&h.levels.length){
+    try{
+      if(i<0){h.nextLevel=-1;h.loadLevel=-1;}
+      else{h.nextLevel=i;h.loadLevel=i;h.currentLevel=i;}
+    }catch(e){}
+    setStatus(I18N.t("Picture quality")+": "+(i<0?I18N.t("Automatic"):qualityName(h.levels[i]||{},i)));
+    return;
+  }
+  var q=player.qv;
+  if(!q||!q.list||!q.list.length){
+    setStatus(I18N.t("This stream does not offer a choice of quality."),true);
+    return;
+  }
+  var pick=(i>=0&&q.list[i])?q.list[i].url:"";
+  player.pin={base:q.url,url:pick};
+  setStatus(I18N.t("Picture quality")+": "+(i<0?I18N.t("Automatic"):qualityName(q.list[i]||{},i))+"   \u00B7  "+I18N.t("Reopening the stream..."));
+  try{reopenNow();}catch(e){}
+}
+function qAbs(u,base){
+  u=String(u||"");
+  if(/^https?:\/\//i.test(u))return u;
+  if(u.indexOf("//")===0)return (String(base).split(":")[0])+":"+u;
+  var b=String(base||"").replace(/[?#].*$/,"");
+  if(u.charAt(0)==="/"){var m=/^(https?:\/\/[^\/]+)/i.exec(b);return m?(m[1]+u):u;}
+  return b.replace(/[^\/]*$/,"")+u;
+}
+function qualityProbe(url){
+  if(!player.live||!/\.m3u8(\?|$)/i.test(url||""))return;
+  if(player.qv&&player.qv.url===url)return;
+  if(player.qvBusy===url)return;
+  player.qvBusy=url;
+  var done=function(){if(player.qvBusy===url)player.qvBusy="";};
+  var t=setTimeout(done,9000);
   try{
-    if(i<0){h.nextLevel=-1;h.loadLevel=-1;}
-    else{h.nextLevel=i;h.loadLevel=i;h.currentLevel=i;}
-  }catch(e){}
-  setStatus(I18N.t("Picture quality")+": "+(i<0?I18N.t("Automatic"):qualityName(h.levels[i]||{},i)));
+    fetchT(url,8000,"keep").then(function(r){return r.text();}).then(function(txt){
+      clearTimeout(t);done();
+      if(!txt||!/#EXT-X-STREAM-INF/i.test(txt))return;
+      var lines=String(txt).split(/\r?\n/),out=[],pend=null,i,L;
+      for(i=0;i<lines.length;i++){
+        L=lines[i].replace(/\s+$/,"");if(!L)continue;
+        if(/^#EXT-X-STREAM-INF:/i.test(L)){
+          var bw=/(?:^|[:,])BANDWIDTH=(\d+)/i.exec(L),rs=/RESOLUTION=(\d+)x(\d+)/i.exec(L);
+          pend={bitrate:bw?+bw[1]:0,width:rs?+rs[1]:0,height:rs?+rs[2]:0};
+        }else if(pend&&L.charAt(0)!=="#"){
+          pend.url=qAbs(L,url);out.push(pend);pend=null;
+        }
+      }
+      out=out.filter(function(x){return x.url&&x.url!==url;});
+      if(out.length<2)return;
+      out.sort(function(a,b){return (b.height-a.height)||(b.bitrate-a.bitrate);});
+      var cur=player.items&&player.items[player.idx];
+      if(!cur||cur.url!==url)return;
+      player.qv={url:url,list:out};
+      if(tpage==="quality"&&!$("tracks").classList.contains("hidden"))renderTracks(true);
+    }).catch(function(){clearTimeout(t);done();});
+  }catch(e){clearTimeout(t);done();}
 }
 function renderPage(t,keep){
+  window.__navTok=(window.__navTok||0)+1;
   if(tpage!=="phone"&&player.phoneT)stopPhonePoll();
   var a=document.activeElement,idx=keep?Array.prototype.indexOf.call(t.querySelectorAll(".f"),a):1;
   t.textContent="";
@@ -5644,7 +5711,7 @@ function renderPage(t,keep){
     head(I18N.t("Picture quality"));
     var ql=qualityLevels(),qh=player.hls;
     if(ql.length<2){
-      note(I18N.t("This stream offers one quality only."));
+      note(qualityProbing()?I18N.t("Checking the qualities this stream offers..."):I18N.t("This stream offers one quality only."));
     } else {
       var qcur=qualityFixed();
       opt((qcur<0?"\u2713  ":"     ")+I18N.t("Auto (the player chooses)"),function(){setQuality(-1);renderTracks(false);});
@@ -5776,6 +5843,7 @@ function tracksBack(){
 function closeTracks(){tpage="tracks";tstack=[];if(player.phoneT)stopPhonePoll();var t=$("tracks");if(t&&!t.classList.contains("hidden")){t.classList.add("hidden");t.textContent="";}}
 function openTracks(page){var t=$("tracks");tstack=[];tpage=(typeof page==="string")?page:"tracks";t.classList.remove("hidden");renderTracks(false);}
 function renderTracks(keep){
+  window.__navTok=(window.__navTok||0)+1;
   var t=$("tracks"),a=document.activeElement;
   if(keep&&a&&a.tagName==="INPUT")return;
   if(tpage!=="tracks"){renderPage(t,keep);return;}
@@ -6306,6 +6374,14 @@ function playerKey(e){
     if(k===K.BACK||k===K.ESC||(k===K.BKSP&&!ai)){tracksBack();return true;}
     if(k===K.LEFT||k===K.RIGHT){if(ai)return false;Nav.move(k===K.LEFT?"left":"right");return true;}
     if(k===K.UP||k===K.DOWN){Nav.move(k===K.UP?"up":"down");return true;}
+    /* 0.9.157: OK on a row of this panel used to be left to the browser's own
+       button activation, which some sets never fire, so a press did nothing.
+       The row is pressed here instead. */
+    if(k===K.ENTER){
+      var fa=document.activeElement;
+      if(!ai&&fa&&tp.contains(fa)&&fa.classList&&fa.classList.contains("f")){e.preventDefault();if(!e.repeat)fa.click();return true;}
+      return false;
+    }
     return false;
   }
   /* 0.9.123: the remote's CH+ / CH- keys change the live channel, now that Up
