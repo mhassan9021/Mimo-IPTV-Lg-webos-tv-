@@ -836,7 +836,10 @@ function fitArtBox(ar,panel,nw,nh){
       plot.style.display="none";
       best=withRail(railRows);
     }
-    var h=Math.min(best.h,380),used=best.used;
+    /* 0.9.157: the picture used to be capped at 380px however tall the column
+       was, which left a small poster in a tall empty box on the series page.
+       It now takes the room above the words, which is already limited. */
+    var h=best.h,used=best.used;
     if(h<hardFloor){
       /* even without the description three rows do not fit under a picture at
          its floor: the picture keeps its floor and the box shows whole rows */
