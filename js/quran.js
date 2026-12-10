@@ -220,7 +220,13 @@ function renderReciters(pane){
   var fid=QF.focusId;QF.focusId=null;
   var fb=fid!=null?g.querySelector('[data-rid="'+fid+'"]'):null;
   if(fb&&!A().st.noFocus){focusCard(fb);return;}
-  if(!A().st.noFocus)inp.focus({preventScroll:true});
+  /* 0.9.166: the search field took the focus as the page opened, which put the
+     on-screen keyboard up before he asked for it. The page opens on its first
+     reciter instead, and the search field is only focused when he moves to it. */
+  if(!A().st.noFocus){
+    var q0=g.querySelector(".qcard")||pane.querySelector(".qgrid .qcard")||pane.querySelector(".f");
+    if(q0)focusCard(q0);else inp.focus({preventScroll:true});
+  }
 }
 function focusCard(b){
   try{b.focus({preventScroll:true});}catch(e){b.focus();}

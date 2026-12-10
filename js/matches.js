@@ -547,8 +547,6 @@ function page(c){
   foot.appendChild(pg);
   w.appendChild(foot);
   c.appendChild(w);
-  /* the page itself is locked on Matches; only the list moves */
-  try{c.classList.add("nofx");c.scrollTop=0;}catch(e){}
 
   /* focus: back to what the user last chose, otherwise the first match */
   var target=null;
