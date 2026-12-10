@@ -288,7 +288,7 @@ function xtreamFromUrl(u){
   if(!q.username||!q.password)return null;
   return {kind:"xtream",server:m[1],user:q.username,pass:q.password};
 }
-function maskUrl(u){return String(u).replace(/(password=)[^&]*/i,"$1***");}
+function maskUrl(u){return String(u).replace(/(username=)[^&]*/i,"$1***").replace(/(password=)[^&]*/i,"$1***");}
 function serverVariants(raw){
   var t=String(raw||"").trim(),m=/^(https?):\/\//i.exec(t),scheme=m?m[1].toLowerCase():"",rest=t.replace(/^https?:\/\//i,"");
   rest=rest.replace(/[?#].*$/,"");
@@ -332,7 +332,9 @@ function loadXtream0(src,probe){
   };
   var login=function(base,ep,uaCount){
     var url=Parse.xtreamApi({server:base,user:src.user,pass:src.pass},"").replace("/player_api.php","/"+ep);
-    setStatus("Trying "+maskUrl(url));
+    /* 0.9.162: the status bar is on screen, so it says what is happening and
+       never the provider's address or the account name. */
+    setStatus(I18N.t("Contacting your provider..."));
     return getDiag(url,12000,uaCount||1).then(function(d){
       var info=null;try{info=JSON.parse(d.text);}catch(e){}
       if(info&&info.user_info){
@@ -475,15 +477,24 @@ function loadPSet(el,pc){
    in one paint, which reads as a broken line; now it climbs by a fixed step
    every 100 ms and reaches the end only when the library is really in. */
 function loadPTarget(){
-  var step=LOADP.total>0?Math.min(100,(LOADP.done+1)/LOADP.total*100):0;
-  var creep=Math.min(92,4+(Date.now()-LOADP.at)/16);
-  var t=Math.max(4,step,creep);
-  if(LOADP.end)t=100;
-  return Math.min(100,t);
+  /* 0.9.162: the six provider lists are fetched together, so their steps land
+     almost at the same moment. The bar is split into the two real phases: the
+     login (up to 10%), then the lists (10% to 90%), and it only reaches 100%
+     when the library is drawn. Inside a phase it eases slowly toward the end of
+     that phase, so it keeps moving during a slow provider without ever claiming
+     the phase is finished. */
+  var el=Date.now()-LOADP.at;
+  if(LOADP.end)return 100;
+  var login=LOADP.login?10:Math.min(8,4+el/900);
+  var lists=LOADP.lists||0;
+  var step=10+(lists/6)*80;
+  var creep=10+78*(1-Math.exp(-el/9000));
+  return Math.min(96,Math.max(login,Math.max(step,creep)));
 }
 function loadPPaint(){
   var t=loadPTarget();
   var pc=LOADP.shown||0;
+  if(t<pc)t=pc;   /* the line never goes backwards */
   if(pc<t)pc=Math.min(t,pc+6);
   if(pc>t)pc=t;
   if(pc<4)pc=4;
@@ -493,12 +504,16 @@ function loadPPaint(){
   if(LOADP.end&&pc>=100){loadPStop();if(LOADP.cb){var f=LOADP.cb;LOADP.cb=null;f();}}
 }
 function loadPStart(total){
-  LOADP.done=0;LOADP.total=total||0;LOADP.at=Date.now();LOADP.shown=0;LOADP.end=0;
+  LOADP.done=0;LOADP.total=total||0;LOADP.at=Date.now();LOADP.shown=0;LOADP.end=0;LOADP.login=0;LOADP.lists=0;
   loadPPaint();
   if(LOADP.timer)clearInterval(LOADP.timer);
   LOADP.timer=setInterval(loadPPaint,100);
 }
-function loadPTick(){if(LOADP.total>0&&LOADP.done<LOADP.total)LOADP.done++;LOADP.at=Date.now();}
+function loadPTick(){
+  if(LOADP.total>0&&LOADP.done<LOADP.total)LOADP.done++;
+  LOADP.at=Date.now();
+  if(!LOADP.login)LOADP.login=1;else LOADP.lists=Math.min(6,(LOADP.lists||0)+1);
+}
 function loadPStop(){if(LOADP.timer){clearInterval(LOADP.timer);LOADP.timer=null;}}
 function loadPDone(cb){
   var sp=document.querySelector("#splash .sp-line i"),f=document.getElementById("loadfill");
@@ -6811,7 +6826,15 @@ var splashAt=Date.now();
 /* 0.9.161: the launch line must always be seen to run and to finish, so the
    cover stays for a moment even when the library is already on the disk. */
 function splashFillEnd(){var sp=document.querySelector("#splash .sp-line i");if(sp){try{loadPSet(sp,100);}catch(e){}}}
-function hideSplash(){var sp=$("splash");if(!sp||sp.classList.contains("out"))return;var w=Math.max(0,1800-(Date.now()-splashAt));setTimeout(function(){sp.classList.add("out");sp.style.display="none";if(sp.parentNode)sp.parentNode.removeChild(sp);},w);}
+function splashWaitBar(cb){
+  var n=0;
+  var iv=setInterval(function(){
+    n++;
+    var sp=document.querySelector("#splash .sp-line i");
+    if(!sp||LOADP.shown>=99.5||n>18){clearInterval(iv);if(sp)loadPSet(sp,100);setTimeout(cb,140);}
+  },100);
+}
+function hideSplash(){var sp=$("splash");if(!sp||sp.classList.contains("out"))return;var w=Math.max(0,300-(Date.now()-splashAt));setTimeout(function(){sp.classList.add("out");sp.style.display="none";if(sp.parentNode)sp.parentNode.removeChild(sp);},w);}
 setTimeout(hideSplash,45000);
 function start(){
   render();
@@ -6825,7 +6848,7 @@ function start(){
     /* 0.9.133: the branded splash covers the wait and hands over straight to
        the library. It only lifts early (at six seconds) when the provider is
        still answering, and then the loading page takes over. */
-    var shown=false,go=function(){if(shown)return;shown=true;hideSplash();};
+    var shown=false,go=function(){if(shown)return;shown=true;splashWaitBar(hideSplash);};
     if(lp&&lp.then)lp.then(go,go);
     setTimeout(go,6000);
     var t=document.querySelector(".tab.on");if(t)t.focus({preventScroll:true});}
