@@ -2473,7 +2473,8 @@ function lazyPage(c,src,tab,then){
     if(st.tab===tab)render();
   });
 }
-function render(){
+function render(){live.key=null;return render0();}
+function render0(){
   window.__navTok=(window.__navTok||0)+1;
   I18N.apply();
   try{document.body.classList.toggle("prayerpage",st.tab==="prayer");}catch(e){}
@@ -2803,6 +2804,7 @@ function openMulti(){
   MS.tiles[0].pick.focus({preventScroll:true});
 }
 function livePageC(c){
+  live.key=null;
   if(!live._init){live._init=1;var lk=Store.prefs()["liveLast_"+Store.active()];if(lk&&live.cat==="all"&&!live.q)live.cat=lk;}
   var w=el("div","lcw");c.appendChild(w);
   /* 0.9.158: this page is laid out inside the stage and never needs the page to
@@ -2823,7 +2825,7 @@ function livePageC(c){
       if(td[0]==="fav"){live.mode="ch";live.cat="fav";}
       else if(td[0]==="ch"){live.mode="ch";if(live.cat==="fav")live.cat="all";}
       else live.mode=td[0];
-      live.shown=60;
+      live.shown=60;live.top=0;
       tabBtns.forEach(function(y){y.classList.remove("on");});b.classList.add("on");
       fillList();var f=colB.querySelector(".lrow2");if(f)f.focus({preventScroll:true});
     };
@@ -2906,7 +2908,7 @@ function livePageC(c){
       catBtns.forEach(function(y){y.classList.remove("on");});
       if(catBtns[0])catBtns[0].classList.add("on");
     }
-    live.shown=60;fillList();
+    live.shown=60;live.top=0;fillList();
   };
   si.oninput=function(){applyQ();};
   si.onkeydown=function(e){if(e.keyCode===K.ENTER){e.preventDefault();applyQ();}}
@@ -2914,19 +2916,87 @@ function livePageC(c){
   var mng=el("button","btn f lcs","Manage / find categories");mng.onclick=function(){rememberFocus();liveCatDialog();};colA.appendChild(mng);
   var catBtns=[];
   var scrollInto=function(box,t){var top=t.offsetTop,h=t.offsetHeight;if(top<box.scrollTop+6)box.scrollTop=Math.max(0,top-6);else if(top+h>box.scrollTop+box.clientHeight-6)box.scrollTop=top+h-box.clientHeight+60;};
-  cats.forEach(function(x){
-    var b=el("button","lcat f"+(x.k===live.cat?" on":""));b.appendChild(el("span","lcn",x.name));b.appendChild(el("span","lcc",String(x.n)));
-    b.onclick=function(){live.cat=x.k;live.mode="ch";live.shown=60;Store.setPref("liveLast_"+Store.active(),x.k);catBtns.forEach(function(y){y.classList.remove("on");});b.classList.add("on");tabBtns.forEach(function(y,i2){y.classList.toggle("on",i2===1);});fillList();var f=colB.querySelector(".lrow2");if(f)f.focus({preventScroll:true});};
-    colA.appendChild(b);catBtns.push(b);
-  });
-  colA.addEventListener("focusin",function(e){scrollInto(colA,e.target);});
-  var jump=function(n){var all=[].slice.call(colA.querySelectorAll(".f")),i=all.indexOf(document.activeElement);if(i<0)return;var j=Math.max(0,Math.min(all.length-1,i+n));all[j].focus({preventScroll:true});};
-  colA.addEventListener("keydown",function(e){var k=e.keyCode;if(k===33||k===427){e.preventDefault();e.stopPropagation();jump(-8);}else if(k===34||k===428){e.preventDefault();e.stopPropagation();jump(8);}},true);
+  /* 0.9.160: both columns are drawn as a moving window of the rows that fit,
+     instead of a tall list that is scrolled. On a real LG the page pin stopped
+     the page from moving (good) but the columns did not move either, so nothing
+     past the first screen could be reached. The window now moves with the focus,
+     so the rows change without any scrolling at all. */
+  var catTop=function(){return Math.max(0,live.catTop||0);};
+  var catPer=function(){
+    var used=(sWrap.offsetHeight||0)+(mng.offsetHeight||0)+20;
+    return Math.max(3,Math.floor(((colA.clientHeight||880)-used)/70));
+  };
+  var drawCats=function(){
+    catBtns.forEach(function(b){if(b.parentNode)b.parentNode.removeChild(b);});catBtns=[];
+    var per=catPer(),top=Math.min(catTop(),Math.max(0,cats.length-per)),end=Math.min(cats.length,top+per);
+    live.catTop=top;
+    for(var i=top;i<end;i++)(function(x){
+      var b=el("button","lcat f"+(x.k===live.cat?" on":""));b.appendChild(el("span","lcn",x.name));b.appendChild(el("span","lcc",String(x.n)));
+      b.onclick=function(){live.cat=x.k;live.mode="ch";live.shown=60;live.top=0;Store.setPref("liveLast_"+Store.active(),x.k);catBtns.forEach(function(y){y.classList.remove("on");});b.classList.add("on");tabBtns.forEach(function(y,i2){y.classList.toggle("on",i2===1);});fillList();var f=colB.querySelector(".lrow2");if(f)f.focus({preventScroll:true});};
+      colA.appendChild(b);catBtns.push(b);
+    })(cats[i]);
+  };
+  drawCats();
+  var jump=function(n){
+    var i=catBtns.indexOf(document.activeElement);if(i<0)return;
+    var per=catBtns.length,j=i+n;
+    if(j>=per&&catTop()+per<cats.length){live.catTop=catTop()+per;drawCats();var b1=catBtns[Math.min(per-1,n)];if(b1)b1.focus({preventScroll:true});return;}
+    if(j<0&&catTop()>0){live.catTop=Math.max(0,catTop()-per);drawCats();var b2=catBtns[0];if(b2)b2.focus({preventScroll:true});return;}
+    j=Math.max(0,Math.min(per-1,j));if(catBtns[j])catBtns[j].focus({preventScroll:true});
+  };
+  colA.addEventListener("keydown",function(e){
+    var k=e.keyCode;
+    if(k===40||k===38){
+      var i=catBtns.indexOf(document.activeElement);
+      if(i>=0){
+        if(k===40&&i===catBtns.length-1&&catTop()+catBtns.length<cats.length){
+          e.preventDefault();e.stopPropagation();live.catTop=catTop()+1;drawCats();
+          var b1=catBtns[catBtns.length-1];if(b1)b1.focus({preventScroll:true});return;
+        }
+        if(k===38&&i===0&&catTop()>0){
+          e.preventDefault();e.stopPropagation();live.catTop=catTop()-1;drawCats();
+          var b2=catBtns[0];if(b2)b2.focus({preventScroll:true});return;
+        }
+      }
+    }
+    if(k===33||k===427){e.preventDefault();e.stopPropagation();jump(-8);}else if(k===34||k===428){e.preventDefault();e.stopPropagation();jump(8);}
+  },true);
   var wl=0;colA.addEventListener("wheel",function(e){e.preventDefault();e.stopPropagation();var n=Date.now();if(n-wl<50)return;wl=n;jump(e.deltaY>0?3:-3);},{passive:false,capture:true});
   var title=el("div","lctitle","");
   var list=el("div","lclist");
   colB.appendChild(title);colB.appendChild(list);
   colB.addEventListener("focusin",function(e){var t=e.target;if(t._item){showPv(t._item);scrollInto(list,t);}else if(t._it){showPv(t._it);scrollInto(list,t);}});
+  /* 0.9.160: the channel list moves its window with the focus, so Down past the
+     last drawn row brings the next row in instead of asking the list to scroll.
+     The press is taken here, before the page's own arrow-key movement, or the
+     focus would walk out of the list instead of bringing the next rows in. */
+  var listTop=function(){return Math.max(0,live.top||0);};
+  var focusRow=function(j){var rows=list.querySelectorAll(".lrow2");var b=rows[j];if(b)b.focus({preventScroll:true});};
+  live.key=function(k){
+    var cur=document.activeElement,z;
+    var rows=[].slice.call(list.querySelectorAll(".lrow2"));
+    var i=-1;
+    if(rows.length){
+      i=rows.indexOf(cur);
+      if(i<0&&cur&&cur._it){for(z=0;z<rows.length;z++){if(rows[z]._item===cur._it){i=z;break;}}}
+    }
+    if(i>=0){
+      var items=liveItems(),per=rows.length,top=listTop(),j=i+(k===K.DOWN?1:-1);
+      if(j>=0&&j<per){var b=rows[j];if(b){b.focus({preventScroll:true});return true;}}
+      if(j>=per&&top+per<items.length){live.top=top+1;fillList();focusRow(per-1);return true;}
+      if(j<0&&top>0){live.top=top-1;fillList();focusRow(0);return true;}
+      return false;
+    }
+    var ci=catBtns.indexOf(cur);
+    if(ci>=0){
+      var j2=ci+(k===K.DOWN?1:-1);
+      if(j2>=0&&j2<catBtns.length){catBtns[j2].focus({preventScroll:true});return true;}
+      if(j2>=catBtns.length&&catTop()+catBtns.length<cats.length){live.catTop=catTop()+1;drawCats();var b1=catBtns[catBtns.length-1];if(b1)b1.focus({preventScroll:true});return true;}
+      if(j2<0&&catTop()>0){live.catTop=catTop()-1;drawCats();var b2=catBtns[0];if(b2)b2.focus({preventScroll:true});return true;}
+      return false;
+    }
+    return false;
+  };
   var guideChain=function(rows){
     var src=activeSource();if(!src||src.kind!=="xtream")return;
     var g0=live._g,gi=0;
@@ -2950,10 +3020,12 @@ function livePageC(c){
       list.appendChild(el("div","empty","No live events from this source. Events show here when a provider supplies them."));
       return;
     }
-    var items=liveItems(),to=Math.min(items.length,live.shown);
+    var items=liveItems(),per=Math.max(3,Math.floor((list.clientHeight||736)/102));
+    var top=Math.min(listTop(),Math.max(0,items.length-per)),to=Math.min(items.length,top+per);
+    live.top=top;
     title.textContent=(live.mode==="guide"?I18N.t("Guide")+"  \u00B7  ":"")+I18N.t(catLabel())+"  \u00B7  "+items.length+I18N.t(" channels");
     if(!items.length){list.appendChild(el("div","empty",live.cat==="fav"?"No favourite channels yet. Hold OK on a channel to add one.":live.cat==="hist"?"Nothing watched yet.":"No channels match."));return;}
-    for(var i=0;i<to;i++)(function(it,idx){
+    for(var i=top;i<to;i++)(function(it,idx){
       var b=el("button","lrow2 f"+(pvP.it===it?" on2":""));
       b.appendChild(el("div","lnum",String(idx+1)));
       var lg=el("div","lg2",initials(it.name));b.appendChild(lg);
@@ -2966,7 +3038,6 @@ function livePageC(c){
       var hb=el("button","lfav f"+(Store.isFav(it)?" on":""),Store.isFav(it)?"\u2665":"\u2661");hb._it=it;hb.onclick=function(){toggleF(it);};hearts.push(hb);list.appendChild(hb);
       if(live.mode==="guide")it._gsub=sub;
     })(items[i],i);
-    if(to<items.length){var m=el("button","lrow2 lmore f",I18N.t("Show more  (")+(items.length-to)+I18N.t(" left")+")");m.onclick=function(){live.shown+=60;fillList();var ch=list.querySelectorAll(".lrow2");if(ch[to])ch[to].focus({preventScroll:true});};list.appendChild(m);}
     if(live.mode==="guide")guideChain(items.slice(0,to));
   };
   fillList();
@@ -4941,6 +5012,14 @@ function runStages(it,v){
       var h=new Hls();player.hls=h;player.qFix=-1;
       h.on(Hls.Events.ERROR,function(_,d){if(d&&d.fatal&&tok===player.stTok&&player.hls===h)next();});
       h.loadSource(s.url);h.attachMedia(v);
+    } else if(player.__reopening){
+      /* 0.9.160: a set can ignore a new address that lands in the same breath as
+         the old one was dropped. Give the pipeline a moment, then load and play. */
+      setTimeout(function(){
+        if(tok!==player.stTok)return;
+        v.src=s.url;try{v.load();}catch(e){}
+        var qn=v.play();if(qn&&qn.catch)qn.catch(function(){});
+      },300);
     } else {v.src=s.url;}
     Tracks.begin(v,player.hls,it,function(){if(!$("tracks").classList.contains("hidden"))renderTracks(true);});
     var q=v.play();if(q&&q.catch)q.catch(function(){});
@@ -5573,10 +5652,78 @@ function qualityNow(){
   if(f>=0&&l[f])return qualityName(l[f],f);
   return I18N.t("Automatic");
 }
+/* 0.9.160: on the set the only engine is the TV's own player, and swapping the
+   address of a live stream can leave it paused with nothing playing. So the
+   variant is opened first on a separate hidden element: if that does not play,
+   the picture is never touched and the menu says the channel has no such
+   quality. If it does play, the address is swapped and watched; a swap that
+   does not come back restores the quality that was playing. */
+function qualitySwitch(i){
+  var q=player.qv;
+  if(!q||!q.list||!q.list.length)return false;
+  var label=(i<0)?I18N.t("Automatic"):qualityName(q.list[i]||{},i);
+  var prev={pin:player.pin,qFix:player.qFix};
+  var prevLabel=qualityNow()||I18N.t("Automatic");
+  if(i<0){
+    player.pin=null;player.qFix=-1;
+    setStatus(I18N.t("Picture quality")+": "+I18N.t("Automatic")+"   \u00B7  "+I18N.t("Reopening the stream..."));
+    try{reopenNow();}catch(e){}
+    return true;
+  }
+  var pick=(q.list[i]&&q.list[i].url)||"";
+  if(!pick)return false;
+  setStatus(I18N.t("Picture quality")+": "+label+"   \u00B7  "+I18N.t("Checking this quality..."));
+  var probe=document.createElement("video");
+  probe.muted=true;probe.setAttribute("playsinline","");
+  probe.style.position="absolute";probe.style.left="-9999px";probe.style.top="0";probe.style.width="4px";probe.style.height="4px";
+  document.body.appendChild(probe);
+  var done=false,t0=Date.now(),tv=0;
+  var fin=function(good){
+    if(done)return;done=true;clearInterval(tv);
+    try{probe.pause();probe.removeAttribute("src");probe.load();}catch(e){}
+    if(probe.parentNode)probe.parentNode.removeChild(probe);
+    if(!good){
+      var no=I18N.t("This channel does not open at ")+label+".  "+I18N.t("Kept ")+prevLabel+".";
+      setStatus(no,true);osd(no,true);
+      return;
+    }
+    player.qFix=i;player.pin={base:q.url,url:pick};
+    setStatus(I18N.t("Picture quality")+": "+label+"   \u00B7  "+I18N.t("Reopening the stream..."));
+    try{reopenNow();}catch(e){}
+    var qt0=Date.now(),wantH=(q.list[i]&&q.list[i].height)||0;
+    clearInterval(player.qCheck);
+    player.qCheck=setInterval(function(){
+      var v=$("video");
+      if(!v){clearInterval(player.qCheck);return;}
+      /* the picture counts only when it is running at the height that was asked
+         for: a set that fell back to another address is still the old quality. */
+      if(v.readyState>=2&&!v.paused&&v.currentTime>0.3&&(!wantH||Math.abs((v.videoHeight||0)-wantH)<=48)){
+        clearInterval(player.qCheck);
+        setStatus(I18N.t("Picture quality")+": "+label);
+        return;
+      }
+      if(Date.now()-qt0>8000){
+        clearInterval(player.qCheck);
+        player.pin=prev.pin;player.qFix=prev.qFix;
+        try{reopenNow();}catch(e){}
+        var bad=I18N.t("Could not switch to ")+label+".  "+I18N.t("Back to ")+prevLabel+".";
+        setStatus(bad,true);osd(bad,true);
+      }
+    },400);
+  };
+  probe.onerror=function(){fin(false);};
+  probe.src=pick;
+  try{var qq=probe.play();if(qq&&qq.catch)qq.catch(function(){});}catch(e){}
+  tv=setInterval(function(){
+    if(probe.readyState>=2&&probe.currentTime>0.4&&!probe.paused)fin(true);
+    else if(Date.now()-t0>8000)fin(false);
+  },300);
+  return true;
+}
 function setQuality(i){
   var h=player.hls;
-  player.qFix=i;
   if(h&&h.levels&&h.levels.length){
+    player.qFix=i;
     try{
       if(i<0){h.nextLevel=-1;h.loadLevel=-1;}
       else{h.nextLevel=i;h.loadLevel=i;h.currentLevel=i;}
@@ -5589,10 +5736,7 @@ function setQuality(i){
     setStatus(I18N.t("This stream does not offer a choice of quality."),true);
     return;
   }
-  var pick=(i>=0&&q.list[i])?q.list[i].url:"";
-  player.pin={base:q.url,url:pick};
-  setStatus(I18N.t("Picture quality")+": "+(i<0?I18N.t("Automatic"):qualityName(q.list[i]||{},i))+"   \u00B7  "+I18N.t("Reopening the stream..."));
-  try{reopenNow();}catch(e){}
+  try{qualitySwitch(i);}catch(e){}
 }
 function qAbs(u,base){
   u=String(u||"");
@@ -6561,7 +6705,7 @@ document.addEventListener("keydown",function(e){
   if(!$("player").classList.contains("hidden")){if(playerKey(e))e.preventDefault();return;}
   var a=document.activeElement,inInput=a&&a.tagName==="INPUT";
   if(k===K.LEFT||k===K.RIGHT){if(inInput)return;e.preventDefault();Nav.move(k===K.LEFT?"left":"right");return;}
-  if(k===K.UP||k===K.DOWN){e.preventDefault();if(!rowsNav(k===K.UP?-1:1))Nav.move(k===K.UP?"up":"down");return;}
+  if(k===K.UP||k===K.DOWN){e.preventDefault();if(live.key&&live.key(k))return;if(!rowsNav(k===K.UP?-1:1))Nav.move(k===K.UP?"up":"down");return;}
   if(k===K.ENTER){
     if(inInput)return;
     if(a&&(a.classList.contains("ep")||a.classList.contains("seprow"))&&a._toggle){e.preventDefault();if(e.repeat)return;held=false;holdT=setTimeout(function(){held=true;var x=document.activeElement;if(x&&x._toggle)x._toggle();},600);return;}
