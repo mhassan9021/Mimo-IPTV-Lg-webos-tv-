@@ -424,7 +424,10 @@ function loadXtream0(src,probe){
     var any=((res&&res[1])||[]).length||((res&&res[3])||[]).length||((res&&res[5])||[]).length;
     if(!any)return loginDone.then(function(){buildLib(res||[]);});
     buildLib(res);
-    return loginDone.then(function(){},function(){return null;});
+    /* the login answer lands behind the picture: it only fills in the account
+       line and confirms the base, so the app is usable before it arrives */
+    loginDone.then(function(){},function(){return null;});
+    return res;
   }).catch(function(e){if(e&&e.final)throw new Error(e.final);throw e;});
 }
 var ADULT=/(\bxxx\b|adult|porn|\b18\s*\+|\+\s*18|erotic|\bsex\b|\u0644\u0644\u0643\u0628\u0627\u0631)/i;
