@@ -44,27 +44,54 @@ body{width:1920px;height:1080px;overflow:hidden;background:#0c0d12;color:#e9ecf5
 .bar{margin-left:auto;width:300px;height:8px;border-radius:6px;background:rgba(255,255,255,.10);position:relative}
 .bar i{position:absolute;left:0;top:0;bottom:0;width:18%;border-radius:6px;background:#8d6bff}
 .bar span{position:absolute;right:0;top:-30px;font-size:15px;color:#9aa0b5}
-.grid{margin-top:26px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
-.scard{direction:rtl;display:flex;align-items:center;gap:18px;height:132px;padding:0 22px;border-radius:18px;
+.grid{margin-top:26px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px;direction:ltr}
+.scard{direction:ltr;display:flex;align-items:center;gap:16px;height:132px;padding:0 22px;border-radius:18px;
  background:#141722;border:1px solid rgba(255,255,255,.07)}
 .scard.foc{border-color:#8d6bff;box-shadow:0 0 0 3px rgba(141,107,255,.35),0 18px 40px rgba(0,0,0,.45);background:#191d2b}
 .snum{flex:0 0 auto;width:60px;height:60px;display:flex;align-items:center;justify-content:center;position:relative}
 .snum:before{content:"";position:absolute;inset:0;border:1.6px solid rgba(232,200,114,.65);border-radius:10px;transform:rotate(45deg)}
 .snum:after{content:"";position:absolute;inset:6px;border:1.4px solid rgba(232,200,114,.35);border-radius:6px;transform:rotate(45deg)}
 .snum span{position:relative;font-size:19px;font-weight:700;color:#e8c872}
-.stxt{min-width:0;direction:rtl;text-align:right;flex:1}
+.stxt{min-width:0;direction:rtl;text-align:right;flex:0 1 auto}
 .sar{font-family:"Mimo Arabic","Mimo Calli",serif;font-size:31px;line-height:1.35;color:#f2f4fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.smeta{direction:ltr;text-align:right;font-size:15px;color:#8f96ac;margin-top:4px}
+.smeta{direction:ltr;text-align:right;font-size:15px;color:#8f96ac;margin-top:4px;white-space:nowrap}
+
+/* --- Islamic ornament: geometry only, gold on dark, never behind text --- */
+.frame{position:absolute;inset:16px;border:1.5px solid rgba(232,200,114,.22);border-radius:26px;pointer-events:none;z-index:1}
+.frame:before{content:"";position:absolute;inset:7px;border:1px solid rgba(232,200,114,.12);border-radius:20px}
+.corner{position:absolute;width:56px;height:56px;background-repeat:no-repeat;background-size:56px 56px;pointer-events:none;z-index:2;
+ background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'><g fill='none' stroke='%23e8c872' stroke-opacity='.62' stroke-width='1.5' stroke-linecap='round'><path d='M3 53 V20 Q3 3 20 3 H53'/><path d='M10 53 V24 Q10 10 24 10 H53'/><circle cx='21' cy='21' r='4.5'/><path d='M21 6 q9 7 0 15 q-9 -8 0 -15'/><path d='M6 21 q7 9 15 0 q-8 -9 -15 0'/></g></svg>")}
+.c-tl{left:22px;top:22px}
+.c-tr{right:22px;top:22px;transform:scaleX(-1)}
+.c-br{right:22px;bottom:22px;transform:scale(-1,-1)}
+.c-bl{left:22px;bottom:22px;transform:scaleY(-1)}
+.band{height:26px;margin:16px 0 0;background-repeat:repeat-x;background-position:center;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='26' viewBox='0 0 160 26'><g fill='none' stroke='%23e8c872' stroke-width='1.2'><path d='M0 13 H160' stroke-opacity='.20'/><path d='M80 3 L87 13 L80 23 L73 13 Z' stroke-opacity='.65'/><path d='M80 7 L84 13 L80 19 L76 13 Z' stroke-opacity='.45'/><path d='M44 13 h12 M104 13 h12' stroke-opacity='.30'/><circle cx='80' cy='13' r='1.7' fill='%23e8c872' fill-opacity='.65' stroke='none'/><circle cx='40' cy='13' r='1.5' fill='%23e8c872' fill-opacity='.40' stroke='none'/><circle cx='120' cy='13' r='1.5' fill='%23e8c872' fill-opacity='.40' stroke='none'/></g></svg>");background-size:160px 26px;opacity:.9}
+.band.b2{margin:12px 0 0;opacity:.7}
+.scard{position:relative;overflow:hidden}
+.scard:before,.scard:after{content:"";position:absolute;width:34px;height:34px;background-repeat:no-repeat;background-size:34px 34px;
+ background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'><g fill='none' stroke='%23e8c872' stroke-opacity='.62' stroke-width='1.5' stroke-linecap='round'><path d='M3 53 V20 Q3 3 20 3 H53'/><path d='M10 53 V24 Q10 10 24 10 H53'/><circle cx='21' cy='21' r='4.5'/><path d='M21 6 q9 7 0 15 q-9 -8 0 -15'/><path d='M6 21 q7 9 15 0 q-8 -9 -15 0'/></g></svg>");opacity:.5;pointer-events:none}
+.scard:before{right:7px;top:7px}
+.scard:after{left:7px;bottom:7px;transform:scale(-1,-1)}
+.scard.foc:before,.scard.foc:after{opacity:.85}
+.hdr{position:relative;padding:18px 26px 6px;border-radius:22px;border:1px solid rgba(232,200,114,.20);
+ background:linear-gradient(180deg,rgba(232,200,114,.05),rgba(232,200,114,0))}
+.hdr .corner{width:40px;height:40px;background-size:40px 40px;opacity:.75}
+.hdr .c-tl{left:8px;top:8px}.hdr .c-tr{right:8px;top:8px}
+.resume{position:relative;overflow:hidden}
+.resume:before{content:"";position:absolute;left:0;top:0;bottom:0;width:96px;background-repeat:no-repeat;background-position:left center;
+ background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'><g fill='none' stroke='%23e8c872' stroke-opacity='.62' stroke-width='1.5' stroke-linecap='round'><path d='M3 53 V20 Q3 3 20 3 H53'/><path d='M10 53 V24 Q10 10 24 10 H53'/><circle cx='21' cy='21' r='4.5'/><path d='M21 6 q9 7 0 15 q-9 -8 0 -15'/><path d='M6 21 q7 9 15 0 q-8 -9 -15 0'/></g></svg>");background-size:96px 96px;opacity:.16;pointer-events:none}
 .foot{position:absolute;left:56px;right:56px;bottom:26px;display:flex;align-items:center;gap:14px;font-size:16px;color:#7d8397}
 .foot b{color:#a9b0c6;font-weight:600}
 </style></head><body>
-<div class="glow"></div><div class="pat"></div>
+<div class="glow"></div><div class="pat"></div><div class="frame"></div><div class="corner c-tl"></div><div class="corner c-tr"></div><div class="corner c-br"></div><div class="corner c-bl"></div>
 <div class="top">
   <div class="logo"><div class="mark">M</div><div class="brand">Mimo <i>IPTV</i></div></div>
   <div class="nav"><span>Home</span><span>Live TV</span><span>Movies</span><span>Series</span><span>My Mimo</span><span>Matches</span><span class="on">Quran</span></div>
   <div class="right"><b>9:41 PM</b><small>17° Cairo · Fri, Dec 11</small></div>
 </div>
 <div class="wrap">
+  <div class="hdr">
+  <div class="corner c-tl"></div><div class="corner c-tr"></div>
   <div class="head">
     <div>
       <div class="eyebrow">QURAN</div>
@@ -76,11 +103,14 @@ body{width:1920px;height:1080px;overflow:hidden;background:#0c0d12;color:#e9ecf5
       <div class="rec"><div class="av">م</div><div><small>RECITER</small><b>Mishary Alafasy</b></div><div class="chev">▾</div></div>
     </div>
   </div>
+  </div>
+  <div class="band"></div>
   <div class="resume">
     <div class="play">▶</div>
     <div class="rtxt"><b>Continue · سورة يس · verse 2</b><small>Mishary Alafasy · 12 minutes left</small></div>
     <div class="bar"><span>18%</span><i></i></div>
   </div>
+  <div class="band b2"></div>
   <div class="grid">
 <div class="scard foc">
       <div class="snum"><span>1</span></div>
