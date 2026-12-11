@@ -372,6 +372,13 @@ function loadXtream0(src,probe){
       tried.push(maskUrl(u)+"  ->  "+diagText(d));return false;
     },function(e){note(u,e);return false;});
   };
+  /* 0.9.167: the six library calls only need the same server, not the login
+     answer, so they now start with the login instead of after it. On a provider
+     that takes three seconds a call that is three seconds off the start of the
+     app instead of six. */
+  var libSeq=["get_live_categories","get_live_streams","get_vod_categories","get_vod_streams","get_series_categories","get_series"];
+  var libApi=function(a){return getDiag(Parse.xtreamApi(src,a),30000,1).then(function(d){try{return JSON.parse(d.text);}catch(e){return null;}}).catch(function(){return null;});};
+  var preLib=Promise.all(libSeq.map(function(a){return libApi(a).then(function(x){loadPTick();return x;});}));
   return loop().then(function(r){
     if(!r){
       if(probe)return Promise.resolve(null);
@@ -397,8 +404,7 @@ function loadXtream0(src,probe){
        wait was the sum of all six: on a big library that is the twelve seconds
        he sat through. They are independent, so they now run together and the
        wait is the slowest one, not the total. */
-    var seq=["get_live_categories","get_live_streams","get_vod_categories","get_vod_streams","get_series_categories","get_series"];
-    return Promise.all(seq.map(function(a){return api(a).then(function(x){loadPTick();return x;});})).then(function(res){
+    return preLib.then(function(res){
       st.cats={live:res[0]||[],movies:res[2]||[],series:res[4]||[]};
       T.live=Parse.mapXtream(src,"live",res[0],res[1]);
       T.movies=Parse.mapXtream(src,"movies",res[2],res[3]);
@@ -3946,10 +3952,23 @@ function epDurTxt(e){
   if(mm>=60){return Math.floor(mm/60)+"h "+(mm%60<10?"0":"")+(mm%60)+"m";}
   return mm+"m";
 }
+/* 0.9.167: the same series was asked for twice on the way in - once for its page
+   and again for the episode list - so a slow provider made him wait for the same
+   answer twice. One request per series is shared, and kept for two minutes. */
+var SINFO={};
+function seriesInfoP(src,sid){
+  var k=String(sid),e=SINFO[k],now=Date.now();
+  if(e&&(e.p||now-e.t<120000))return e.p||Promise.resolve(e.v);
+  var p=fetchT(Parse.xtreamApi(src,"get_series_info","&series_id="+encodeURIComponent(sid))).then(function(r){return r.json();}).then(function(info){
+    SINFO[k]={t:Date.now(),v:info};return info;});
+  SINFO[k]={t:now,p:p};
+  p.catch(function(){delete SINFO[k];});
+  return p;
+}
 function seriesPage(it,restore){
   hydrate(it);
   var src=activeSource();setStatus("Loading episodes...");
-  fetchT(Parse.xtreamApi(src,"get_series_info","&series_id="+encodeURIComponent(it.seriesId))).then(function(r){return r.json();}).then(function(info){
+  seriesInfoP(src,it.seriesId).then(function(info){
     var eps=Parse.mapEpisodes(src,info,it.seriesId);setStatus(st.hint);
     var ii=(info&&info.info)||{};
     eps.forEach(function(e){e.show=it.name;if(!e.logo)e.logo=it.logo||"";e.seriesArt=it.logo||it.backdrop||"";e.tmdb=ii.tmdb||ii.tmdb_id||it.tmdb||"";e.imdb=ii.imdb_id||it.imdb||"";});
@@ -4270,7 +4289,7 @@ function seriesPage(it,restore){
 function episodesDialog(it,focusEp,fromDetail,season,restoreTop){
   hydrate(it);
   var src=activeSource();setStatus("Loading episodes...");
-  fetchT(Parse.xtreamApi(src,"get_series_info","&series_id="+encodeURIComponent(it.seriesId))).then(function(r){return r.json();}).then(function(info){
+  seriesInfoP(src,it.seriesId).then(function(info){
     var eps=Parse.mapEpisodes(src,info,it.seriesId);setStatus(st.hint);var ii=(info&&info.info)||{};eps.forEach(function(e){e.show=it.name;if(!e.logo)e.logo=it.logo||"";e.tmdb=ii.tmdb||ii.tmdb_id||it.tmdb||"";e.imdb=ii.imdb_id||it.imdb||"";});
     var seasons=[];eps.forEach(function(e){if(seasons.indexOf(e.season)<0)seasons.push(e.season);});
     var cur=(season&&seasons.indexOf(season)>=0)?season:(seasons.length?seasons[0]:0), redraw=null, focusIdx=-1;
@@ -5076,7 +5095,7 @@ function seriesCtx(it){
   var s=activeSource();
   if(!s||s.kind!=="xtream"||!it||!it.seriesId)return;
   var sid=it.seriesId,curId=it.id,curSeason=it.season,curEp=it.episode;
-  fetchT(Parse.xtreamApi(s,"get_series_info","&series_id="+encodeURIComponent(sid))).then(function(r){return r.json();}).then(function(info){
+  seriesInfoP(s,sid).then(function(info){
     if(!info)return;
     var cur=player.items[player.idx];
     if(!cur||cur.type!=="episode"||String(cur.seriesId)!==String(sid))return;
