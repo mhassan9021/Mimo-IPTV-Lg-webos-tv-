@@ -2364,3 +2364,21 @@ body.rtl .septick{right:auto;left:8px}
 .qtext .vn{display:inline-block;width:40px;height:40px;margin:0 6px;vertical-align:middle}
 .qtext .vn svg{width:40px;height:40px}
 .qcred{margin-top:12px;font-size:15px;color:#8f96ac}
+
+.qbookwrap{position:absolute;left:0;right:0;top:88px;bottom:0;display:flex;align-items:center;justify-content:center}
+.qbook{position:relative;width:520px;height:680px;border-radius:10px 22px 22px 10px;border:1px solid rgba(232,200,114,.45);
+ background:linear-gradient(140deg,#20243354,#12141c 46%,#1c2030 100%);box-shadow:0 40px 90px rgba(0,0,0,.6),inset 0 0 0 1px rgba(232,200,114,.12);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;cursor:pointer;color:#e8c872}
+.qbook:before{content:"";position:absolute;left:18px;top:10px;bottom:10px;width:3px;border-radius:3px;background:linear-gradient(180deg,rgba(232,200,114,.1),rgba(232,200,114,.55),rgba(232,200,114,.1))}
+.qbook:after{content:"";position:absolute;inset:14px;border:1px solid rgba(232,200,114,.22);border-radius:6px 16px 16px 6px;pointer-events:none}
+.qbook:focus{outline:4px solid #8d6bff;outline-offset:6px}
+.qbk-eye{font-size:15px;letter-spacing:3px;color:#8d6bff;font-weight:700}
+.qbk-title{font-family:"Mimo Calli","Mimo Arabic",serif;font-size:64px;line-height:1.5;color:#e8c872;padding:0 6px}
+.qbk-rule{width:190px;height:1px;background:linear-gradient(90deg,transparent,rgba(232,200,114,.7),transparent)}
+.qbk-line{font-size:17px;color:#a9b0c6}
+.qrecwrap{position:fixed;inset:0;background:rgba(6,7,11,.82);z-index:60;display:flex;align-items:center;justify-content:center}
+.qrecbox{width:760px;max-height:760px;overflow-y:auto;background:#141722;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:26px 26px 30px}
+.qrecbox h3{font-size:26px;margin-bottom:14px;color:#e9ecf5}
+.qrecrow{display:block;width:100%;text-align:right;font-size:20px;padding:14px 16px;margin:6px 0;border-radius:12px;background:#1b1f2c;border:1px solid rgba(255,255,255,.06);color:#e9ecf5;cursor:pointer}
+.qrecrow.on{border-color:rgba(141,107,255,.7);background:rgba(141,107,255,.18)}
+.qrecrow:focus{outline:4px solid #8d6bff;outline-offset:2px}

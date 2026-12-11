@@ -34,7 +34,7 @@ function qInitials(name){
 }
 function photoUrl(r){var p=PHOTOS[r&&r.id];return p?(PHOTO_BASE+encodeURIComponent(p.f)+"?width=300"):"";}
 function photoCredit(r){var p=PHOTOS[r&&r.id];return p?(p.n+" \u2014 "+p.l):"";}
-var Q={reciters:null,radios:null,err:"",busy:false,sub:"",rec:null,loaded:false,readSurah:0};
+var Q={reciters:null,radios:null,err:"",busy:false,sub:"",rec:null,loaded:false,readSurah:0,open:0};
 
 function readCache(){
   try{
@@ -357,6 +357,35 @@ function renderHome(pane){
 function openSurah(n){
   Q.readSurah=n;A().render();
 }
+
+/* ---------- 0.9.169: the section is the book ---------- */
+function renderBook(c){
+  var w=el("div","qbookwrap"),bk=el("button","qbook f","");
+  bk.appendChild(el("div","qbk-eye","QURAN"));
+  bk.appendChild(el("div","qbk-title","القرآن الكريم"));
+  bk.appendChild(el("div","qbk-rule",""));
+  bk.appendChild(el("div","qbk-line","114 surahs \u00b7 press OK to open"));
+  bk.onclick=function(){Q.open=1;A().render();};
+  w.appendChild(bk);c.appendChild(w);
+  if(!A().st.noFocus)bk.focus({preventScroll:true});
+}
+function savedRec(){
+  try{var id=localStorage.getItem("mimo_quran_rec");if(!id)return null;
+    var rs=Q.reciters||[];for(var i=0;i<rs.length;i++)if(String(rs[i].id)===String(id))return rs[i];}catch(e){}
+  return null;
+}
+function openRecMenu(cb){
+  var w=el("div","qrecwrap");
+  var box=el("div","qrecbox");
+  box.appendChild(el("h3","","Reciter"));
+  (Q.reciters||[]).forEach(function(r){
+    var b=el("button","qrecrow f"+(Q.rec&&Q.rec.id===r.id?" on":""),r.name||"");
+    b.onclick=function(){w.parentNode.removeChild(w);cb(r);};
+    box.appendChild(b);
+  });
+  w.appendChild(box);document.body.appendChild(w);
+  var f=box.querySelector(".f");if(f)f.focus({preventScroll:true});
+}
 function renderRead(pane,n){
   /* the text is a 750 KB bundle: it is fetched the first time a surah is opened,
      never at app start */
@@ -372,6 +401,19 @@ function renderRead(pane,n){
   left.appendChild(el("div","qsub2",m.en+" \u00B7 "+m.verses+" verses \u00B7 "+m.where));
   head.appendChild(left);
   var ctl=el("div","qctrls");
+  var rb=el("button","qrec f",(Q.rec&&Q.rec.name)||"Choose a reciter");
+  rb.onclick=function(){openRecMenu(function(r){Q.rec=r;try{localStorage.setItem("mimo_quran_rec",String(r.id));}catch(e){}A().render();});};
+  ctl.appendChild(rb);
+  var pl=el("button","qrec f",(A().player&&A().player.audio)?"\u23F9  Stop":"\u25B6  Play surah");
+  pl.onclick=function(){
+    if(A().player&&A().player.audio){A().closePlayer();return;}
+    if(!Q.rec){openRecMenu(function(r){Q.rec=r;try{localStorage.setItem("mimo_quran_rec",String(r.id));}catch(e){}A().render();});return;}
+    var items=surahItems(Q.rec),ix=-1,i;
+    for(i=0;i<items.length;i++)if(items[i].url&&items[i].url.indexOf(pad3(n)+".mp3")>=0){ix=i;break;}
+    if(ix<0){A().osd&&A().osd("This reciter has no audio for this surah.",true);return;}
+    play(items,ix);
+  };
+  ctl.appendChild(pl);
   var bk=el("button","qrec f","\u2190 All surahs");
   bk.onclick=function(){Q.readSurah=0;A().render();};
   ctl.appendChild(bk);head.appendChild(ctl);w.appendChild(head);
@@ -412,7 +454,9 @@ function quranPage(c){
   /* 0.9.168: the surah page and the reading page fill the screen on their own;
      the rail stays only for the reciter list and the radio list */
   if(Q.sub!=="radio"&&Q.sub!=="reciters"){
-    if(Q.readSurah)renderRead(c,Q.readSurah);else renderHome(c);
+    if(!Q.rec)Q.rec=savedRec();
+    if(!Q.open)renderBook(c);
+    else if(Q.readSurah)renderRead(c,Q.readSurah);else renderHome(c);
     if(!Q.loaded&&!Q.err&&!Q.busy)load(function(){if(A().st.tab==="quran")A().render();});
     return;
   }
@@ -450,6 +494,7 @@ document.addEventListener("keydown",function(e){
   var k=e.keyCode;
   if(k===Nav.KEY.BACK||k===Nav.KEY.ESC||k===Nav.KEY.BKSP){
     if(Q.readSurah){e.stopPropagation();e.preventDefault();Q.readSurah=0;A().render();}
+    else if(Q.open){e.stopPropagation();e.preventDefault();Q.open=0;A().render();}
     else if(Q.sub==="surahs"){e.stopPropagation();e.preventDefault();backToReciters();}
     else if(Q.sub==="radio"){Q.sub="reciters";e.stopPropagation();e.preventDefault();A().render();}
   }
