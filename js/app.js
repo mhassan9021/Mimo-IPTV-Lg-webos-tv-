@@ -379,7 +379,14 @@ function loadXtream0(src,probe){
   var libSeq=["get_live_categories","get_live_streams","get_vod_categories","get_vod_streams","get_series_categories","get_series"];
   var libApi=function(a){return getDiag(Parse.xtreamApi(src,a),30000,1).then(function(d){try{return JSON.parse(d.text);}catch(e){return null;}}).catch(function(){return null;});};
   var preLib=Promise.all(libSeq.map(function(a){return libApi(a).then(function(x){loadPTick();return x;});}));
-  return loop().then(function(r){
+  var buildLib=function(res){
+    st.cats={live:res[0]||[],movies:res[2]||[],series:res[4]||[]};
+    T.live=Parse.mapXtream(src,"live",res[0],res[1]);
+    T.movies=Parse.mapXtream(src,"movies",res[2],res[3]);
+    T.series=Parse.mapXtream(src,"series",res[4],res[5]);
+    if(!T.live.length&&!T.movies.length&&!T.series.length) throw {final:"Login works but the account has no channels, movies or series listed."};
+  };
+  var loginDone=loop().then(function(r){
     if(!r){
       if(probe)return Promise.resolve(null);
       return getM3U().then(function(ok){
@@ -404,13 +411,20 @@ function loadXtream0(src,probe){
        wait was the sum of all six: on a big library that is the twelve seconds
        he sat through. They are independent, so they now run together and the
        wait is the slowest one, not the total. */
-    return preLib.then(function(res){
-      st.cats={live:res[0]||[],movies:res[2]||[],series:res[4]||[]};
-      T.live=Parse.mapXtream(src,"live",res[0],res[1]);
-      T.movies=Parse.mapXtream(src,"movies",res[2],res[3]);
-      T.series=Parse.mapXtream(src,"series",res[4],res[5]);
-      if(!T.live.length&&!T.movies.length&&!T.series.length) throw {final:"Login works but the account has no channels, movies or series listed."};
-    });
+    return r;
+  }).catch(function(e){if(e&&e.final)throw new Error(e.final);throw e;});
+  if(probe)return loginDone;
+  /* 0.9.167: the picture no longer waits for the login answer. The six library
+     calls and the login leave together, and the library is built the moment its
+     own answers are in; the login only confirms the account behind it. On a
+     provider that takes three seconds a call that is the difference between
+     waiting for one round and waiting for two. If nothing came back at all the
+     login is waited for, because it is the one that can say why. */
+  return preLib.then(function(res){
+    var any=((res&&res[1])||[]).length||((res&&res[3])||[]).length||((res&&res[5])||[]).length;
+    if(!any)return loginDone.then(function(){buildLib(res||[]);});
+    buildLib(res);
+    return loginDone.then(function(){},function(){return null;});
   }).catch(function(e){if(e&&e.final)throw new Error(e.final);throw e;});
 }
 var ADULT=/(\bxxx\b|adult|porn|\b18\s*\+|\+\s*18|erotic|\bsex\b|\u0644\u0644\u0643\u0628\u0627\u0631)/i;

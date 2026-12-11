@@ -1,0 +1,200 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:"Mimo Calli";src:url("/tmp/mimo-iptv/fonts/ArefRuqaa-Bold-subset.woff") format("woff");font-weight:700}
+@font-face{font-family:"Mimo Arabic";src:url("/tmp/mimo-iptv/fonts/NotoSansArabic.woff2") format("woff2");font-weight:400 700}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1920px;height:1080px;overflow:hidden;background:#0c0d12;color:#e9ecf5;
+ font-family:"Inter","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.glow{position:absolute;inset:0;background:
+ radial-gradient(900px 520px at 12% -8%,rgba(141,107,255,.20),transparent 62%),
+ radial-gradient(700px 460px at 88% 6%,rgba(232,200,114,.10),transparent 60%);pointer-events:none}
+.pat{position:absolute;left:0;right:0;top:0;height:520px;opacity:.5;pointer-events:none;
+ background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'><g fill='none' stroke='%23d9b45a' stroke-opacity='.16' stroke-width='1'><rect x='8' y='8' width='28' height='28'/><rect x='8' y='8' width='28' height='28' transform='rotate(45 22 22)'/><circle cx='22' cy='22' r='5'/></g></svg>") repeat;
+ -webkit-mask-image:linear-gradient(180deg,#000,rgba(0,0,0,0) 92%)}
+.top{position:relative;height:88px;display:flex;align-items:center;gap:26px;padding:0 56px;z-index:3}
+.logo{display:flex;align-items:center;gap:12px}
+.mark{width:44px;height:44px;border-radius:12px;background:linear-gradient(150deg,#8d6bff,#5a3fd6);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px}
+.brand{font-size:26px;font-weight:800;letter-spacing:.2px}
+.brand i{font-style:normal;color:#8d6bff}
+.nav{margin-left:34px;display:flex;align-items:center;gap:6px;background:rgba(20,23,34,.72);border:1px solid rgba(255,255,255,.06);border-radius:999px;padding:6px}
+.nav span{font-size:19px;color:#aeb4c8;padding:10px 18px;border-radius:999px}
+.nav span.on{background:#8d6bff;color:#fff;font-weight:600}
+.right{margin-left:auto;text-align:right}
+.right b{font-size:24px;font-weight:700}
+.right small{display:block;font-size:16px;color:#9aa0b5;margin-top:2px}
+.wrap{position:relative;z-index:2;padding:26px 56px 0}
+.head{display:flex;align-items:flex-start;gap:26px}
+.eyebrow{font-size:15px;letter-spacing:2.4px;color:#8d6bff;font-weight:700}
+.title{font-family:"Mimo Calli","Mimo Arabic",serif;font-size:74px;line-height:1.42;color:#e8c872;margin-top:2px;padding:0 6px 4px 0}
+.sub{font-size:20px;color:#a9b0c6;margin-top:2px;max-width:760px}
+.ctrls{margin-left:auto;display:flex;align-items:center;gap:14px}
+.search{display:flex;align-items:center;gap:12px;height:62px;width:430px;padding:0 22px;border-radius:16px;
+ background:rgba(20,23,34,.9);border:1px solid rgba(255,255,255,.08);color:#8f96ac;font-size:19px}
+.rec{display:flex;align-items:center;gap:14px;height:62px;padding:0 20px 0 16px;border-radius:16px;
+ background:rgba(141,107,255,.16);border:1px solid rgba(141,107,255,.55);font-size:19px;color:#e9ecf5}
+.rec .av{width:38px;height:38px;border-radius:50%;background:linear-gradient(150deg,#e8c872,#b08a2e);display:flex;align-items:center;justify-content:center;color:#2a2107;font-weight:800;font-size:15px}
+.rec small{display:block;font-size:13px;color:#b9bfd4;letter-spacing:.6px}
+.rec b{font-weight:600;font-size:19px}
+.chev{color:#c9b6ff;font-size:15px}
+.resume{margin-top:26px;display:flex;align-items:center;gap:20px;height:84px;padding:0 26px;border-radius:18px;
+ background:linear-gradient(90deg,rgba(141,107,255,.20),rgba(141,107,255,.05));border:1px solid rgba(141,107,255,.35)}
+.play{width:52px;height:52px;border-radius:50%;background:#8d6bff;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff}
+.rtxt b{font-size:23px;font-weight:700}
+.rtxt small{display:block;font-size:16px;color:#a9b0c6;margin-top:3px}
+.bar{margin-left:auto;width:300px;height:8px;border-radius:6px;background:rgba(255,255,255,.10);position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:18%;border-radius:6px;background:#8d6bff}
+.bar span{position:absolute;right:0;top:-30px;font-size:15px;color:#9aa0b5}
+.grid{margin-top:26px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.scard{direction:rtl;display:flex;align-items:center;gap:18px;height:132px;padding:0 22px;border-radius:18px;
+ background:#141722;border:1px solid rgba(255,255,255,.07)}
+.scard.foc{border-color:#8d6bff;box-shadow:0 0 0 3px rgba(141,107,255,.35),0 18px 40px rgba(0,0,0,.45);background:#191d2b}
+.snum{flex:0 0 auto;width:60px;height:60px;display:flex;align-items:center;justify-content:center;position:relative}
+.snum:before{content:"";position:absolute;inset:0;border:1.6px solid rgba(232,200,114,.65);border-radius:10px;transform:rotate(45deg)}
+.snum:after{content:"";position:absolute;inset:6px;border:1.4px solid rgba(232,200,114,.35);border-radius:6px;transform:rotate(45deg)}
+.snum span{position:relative;font-size:19px;font-weight:700;color:#e8c872}
+.stxt{min-width:0;direction:rtl;text-align:right;flex:1}
+.sar{font-family:"Mimo Arabic","Mimo Calli",serif;font-size:31px;line-height:1.35;color:#f2f4fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.smeta{direction:ltr;text-align:right;font-size:15px;color:#8f96ac;margin-top:4px}
+.foot{position:absolute;left:56px;right:56px;bottom:26px;display:flex;align-items:center;gap:14px;font-size:16px;color:#7d8397}
+.foot b{color:#a9b0c6;font-weight:600}
+</style></head><body>
+<div class="glow"></div><div class="pat"></div>
+<div class="top">
+  <div class="logo"><div class="mark">M</div><div class="brand">Mimo <i>IPTV</i></div></div>
+  <div class="nav"><span>Home</span><span>Live TV</span><span>Movies</span><span>Series</span><span>My Mimo</span><span>Matches</span><span class="on">Quran</span></div>
+  <div class="right"><b>9:41 PM</b><small>17° Cairo · Fri, Dec 11</small></div>
+</div>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <div class="eyebrow">QURAN</div>
+      <div class="title">القرآن الكريم</div>
+      <div class="sub">114 surahs. Read, listen, and pick up where you stopped.</div>
+    </div>
+    <div class="ctrls">
+      <div class="search">⌕&nbsp; Search a surah or a reciter</div>
+      <div class="rec"><div class="av">م</div><div><small>RECITER</small><b>Mishary Alafasy</b></div><div class="chev">▾</div></div>
+    </div>
+  </div>
+  <div class="resume">
+    <div class="play">▶</div>
+    <div class="rtxt"><b>Continue · سورة يس · verse 2</b><small>Mishary Alafasy · 12 minutes left</small></div>
+    <div class="bar"><span>18%</span><i></i></div>
+  </div>
+  <div class="grid">
+<div class="scard foc">
+      <div class="snum"><span>1</span></div>
+      <div class="stxt">
+        <div class="sar">ٱلْفَاتِحَةِ</div>
+        <div class="smeta">Al-Faatiha · 7 verses · Makki</div>
+      </div>
+    </div>
+<div class="scard">
+      <div class="snum"><span>2</span></div>
+      <div class="stxt">
+        <div class="sar">البَقَرَةِ</div>
+        <div class="smeta">Al-Baqara · 286 verses · Madani</div>
+      </div>
+    </div>
+<div class="scard">
+      <div class="snum"><span>3</span></div>
+      <div class="stxt">
+        <div class="sar">آلِ عِمۡرَانَ</div>
+        <div class="smeta">Aal-i-Imraan · 200 verses · Madani</div>
+      </div>
+    </div>
+<div class="scard">
+      <div class="snum"><span>4</span></div>
+      <div class="stxt">
+        <div class="sar">النِّسَاءِ</div>
+        <div class="smeta">An-Nisaa · 176 verses · Madani</div>
+      </div>
+    </div>
+<div class="scard">
+      <div class="snum"><span>5</span></div>
+      <div class="stxt">
+        <div class="sar">المَائـِدَةِ</div>
+        <div class="smeta">Al-Maaida · 120 verses · Madani</div>
+      </div>
+    </div>
+<div class="scard">
+      <div class="snum"><span>6</span></div>
+      <div class="stxt">
+        <div class="sar">الأَنۡعَامِ</div>
+        <div class="smeta">Al-An'aam · 165 verses · Makki</div>
+      </div>
+    </div>
+<div class="scard">
+      <div class="snum"><span>7</span></div>
+      <div class="stxt">
+        <div class="sar">الأَعۡرَافِ</div>
+        <div class="smeta">Al-A'raaf · 206 verses · Makki</div>
+      </div>
+    </div>
+<div class="scard">
+      <div class="snum"><span>8</span></div>
+      <div class="stxt">
+        <div class="sar">الأَنفَالِ</div>
+        <div class="smeta">Al-Anfaal · 75 verses · Madani</div>
+      </div>
+    </div>
+<div class="scard">
+      <div class="snum"><span>9</span></div>
+      <div class="stxt">
+        <div class="sar">التَّوۡبَةِ</div>
+        <div class="smeta">At-Tawba · 129 verses · Madani</div>
+      </div>
+    </div>
+<div class="scard">
+      <div class="snum"><span>10</span></div>
+      <div class="stxt">
+        <div class="sar">يُونُسَ</div>
+        <div class="smeta">Yunus · 109 verses · Makki</div>
+      </div>
+    </div>
+<div class="scard">
+      <div class="snum"><span>11</span></div>
+      <div class="stxt">
+        <div class="sar">هُودٍ</div>
+        <div class="smeta">Hud · 123 verses · Makki</div>
+      </div>
+    </div>
+<div class="scard">
+      <div class="snum"><span>12</span></div>
+      <div class="stxt">
+        <div class="sar">يُوسُفَ</div>
+        <div class="smeta">Yusuf · 111 verses · Makki</div>
+      </div>
+    </div>
+<div class="scard">
+      <div class="snum"><span>13</span></div>
+      <div class="stxt">
+        <div class="sar">الرَّعۡدِ</div>
+        <div class="smeta">Ar-Ra'd · 43 verses · Madani</div>
+      </div>
+    </div>
+<div class="scard">
+      <div class="snum"><span>14</span></div>
+      <div class="stxt">
+        <div class="sar">إِبۡرَاهِيمَ</div>
+        <div class="smeta">Ibrahim · 52 verses · Makki</div>
+      </div>
+    </div>
+<div class="scard">
+      <div class="snum"><span>15</span></div>
+      <div class="stxt">
+        <div class="sar">الحِجۡرِ</div>
+        <div class="smeta">Al-Hijr · 99 verses · Makki</div>
+      </div>
+    </div>
+<div class="scard">
+      <div class="snum"><span>16</span></div>
+      <div class="stxt">
+        <div class="sar">النَّحۡلِ</div>
+        <div class="smeta">An-Nahl · 128 verses · Makki</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="foot"><b>Remote:</b> arrows to move · OK to open · Back to leave</div>
+</body></html>
