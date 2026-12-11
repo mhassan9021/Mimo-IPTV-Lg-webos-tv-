@@ -34,7 +34,7 @@ function qInitials(name){
 }
 function photoUrl(r){var p=PHOTOS[r&&r.id];return p?(PHOTO_BASE+encodeURIComponent(p.f)+"?width=300"):"";}
 function photoCredit(r){var p=PHOTOS[r&&r.id];return p?(p.n+" \u2014 "+p.l):"";}
-var Q={reciters:null,radios:null,err:"",busy:false,sub:"reciters",rec:null,loaded:false};
+var Q={reciters:null,radios:null,err:"",busy:false,sub:"reciters",rec:null,loaded:false,readSurah:0};
 
 function readCache(){
   try{
@@ -283,6 +283,120 @@ function renderRadio(pane){
   pane.appendChild(g);
   var f=pane.querySelector(".f");if(f&&!A().st.noFocus)f.focus({preventScroll:true});
 }
+
+/* ---------- 0.9.168: surahs are the page, and a surah opens to read ---------- */
+var QTEXT=null;
+function qtext(){
+  if(QTEXT)return QTEXT;
+  var raw=(window.QURAN_TEXT_RAW||"").split("\n"),by={},i,parts;
+  for(i=0;i<raw.length;i++){
+    var l=raw[i];if(!l||l.charAt(0)==="#")continue;
+    parts=l.split("|");if(parts.length<3)continue;
+    var n=+parts[0];if(!by[n])by[n]=[];
+    by[n].push(parts[2]);
+  }
+  QTEXT=by;return by;
+}
+function qPos(){try{return JSON.parse(localStorage.getItem("mimo_quran_pos")||"{}")||{};}catch(e){return {};}}
+function qSavePos(n,v){try{var o=qPos();o[n]=v;localStorage.setItem("mimo_quran_pos",JSON.stringify(o));}catch(e){}}
+function qSurahMeta(n){
+  var m=(window.SURAH_META||[])[n-1]||[0,"M"];
+  var s=(window.SURAHS||[])[n-1]||[n,"",""];
+  return {n:n,ar:s[1],en:s[2],verses:m[0],where:(m[1]==="D"?"Madani":"Makki")};
+}
+function vnSvg(n){
+  var d='<svg viewBox="0 0 40 40"><g fill="none" stroke="#e8c872" stroke-width="1.6"><path d="M20 2 L30 8 L38 20 L30 32 L20 38 L10 32 L2 20 L10 8 Z"/></g><text x="20" y="26" text-anchor="middle" font-size="15" fill="#e8c872">'+n+'</text></svg>';
+  var w=document.createElement("span");w.className="vn";w.innerHTML=d;return w;
+}
+function renderHome(pane){
+  var w=el("div","qwrap");pane.appendChild(w);
+  var head=el("div","qhead2"),left=el("div","");
+  left.appendChild(el("div","qeye","QURAN"));
+  left.appendChild(el("div","qtitle","القرآن الكريم"));
+  left.appendChild(el("div","qsub2","114 surahs. Open one to read, and pick up where you stopped."));
+  head.appendChild(left);
+  var ctl=el("div","qctrls");
+  var inp=document.createElement("input");inp.className="qsearch";inp.placeholder="Search a surah";inp.setAttribute("autocomplete","off");
+  ctl.appendChild(inp);
+  var rec=el("button","qrec f",(Q.rec&&Q.rec.name)||"Choose a reciter");
+  rec.onclick=function(){A().st.tab="quran";Q.sub="reciters";A().render();};
+  ctl.appendChild(rec);
+  head.appendChild(ctl);w.appendChild(head);
+  var pos=qPos(),last=0,lastV=0;
+  for(var k in pos){if(pos.hasOwnProperty(k)&&pos[k]&&pos[k].t>lastV){lastV=pos[k].t;last=+k;}}
+  if(last){
+    var m=qSurahMeta(last),v=(pos[last]&&pos[last].v)||1;
+    var c=el("button","qcont f","");
+    c.appendChild(el("div","","\u25B6"));
+    var ct=el("div","");ct.appendChild(el("b","","Continue \u00B7 "+m.ar+" \u00B7 verse "+v));
+    ct.appendChild(el("small","",(Q.rec&&Q.rec.name)||""));
+    c.appendChild(ct);
+    c.onclick=function(){openSurah(last);};
+    w.appendChild(c);
+  }
+  var g=el("div","qgrid2");w.appendChild(g);
+  var cards=[];
+  for(var n=1;n<=114;n++){
+    (function(n){
+      var m=qSurahMeta(n),b=el("button","qsc f","");
+      b.appendChild(el("div","t","")).appendChild(el("b","",m.ar));
+      b.querySelector(".t").appendChild(el("i","",m.en+" \u00B7 "+m.verses+" verses \u00B7 "+m.where));
+      b.appendChild(el("div","num",String(n)));
+      b.onclick=function(){openSurah(n);};
+      b._s=n;cards.push(b);g.appendChild(b);
+    })(n);
+  }
+  inp.oninput=function(){
+    var q=inp.value.trim().toLowerCase();
+    cards.forEach(function(c){var m=qSurahMeta(c._s);
+      var hit=!q||m.ar.indexOf(q)>=0||m.en.toLowerCase().indexOf(q)>=0||String(m.n)===q;
+      c.style.display=hit?"":"none";});
+  };
+  if(!A().st.noFocus)cards[0].focus({preventScroll:true});
+}
+function openSurah(n){
+  Q.readSurah=n;A().render();
+}
+function renderRead(pane,n){
+  /* the text is a 750 KB bundle: it is fetched the first time a surah is opened,
+     never at app start */
+  if(!window.QURAN_TEXT_RAW){
+    var w0=el("div","qwrap");w0.appendChild(el("div","qsub2","Opening the surah..."));
+    pane.appendChild(w0);
+    if(window.ensureScript)window.ensureScript("js/quran-text.js",function(){A().render();});
+    return;
+  }
+  var m=qSurahMeta(n),w=el("div","qwrap");pane.appendChild(w);
+  var head=el("div","qhead2"),left=el("div","");
+  left.appendChild(el("div","qtitle","سورة "+m.ar));
+  left.appendChild(el("div","qsub2",m.en+" \u00B7 "+m.verses+" verses \u00B7 "+m.where));
+  head.appendChild(left);
+  var ctl=el("div","qctrls");
+  var bk=el("button","qrec f","\u2190 All surahs");
+  bk.onclick=function(){Q.readSurah=0;A().render();};
+  ctl.appendChild(bk);head.appendChild(ctl);w.appendChild(head);
+  var box=el("div","qread");w.appendChild(box);
+  var tx=el("div","qtext");box.appendChild(tx);
+  var vs=qtext()[n]||[];
+  for(var i=0;i<vs.length;i++){tx.appendChild(document.createTextNode(vs[i]+" "));tx.appendChild(vnSvg(i+1));tx.appendChild(document.createTextNode(" "));}
+  var cr=el("div","qcred","Quran text: Tanzil Project \u00B7 tanzil.net \u00B7 bundled offline, unmodified");
+  w.appendChild(cr);
+  var pos=qPos()[n];
+  if(pos&&pos.v>1){
+    var marks=tx.querySelectorAll(".vn");
+    if(marks[pos.v-1]){try{box.scrollTop=marks[pos.v-1].offsetTop-140;}catch(e){}}
+  }
+  var saveT=0;
+  box.addEventListener("scroll",function(){
+    clearTimeout(saveT);
+    saveT=setTimeout(function(){
+      var marks=tx.querySelectorAll(".vn"),best=1;
+      for(var i=0;i<marks.length;i++){if(marks[i].offsetTop-box.scrollTop<200)best=i+1;else break;}
+      qSavePos(n,{v:best,t:Date.now()});
+    },400);
+  });
+  if(!A().st.noFocus){box.setAttribute("tabindex","0");box.focus({preventScroll:true});}
+}
 function quranPage(c){
   var w=el("div","settings quran"),rail=el("div","srail"),pane=el("div","spane");
   rail.appendChild(el("h2","","Quran"));
@@ -304,8 +418,8 @@ function quranPage(c){
   rail.appendChild(el("p","ssub","Reciters and radio streams from the mp3quran.net public API. Nothing here is recorded or re-hosted by Mimo."));
   w.appendChild(rail);w.appendChild(pane);c.appendChild(w);
   if(Q.sub==="radio")renderRadio(pane);
-  else if(Q.sub==="surahs"&&Q.rec)renderSurahs(pane);
-  else renderReciters(pane);
+  else if(Q.readSurah)renderRead(pane,Q.readSurah);
+  else renderHome(pane);
   if(Q.railFocus){
     for(var ri=0;ri<railBtns.length;ri++){if(railBtns[ri]._sec===Q.railFocus){railBtns[ri].focus({preventScroll:true});break;}}
     Q.railFocus="";
@@ -317,7 +431,8 @@ document.addEventListener("keydown",function(e){
   if(!A().st||A().st.tab!=="quran")return;
   var k=e.keyCode;
   if(k===Nav.KEY.BACK||k===Nav.KEY.ESC||k===Nav.KEY.BKSP){
-    if(Q.sub==="surahs"){e.stopPropagation();e.preventDefault();backToReciters();}
+    if(Q.readSurah){e.stopPropagation();e.preventDefault();Q.readSurah=0;A().render();}
+    else if(Q.sub==="surahs"){e.stopPropagation();e.preventDefault();backToReciters();}
     else if(Q.sub==="radio"){Q.sub="reciters";e.stopPropagation();e.preventDefault();A().render();}
   }
 },true);
