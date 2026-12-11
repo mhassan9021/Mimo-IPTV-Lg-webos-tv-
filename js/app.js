@@ -4763,7 +4763,11 @@ function showDetail(it){
     var bg=el("div","bg"),sh=el("div","shade"),ar=el("div","art"),tx=el("div","txt");
     var iniD=(String(it.name||"").replace(/[^0-9A-Za-z\u0600-\u06FF]+/g," ").replace(/^\s+/,"").charAt(0)||"").toUpperCase();
     artChain(bg,[it.backdrop,it.logo],{initial:""});
-    artChain(ar,[it.logo,it.backdrop],{initial:iniD,sizeOf:function(u){return u===it.logo?"contain":"cover";}});
+    /* 0.9.167: the poster was drawn with contain inside a box of a different shape,
+     so the picture stopped short of the box edge and the leftover strip was
+     filled with the top of the same poster again. It covers its box now, once,
+     whatever shape the provider sent. */
+    artChain(ar,[it.logo,it.backdrop],{initial:iniD,size:"cover"});
     if(tmdbKey())tmdbLookup(it,function(m){
       if(!m)return;
       if(!it.logo&&m.poster)artChain(ar,["https://image.tmdb.org/t/p/w500"+m.poster],{initial:iniD,size:"contain"});
@@ -5348,11 +5352,34 @@ function startVodWatch(v){
   v.addEventListener("play",function(){
     var p0=player.pauseAt;player.pauseAt=0;
     if(!p0||player.live||player.audio)return;
-    if(Date.now()-p0>60000)vodReload(v.currentTime||player.lastPos||0,I18N.t("Reconnecting to the stream..."));
+    if(Date.now()-p0<=60000)return;
+    /* 0.9.167: a long pause is not a dead stream. A paused element keeps its
+       buffer, and reloading it threw that buffer away and re-asked the provider
+       for the same second, which he saw as buffering every time he came back to
+       a film after a minute. The stream is only reopened when the element really
+       has nothing to resume from. */
+    if(!v.error&&v.readyState>=2)return;
+    vodReload(v.currentTime||player.lastPos||0,I18N.t("Reconnecting to the stream..."));
   });
 })();
+/* 0.9.167: leaving the player used to blank the picture first and build the page
+   afterwards, so the screen was black for as long as the page behind it took to
+   exist - a flash on a movie, the whole provider round trip on a series. The
+   last frame is held now: the element is only paused, everything that could
+   reopen the stream is stopped, and the media is released once the player is
+   hidden and the page behind it is on screen. */
+function freezeForReturn(){
+  clearInterval(player.wd);player.wd=0;clearInterval(player.kickT);player.kickT=0;
+  clearInterval(player.stallT);player.stallT=0;clearInterval(player.progT);player.progT=0;
+  clearTimeout(player.loadT);clearTimeout(player.osdTimer);
+  player.wantPlay=false;player.stTok=(player.stTok||0)+1;player.stageNext=null;player.loading=false;
+  try{scrubEnd();}catch(e){}
+  try{saveProgress();}catch(e){}
+  try{$("video").pause();}catch(e){}
+}
+function releaseMedia(){setTimeout(function(){try{stopMedia();}catch(e){}},40);}
 function closePlayer(){
-  clearTimeout(player.sleepT);player.sleepAt=0;player.sleepM=0;hideCtl();stopMedia();
+  clearTimeout(player.sleepT);player.sleepAt=0;player.sleepM=0;hideCtl();freezeForReturn();
   /* 0.9.123: Back goes straight back to the screen the title came from. Home
      used to be redrawn first (refreshProgress) and the player was hidden at
      once, so the picture flashed Home and then jumped to the episode list. */
@@ -5364,7 +5391,7 @@ function closePlayer(){
   if(r&&r.fromSeries){
     player.returning=true;
     var done2=false;
-    var fin2=function(){if(done2)return;done2=true;clearInterval(iv2);clearTimeout(g2);$("player").classList.add("hidden");try{pumpImgs();}catch(e){}
+    var fin2=function(){if(done2)return;done2=true;clearInterval(iv2);clearTimeout(g2);$("player").classList.add("hidden");try{pumpImgs();}catch(e){}releaseMedia();
       /* a remote can send Back twice for one press; keep swallowing for a moment */
       setTimeout(function(){player.returning=false;},700);};
     var g2=setTimeout(function(){fin2();restoreFocus();},3000);
@@ -5379,7 +5406,7 @@ function closePlayer(){
   if(r&&r.movie){
     player.returning=true;
     var done3=false;
-    var fin3=function(){if(done3)return;done3=true;clearInterval(iv3);clearTimeout(g3);$("player").classList.add("hidden");try{pumpImgs();}catch(e){}
+    var fin3=function(){if(done3)return;done3=true;clearInterval(iv3);clearTimeout(g3);$("player").classList.add("hidden");try{pumpImgs();}catch(e){}releaseMedia();
       setTimeout(function(){player.returning=false;},700);};
     var g3=setTimeout(function(){fin3();restoreFocus();},3000);
     var iv3=setInterval(function(){var dl=$("dialog");if(dl&&!dl.classList.contains("hidden"))fin3();},20);
@@ -5393,7 +5420,7 @@ function closePlayer(){
     player.returning=true;
     try{refreshProgress();}catch(e){}
     try{histRestore(r.page);}catch(e){restoreFocus();}
-    $("player").classList.add("hidden");try{pumpImgs();}catch(e){}
+    $("player").classList.add("hidden");try{pumpImgs();}catch(e){}releaseMedia();
     setTimeout(function(){player.returning=false;},700);
     return;
   }
@@ -5412,14 +5439,14 @@ function closePlayer(){
        ready, so Home is never seen in between */
     player.returning=true;
     var done=false;
-    var fin=function(){if(done)return;done=true;clearInterval(iv);clearTimeout(guard);$("player").classList.add("hidden");try{pumpImgs();}catch(e){}
+    var fin=function(){if(done)return;done=true;clearInterval(iv);clearTimeout(guard);$("player").classList.add("hidden");try{pumpImgs();}catch(e){}releaseMedia();
       setTimeout(function(){player.returning=false;},700);};
     var guard=setTimeout(function(){fin();restoreFocus();},3000);
     var iv=setInterval(function(){var dl=$("dialog");if(dl&&!dl.classList.contains("hidden"))fin();},25);
     try{episodesDialog(epsRet.series,epsRet.epId,false,epsRet.season,epsRet.listTop);}catch(e){fin();restoreFocus();}
     return;
   }
-  refreshProgress();$("player").classList.add("hidden");try{pumpImgs();}catch(e){}
+  refreshProgress();$("player").classList.add("hidden");try{pumpImgs();}catch(e){}releaseMedia();
   restoreFocus();
 }
 /* 0.9.79: an information line that is asked to stay used to stay for ever if
@@ -6298,7 +6325,16 @@ function showCtl(focusId){
    put it back, so the bar stayed on screen until another key came. */
 function ctlArm(){if(!ctl.vis)return;clearTimeout(ctl.t);var va=$("video");if(va.paused||scrub.on)return;ctl.t=setTimeout(hideCtl,5000);}
 function hideCtl(){if(scrub.on)scrubCancel();if(!$("video").paused)fadeOsd();ctl.vis=false;clearInterval(ctl.tick);clearTimeout(ctl.t);$("ctl").classList.add("hidden");var pt0=$("ptitle");if(pt0)pt0.style.display="none";var pl1=$("player");if(pl1)pl1.classList.remove("ctl-on");if(document.activeElement&&document.activeElement.blur&&$("ctl").contains(document.activeElement))document.activeElement.blur();}
-function togglePlay(){var v=$("video");if(v.paused){player.wantPlay=true;v.play();}else{player.wantPlay=false;v.pause();}updateCtl();}
+function togglePlay(){
+  var v=$("video"),now=Date.now();
+  /* 0.9.167: the magic remote sends one press twice, a click on the picture and
+     an Enter key. With the control bar on screen both of them toggled, so the
+     press he made to pause paused and then played again a quarter of a second
+     later, and the stream had to refill. One press is one toggle now. */
+  if(player.togAt&&now-player.togAt<350)return;
+  player.togAt=now;
+  if(v.paused){player.wantPlay=true;v.play();}else{player.wantPlay=false;v.pause();}updateCtl();
+}
 (function(){var b=document.getElementById("c_big");if(b)b.onclick=function(){togglePlay();showCtl();};})();
 function ctlKey(k){
   var v=$("video"),cur=document.activeElement,ids=["c_back","ch_audio","ch_subs","ch_next","c_pp","c_seek","c_st","c_pv","c_nx"].filter(function(i){var e=$(i);return e&&getComputedStyle(e).display!=="none";});

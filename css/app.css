@@ -75,9 +75,9 @@ html{background:radial-gradient(circle at 78% 6%,rgba(141,107,255,0.15),#0c0d12 
 #dialog p.note{color:#868ca1;font-size:22px;margin-top:22px}
 #dialog.detail{padding:0}
 .det{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden}
-.det .bg{position:absolute;top:-40px;right:-40px;bottom:-40px;left:-40px;background-size:cover;background-position:center;filter:blur(14px) brightness(.4)}
+.det .bg{position:absolute;top:-40px;right:-40px;bottom:-40px;left:-40px;background-size:cover;background-position:center;background-repeat:no-repeat;filter:blur(14px) brightness(.4)}
 .det .shade{position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(90deg,rgba(12,13,18,0.94) 25%,rgba(12,13,18,0.60))}
-.det .art{position:absolute;left:120px;top:150px;width:400px;height:600px;border-radius:14px;background-size:cover;background-position:center;background-color:#1b1e29;box-shadow:0 20px 70px #000}
+.det .art{position:absolute;left:120px;top:150px;width:400px;height:600px;border-radius:14px;background-size:cover;background-position:center;background-repeat:no-repeat;background-color:#1b1e29;box-shadow:0 20px 70px #000}
 .det .txt{position:absolute;left:620px;top:150px;width:1100px}
 .det h1{font-size:62px;line-height:70px;margin-bottom:16px}
 .det .meta{font-size:26px;color:#33d6c5;margin-bottom:22px}
