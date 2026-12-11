@@ -34,7 +34,7 @@ function qInitials(name){
 }
 function photoUrl(r){var p=PHOTOS[r&&r.id];return p?(PHOTO_BASE+encodeURIComponent(p.f)+"?width=300"):"";}
 function photoCredit(r){var p=PHOTOS[r&&r.id];return p?(p.n+" \u2014 "+p.l):"";}
-var Q={reciters:null,radios:null,err:"",busy:false,sub:"reciters",rec:null,loaded:false,readSurah:0};
+var Q={reciters:null,radios:null,err:"",busy:false,sub:"",rec:null,loaded:false,readSurah:0};
 
 function readCache(){
   try{
@@ -398,6 +398,13 @@ function renderRead(pane,n){
   if(!A().st.noFocus){box.setAttribute("tabindex","0");box.focus({preventScroll:true});}
 }
 function quranPage(c){
+  /* 0.9.168: the surah page and the reading page fill the screen on their own;
+     the rail stays only for the reciter list and the radio list */
+  if(Q.sub!=="radio"&&Q.sub!=="reciters"){
+    if(Q.readSurah)renderRead(c,Q.readSurah);else renderHome(c);
+    if(!Q.loaded&&!Q.err&&!Q.busy)load(function(){if(A().st.tab==="quran")A().render();});
+    return;
+  }
   var w=el("div","settings quran"),rail=el("div","srail"),pane=el("div","spane");
   rail.appendChild(el("h2","","Quran"));
   /* 0.9.85: the prayer screen opens from here, so the bar keeps seven items. */
