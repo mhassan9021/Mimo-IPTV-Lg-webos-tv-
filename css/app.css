@@ -2355,7 +2355,8 @@ body.rtl .septick{right:auto;left:8px}
 .qsc .t{flex:1;min-width:0;direction:rtl}
 .qsc .t b{display:block;font-family:"Mimo Arabic",serif;font-size:26px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qsc .t i{display:block;font-style:normal;font-size:14px;color:#8f96ac;direction:ltr;text-align:right;margin-top:2px}
-.qread{flex:1;min-height:0;overflow-y:auto;margin-top:12px;padding:22px 30px 40px;background:rgba(18,21,31,.72);border:1px solid rgba(255,255,255,.07);border-radius:20px;position:relative}
+.qmid{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;margin-top:12px}
+.qread{overflow-y:auto;padding:22px 30px 40px;background:rgba(18,21,31,.72);border:1px solid rgba(255,255,255,.07);border-radius:20px;position:relative}
 .qread::-webkit-scrollbar{width:8px}
 .qread::-webkit-scrollbar-thumb{background:#2a2e3d;border-radius:6px}
 .qread:after{content:"";position:absolute;left:1px;right:1px;bottom:1px;height:64px;border-radius:0 0 20px 20px;background:linear-gradient(180deg,rgba(18,21,31,0),rgba(18,21,31,.96));pointer-events:none}

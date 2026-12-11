@@ -375,12 +375,23 @@ function renderRead(pane,n){
   var bk=el("button","qrec f","\u2190 All surahs");
   bk.onclick=function(){Q.readSurah=0;A().render();};
   ctl.appendChild(bk);head.appendChild(ctl);w.appendChild(head);
-  var box=el("div","qread");w.appendChild(box);
+  var mid=el("div","qmid");w.appendChild(mid);
+  var box=el("div","qread");mid.appendChild(box);
   var tx=el("div","qtext");box.appendChild(tx);
   var vs=qtext()[n]||[];
   for(var i=0;i<vs.length;i++){tx.appendChild(document.createTextNode(vs[i]+" "));tx.appendChild(vnSvg(i+1));tx.appendChild(document.createTextNode(" "));}
+  /* 0.9.169: a short surah ends where its text ends instead of leaving half the screen as empty box;
+     a long one keeps the fixed box and scrolls inside it */
+  setTimeout(function(){
+    try{
+      var avail=mid.clientHeight-40;
+      var need=tx.offsetHeight+62;
+      var h=Math.min(Math.max(need,200),Math.max(avail,200));
+      box.style.flex="0 0 auto";box.style.height=Math.round(h)+"px";
+    }catch(e){}
+  },0);
   var cr=el("div","qcred","Quran text: Tanzil Project \u00B7 tanzil.net \u00B7 bundled offline, unmodified");
-  w.appendChild(cr);
+  mid.appendChild(cr);
   var pos=qPos()[n];
   if(pos&&pos.v>1){
     var marks=tx.querySelectorAll(".vn");
