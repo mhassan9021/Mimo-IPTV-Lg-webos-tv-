@@ -364,10 +364,10 @@ function openSurah(n){
 /* ---------- 0.9.169: the section is the book ---------- */
 function renderBook(c){
   var w=el("div","qbookwrap"),bk=el("button","qbook f","");
-  /* 0.9.173: the real printed cover of the Madinah mushaf, as it is. Nothing of
+  /* 0.9.174: the real printed cover of the Madinah mushaf, as it is. Nothing of
      ours is drawn on it: the image is the cover, letterboxed on black. */
   var im=document.createElement("img");
-  im.className="qbk-cover";im.alt="";im.draggable=false;im.src="quran/cover.webp";
+  im.className="qbk-cover";im.alt="";im.draggable=false;im.src="quran/cover.png";
   bk.appendChild(im);
   bk.onclick=function(){MSH.open=1;MSH.page=mshSaved();A().render();};
   w.appendChild(bk);
@@ -544,7 +544,7 @@ function mshImg(n,cls){
   /* a page that cannot be decoded must be visible as a message, never as a
      blank frame. This is the one failure the mushaf cannot hide. */
   i.onerror=function(){mshFail(n);};
-  i.src="quran/pages/"+n+".png";
+  i.src="quran/pages/"+n+".jpg";
   return i;
 }
 function mshFail(n){
