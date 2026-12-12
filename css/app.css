@@ -2340,6 +2340,15 @@ body.rtl .septick{right:auto;left:8px}
 .qtitle{font-family:"Mimo Calli","Mimo Arabic",serif;font-size:62px;line-height:1.62;color:#e8c872;padding:0 4px 2px 0}
 .qsub2{font-size:19px;color:#a9b0c6;margin-top:2px}
 .qctrls{margin-left:auto;display:flex;gap:12px;align-items:center;flex:0 0 auto}
+/* 0.9.170: Quran grid header only. Title centred, controls left, nothing under the provider chip */
+.qhead-g{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:28px;flex:0 0 auto;direction:ltr}
+.qhead-g .qh-t{grid-column:2;justify-self:center;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;max-width:820px}
+.qhead-g .qctrls{grid-column:1;justify-self:start;margin-left:0}
+.qhead-g .qeye{margin:0 0 14px}
+.qhead-g .qtitle{font-size:54px;line-height:1.2;padding:0}
+.qhead-g .qsub2{margin-top:14px}
+.qhead-g .qrec{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qh-sp{grid-column:3;justify-self:end;width:1px}
 .qsearch{width:360px;height:56px;border-radius:14px;background:#141722;border:1px solid rgba(255,255,255,.08);color:#e9ecf5;font-size:18px;padding:0 18px}
 .qrec{height:56px;padding:0 18px;border-radius:14px;background:rgba(141,107,255,.16);border:1px solid rgba(141,107,255,.55);color:#fff;font-size:18px;cursor:pointer}
 .qcont{display:flex;align-items:center;gap:16px;height:74px;margin-top:12px;padding:0 20px;border-radius:16px;background:linear-gradient(90deg,rgba(141,107,255,.20),rgba(141,107,255,.05));border:1px solid rgba(141,107,255,.35);flex:0 0 auto}
@@ -2365,20 +2374,55 @@ body.rtl .septick{right:auto;left:8px}
 .qtext .vn svg{width:40px;height:40px}
 .qcred{margin-top:12px;font-size:15px;color:#8f96ac}
 
-.qbookwrap{position:absolute;left:0;right:0;top:88px;bottom:0;display:flex;align-items:center;justify-content:center}
-.qbook{position:relative;width:520px;height:680px;border-radius:10px 22px 22px 10px;border:1px solid rgba(232,200,114,.45);
- background:linear-gradient(140deg,#20243354,#12141c 46%,#1c2030 100%);box-shadow:0 40px 90px rgba(0,0,0,.6),inset 0 0 0 1px rgba(232,200,114,.12);
- display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;cursor:pointer;color:#e8c872}
-.qbook:before{content:"";position:absolute;left:18px;top:10px;bottom:10px;width:3px;border-radius:3px;background:linear-gradient(180deg,rgba(232,200,114,.1),rgba(232,200,114,.55),rgba(232,200,114,.1))}
-.qbook:after{content:"";position:absolute;inset:14px;border:1px solid rgba(232,200,114,.22);border-radius:6px 16px 16px 6px;pointer-events:none}
-.qbook:focus{outline:4px solid #8d6bff;outline-offset:6px}
+.qbookwrap{position:absolute;left:0;right:0;top:88px;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.qbook{position:relative;height:780px;width:auto;padding:0;border:0;background:transparent;box-shadow:none;border-radius:0;display:block}
+.qbook .qbk-cover{height:100%;width:auto;display:block;background:#000}
+.qbook:focus{outline:4px solid #8d6bff;outline-offset:10px}
 .qbk-eye{font-size:15px;letter-spacing:3px;color:#8d6bff;font-weight:700}
 .qbk-title{font-family:"Mimo Calli","Mimo Arabic",serif;font-size:64px;line-height:1.5;color:#e8c872;padding:0 6px}
 .qbk-rule{width:190px;height:1px;background:linear-gradient(90deg,transparent,rgba(232,200,114,.7),transparent)}
-.qbk-line{font-size:17px;color:#a9b0c6}
+.qbk-line{font-size:17px;color:#a9b0c6;margin-top:0;text-align:center}
 .qrecwrap{position:fixed;inset:0;background:rgba(6,7,11,.82);z-index:60;display:flex;align-items:center;justify-content:center}
 .qrecbox{width:760px;max-height:760px;overflow-y:auto;background:#141722;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:26px 26px 30px}
 .qrecbox h3{font-size:26px;margin-bottom:14px;color:#e9ecf5}
 .qrecrow{display:block;width:100%;text-align:right;font-size:20px;padding:14px 16px;margin:6px 0;border-radius:12px;background:#1b1f2c;border:1px solid rgba(255,255,255,.06);color:#e9ecf5;cursor:pointer}
 .qrecrow.on{border-color:rgba(141,107,255,.7);background:rgba(141,107,255,.18)}
 .qrecrow:focus{outline:4px solid #8d6bff;outline-offset:2px}
+
+/* 0.9.170: the mushaf page fills the screen. The app draws nothing around it:
+   the image is the printed page, border, surah band and cartouche included. No
+   panel, no card, no shadow. Whatever the page's shape leaves at the sides is
+   plain black. */
+.mshwrap{position:fixed;inset:0;z-index:40;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.mshstage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.mshcol{position:relative;display:flex;align-items:flex-start;justify-content:center;gap:0;height:100%}
+.mshpage{height:100%;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.mshimgwrap{position:relative;height:100%;display:block;line-height:0}
+.mshim{height:100%;width:auto;display:block;background:#fff}
+/* the mark fills the printed rosette from the inside only, so the digits stay
+   readable: a warm gold multiplied over the green keeps the number black. */
+.mshmark{position:absolute;border-radius:50%;background:#d4af37;mix-blend-mode:multiply;opacity:.8;pointer-events:none}
+.mshwrap.z1 .mshstage,.mshwrap.z2 .mshstage{align-items:flex-start;justify-content:center}
+.mshwrap.z1 .mshcol,.mshwrap.z2 .mshcol{position:absolute;left:50%;top:0;height:auto;width:100%;transform:translateX(-50%)}
+.mshwrap.z1 .mshpage,.mshwrap.z2 .mshpage{flex:1 1 0;min-width:0;height:auto;display:block}
+.mshwrap.z1 .mshimgwrap{height:calc(1080px * 1.4);width:-moz-fit-content;width:fit-content;margin:0 auto}
+.mshwrap.z2 .mshimgwrap{width:100%;height:auto}
+.mshwrap.z1 .mshim,.mshwrap.z2 .mshim{width:auto;height:100%;margin:0 auto}
+.mshwrap.z2 .mshim{width:100%;height:auto}
+/* the label lives in the black margin only. At fit that is the strip beside the
+   page; when zoomed there is no black at all, so it appears only with the
+   controls and never at rest. */
+.mshlab{position:absolute;left:26px;bottom:18px;z-index:3;font-size:19px;color:#8f95a3;background:transparent;padding:0;white-space:nowrap;pointer-events:none}
+.mshwrap.z1 .mshlab,.mshwrap.z2 .mshlab{display:none}
+.mshwrap.z1.ctl-on .mshlab,.mshwrap.z2.ctl-on .mshlab{display:block;left:50%;bottom:auto;top:14px;transform:translateX(-50%);color:#c9cfdc;background:rgba(0,0,0,.62);padding:5px 14px;border-radius:9px}
+.mshctl{position:absolute;top:18px;left:18px;z-index:4;display:flex;gap:10px;align-items:center;opacity:0;transition:opacity .35s ease;pointer-events:none}
+.mshctl.on{opacity:1;pointer-events:auto}
+.mshcred{font-size:15px;color:#8f95a3;white-space:nowrap}
+body.msh-on #top,body.msh-on #credit,body.msh-on #status,body.msh-on #navback{display:none!important}
+.qbook2{height:56px;padding:0 26px;border-radius:14px;background:rgba(232,200,114,.14);border:1px solid rgba(232,200,114,.5);color:#e8c872;font-size:19px;cursor:pointer}
+.qbook2:focus{outline:3px solid #8d6bff;outline-offset:4px}
+
+.msherr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:40px;color:#a9b0c6}
+.msherrh{font-size:26px;color:#e8c872}
+.msherrp{font-size:17px;line-height:1.5;max-width:560px}
+.qaud{font-size:13px;color:#8f96ac;align-self:center;white-space:nowrap}

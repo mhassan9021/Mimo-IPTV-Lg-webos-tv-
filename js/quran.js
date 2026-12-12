@@ -310,18 +310,21 @@ function vnSvg(n){
 }
 function renderHome(pane){
   var w=el("div","qwrap");pane.appendChild(w);
-  var head=el("div","qhead2"),left=el("div","");
-  left.appendChild(el("div","qeye","QURAN"));
-  left.appendChild(el("div","qtitle","القرآن الكريم"));
-  left.appendChild(el("div","qsub2","114 surahs. Open one to read, and pick up where you stopped."));
-  head.appendChild(left);
+  var head=el("div","qhead2 qhead-g");
   var ctl=el("div","qctrls");
-  var inp=document.createElement("input");inp.className="qsearch";inp.placeholder="Search a surah";inp.setAttribute("autocomplete","off");
-  ctl.appendChild(inp);
   var rec=el("button","qrec f",(Q.rec&&Q.rec.name)||"Choose a reciter");
   rec.onclick=function(){A().st.tab="quran";Q.sub="reciters";A().render();};
   ctl.appendChild(rec);
-  head.appendChild(ctl);w.appendChild(head);
+  var inp=document.createElement("input");inp.className="qsearch";inp.placeholder="Search a surah";inp.setAttribute("autocomplete","off");
+  ctl.appendChild(inp);
+  head.appendChild(ctl);
+  var mid=el("div","qh-t");
+  mid.appendChild(el("div","qeye","QURAN"));
+  mid.appendChild(el("div","qtitle","القرآن الكريم"));
+  mid.appendChild(el("div","qsub2","114 surahs. Open one to read, and pick up where you stopped."));
+  head.appendChild(mid);
+  head.appendChild(el("div","qh-sp",""));
+  w.appendChild(head);
   var pos=qPos(),last=0,lastV=0;
   for(var k in pos){if(pos.hasOwnProperty(k)&&pos[k]&&pos[k].t>lastV){lastV=pos[k].t;last=+k;}}
   if(last){
@@ -361,12 +364,19 @@ function openSurah(n){
 /* ---------- 0.9.169: the section is the book ---------- */
 function renderBook(c){
   var w=el("div","qbookwrap"),bk=el("button","qbook f","");
-  bk.appendChild(el("div","qbk-eye","QURAN"));
-  bk.appendChild(el("div","qbk-title","القرآن الكريم"));
-  bk.appendChild(el("div","qbk-rule",""));
-  bk.appendChild(el("div","qbk-line","114 surahs \u00b7 press OK to open"));
-  bk.onclick=function(){Q.open=1;A().render();};
-  w.appendChild(bk);c.appendChild(w);
+  /* 0.9.173: the real printed cover of the Madinah mushaf, as it is. Nothing of
+     ours is drawn on it: the image is the cover, letterboxed on black. */
+  var im=document.createElement("img");
+  im.className="qbk-cover";im.alt="";im.draggable=false;im.src="quran/cover.webp";
+  bk.appendChild(im);
+  bk.onclick=function(){MSH.open=1;MSH.page=mshSaved();A().render();};
+  w.appendChild(bk);
+  w.appendChild(el("div","qbk-line",I18N.lang()==="ar"?"\u0661\u0661\u0664 \u0633\u0648\u0631\u0629 \u00b7 \u0627\u0636\u063a\u0637 OK \u0644\u0644\u0641\u062a\u062d":"114 surahs \u00b7 press OK to open"));
+  /* the surah-by-surah reading page stays reachable from here */
+  var mb=el("button","qbook2 f","\u0633\u0648\u0631 \u0627\u0644\u0642\u0631\u0622\u0646");
+  mb.onclick=function(){Q.open=1;A().render();};
+  w.appendChild(mb);
+  c.appendChild(w);
   if(!A().st.noFocus)bk.focus({preventScroll:true});
 }
 function savedRec(){
@@ -396,7 +406,7 @@ function renderRead(pane,n){
     return;
   }
   var m=qSurahMeta(n),w=el("div","qwrap");pane.appendChild(w);
-  var head=el("div","qhead2"),left=el("div","");
+  var head=el("div","qhead2"),left=el("div","qh-t");
   left.appendChild(el("div","qtitle","سورة "+m.ar));
   left.appendChild(el("div","qsub2",m.en+" \u00B7 "+m.verses+" verses \u00B7 "+m.where));
   head.appendChild(left);
@@ -414,6 +424,7 @@ function renderRead(pane,n){
     play(items,ix);
   };
   ctl.appendChild(pl);
+  ctl.appendChild(el("span","qaud","Audio streamed from mp3quran.net"));
   var bk=el("button","qrec f","\u2190 All surahs");
   bk.onclick=function(){Q.readSurah=0;A().render();};
   ctl.appendChild(bk);head.appendChild(ctl);w.appendChild(head);
@@ -451,11 +462,13 @@ function renderRead(pane,n){
   if(!A().st.noFocus){box.setAttribute("tabindex","0");box.focus({preventScroll:true});}
 }
 function quranPage(c){
+  if(!MSH.open){mshChrome(0);mshStop();}
   /* 0.9.168: the surah page and the reading page fill the screen on their own;
      the rail stays only for the reciter list and the radio list */
   if(Q.sub!=="radio"&&Q.sub!=="reciters"){
     if(!Q.rec)Q.rec=savedRec();
-    if(!Q.open)renderBook(c);
+    if(MSH.open)renderMushaf(c);
+    else if(!Q.open)renderBook(c);
     else if(Q.readSurah)renderRead(c,Q.readSurah);else renderHome(c);
     if(!Q.loaded&&!Q.err&&!Q.busy)load(function(){if(A().st.tab==="quran")A().render();});
     return;
@@ -493,11 +506,243 @@ document.addEventListener("keydown",function(e){
   if(!A().st||A().st.tab!=="quran")return;
   var k=e.keyCode;
   if(k===Nav.KEY.BACK||k===Nav.KEY.ESC||k===Nav.KEY.BKSP){
-    if(Q.readSurah){e.stopPropagation();e.preventDefault();Q.readSurah=0;A().render();}
+    if(MSH.open){e.stopPropagation();e.preventDefault();if(MSH.zoom){MSH.zoom=0;MSH.pan=0;A().render();return;}MSH.open=0;mshStop();mshChrome(0);Q.open=1;A().render();}
+    else if(Q.readSurah){e.stopPropagation();e.preventDefault();Q.readSurah=0;A().render();}
     else if(Q.open){e.stopPropagation();e.preventDefault();Q.open=0;A().render();}
     else if(Q.sub==="surahs"){e.stopPropagation();e.preventDefault();backToReciters();}
     else if(Q.sub==="radio"){Q.sub="reciters";e.stopPropagation();e.preventDefault();A().render();}
   }
 },true);
 window.Quran={page:quranPage,load:load};
+/* 0.9.170: the mushaf view. The printed pages ship with the app as images, so
+   nothing here draws a page: the app puts the printed page on the screen and
+   gets out of the way. One page fills the height by default, the spread is a
+   toggle, and OK zooms to the full width for a closer look. Everything of ours
+   (bar, chips, footer) is hidden while the mushaf is open, and the controls
+   only appear on a key press, then fade. */
+var MSH={open:0,page:0,spread:0,zoom:0,pan:0,t:0,playing:0,audio:null,cur:null};
+function mshChrome(on){try{document.body.classList[on?"add":"remove"]("msh-on");}catch(e){}}
+function mshSaved(){
+  try{var v=+localStorage.getItem("mimo_mushaf_page");return (v>=1&&v<=604)?v:1;}catch(e){return 1;}
+}
+function mshSave(p){try{localStorage.setItem("mimo_mushaf_page",String(p));}catch(e){}}
+function mshPage(p){if(p<1)p=1;if(p>604)p=604;return p;}
+function mshAr(n){var d="\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669";return String(n).replace(/[0-9]/g,function(c){return d[+c];});}
+function mshLabel(n){
+  var m=(window.QURAN_MAP||{})[String(n)]||[],s="";
+  /* the printed surah name in Arabic, whatever the app language is, so the
+     label is one script and one direction */
+  if(m[0]){var L=window.SURAHS||[];for(var i=0;i<L.length;i++)if(L[i][0]===m[0]){s=L[i][1];break;}}
+  var t=s?s+" \u00b7 ":"";
+  return t+mshAr(n);
+}
+function mshImg(n,cls){
+  var i=document.createElement("img");
+  i.className=cls;
+  i.alt="";
+  i.draggable=false;
+  /* a page that cannot be decoded must be visible as a message, never as a
+     blank frame. This is the one failure the mushaf cannot hide. */
+  i.onerror=function(){mshFail(n);};
+  i.src="quran/pages/"+n+".png";
+  return i;
+}
+function mshFail(n){
+  var sp=document.querySelector(".mshcol");
+  if(!sp||sp.getAttribute("data-failed"))return;
+  sp.setAttribute("data-failed","1");
+  sp.innerHTML="";
+  var b=el("div","msherr");
+  b.appendChild(el("div","msherrh","\u062a\u0639\u0630\u0651\u0631 \u0639\u0631\u0636 \u0627\u0644\u0635\u0641\u062d\u0629"));
+  b.appendChild(el("div","msherrp","Page "+n+" could not be drawn on this device. The page image did not decode, so the screen says so instead of showing a blank page."));
+  sp.appendChild(b);
+}
+function mshCtl(){
+  var b=document.querySelector(".mshctl"),w=document.querySelector(".mshwrap");
+  if(!b)return;
+  b.classList.add("on");if(w)w.classList.add("ctl-on");
+  clearTimeout(MSH.t);
+  MSH.t=setTimeout(function(){
+    var x=document.querySelector(".mshctl"),y=document.querySelector(".mshwrap");
+    if(x)x.classList.remove("on");if(y)y.classList.remove("ctl-on");
+  },3500);
+}
+function mshPan(v){
+  var c=document.querySelector(".mshcol"),w=document.querySelector(".mshwrap");
+  if(!c||!w)return;
+  var max=Math.max(0,c.offsetHeight-w.offsetHeight);
+  MSH.pan=Math.max(0,Math.min(max,Math.round(v)));
+  c.style.top=(-MSH.pan)+"px";
+}
+function mshSet(kind,v){
+  if(kind==="zoom"){MSH.zoom=(v||0)%3;MSH.pan=0;}
+  else if(kind==="spread"){MSH.spread=v?1:0;MSH.pan=0;}
+  A().render();
+}
+/* 0.9.170: per-ayah recitation. The audio is streamed from Quran Foundation
+   (verses.quran.com), one file per ayah, Alafasy by default. Nothing is
+   downloaded into the app and nothing is drawn on the page. */
+var RECITER_PA="Alafasy";
+function mshAyahs(n){
+  var segs=(window.QURAN_AYAHS||{})[String(n)]||[],out=[];
+  for(var i=0;i<segs.length;i++)for(var a=segs[i][1];a<=segs[i][2];a++)out.push([segs[i][0],a]);
+  return out;
+}
+function mshPad3(v){v=String(v);while(v.length<3)v="0"+v;return v;}
+function mshUrl(s,a){return "https://verses.quran.com/"+RECITER_PA+"/mp3/"+mshPad3(s)+mshPad3(a)+".mp3";}
+function mshSay(t){
+  var lab=document.querySelector(".mshlab");
+  if(lab)lab.textContent=t;
+}
+function mshAyahSaved(){
+  try{var v=localStorage.getItem("mimo_quran_ayah")||"";var m=/^(\d+):(\d+)$/.exec(v);
+    return m?[+m[1],+m[2]]:null;}catch(e){return null;}
+}
+function mshAyahSave(s,a){try{localStorage.setItem("mimo_quran_ayah",s+":"+a);}catch(e){}}
+function mshStop(){
+  if(MSH.audio){try{MSH.audio.onended=null;MSH.audio.pause();}catch(e){}MSH.audio=null;}
+  MSH.playing=0;
+  var m=document.querySelector(".mshmark");
+  if(m&&m.parentNode)m.parentNode.removeChild(m);
+}
+function mshPlayAt(s,a){
+  mshStop();
+  MSH.playing=1;MSH.cur=[s,a];
+  mshAyahSave(s,a);
+  var au=new Audio(mshUrl(s,a));
+  MSH.audio=au;
+  au.onended=function(){mshNext();};
+  au.onerror=function(){mshStop();mshSay("\u062a\u0639\u0630\u0651\u0631 \u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u062a\u0644\u0627\u0648\u0629");};
+  if(MSH.cur){
+    var iw=document.querySelector(".mshimgwrap");
+    var was=document.querySelector(".mshmark");
+    if(was)was.parentNode.removeChild(was);
+    if(iw)mshMark(iw,MSH.page,MSH.cur[0],MSH.cur[1]);
+  }
+  var pr=au.play();
+  if(pr&&pr.catch)pr.catch(function(){mshStop();mshSay("\u062a\u0639\u0630\u0651\u0631 \u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u062a\u0644\u0627\u0648\u0629");});
+  mshLabelRefresh();
+}
+function mshLabelRefresh(){
+  var t=mshLabel(MSH.page);
+  if(MSH.playing&&MSH.cur)t+=" \u00b7 \u0622\u064a\u0629 "+mshAr(MSH.cur[1]);
+  mshSay(t);
+}
+function mshNext(){
+  if(!MSH.cur){mshStop();return;}
+  var s=MSH.cur[0],a=MSH.cur[1];
+  var list=mshAyahs(MSH.page),i=-1;
+  for(var j=0;j<list.length;j++)if(list[j][0]===s&&list[j][1]===a){i=j;break;}
+  if(i>=0&&i+1<list.length){mshPlayAt(list[i+1][0],list[i+1][1]);return;}
+  /* the page is finished: the audio follows the page to the next one */
+  if(MSH.page<604){
+    MSH.page=MSH.page+1;MSH.pan=0;
+    var nx=mshAyahs(MSH.page);
+    A().render();
+    if(nx.length)setTimeout(function(){mshPlayAt(nx[0][0],nx[0][1]);},60);
+    return;
+  }
+  mshStop();mshLabelRefresh();
+}
+function mshPlayToggle(){
+  if(MSH.playing){mshStop();mshLabelRefresh();return;}
+  var list=mshAyahs(MSH.page),start=null,sav=mshAyahSaved();
+  if(sav)for(var i=0;i<list.length;i++)if(list[i][0]===sav[0]&&list[i][1]===sav[1]){start=list[i];break;}
+  if(!start)start=list[0];
+  if(!start)return;
+  mshPlayAt(start[0],start[1]);
+}
+function mshMarkPos(page,s,a){
+  var L=(window.QURAN_POS||{})[String(page)]||[];
+  for(var i=0;i<L.length;i++)if(L[i][0]===s&&L[i][1]===a)return L[i];
+  return null;
+}
+function mshMark(wrap,page,s,a){
+  var r=mshMarkPos(page,s,a);
+  if(!r)return;
+  var img=wrap.querySelector(".mshim");
+  var W=(img&&img.naturalWidth)||1280,H=(img&&img.naturalHeight)||1830;
+  var d=el("div","mshmark");
+  /* the rosette is a pointed oval inside its bounding box, so the fill is
+     inset to stay inside the printed shape and never touch the page */
+  var fw=0.80,fh=0.78;
+  var x=r[2]+r[4]*(1-fw)/2, y=r[3]+r[5]*(1-fh)/2;
+  d.style.left=(x/W*100)+"%";
+  d.style.top=(y/H*100)+"%";
+  d.style.width=(r[4]*fw/W*100)+"%";
+  d.style.height=(r[5]*fh/H*100)+"%";
+  wrap.appendChild(d);
+}
+function renderMushaf(pane){
+  if(!MSH.page)MSH.page=mshSaved();
+  MSH.page=mshPage(MSH.page);
+  if(!Q.rec)Q.rec=savedRec();
+  mshChrome(1);
+  var w=el("div","mshwrap"+(MSH.spread?" sp":"")+(MSH.zoom?" z"+MSH.zoom:""));
+  var stage=el("div","mshstage");
+  var col=el("div","mshcol");
+  var list=MSH.spread?[MSH.page,MSH.page+1]:[MSH.page];
+  for(var i=0;i<list.length;i++){
+    if(list[i]>604)continue;
+    var pg=el("div","mshpage");
+    var iw=el("div","mshimgwrap");
+    iw.appendChild(mshImg(list[i],"mshim"));
+    pg.appendChild(iw);
+    if(MSH.playing&&MSH.cur)mshMark(iw,list[i],MSH.cur[0],MSH.cur[1]);
+    col.appendChild(pg);
+  }
+  stage.appendChild(col);
+  w.appendChild(stage);
+  /* controls: reciter (same list, same saved choice), spread, zoom */
+  var bar=el("div","mshctl");
+  var rb=el("button","qrec f",(Q.rec&&Q.rec.name)||"Choose a reciter");
+  rb.onclick=function(ev){if(ev)ev.stopPropagation();openRecMenu(function(r){Q.rec=r;try{localStorage.setItem("mimo_quran_rec",String(r.id));}catch(e){}A().render();});};
+  bar.appendChild(rb);
+  var sb=el("button","qrec f",MSH.spread?"\u0635\u0641\u062d\u0629 \u0648\u0627\u062d\u062f\u0629":"\u0635\u0641\u062d\u062a\u0627\u0646");
+  sb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("spread",MSH.spread?0:1);};
+  bar.appendChild(sb);
+  var zl=MSH.zoom===0?"\u062a\u0642\u0631\u064a\u0628":(MSH.zoom===1?"\u0623\u0643\u0628\u0631":"\u0635\u0641\u062d\u0629 \u0643\u0627\u0645\u0644\u0629");
+  var zb=el("button","qrec f",zl);
+  zb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("zoom",MSH.zoom+1);};
+  bar.appendChild(zb);
+  var pb=el("button","qrec f",MSH.playing?"\u0625\u064a\u0642\u0627\u0641":"\u062a\u0634\u063a\u064a\u0644");
+  pb.onclick=function(ev){if(ev)ev.stopPropagation();mshPlayToggle();};
+  bar.appendChild(pb);
+  var cr=el("span","mshcred","\u0627\u0644\u062a\u0644\u0627\u0648\u0629: \u0645\u0634\u0627\u0631\u064a \u0631\u0627\u0634\u062f \u0627\u0644\u0639\u0641\u0627\u0633\u064a \u00b7 Quran Foundation");
+  bar.appendChild(cr);
+  w.appendChild(bar);
+  w.appendChild(el("div","mshlab",mshLabel(MSH.page)));
+  pane.appendChild(w);
+  mshSave(MSH.page);
+  mshLabelRefresh();
+  if(MSH.zoom)setTimeout(function(){mshPan(MSH.pan);},0);
+}
+document.addEventListener("keydown",function(e){
+  if(!A().st||A().st.tab!=="quran"||!MSH.open)return;
+  var k=e.keyCode;
+  mshCtl();
+  if(k===Nav.KEY.BACK||k===Nav.KEY.ESC||k===Nav.KEY.BKSP)return;
+  if(k===Nav.KEY.OK||k===13){
+    e.stopPropagation();e.preventDefault();mshSet("zoom",MSH.zoom+1);return;
+  }
+  if(k===Nav.KEY.PLAY){e.stopPropagation();e.preventDefault();mshPlayToggle();return;}
+  if(k===Nav.KEY.PAUSE||k===Nav.KEY.STOP){e.stopPropagation();e.preventDefault();mshStop();mshLabelRefresh();return;}
+  var step=MSH.spread?2:1;
+  if(MSH.zoom){
+    if(k===Nav.KEY.DOWN){e.stopPropagation();e.preventDefault();mshPan(MSH.pan+320);return;}
+    if(k===Nav.KEY.UP){e.stopPropagation();e.preventDefault();mshPan(MSH.pan-320);return;}
+  }
+  if(k===Nav.KEY.LEFT||(!MSH.zoom&&k===Nav.KEY.DOWN)){
+    e.stopPropagation();e.preventDefault();
+    if(MSH.page<604){mshStop();MSH.page=mshPage(MSH.page+step);MSH.pan=0;A().render();}
+    return;
+  }
+  if(k===Nav.KEY.RIGHT||(!MSH.zoom&&k===Nav.KEY.UP)){
+    e.stopPropagation();e.preventDefault();
+    if(MSH.page>1){mshStop();MSH.page=mshPage(MSH.page-step);MSH.pan=0;A().render();}
+    return;
+  }
+},true);
+document.addEventListener("mousedown",function(){if(MSH.open)mshCtl();},true);
+document.addEventListener("mousemove",function(){if(MSH.open)mshCtl();},true);
 })();
