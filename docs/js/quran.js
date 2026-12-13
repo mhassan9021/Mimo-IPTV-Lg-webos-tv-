@@ -489,6 +489,24 @@ function mshLabel(n){
   var t=s?s+" \u00b7 ":"";
   return t+mshAr(n);
 }
+/* 0.9.177: size the page to the box in both directions. Fitted by height alone
+   the page was wider than a phone screen and both edges were cut off; sized by
+   CSS alone the wrap and the image could differ, which would put the ayah
+   marker in the wrong place. The wrap is kept exactly the size of the image. */
+function mshFit(iw,im){
+  if(!iw||!im||MSH.zoom||!im.naturalWidth)return;
+  var box=document.querySelector(".mshwrap");
+  var bw=box?box.clientWidth:0,bh=box?box.clientHeight:0;
+  if(MSH.spread)bw=Math.floor(bw/2);
+  if(!bw||!bh)return;
+  var ar=im.naturalWidth/im.naturalHeight;
+  var w=Math.min(bw,bh*ar),h=w/ar;
+  im.style.maxWidth="none";im.style.maxHeight="none";
+  iw.style.maxWidth="none";iw.style.maxHeight="none";
+  im.style.width=w+"px";im.style.height=h+"px";
+  iw.style.width=w+"px";iw.style.height=h+"px";
+  var pg=iw.parentNode;if(pg&&pg.classList&&pg.classList.contains("mshpage")){pg.style.width=w+"px";pg.style.height=h+"px";}
+}
 function mshImg(n,cls){
   var i=document.createElement("img");
   i.className=cls;
@@ -497,6 +515,7 @@ function mshImg(n,cls){
   /* a page that cannot be decoded must be visible as a message, never as a
      blank frame. This is the one failure the mushaf cannot hide. */
   i.onerror=function(){mshFail(n);};
+  i.onload=function(){try{mshFit(i.parentNode,i);}catch(e){}};
   i.src="quran/pages/"+n+".jpg";
   return i;
 }
@@ -799,5 +818,10 @@ document.addEventListener("keydown",function(e){
   }
 },true);
 document.addEventListener("mousedown",function(){if(MSH.open)mshCtl();},true);
+window.addEventListener("resize",function(){
+  if(!MSH.open)return;
+  var ws=document.querySelectorAll(".mshimgwrap");
+  for(var i=0;i<ws.length;i++)mshFit(ws[i],ws[i].querySelector("img"));
+});
 document.addEventListener("mousemove",function(){if(MSH.open)mshCtl();},true);
 })();
