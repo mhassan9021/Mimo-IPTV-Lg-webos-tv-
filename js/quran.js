@@ -559,9 +559,32 @@ function mshSet(kind,v){
    per-ayah audio falls back to Alafasy and says so. */
 var MSH_TPL_DEFAULT="https://verses.quran.com/Alafasy/mp3/%s.mp3";
 var MSH_TPL=MSH_TPL_DEFAULT,MSH_TPLFOR="";
-var RECPAIRS=[["\u0627\u0644\u0639\u0641\u0627\u0633\u064A",7],["\u0639\u0628\u062F\u0627\u0644\u0628\u0627\u0633\u0637",2],["\u0627\u0644\u062D\u0635\u0631\u064A",6],["\u0627\u0644\u0645\u0646\u0634\u0627\u0648\u064A",8],["\u0627\u0644\u0634\u0631\u064A\u0645",10],["\u0627\u0644\u0637\u0628\u0644\u0627\u0648\u064A",11],["\u0627\u0644\u0634\u0627\u0637\u0631\u064A",4],["\u0627\u0644\u0631\u0641\u0627\u0639\u064A",5]];
+/* 0.9.177: every entry needs ALL of its words to match, so three different men
+   called الرفاعي cannot all play هاني, and الشريمي is not الشريم. */
+var RECPAIRS=[
+  {all:["\u0647\u0627\u0646\u064A","\u0627\u0644\u0631\u0641\u0627\u0639\u064A"],id:5},
+  {all:["\u0627\u0644\u0639\u0641\u0627\u0633\u064A"],id:7},
+  {all:["\u0639\u0628\u062F\u0627\u0644\u0628\u0627\u0633\u0637"],id:2},
+  {all:["\u0627\u0644\u062D\u0635\u0631\u064A"],id:6},
+  {all:["\u0627\u0644\u0645\u0646\u0634\u0627\u0648\u064A"],id:8},
+  {all:["\u0627\u0644\u0634\u0631\u064A\u0645"],id:10},
+  {all:["\u0627\u0644\u0637\u0628\u0644\u0627\u0648\u064A"],id:11},
+  {all:["\u0627\u0644\u0634\u0627\u0637\u0631\u064A"],id:4},
+  {all:["\u0627\u0644\u0633\u062F\u064A\u0633"],id:3}
+];
 function mshNorm(s){return String(s||"").replace(/[\u064B-\u0652\u0670\u0640]/g,"").replace(/[\u0623\u0625\u0622]/g,"\u0627").replace(/\u0649/g,"\u064A").replace(/\u0629/g,"\u0647").replace(/[^\u0621-\u064A0-9a-zA-Z]/g,"");}
-function mshRecId(name){var n=mshNorm(name);for(var i=0;i<RECPAIRS.length;i++)if(n.indexOf(mshNorm(RECPAIRS[i][0]))>=0)return RECPAIRS[i][1];return 0;}
+/* 0.9.177: match whole words, not substrings. Substring matching turned
+   "خالد الشريمي" into "سعود الشريم" and played the wrong reader. */
+function mshRecId(name){
+  var toks=String(name||"").replace(/[\u064B-\u0652\u0670\u0640]/g,"").split(/[^\u0621-\u064A0-9a-zA-Z]+/),seen={};
+  for(var t=0;t<toks.length;t++){var w=mshNorm(toks[t]);if(w)seen[w]=1;}
+  for(var i=0;i<RECPAIRS.length;i++){
+    var all=RECPAIRS[i].all,ok=1;
+    for(var k=0;k<all.length;k++)if(!seen[mshNorm(all[k])]){ok=0;break;}
+    if(ok)return RECPAIRS[i].id;
+  }
+  return 0;
+}
 function mshTplCache(){try{return JSON.parse(localStorage.getItem("mimo.rec.tpl.v1")||"{}")||{};}catch(e){return {};}}
 function mshTplSave(k,t){try{var c=mshTplCache();c[k]=t;localStorage.setItem("mimo.rec.tpl.v1",JSON.stringify(c));}catch(e){}}
 function mshTplFromUrl(u){

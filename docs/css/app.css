@@ -2401,8 +2401,12 @@ body.rtl .septick{right:auto;left:8px}
 .mshstage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .mshcol{position:relative;display:flex;align-items:flex-start;justify-content:center;gap:0;height:100%}
 .mshpage{height:100%;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
-.mshimgwrap{position:relative;height:100%;display:block;line-height:0}
-.mshim{height:100%;width:auto;display:block;background:#fff}
+/* 0.9.177: the page fits inside the screen in BOTH directions. Fitted by height
+   alone it was 2675 wide on a 1760-wide phone viewport, so a phone saw the
+   middle of the page with both edges cut off. */
+.mshimgwrap{position:relative;height:100%;max-width:100%;display:flex;align-items:center;justify-content:center;line-height:0}
+.mshwrap.sp .mshimgwrap{max-width:50%}
+.mshim{max-height:100%;max-width:100%;width:auto;height:auto;display:block;background:#fff}
 /* the mark fills the printed rosette from the inside only, so the digits stay
    readable: a warm gold multiplied over the green keeps the number black. */
 .mshmark{position:absolute;border-radius:50%;background:#d4af37;mix-blend-mode:multiply;opacity:.8;pointer-events:none}
