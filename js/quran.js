@@ -336,7 +336,7 @@ function renderHome(pane){
     var gt=el("div","");gt.appendChild(el("b","",I18N.t("Continue reading")));
     gt.appendChild(el("small","",mshLabel(lastP)));
     go.appendChild(gt);
-    go.onclick=function(){MSH.open=1;MSH.page=lastP;Q.open=0;A().render();};
+    go.onclick=function(){location.href="quran-typeset.html?page="+lastP;};
 
     w.appendChild(go);
   }
@@ -374,9 +374,9 @@ function renderHome(pane){
   if(!A().st.noFocus)cards[0].focus({preventScroll:true});
 }
 function openSurah(n){
-  /* 0.9.175: the text reader is gone. A surah opens the mushaf at the page
+  /* the page is typeset now, so a surah opens the typeset view at the page
      where that surah starts. */
-  MSH.open=1;MSH.page=mshPageOfSurah(n);A().render();
+  location.href="quran-typeset.html?page="+mshPageOfSurah(n);
 }
 
 /* ---------- 0.9.169: the section is the book ---------- */
@@ -387,7 +387,7 @@ function renderBook(c){
   var im=document.createElement("img");
   im.className="qbk-cover";im.alt="";im.draggable=false;im.src="quran/cover.png";
   bk.appendChild(im);
-  bk.onclick=function(){MSH.open=1;MSH.page=mshSaved();A().render();};
+  bk.onclick=function(){location.href="quran-typeset.html?page="+mshSaved();};
   w.appendChild(bk);
   w.appendChild(el("div","qbk-line",I18N.lang()==="ar"?"\u0661\u0661\u0664 \u0633\u0648\u0631\u0629 \u00b7 \u0627\u0636\u063a\u0637 OK \u0644\u0644\u0641\u062a\u062d":"114 surahs \u00b7 press OK to open"));
   /* the surah-by-surah reading page stays reachable from here */

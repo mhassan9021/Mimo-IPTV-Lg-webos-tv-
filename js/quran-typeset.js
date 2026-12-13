@@ -4,7 +4,7 @@
    cut from the printed pages and recoloured. */
 (function(){
 var PX=1280, PY=1830;                 /* the scan's coordinate space */
-var COL={x:205,y:215,w:955,h:1450,lines:15};
+var COL={x:230,y:215,w:900,h:1450,lines:15};
 var R={band:[250,186,860,114],surah:[250,92,282,86],juz:[858,92,284,86],page:[600,1632,100,74]};
 var DATA=null,META=null,QP=null;
 function q(s){return new URLSearchParams(location.search).get(s);}
@@ -27,18 +27,17 @@ function render(page,hl,host,bw,bh){
   wrap.style.width=w+'px';wrap.style.height=h+'px';
   wrap.innerHTML='';
   /* the two illuminated opening pages stay as printed images */
-  if((page===1||page===2)&&q('flat')!=='1'){
-    var im=img('quran/pages/'+page+'.jpg');im.className='fr';im.style.objectFit='fill';wrap.appendChild(im);return;
-  }
   var f=img('quran/assets/frame.webp');f.className='fr';wrap.appendChild(f);
   var segs=DATA[page-1]||[];
   var m=(META&&META[page-1])||[0,0,0];
   var sn=m[0], juz=m[1], banded=!!m[2];
   if(sn){var c=img('quran/assets/cart-surah/'+sn+'.webp');place(c,R.surah);wrap.appendChild(c);}
   if(juz){var j=img('quran/assets/cart-juz/'+juz+'.webp');place(j,R.juz);wrap.appendChild(j);}
-  var pn=img('quran/assets/cart-page/'+page+'.webp');place(pn,R.page);wrap.appendChild(pn);
-  if(banded){var b=img('quran/assets/surah/'+sn+'.webp');place(b,R.band);wrap.appendChild(b);}
+  if(page>2){var pn=img('quran/assets/cart-page/'+page+'.webp');place(pn,R.page);wrap.appendChild(pn);}
+  if(banded&&sn>2){var b=img('quran/assets/surah/'+sn+'.webp');place(b,R.band);wrap.appendChild(b);}
+  var used=0;for(var u=0;u<segs.length;u++)if(segs[u][1].length)used++;
   var box=el('div','txt');
+  if(used<COL.lines){box.style.justifyContent='center';}
   box.style.left=pct(COL.x,PX);box.style.top=pct(COL.y,PY);box.style.width=pct(COL.w,PX);box.style.height=pct(COL.h,PY);
   var rows=[],texts=[];
   for(var i=1;i<=COL.lines;i++){
@@ -54,11 +53,12 @@ function render(page,hl,host,bw,bh){
           row.appendChild(sp);
         }
       }
-      texts.push(line.filter(function(x){return !x[2];}).map(function(x){return x[1];}).join(' '));
+      texts.push(line.map(function(x){return x[2]?'\u25CF':x[1];}).join(' '));
     } else {
       if(i===2&&banded){var bs=el('div','basm');bs.textContent='بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';row.appendChild(bs);row.style.justifyContent='center';}
       texts.push('');
     }
+    if(used<COL.lines){row.style.flex='0 0 auto';row.style.height=(h*COL.h/PY/COL.lines)+'px';}
     box.appendChild(row);rows.push(row);
   }
   wrap.appendChild(box);
@@ -66,22 +66,40 @@ function render(page,hl,host,bw,bh){
      from the start, then let them justify to the column */
   var probeFs=40;
   for(var r0=0;r0<rows.length;r0++){rows[r0].style.fontSize=probeFs+'px';rows[r0].style.justifyContent='flex-start';}
+  function rowW(row){var t=0,k;for(k=0;k<row.children.length;k++){var c=row.children[k];c.style.flexShrink='0';t+=c.getBoundingClientRect().width;}return t;}
   var widest=0;
-  for(var r1=0;r1<rows.length;r1++)widest=Math.max(widest,rows[r1].scrollWidth);
+  for(var r1=0;r1<rows.length;r1++)widest=Math.max(widest,rowW(rows[r1]));
   var colPx=w*COL.w/PX;
-  var fs=widest>0?probeFs*colPx/widest:probeFs;
-  var variant=(q('v')||'a').toLowerCase();
-  if(variant==='b')fs=fs*1.45;
-  for(var r3=0;r3<rows.length;r3++){rows[r3].style.fontSize=fs+'px';rows[r3].style.justifyContent='space-between';}
-  if(variant==='b'){
+  var fit=widest>0?probeFs/widest:1;              /* em per px of column */
+  var CAP=0.030*(PX/COL.w);                        /* one size for the book, in em per px */
+  var fs=Math.min(fit,CAP)*colPx;
+  var variant=(q('v')||'b').toLowerCase();
+  /* measured with the canvas so shaping and kerning match what is drawn; the
+     row's own box only reports the flex gaps, not the ink */
+  var probe=el('span','probe');wrap.appendChild(probe);
+  function inkW(t,sz){probe.style.fontSize=sz+'px';probe.textContent=t;return probe.offsetWidth;}
+  function lay(sz){
+    for(var r3=0;r3<rows.length;r3++){rows[r3].style.fontSize=sz+'px';rows[r3].style.justifyContent='space-between';rows[r3].style.letterSpacing='0px';}
+    if(variant!=='b')return 1;
     /* recover the print's type size and pull each line back to the column with
-       tracking instead of letting it overflow */
+       tracking; a line that still cannot fit reports its overflow so the page
+       can step the size down instead of spilling out of the frame */
+    var over=1, tgt=colPx*0.972;              /* keep clear of the illuminated border */
     for(var r4=0;r4<rows.length;r4++){
-      var rw=rows[r4].scrollWidth, ch=rows[r4].textContent.length||1;
-      if(rw>colPx){var ls=Math.max(-0.055*fs,(colPx-rw)/ch);rows[r4].style.letterSpacing=ls+'px';}
+      var txt=texts[r4]||'', ch=txt.length||1;
+      var rw=inkW(txt,sz);
+      if(rw>tgt){var ls=Math.max(-0.075*sz,(tgt-rw)/ch);rows[r4].style.letterSpacing=ls+'px';
+        var rw2=rw+ls*ch;if(rw2>tgt)over=Math.max(over,rw2/tgt);}
     }
+    return over;
   }
-  window.__mimoPage={page:page,variant:(q('v')||'a'),fontSize:Math.round(fs*10)/10,width:Math.round(w),height:Math.round(h),colPx:Math.round(colPx),widest:widest,banded:!!banded};
+  if(variant==='b')fs=0.044*PX/COL.w*colPx;        /* the print's own proportion */
+  for(var pass=0;pass<3;pass++){
+    var ov=lay(fs);
+    if(ov<=1)break;
+    fs=fs/ov*0.997;                                 /* never wider than the column */
+  }
+  window.__mimoPage={page:page,variant:(q('v')||'b'),fontSize:Math.round(fs*10)/10,width:Math.round(w),height:Math.round(h),colPx:Math.round(colPx),widest:widest,banded:!!banded};
   document.title=JSON.stringify(window.__mimoPage);
 }
 function start(){
@@ -96,8 +114,10 @@ function start(){
         var vw=+(q('w')||window.innerWidth),vh=+(q('h')||window.innerHeight);
         var half=(vw-8)/2;
         var host1=document.getElementById('qp');
+        host1.style.flex='0 0 auto';
         render(pg,q('hl')||'',host1,half,vh);
         var host2=document.createElement('div');host2.className='qp';document.body.appendChild(host2);
+        host2.style.flex='0 0 auto';
         render(pg+1,'',host2,half,vh);
         var r1=host1.getBoundingClientRect(), r2=host2.getBoundingClientRect();
         document.title=JSON.stringify({right_page:r1.left>r2.left?pg:pg+1,left_page:r1.left>r2.left?pg+1:pg,order:[pg,pg+1],dir:getComputedStyle(document.body).direction,r1:Math.round(r1.left),r2:Math.round(r2.left)});
