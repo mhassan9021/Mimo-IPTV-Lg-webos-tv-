@@ -288,7 +288,7 @@ function xtreamFromUrl(u){
   if(!q.username||!q.password)return null;
   return {kind:"xtream",server:m[1],user:q.username,pass:q.password};
 }
-function maskUrl(u){return String(u).replace(/(password=)[^&]*/i,"$1***");}
+function maskUrl(u){return String(u).replace(/(username=)[^&]*/i,"$1***").replace(/(password=)[^&]*/i,"$1***");}
 function serverVariants(raw){
   var t=String(raw||"").trim(),m=/^(https?):\/\//i.exec(t),scheme=m?m[1].toLowerCase():"",rest=t.replace(/^https?:\/\//i,"");
   rest=rest.replace(/[?#].*$/,"");
@@ -332,7 +332,9 @@ function loadXtream0(src,probe){
   };
   var login=function(base,ep,uaCount){
     var url=Parse.xtreamApi({server:base,user:src.user,pass:src.pass},"").replace("/player_api.php","/"+ep);
-    setStatus("Trying "+maskUrl(url));
+    /* 0.9.162: the status bar is on screen, so it says what is happening and
+       never the provider's address or the account name. */
+    setStatus(I18N.t("Contacting your provider..."));
     return getDiag(url,12000,uaCount||1).then(function(d){
       var info=null;try{info=JSON.parse(d.text);}catch(e){}
       if(info&&info.user_info){
@@ -370,7 +372,21 @@ function loadXtream0(src,probe){
       tried.push(maskUrl(u)+"  ->  "+diagText(d));return false;
     },function(e){note(u,e);return false;});
   };
-  return loop().then(function(r){
+  /* 0.9.167: the six library calls only need the same server, not the login
+     answer, so they now start with the login instead of after it. On a provider
+     that takes three seconds a call that is three seconds off the start of the
+     app instead of six. */
+  var libSeq=["get_live_categories","get_live_streams","get_vod_categories","get_vod_streams","get_series_categories","get_series"];
+  var libApi=function(a){return getDiag(Parse.xtreamApi(src,a),30000,1).then(function(d){try{return JSON.parse(d.text);}catch(e){return null;}}).catch(function(){return null;});};
+  var preLib=Promise.all(libSeq.map(function(a){return libApi(a).then(function(x){loadPTick();return x;});}));
+  var buildLib=function(res){
+    st.cats={live:res[0]||[],movies:res[2]||[],series:res[4]||[]};
+    T.live=Parse.mapXtream(src,"live",res[0],res[1]);
+    T.movies=Parse.mapXtream(src,"movies",res[2],res[3]);
+    T.series=Parse.mapXtream(src,"series",res[4],res[5]);
+    if(!T.live.length&&!T.movies.length&&!T.series.length) throw {final:"Login works but the account has no channels, movies or series listed."};
+  };
+  var loginDone=loop().then(function(r){
     if(!r){
       if(probe)return Promise.resolve(null);
       return getM3U().then(function(ok){
@@ -395,14 +411,23 @@ function loadXtream0(src,probe){
        wait was the sum of all six: on a big library that is the twelve seconds
        he sat through. They are independent, so they now run together and the
        wait is the slowest one, not the total. */
-    var seq=["get_live_categories","get_live_streams","get_vod_categories","get_vod_streams","get_series_categories","get_series"];
-    return Promise.all(seq.map(function(a){return api(a).then(function(x){loadPTick();return x;});})).then(function(res){
-      st.cats={live:res[0]||[],movies:res[2]||[],series:res[4]||[]};
-      T.live=Parse.mapXtream(src,"live",res[0],res[1]);
-      T.movies=Parse.mapXtream(src,"movies",res[2],res[3]);
-      T.series=Parse.mapXtream(src,"series",res[4],res[5]);
-      if(!T.live.length&&!T.movies.length&&!T.series.length) throw {final:"Login works but the account has no channels, movies or series listed."};
-    });
+    return r;
+  }).catch(function(e){if(e&&e.final)throw new Error(e.final);throw e;});
+  if(probe)return loginDone;
+  /* 0.9.167: the picture no longer waits for the login answer. The six library
+     calls and the login leave together, and the library is built the moment its
+     own answers are in; the login only confirms the account behind it. On a
+     provider that takes three seconds a call that is the difference between
+     waiting for one round and waiting for two. If nothing came back at all the
+     login is waited for, because it is the one that can say why. */
+  return preLib.then(function(res){
+    var any=((res&&res[1])||[]).length||((res&&res[3])||[]).length||((res&&res[5])||[]).length;
+    if(!any)return loginDone.then(function(){buildLib(res||[]);});
+    buildLib(res);
+    /* the login answer lands behind the picture: it only fills in the account
+       line and confirms the base, so the app is usable before it arrives */
+    loginDone.then(function(){},function(){return null;});
+    return res;
   }).catch(function(e){if(e&&e.final)throw new Error(e.final);throw e;});
 }
 var ADULT=/(\bxxx\b|adult|porn|\b18\s*\+|\+\s*18|erotic|\bsex\b|\u0644\u0644\u0643\u0628\u0627\u0631)/i;
@@ -448,7 +473,7 @@ function applyPrefs(){
    step, so the fill is always moving and never claims a step that has not
    landed. The transform and the animation are cleared inline as well as in the
    stylesheet, so an old cached stylesheet cannot freeze the fill off screen. */
-var LOADP={done:0,total:0,at:0,timer:null,shown:0};
+var LOADP={done:0,total:0,at:0,timer:null,shown:0,end:0};
 function loadPCeil(){return LOADP.total>0?Math.min(100,LOADP.done/LOADP.total*100):0;}
 function loadPSet(el,pc){
   if(!el)return;
@@ -470,38 +495,57 @@ function loadPSet(el,pc){
     par.replaceChild(fresh,el);
   }
 }
+/* 0.9.161: the line walks on its own clock and only ever follows the real work,
+   it never jumps. A provider that answers in 200 ms used to fill the whole bar
+   in one paint, which reads as a broken line; now it climbs by a fixed step
+   every 100 ms and reaches the end only when the library is really in. */
+function loadPTarget(){
+  /* 0.9.162: the six provider lists are fetched together, so their steps land
+     almost at the same moment. The bar is split into the two real phases: the
+     login (up to 10%), then the lists (10% to 90%), and it only reaches 100%
+     when the library is drawn. Inside a phase it eases slowly toward the end of
+     that phase, so it keeps moving during a slow provider without ever claiming
+     the phase is finished. */
+  var el=Date.now()-LOADP.at;
+  if(LOADP.end)return 100;
+  var login=LOADP.login?10:Math.min(8,4+el/900);
+  var lists=LOADP.lists||0;
+  var step=10+(lists/6)*80;
+  var creep=10+78*(1-Math.exp(-el/9000));
+  return Math.min(96,Math.max(login,Math.max(step,creep)));
+}
 function loadPPaint(){
-  var ceil=loadPCeil(),next=LOADP.total>0?Math.min(100,(LOADP.done+1)/LOADP.total*100):0;
-  /* the fill starts at a visible 4% and walks from there, so the first seconds
-     of the wait move too instead of sitting under the floor */
-  var base=Math.max(4,ceil),pc=base;
-  var gap=next-base;
-  if(gap>0){
-    var cap=Math.min(gap-3,gap*0.85);
-    if(cap<0)cap=0;
-    var el=Math.max(0,Date.now()-LOADP.at);
-    pc=base+cap*(1-Math.exp(-el/12000));
-  }
-  if(pc>99)pc=99;
+  var t=loadPTarget();
+  var pc=LOADP.shown||0;
+  if(t<pc)t=pc;   /* the line never goes backwards */
+  if(pc<t)pc=Math.min(t,pc+6);
+  if(pc>t)pc=t;
   if(pc<4)pc=4;
   LOADP.shown=pc;
   loadPSet(document.querySelector("#splash .sp-line i"),pc);
   loadPSet(document.getElementById("loadfill"),pc);
+  if(LOADP.end&&pc>=100){loadPStop();if(LOADP.cb){var f=LOADP.cb;LOADP.cb=null;f();}}
 }
 function loadPStart(total){
-  LOADP.done=0;LOADP.total=total||0;LOADP.at=Date.now();LOADP.shown=0;
+  LOADP.done=0;LOADP.total=total||0;LOADP.at=Date.now();LOADP.shown=0;LOADP.end=0;LOADP.login=0;LOADP.lists=0;
   loadPPaint();
   if(LOADP.timer)clearInterval(LOADP.timer);
-  LOADP.timer=setInterval(loadPPaint,250);
+  LOADP.timer=setInterval(loadPPaint,100);
 }
-function loadPTick(){if(LOADP.total>0&&LOADP.done<LOADP.total)LOADP.done++;LOADP.at=Date.now();loadPPaint();}
+function loadPTick(){
+  if(LOADP.total>0&&LOADP.done<LOADP.total)LOADP.done++;
+  LOADP.at=Date.now();
+  if(!LOADP.login)LOADP.login=1;else LOADP.lists=Math.min(6,(LOADP.lists||0)+1);
+}
 function loadPStop(){if(LOADP.timer){clearInterval(LOADP.timer);LOADP.timer=null;}}
 function loadPDone(cb){
-  loadPStop();
   var sp=document.querySelector("#splash .sp-line i"),f=document.getElementById("loadfill");
-  if(!sp&&!f){cb();return;}
-  loadPSet(sp,100);loadPSet(f,100);
-  setTimeout(cb,200);
+  if(!sp&&!f){loadPStop();cb();return;}
+  LOADP.end=1;
+  if(!LOADP.timer){LOADP.timer=setInterval(loadPPaint,100);}
+  if(LOADP.shown>=100){loadPStop();loadPSet(sp,100);loadPSet(f,100);setTimeout(cb,150);return;}
+  LOADP.cb=function(){loadPSet(sp,100);loadPSet(f,100);setTimeout(cb,150);};
+  setTimeout(function(){if(LOADP.cb){var g=LOADP.cb;LOADP.cb=null;loadPStop();loadPSet(sp,100);loadPSet(f,100);g();}},1800);
 }
 var srcCache={};
 var diskTried={};
@@ -836,7 +880,10 @@ function fitArtBox(ar,panel,nw,nh){
       plot.style.display="none";
       best=withRail(railRows);
     }
-    var h=Math.min(best.h,380),used=best.used;
+    /* 0.9.157: the picture used to be capped at 380px however tall the column
+       was, which left a small poster in a tall empty box on the series page.
+       It now takes the room above the words, which is already limited. */
+    var h=best.h,used=best.used;
     if(h<hardFloor){
       /* even without the description three rows do not fit under a picture at
          its floor: the picture keeps its floor and the box shows whole rows */
@@ -2414,7 +2461,7 @@ function settingsPane0(sec,pane){
     var shellNote="";
     if(/shell=windows/.test(q))shellNote=", Windows desktop build, hardware acceleration "+(/gpu=off/.test(q)?"off":"on");
     else if(/Electron/i.test(navigator.userAgent))shellNote=", desktop build";
-    var vl=el("p","ssub","Version "+(APP_CONFIG.version||"")+shellNote);
+    var vl=el("p","ssub","Version "+(APP_CONFIG.version||"")+(APP_CONFIG.build?"  \u00B7  "+APP_CONFIG.build:"")+shellNote);
     vl.style.fontWeight="700";c.appendChild(vl);
     c.appendChild(el("p","ssub","Developed by Mohamed A. Hassan"));
     var tv=el("p","ssub",I18N.t("Episode titles, plots and stills come from TVmaze (tvmaze.com) when your provider does not send them. TVmaze data is used under CC BY-SA and credited here."));
@@ -2470,7 +2517,8 @@ function lazyPage(c,src,tab,then){
     if(st.tab===tab)render();
   });
 }
-function render(){
+function render(){return render0();}
+function render0(){
   window.__navTok=(window.__navTok||0)+1;
   I18N.apply();
   try{document.body.classList.toggle("prayerpage",st.tab==="prayer");}catch(e){}
@@ -2488,7 +2536,7 @@ function render(){
   Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){b.classList.toggle("on",b.dataset.tab===st.tab||(b.dataset.tab==="sources"&&st.tab==="settings"));});
   try{updBack();var nbk=document.getElementById("navback");if(nbk){var bl=document.getElementById("navbacklab");if(bl)bl.textContent=I18N.t("Back");if(!nbk._wired){nbk._wired=1;nbk.onclick=function(){backNav();};}}}catch(e){}
   var nfb=document.getElementById("navfs");if(nfb){var onfs=!!(document.fullscreenElement||document.webkitFullscreenElement);var fl=onfs?I18N.t("Exit fullscreen"):I18N.t("Fullscreen");nfb.setAttribute("aria-label",fl);nfb.title=fl;}
-  var c=$("content");c.textContent="";c.scrollTop=0;
+  var c=$("content");c.textContent="";c.scrollTop=0;c.classList.remove("nofx");
   var t=st.tab;
   if(t==="matches"){if(window.Matches)window.Matches.page(c);else lazyPage(c,"js/matches.js","matches");return;}
   if(t==="quran"){if(window.Quran)window.Quran.page(c);else lazyPage(c,"js/quran-data.js","quran","js/quran.js");return;}
@@ -2802,6 +2850,13 @@ function openMulti(){
 function livePageC(c){
   if(!live._init){live._init=1;var lk=Store.prefs()["liveLast_"+Store.active()];if(lk&&live.cat==="all"&&!live.q)live.cat=lk;}
   var w=el("div","lcw");c.appendChild(w);
+  /* 0.9.163: the page jump came from the page itself being the nearest
+     scrollable ancestor of a row. 0.9.158 pinned the page back to 0 after the
+     fact, which on his set stopped the columns from moving as well. This page is
+     laid out inside the stage and never needs the page to scroll, so the page
+     container simply cannot scroll while it is shown: the columns are the only
+     things that move. The class is cleared on every other render. */
+  var cc0=$("content");if(cc0)cc0.classList.add("nofx");
   /* top tabs: Favourites / Channels / Guide / Events */
   var tabs=el("div","ltabs"),tabBtns=[];
   var tabMode=function(){return live.mode==="ch"?(live.cat==="fav"?"fav":"ch"):live.mode;};
@@ -2811,7 +2866,7 @@ function livePageC(c){
       if(td[0]==="fav"){live.mode="ch";live.cat="fav";}
       else if(td[0]==="ch"){live.mode="ch";if(live.cat==="fav")live.cat="all";}
       else live.mode=td[0];
-      live.shown=60;
+      live.shown=60;live.top=0;
       tabBtns.forEach(function(y){y.classList.remove("on");});b.classList.add("on");
       fillList();var f=colB.querySelector(".lrow2");if(f)f.focus({preventScroll:true});
     };
@@ -2894,27 +2949,76 @@ function livePageC(c){
       catBtns.forEach(function(y){y.classList.remove("on");});
       if(catBtns[0])catBtns[0].classList.add("on");
     }
-    live.shown=60;fillList();
+    live.shown=60;live.top=0;fillList();
   };
   si.oninput=function(){applyQ();};
   si.onkeydown=function(e){if(e.keyCode===K.ENTER){e.preventDefault();applyQ();}}
   sClear.onclick=function(){si.value="";live.q="";live.shown=60;fillList();si.focus({preventScroll:true});};
   var mng=el("button","btn f lcs","Manage / find categories");mng.onclick=function(){rememberFocus();liveCatDialog();};colA.appendChild(mng);
   var catBtns=[];
-  var scrollInto=function(box,t){var top=t.offsetTop,h=t.offsetHeight;if(top<box.scrollTop+6)box.scrollTop=Math.max(0,top-6);else if(top+h>box.scrollTop+box.clientHeight-6)box.scrollTop=top+h-box.clientHeight+60;};
-  cats.forEach(function(x){
-    var b=el("button","lcat f"+(x.k===live.cat?" on":""));b.appendChild(el("span","lcn",x.name));b.appendChild(el("span","lcc",String(x.n)));
-    b.onclick=function(){live.cat=x.k;live.mode="ch";live.shown=60;Store.setPref("liveLast_"+Store.active(),x.k);catBtns.forEach(function(y){y.classList.remove("on");});b.classList.add("on");tabBtns.forEach(function(y,i2){y.classList.toggle("on",i2===1);});fillList();var f=colB.querySelector(".lrow2");if(f)f.focus({preventScroll:true});};
-    colA.appendChild(b);catBtns.push(b);
-  });
-  colA.addEventListener("focusin",function(e){scrollInto(colA,e.target);});
-  var jump=function(n){var all=[].slice.call(colA.querySelectorAll(".f")),i=all.indexOf(document.activeElement);if(i<0)return;var j=Math.max(0,Math.min(all.length-1,i+n));all[j].focus({preventScroll:true});};
-  colA.addEventListener("keydown",function(e){var k=e.keyCode;if(k===33||k===427){e.preventDefault();e.stopPropagation();jump(-8);}else if(k===34||k===428){e.preventDefault();e.stopPropagation();jump(8);}},true);
+  /* 0.9.163: both columns are ordinary scroll containers again and are drawn
+     whole. The moving-window rows of 0.9.160/161 passed in emulation and failed
+     on his set, where nothing moved at all, so the list is no longer rebuilt to
+     follow the focus: the container itself scrolls, moved by setting scrollTop
+     straight from the row's rectangle. No scrollIntoView anywhere. */
+  var scrollInto=function(box,t){
+    if(!box||!t)return;
+    var r,b;
+    try{r=t.getBoundingClientRect();b=box.getBoundingClientRect();}catch(e){return;}
+    if(!r.height||!b.height)return;
+    var pad=8;
+    if(r.top<b.top+pad)box.scrollTop=Math.max(0,box.scrollTop-(b.top+pad-r.top));
+    else if(r.bottom>b.bottom-pad)box.scrollTop=box.scrollTop+(r.bottom-b.bottom+pad);
+  };
+  var drawCats=function(){
+    catBtns.forEach(function(b){if(b.parentNode)b.parentNode.removeChild(b);});catBtns=[];
+    cats.forEach(function(x){
+      var b=el("button","lcat f"+(x.k===live.cat?" on":""));b.appendChild(el("span","lcn",x.name));b.appendChild(el("span","lcc",String(x.n)));
+      b.onclick=function(){live.cat=x.k;live.mode="ch";live.shown=60;Store.setPref("liveLast_"+Store.active(),x.k);catBtns.forEach(function(y){y.classList.remove("on");});b.classList.add("on");tabBtns.forEach(function(y,i2){y.classList.toggle("on",i2===1);});fillList();var f=colB.querySelector(".lrow2");if(f)f.focus({preventScroll:true});};
+      colA.appendChild(b);catBtns.push(b);
+    });
+  };
+  drawCats();
+  var jump=function(n){
+    var i=catBtns.indexOf(document.activeElement);if(i<0)return;
+    var j=Math.max(0,Math.min(catBtns.length-1,i+n));
+    if(catBtns[j])catBtns[j].focus({preventScroll:true});
+  };
+  colA.addEventListener("focusin",function(e){var t=e.target;if(t&&t.classList&&t.classList.contains("lcat"))scrollInto(colA,t);});
+  colA.addEventListener("keydown",function(e){
+    var k=e.keyCode;
+    if(k===33||k===427){e.preventDefault();e.stopPropagation();jump(-8);}else if(k===34||k===428){e.preventDefault();e.stopPropagation();jump(8);}
+  },true);
   var wl=0;colA.addEventListener("wheel",function(e){e.preventDefault();e.stopPropagation();var n=Date.now();if(n-wl<50)return;wl=n;jump(e.deltaY>0?3:-3);},{passive:false,capture:true});
   var title=el("div","lctitle","");
   var list=el("div","lclist");
   colB.appendChild(title);colB.appendChild(list);
-  colB.addEventListener("focusin",function(e){var t=e.target;if(t._item){showPv(t._item);scrollInto(list,t);}else if(t._it){showPv(t._it);scrollInto(list,t);}});
+  var rowsOf=function(){return [].slice.call(list.querySelectorAll(".lrow2"));};
+  colB.addEventListener("focusin",function(e){
+    var t=e.target;
+    if(t._item||t._it){showPv(t._item||t._it);scrollInto(list,t);}
+    if(t._item)growNear(t);
+  });
+  /* 0.9.163: the list is drawn in pages of 60 rows so a 5,000 channel provider
+     does not build 5,000 buttons, but walking down to the end of what is drawn
+     brings the next page in without touching the row that has the focus. */
+  var growNear=function(t){
+    var rows=rowsOf(),i=rows.indexOf(t);
+    if(i<0||i<rows.length-6)return;
+    growList();
+  };
+  var growList=function(){
+    var items=liveItems(),have=rowsOf().length;
+    if(have>=items.length)return;
+    var to=Math.min(items.length,have+60);
+    live.shown=to;
+    drawRows(items,have,to);
+    syncMore(items);
+    /* 0.9.163: the key movement caches the focusable list per screen. Rows added
+       after it was built were not in it, so the focus stopped at the last row of
+       the first page and the rest of a long list could not be reached. */
+    window.__navTok=(window.__navTok||0)+1;
+  };
   var guideChain=function(rows){
     var src=activeSource();if(!src||src.kind!=="xtream")return;
     var g0=live._g,gi=0;
@@ -2930,32 +3034,55 @@ function livePageC(c){
     };
     step();
   };
+  var drawRows=function(items,a,to){
+    for(var i=a;i<to;i++)(function(it,idx){
+      var rb=el("button","lrow2 f"+(pvP.it===it?" on2":""));
+      rb.appendChild(el("div","lnum",String(idx+1)));
+      var lg=el("div","lg2",initials(it.name));rb.appendChild(lg);
+      var tx=el("div","lt2");tx.appendChild(el("div","ln2",it.name||""));var sub=el("div","lc2",it.cat||"");tx.appendChild(sub);rb.appendChild(tx);
+      var bars=el("div","lbars");bars.appendChild(el("i"));bars.appendChild(el("i"));bars.appendChild(el("i"));rb.appendChild(bars);
+      rb._item=it;
+      if(it.logo){var im=document.createElement("img");im.alt="";im.onload=function(){lg.textContent="";lg.appendChild(im);};im.src=it.logo;}
+      rb.onclick=function(){rememberFocus();openItem(it,liveItems());};
+      list.appendChild(rb);
+      var hb=el("button","lfav f"+(Store.isFav(it)?" on":""),Store.isFav(it)?"\u2665":"\u2661");hb._it=it;hb.onclick=function(){toggleF(it);};hearts.push(hb);list.appendChild(hb);
+      if(live.mode==="guide")it._gsub=sub;
+    })(items[i],i);
+  };
+  var moreBtn=null;
+  var syncMore=function(items){
+    if(moreBtn&&moreBtn.parentNode)moreBtn.parentNode.removeChild(moreBtn);moreBtn=null;
+    var have=rowsOf().length;
+    if(have>=items.length)return;
+    moreBtn=el("button","card ltile lmore f",I18N.t("Show more\n")+(items.length-have)+I18N.t(" left"));
+    moreBtn.onclick=function(){growList();var nx=rowsOf()[have];if(nx){nx.focus({preventScroll:true});scrollInto(list,nx);}};
+    list.appendChild(moreBtn);
+  };
+  list.addEventListener("scroll",function(){if(list.scrollTop+list.clientHeight>list.scrollHeight-260)growList();});
   var fillList=function(){
-    list.textContent="";list.scrollTop=0;hearts=[];
+    var keepIt=null;
+    try{var ae=document.activeElement;if(ae&&ae._item&&list.contains(ae))keepIt=ae._item;}catch(e){}
+    list.textContent="";list.scrollTop=0;hearts=[];moreBtn=null;
     live._g=(live._g||0)+1;
     if(live.mode==="events"){
       title.textContent=I18N.t("Events");
       list.appendChild(el("div","empty","No live events from this source. Events show here when a provider supplies them."));
       return;
     }
-    var items=liveItems(),to=Math.min(items.length,live.shown);
+    var items=liveItems(),to=Math.min(items.length,Math.max(30,live.shown||60));
     title.textContent=(live.mode==="guide"?I18N.t("Guide")+"  \u00B7  ":"")+I18N.t(catLabel())+"  \u00B7  "+items.length+I18N.t(" channels");
     if(!items.length){list.appendChild(el("div","empty",live.cat==="fav"?"No favourite channels yet. Hold OK on a channel to add one.":live.cat==="hist"?"Nothing watched yet.":"No channels match."));return;}
-    for(var i=0;i<to;i++)(function(it,idx){
-      var b=el("button","lrow2 f"+(pvP.it===it?" on2":""));
-      b.appendChild(el("div","lnum",String(idx+1)));
-      var lg=el("div","lg2",initials(it.name));b.appendChild(lg);
-      var tx=el("div","lt2");tx.appendChild(el("div","ln2",it.name||""));var sub=el("div","lc2",it.cat||"");tx.appendChild(sub);b.appendChild(tx);
-      var bars=el("div","lbars");bars.appendChild(el("i"));bars.appendChild(el("i"));bars.appendChild(el("i"));b.appendChild(bars);
-      b._item=it;
-      if(it.logo){var im=document.createElement("img");im.alt="";im.onload=function(){lg.textContent="";lg.appendChild(im);};im.src=it.logo;}
-      b.onclick=function(){rememberFocus();openItem(it,items);};
-      list.appendChild(b);
-      var hb=el("button","lfav f"+(Store.isFav(it)?" on":""),Store.isFav(it)?"\u2665":"\u2661");hb._it=it;hb.onclick=function(){toggleF(it);};hearts.push(hb);list.appendChild(hb);
-      if(live.mode==="guide")it._gsub=sub;
-    })(items[i],i);
-    if(to<items.length){var m=el("button","lrow2 lmore f",I18N.t("Show more  (")+(items.length-to)+I18N.t(" left")+")");m.onclick=function(){live.shown+=60;fillList();var ch=list.querySelectorAll(".lrow2");if(ch[to])ch[to].focus({preventScroll:true});};list.appendChild(m);}
+    drawRows(items,0,to);
+    syncMore(items);
     if(live.mode==="guide")guideChain(items.slice(0,to));
+    /* a rebuild must not leave the column with no focus, nor leave the row that
+       had it outside the visible part of the column */
+    if(keepIt){
+      var rows=rowsOf(),tgt=null;
+      for(var z=0;z<rows.length;z++){if(rows[z]._item===keepIt){tgt=rows[z];break;}}
+      if(tgt){try{tgt.focus({preventScroll:true});}catch(e){}scrollInto(list,tgt);}
+    }
+    window.__navTok=(window.__navTok||0)+1;
   };
   fillList();
   return w;
@@ -3282,7 +3409,7 @@ function openGrid(title,items,fromRows,isSearch){
 function drawGrid(isSearch){
   updBack();
   if(st.cat)return drawCat();
-  var c=$("content");c.textContent="";c.scrollTop=0;
+  var c=$("content");c.textContent="";c.scrollTop=0;c.classList.remove("nofx");
   var w=el("div","gridwrap");w.appendChild(el("h2","",st.gridTitle));
   
   if(!st.gridList.length){w.appendChild(el("div","empty",st.tab==="favs"?"No favourites yet. Hold OK on a title to add one.":st.tab==="search"?"Nothing to show.":"Nothing here."));c.appendChild(w);return;}
@@ -3327,6 +3454,22 @@ document.addEventListener("touchstart",function(){window.__ptrNavAt=Date.now();}
 document.addEventListener("focusin",function(e){
   if(window.__ptrNavAt&&Date.now()-window.__ptrNavAt<600)return;
   var t=e.target,c=$("content");if(!t||!c.contains(t))return;
+  /* 0.9.157: the Live TV page scrolls its own columns. This handler still ran on
+     its channel rows and scrolled the whole page up as the focus went down, so
+     the rows he was heading for slid out of view. */
+  /* 0.9.164: the player menus are one centred panel that can be taller than the
+     screen; the focused row is brought into it the same way, by moving the panel. */
+  var tp0=t.closest&&t.closest("#tracks");
+  if(tp0){
+    var tr0=t.getBoundingClientRect(),pr0=tp0.getBoundingClientRect(),pad0=10;
+    if(tr0.top<pr0.top+pad0)tp0.scrollTop=Math.max(0,tp0.scrollTop-(pr0.top+pad0-tr0.top));
+    else if(tr0.bottom>pr0.bottom-pad0)tp0.scrollTop=tp0.scrollTop+(tr0.bottom-pr0.bottom+pad0);
+    return;
+  }
+  if(t.closest(".lcw"))return;
+  /* 0.9.164: the Matches page is locked and scrolls its own list, so the page
+     must not be moved when a match row takes the focus. */
+  if(t.closest(".mtc"))return;
   if(t.closest(".hero")){c.scrollTop=0;return;}
   var row=t.closest(".row"),strip=t.closest(".strip");
   if(IQ.pending.length)setTimeout(pumpImgs,0);
@@ -3826,10 +3969,23 @@ function epDurTxt(e){
   if(mm>=60){return Math.floor(mm/60)+"h "+(mm%60<10?"0":"")+(mm%60)+"m";}
   return mm+"m";
 }
+/* 0.9.167: the same series was asked for twice on the way in - once for its page
+   and again for the episode list - so a slow provider made him wait for the same
+   answer twice. One request per series is shared, and kept for two minutes. */
+var SINFO={};
+function seriesInfoP(src,sid){
+  var k=String(sid),e=SINFO[k],now=Date.now();
+  if(e&&(e.p||now-e.t<120000))return e.p||Promise.resolve(e.v);
+  var p=fetchT(Parse.xtreamApi(src,"get_series_info","&series_id="+encodeURIComponent(sid))).then(function(r){return r.json();}).then(function(info){
+    SINFO[k]={t:Date.now(),v:info};return info;});
+  SINFO[k]={t:now,p:p};
+  p.catch(function(){delete SINFO[k];});
+  return p;
+}
 function seriesPage(it,restore){
   hydrate(it);
   var src=activeSource();setStatus("Loading episodes...");
-  fetchT(Parse.xtreamApi(src,"get_series_info","&series_id="+encodeURIComponent(it.seriesId))).then(function(r){return r.json();}).then(function(info){
+  seriesInfoP(src,it.seriesId).then(function(info){
     var eps=Parse.mapEpisodes(src,info,it.seriesId);setStatus(st.hint);
     var ii=(info&&info.info)||{};
     eps.forEach(function(e){e.show=it.name;if(!e.logo)e.logo=it.logo||"";e.seriesArt=it.logo||it.backdrop||"";e.tmdb=ii.tmdb||ii.tmdb_id||it.tmdb||"";e.imdb=ii.imdb_id||it.imdb||"";});
@@ -4150,7 +4306,7 @@ function seriesPage(it,restore){
 function episodesDialog(it,focusEp,fromDetail,season,restoreTop){
   hydrate(it);
   var src=activeSource();setStatus("Loading episodes...");
-  fetchT(Parse.xtreamApi(src,"get_series_info","&series_id="+encodeURIComponent(it.seriesId))).then(function(r){return r.json();}).then(function(info){
+  seriesInfoP(src,it.seriesId).then(function(info){
     var eps=Parse.mapEpisodes(src,info,it.seriesId);setStatus(st.hint);var ii=(info&&info.info)||{};eps.forEach(function(e){e.show=it.name;if(!e.logo)e.logo=it.logo||"";e.tmdb=ii.tmdb||ii.tmdb_id||it.tmdb||"";e.imdb=ii.imdb_id||it.imdb||"";});
     var seasons=[];eps.forEach(function(e){if(seasons.indexOf(e.season)<0)seasons.push(e.season);});
     var cur=(season&&seasons.indexOf(season)>=0)?season:(seasons.length?seasons[0]:0), redraw=null, focusIdx=-1;
@@ -4643,7 +4799,11 @@ function showDetail(it){
     var bg=el("div","bg"),sh=el("div","shade"),ar=el("div","art"),tx=el("div","txt");
     var iniD=(String(it.name||"").replace(/[^0-9A-Za-z\u0600-\u06FF]+/g," ").replace(/^\s+/,"").charAt(0)||"").toUpperCase();
     artChain(bg,[it.backdrop,it.logo],{initial:""});
-    artChain(ar,[it.logo,it.backdrop],{initial:iniD,sizeOf:function(u){return u===it.logo?"contain":"cover";}});
+    /* 0.9.167: the poster was drawn with contain inside a box of a different shape,
+     so the picture stopped short of the box edge and the leftover strip was
+     filled with the top of the same poster again. It covers its box now, once,
+     whatever shape the provider sent. */
+    artChain(ar,[it.logo,it.backdrop],{initial:iniD,size:"cover"});
     if(tmdbKey())tmdbLookup(it,function(m){
       if(!m)return;
       if(!it.logo&&m.poster)artChain(ar,["https://image.tmdb.org/t/p/w500"+m.poster],{initial:iniD,size:"contain"});
@@ -4888,9 +5048,10 @@ function playAudio(it){
 function hostOf(u){var m=/^https?:\/\/([^\/]+)/i.exec(u||"");return m?m[1].toLowerCase():"";}
 function liveStages(url,eng){
   var st2=[],isH=/\.m3u8(\?|$)/i.test(url),hlsOK=window.Hls&&Hls.isSupported()&&eng!=="native";
+  var nat=(player.pin&&player.pin.base===url&&player.pin.url)?player.pin.url:url;
   if(isH){
     if(hlsOK)st2.push({k:"hls",url:url,mode:"hls"});
-    st2.push({k:"native",url:url,mode:"native"});
+    st2.push({k:"native",url:nat,mode:"native"});
     if(/\/live\/[^\/]+\/[^\/]+\/\d+\.m3u8(\?.*)?$/i.test(url))st2.push({k:"ts",url:url.replace(/\.m3u8(\?.*)?$/i,".ts"),mode:"native"});
     var pref=(Store.prefs()["fmt:"+hostOf(url)]||"");
     if(pref){st2.sort(function(a,b){return (a.k===pref?0:1)-(b.k===pref?0:1);});}
@@ -4921,9 +5082,17 @@ function runStages(it,v){
     var s=stages[i];
     if(i>0){stageTeardown(v);osd(cleanName(it.name)+"   ("+I18N.t("Trying another way to open this channel...")+")",true);}
     if(s.mode==="hls"){
-      var h=new Hls();player.hls=h;
+      var h=new Hls();player.hls=h;player.qFix=-1;
       h.on(Hls.Events.ERROR,function(_,d){if(d&&d.fatal&&tok===player.stTok&&player.hls===h)next();});
       h.loadSource(s.url);h.attachMedia(v);
+    } else if(player.__reopening){
+      /* 0.9.160: a set can ignore a new address that lands in the same breath as
+         the old one was dropped. Give the pipeline a moment, then load and play. */
+      setTimeout(function(){
+        if(tok!==player.stTok)return;
+        v.src=s.url;try{v.load();}catch(e){}
+        var qn=v.play();if(qn&&qn.catch)qn.catch(function(){});
+      },300);
     } else {v.src=s.url;}
     Tracks.begin(v,player.hls,it,function(){if(!$("tracks").classList.contains("hidden"))renderTracks(true);});
     var q=v.play();if(q&&q.catch)q.catch(function(){});
@@ -4943,7 +5112,7 @@ function seriesCtx(it){
   var s=activeSource();
   if(!s||s.kind!=="xtream"||!it||!it.seriesId)return;
   var sid=it.seriesId,curId=it.id,curSeason=it.season,curEp=it.episode;
-  fetchT(Parse.xtreamApi(s,"get_series_info","&series_id="+encodeURIComponent(sid))).then(function(r){return r.json();}).then(function(info){
+  seriesInfoP(s,sid).then(function(info){
     if(!info)return;
     var cur=player.items[player.idx];
     if(!cur||cur.type!=="episode"||String(cur.seriesId)!==String(sid))return;
@@ -4986,6 +5155,7 @@ function altExtTry(){
 function reopenNow(){
   var its=player.items,ix=player.idx;
   if(!its||!its[ix])return false;
+  player.__reopenAt=Date.now();
   player.__reopening=1;
   try{play(its,ix);}finally{player.__reopening=0;}
   return true;
@@ -5012,6 +5182,24 @@ function vodLoadCheck(){
   if(player.vodReloads<3)vodReload(player.pendingSeek||player.lastPos||0,I18N.t("The stream stopped answering. Reconnecting..."));
   else osd(I18N.t("This episode is not answering yet. Press Back and open it again."),true);
 }
+/* 0.9.159: a set can ignore the play() issued in the same breath as an address
+   change, so a channel picked from the quality list came back paused with the
+   big play button on screen. While the app wants the picture running, ask the
+   element again until it is: after a quality change, and if opening a panel
+   left it paused. A pause the viewer asked for sets wantPlay off, so this never
+   fights the remote. */
+function wantKick(){
+  var v=$("video");
+  if(!v||!player.wantPlay||player.audio)return;
+  if(document.hidden)return;
+  var pl=$("player");if(!pl||pl.classList.contains("hidden"))return;
+  if(!v.paused)return;
+  try{var q=v.play();if(q&&q.catch)q.catch(function(){});}catch(e){}
+}
+function kickOn(){
+  clearInterval(player.kickT);
+  player.kickT=setInterval(wantKick,600);
+}
 function play(items,idx){
   if(idx<0||!items[idx])return;
   /* 0.9.89: a row the provider gave no stream id for used to be handed to the
@@ -5034,6 +5222,7 @@ function play(items,idx){
   /* 0.9.74: stop the old item while the player still points at it, so its own
      position is saved to it and not carried into the episode being opened. */
   stopMedia();
+  player.wantPlay=true;kickOn();
   closeEpPanel();closeMore();
   player.items=items;player.idx=idx;stopNextUp();
   /* 0.9.110: an episode opened on its own - from Continue watching, history or a
@@ -5052,6 +5241,8 @@ function play(items,idx){
   osd(cleanName(it.name)+(player.live?(items.length>1?"   (Up/Down: channel, Info: audio and subtitles)":"   (Info: audio and subtitles)"):"   (Up: audio and subtitles)"));
   var url=it.url,isHls=/\.m3u8(\?|$)/i.test(url),eng=Store.prefs().engine||"hlsjs";
   player.isHls=isHls;player.fellBack=false;
+  /* 0.9.163: he asked for no quality choice at all: the picture is whatever the
+     stream provides, so the app no longer reads or offers qualities here. */
   /* 0.9.135: a new title has not started yet. This stayed true from the previous
      film, so the checks that decide whether to open it again never ran. */
   player.started=false;player.loadWait=0;
@@ -5066,7 +5257,7 @@ function play(items,idx){
   if(player.live&&!it.quran&&/^https?:/i.test(url))player.stages=liveStages(url,eng);
   if(player.stages){runStages(it,v);}
   else if(isHls&&eng!=="native"&&window.Hls&&Hls.isSupported()){
-    player.hls=new Hls();player.hls.loadSource(url);player.hls.attachMedia(v);
+    player.hls=new Hls();player.qFix=-1;player.hls.loadSource(url);player.hls.attachMedia(v);
     player.hls.on(Hls.Events.ERROR,function(_,d){
       if(!d.fatal)return;
       if(!player.fellBack&&player.hls){ // hls.js could not play it: try the TV's built-in player once
@@ -5133,7 +5324,7 @@ function saveProgress(){
     else if(Store.watched(it)===true&&v.currentTime>60)Store.setWatched(it,false);
   }
 }
-function stopMedia(){clearInterval(player.wd);player.wd=0;clearInterval(player.stallT);player.stallT=0;player.stTok=(player.stTok||0)+1;player.stageNext=null;scrubEnd();stopAudio();hideAudioScreen();if(player)player.audio=false;var v=$("video");clearInterval(player.progT);try{saveProgress();}catch(e){}Tracks.end();closeTracks();if(player.hls){try{player.hls.destroy();}catch(e){}player.hls=null;}try{v.pause();}catch(e){}v.removeAttribute("src");try{v.load();}catch(e){}}
+function stopMedia(){clearInterval(player.wd);player.wd=0;clearInterval(player.kickT);player.kickT=0;player.wantPlay=false;clearInterval(player.stallT);player.stallT=0;player.stTok=(player.stTok||0)+1;player.stageNext=null;scrubEnd();stopAudio();hideAudioScreen();if(player)player.audio=false;var v=$("video");clearInterval(player.progT);try{saveProgress();}catch(e){}Tracks.end();closeTracks();if(player.hls){try{player.hls.destroy();}catch(e){}player.hls=null;}try{v.pause();}catch(e){}v.removeAttribute("src");try{v.load();}catch(e){}}
 /* ---------- 0.9.68: the stream picks itself up ----------
    A provider closes an idle session, so coming back from a long pause left a
    dead picture and the only way out was to restart the app. The stream is now
@@ -5152,7 +5343,7 @@ function vodReload(at,why){
   try{v.pause();v.removeAttribute("src");v.load();}catch(e){}
   var url=it.url,isHls=/\.m3u8(\?|$)/i.test(url),eng=Store.prefs().engine||"hlsjs";
   if(isHls&&eng!=="native"&&window.Hls&&Hls.isSupported()){
-    var h=new Hls();player.hls=h;h.loadSource(url);h.attachMedia(v);
+    var h=new Hls();player.hls=h;player.qFix=-1;h.loadSource(url);h.attachMedia(v);
     h.on(Hls.Events.ERROR,function(_,d){if(d&&d.fatal&&player.hls===h){player.hls=null;try{v.src=url;var q2=v.play();if(q2&&q2.catch)q2.catch(function(){});}catch(e){}}});
   } else v.src=url;
   Tracks.begin(v,player.hls,it,function(){if(!$("tracks").classList.contains("hidden"))renderTracks(true);});
@@ -5197,11 +5388,34 @@ function startVodWatch(v){
   v.addEventListener("play",function(){
     var p0=player.pauseAt;player.pauseAt=0;
     if(!p0||player.live||player.audio)return;
-    if(Date.now()-p0>60000)vodReload(v.currentTime||player.lastPos||0,I18N.t("Reconnecting to the stream..."));
+    if(Date.now()-p0<=60000)return;
+    /* 0.9.167: a long pause is not a dead stream. A paused element keeps its
+       buffer, and reloading it threw that buffer away and re-asked the provider
+       for the same second, which he saw as buffering every time he came back to
+       a film after a minute. The stream is only reopened when the element really
+       has nothing to resume from. */
+    if(!v.error&&v.readyState>=2)return;
+    vodReload(v.currentTime||player.lastPos||0,I18N.t("Reconnecting to the stream..."));
   });
 })();
+/* 0.9.167: leaving the player used to blank the picture first and build the page
+   afterwards, so the screen was black for as long as the page behind it took to
+   exist - a flash on a movie, the whole provider round trip on a series. The
+   last frame is held now: the element is only paused, everything that could
+   reopen the stream is stopped, and the media is released once the player is
+   hidden and the page behind it is on screen. */
+function freezeForReturn(){
+  clearInterval(player.wd);player.wd=0;clearInterval(player.kickT);player.kickT=0;
+  clearInterval(player.stallT);player.stallT=0;clearInterval(player.progT);player.progT=0;
+  clearTimeout(player.loadT);clearTimeout(player.osdTimer);
+  player.wantPlay=false;player.stTok=(player.stTok||0)+1;player.stageNext=null;player.loading=false;
+  try{scrubEnd();}catch(e){}
+  try{saveProgress();}catch(e){}
+  try{$("video").pause();}catch(e){}
+}
+function releaseMedia(){setTimeout(function(){try{stopMedia();}catch(e){}},40);}
 function closePlayer(){
-  clearTimeout(player.sleepT);player.sleepAt=0;player.sleepM=0;hideCtl();stopMedia();
+  clearTimeout(player.sleepT);player.sleepAt=0;player.sleepM=0;hideCtl();freezeForReturn();
   /* 0.9.123: Back goes straight back to the screen the title came from. Home
      used to be redrawn first (refreshProgress) and the player was hidden at
      once, so the picture flashed Home and then jumped to the episode list. */
@@ -5213,7 +5427,7 @@ function closePlayer(){
   if(r&&r.fromSeries){
     player.returning=true;
     var done2=false;
-    var fin2=function(){if(done2)return;done2=true;clearInterval(iv2);clearTimeout(g2);$("player").classList.add("hidden");try{pumpImgs();}catch(e){}
+    var fin2=function(){if(done2)return;done2=true;clearInterval(iv2);clearTimeout(g2);$("player").classList.add("hidden");try{pumpImgs();}catch(e){}releaseMedia();
       /* a remote can send Back twice for one press; keep swallowing for a moment */
       setTimeout(function(){player.returning=false;},700);};
     var g2=setTimeout(function(){fin2();restoreFocus();},3000);
@@ -5228,7 +5442,7 @@ function closePlayer(){
   if(r&&r.movie){
     player.returning=true;
     var done3=false;
-    var fin3=function(){if(done3)return;done3=true;clearInterval(iv3);clearTimeout(g3);$("player").classList.add("hidden");try{pumpImgs();}catch(e){}
+    var fin3=function(){if(done3)return;done3=true;clearInterval(iv3);clearTimeout(g3);$("player").classList.add("hidden");try{pumpImgs();}catch(e){}releaseMedia();
       setTimeout(function(){player.returning=false;},700);};
     var g3=setTimeout(function(){fin3();restoreFocus();},3000);
     var iv3=setInterval(function(){var dl=$("dialog");if(dl&&!dl.classList.contains("hidden"))fin3();},20);
@@ -5242,7 +5456,7 @@ function closePlayer(){
     player.returning=true;
     try{refreshProgress();}catch(e){}
     try{histRestore(r.page);}catch(e){restoreFocus();}
-    $("player").classList.add("hidden");try{pumpImgs();}catch(e){}
+    $("player").classList.add("hidden");try{pumpImgs();}catch(e){}releaseMedia();
     setTimeout(function(){player.returning=false;},700);
     return;
   }
@@ -5261,14 +5475,14 @@ function closePlayer(){
        ready, so Home is never seen in between */
     player.returning=true;
     var done=false;
-    var fin=function(){if(done)return;done=true;clearInterval(iv);clearTimeout(guard);$("player").classList.add("hidden");try{pumpImgs();}catch(e){}
+    var fin=function(){if(done)return;done=true;clearInterval(iv);clearTimeout(guard);$("player").classList.add("hidden");try{pumpImgs();}catch(e){}releaseMedia();
       setTimeout(function(){player.returning=false;},700);};
     var guard=setTimeout(function(){fin();restoreFocus();},3000);
     var iv=setInterval(function(){var dl=$("dialog");if(dl&&!dl.classList.contains("hidden"))fin();},25);
     try{episodesDialog(epsRet.series,epsRet.epId,false,epsRet.season,epsRet.listTop);}catch(e){fin();restoreFocus();}
     return;
   }
-  refreshProgress();$("player").classList.add("hidden");try{pumpImgs();}catch(e){}
+  refreshProgress();$("player").classList.add("hidden");try{pumpImgs();}catch(e){}releaseMedia();
   restoreFocus();
 }
 /* 0.9.79: an information line that is asked to stay used to stay for ever if
@@ -5292,7 +5506,15 @@ function trackText(r,i,kind){
 /* ---- player settings pages (inside the side panel) ---- */
 (function(){var tp=document.getElementById("tracks");if(tp)tp.addEventListener("focusin",function(e){var f=e.target;if(!f||f.tagName==="INPUT")return;var tt=f.offsetTop,h=f.offsetHeight;if(tt<tp.scrollTop+40)tp.scrollTop=Math.max(0,tt-60);else if(tt+h>tp.scrollTop+tp.clientHeight-40)tp.scrollTop=tt+h-tp.clientHeight+60;});})();
 var pickS=null,tpage="tracks",tstack=[],FIND_LANGS=["ar","en","fr","es","tr","de","it","pt","ru","fa","he","ur","hi","id","ms","nl","pl","sv","el","ro","zh","ja","ko","th","vi","cs","hu","bg","sr","hr","da","fi","no","uk","ku","bn"];
-var ASPECTS=[["fit","Fit (original shape)"],["fill","Fill screen (crop the edges)"],["stretch","Stretch to screen"],["zoom","Zoom 125%"],["16:9","Force 16:9"],["4:3","Force 4:3"]];
+var ASPECTS=[["fit","Fit (original shape)"],["fill","Fill screen (crop the edges)"],["stretch","Stretch to screen"],["zoom","Zoom 125%"],["4:3","Force 4:3"]];
+/* 0.9.164: short names for the "same as ..." reasons, and one helper that says
+   which options cannot change the picture for the stream that is playing. */
+var ASPECT_SHORT={fit:"Fit",fill:"Fill",stretch:"Stretch",zoom:"Zoom 125%"};ASPECT_SHORT["4:3"]="Force 4:3";
+function aspectSame(k){
+  var cur=aspectBox(aspectKey()),bx=aspectBox(k);
+  return bx.w===cur.w&&bx.h===cur.h;
+}
+function aspectCurName(){return ASPECT_SHORT[aspectKey()]||"";}
 var SPEEDS=[0.5,0.75,1,1.25,1.5,2],SLEEPS=[0,15,30,45,60,90,120,"ep"];
 var findS={lang:"",q:"",results:null,msg:"",busy:false,key:""};
 function subEnv(){
@@ -5381,6 +5603,7 @@ function hideSleepWarn(){var box=$("sleepwarn");if(box){clearInterval(box._t);bo
 function sleepNow(){
   var v=$("video");clearTimeout(player.sleepT);clearTimeout(player.sleepWarnT);hideSleepWarn();
   player.sleepAt=0;player.sleepM=0;
+  player.wantPlay=false;
   try{if(v){v.pause();}}catch(e){}
   closePlayer();
   st.tab="home";st.view="rows";try{render();}catch(e){}
@@ -5421,19 +5644,27 @@ function planeDiag(w,h,ps){
     clearTimeout(planeDiag.t);planeDiag.t=setTimeout(function(){d.style.display="none";},20000);
   }catch(e){}
 }
-function applyAspect(){
-  var v=$("video"),a=aspectKey(),W=1920,H=1080;
+/* 0.9.164: the box a picture option produces, in one place, so the menu can say
+   which options would give the same box as the one in use and the sizing itself
+   cannot drift from that answer. */
+function aspectBox(k){
+  var v=$("video"),W=1920,H=1080;
   /* 0.9.115: a stream that reports the same width and height, or none at all,
      is not square: it has not told us its shape yet, and believing it made the
      picture a square box in the middle of the screen. Those reports take the
      screen shape instead. */
   var r=16/9;
-  if(v.videoWidth&&v.videoHeight&&v.videoWidth!==v.videoHeight)r=v.videoWidth/v.videoHeight;
+  if(v&&v.videoWidth&&v.videoHeight&&v.videoWidth!==v.videoHeight)r=v.videoWidth/v.videoHeight;
   var w=W,h=H;
-  if(a==="fit"){if(r>W/H){h=W/r;}else{w=H*r;}}
-  else if(a==="fill"){if(r>W/H){w=H*r;}else{h=W/r;}}
-  else if(a==="zoom"){if(r>W/H){h=W/r;}else{w=H*r;}w*=1.25;h*=1.25;}
-  else if(a==="4:3"){w=1440;}
+  if(k==="fit"){if(r>W/H){h=W/r;}else{w=H*r;}}
+  else if(k==="fill"){if(r>W/H){w=H*r;}else{h=W/r;}}
+  else if(k==="zoom"){if(r>W/H){h=W/r;}else{w=H*r;}w*=1.25;h*=1.25;}
+  else if(k==="4:3"){w=1440;}
+  return {w:Math.round(w),h:Math.round(h)};
+}
+function applyAspect(){
+  var v=$("video"),a=aspectKey(),W=1920,H=1080;
+  var bx=aspectBox(a),w=bx.w,h=bx.h;
   v.style.objectFit="fill";v.style.position="absolute";
   /* Two pixels of overscan on every side. A hardware video surface whose edge
      lands exactly on the canvas edge can show a sliver of unpainted texture
@@ -5462,7 +5693,19 @@ function applyAspect(){
   v.style.left=(Math.round((W-w)/2)-2)+"px";v.style.top=(Math.round((H-h)/2)-2)+"px";
   /* 0.9.117: the diagnostic line has done its job; it is out of the build. */
 }
-(function(){var v=document.getElementById("video");if(v){v.addEventListener("loadedmetadata",applyAspect);v.addEventListener("resize",applyAspect);}})();
+(function(){var v=document.getElementById("video");if(v){
+  v.addEventListener("loadedmetadata",function(){applyAspect();repaintAspect();});
+  v.addEventListener("resize",function(){applyAspect();repaintAspect();});
+}})();
+/* 0.9.164: a different stream makes a different set of options identical, so the
+   open picture menu is redrawn when the stream's shape changes. */
+function repaintAspect(){
+  try{
+    if(tpage!=="aspect")return;
+    var t=document.getElementById("tracks");
+    if(t&&!t.classList.contains("hidden"))renderTracks(true);
+  }catch(e){}
+}
 /* 0.9.118: what the player is actually showing. The resolution comes from the
    level the stream is on when the player knows its levels, and from the picture
    itself otherwise; the bitrate only when the level reports one. Both bars show
@@ -5504,14 +5747,165 @@ function qualPaint(){
   },2000);
 })();
 function stopPhonePoll(){clearInterval(player.phoneT);player.phoneT=0;try{if(svcOK())luna("phoneStop",{},3000).catch(function(){});}catch(e){}}
+/* 0.9.156: the picture quality of an hls.js stream, chosen by hand from the
+   same menu that holds audio and subtitles. Auto is the default and what the
+   player did before. The entry only exists when the stream really carries more
+   than one quality, so a single-quality movie shows nothing new. */
+function qualityLevels(){try{if(player.hls&&player.hls.levels&&player.hls.levels.length)return player.hls.levels;}catch(e){}return qualityVariants();}
+/* 0.9.157: a set that plays the stream with its own built-in player has no level
+   list to ask, so the app reads the stream's master playlist itself and offers
+   the qualities it names. Picking one reopens the stream on that quality. */
+function qualityVariants(){var q=player.qv;return (q&&q.list&&q.list.length>1)?q.list:[];}
+function qualityProbing(){return !!player.qvBusy;}
+function qualityName(lv,i){
+  lv=lv||{};var h=lv.height?Math.round(lv.height):0;
+  var nm=h?(h+"p"):("Level "+(i+1));
+  if(lv.bitrate)nm+="  ("+(lv.bitrate/1e6).toFixed(1)+" Mbps)";
+  return nm;
+}
+/* The choice is remembered on the player as well as handed to hls.js, because
+   hls.js reports the new currentLevel only after it has switched: the menu would
+   otherwise keep the tick on the old quality for a few seconds. */
+function qualityFixed(){return (typeof player.qFix==="number")?player.qFix:-1;}
+function qualityNow(){
+  var l=qualityLevels();if(l.length<2)return "";
+  var f=qualityFixed();
+  if(f>=0&&l[f])return qualityName(l[f],f);
+  return I18N.t("Automatic");
+}
+/* 0.9.160: on the set the only engine is the TV's own player, and swapping the
+   address of a live stream can leave it paused with nothing playing. So the
+   variant is opened first on a separate hidden element: if that does not play,
+   the picture is never touched and the menu says the channel has no such
+   quality. If it does play, the address is swapped and watched; a swap that
+   does not come back restores the quality that was playing. */
+function qualitySwitch(i){
+  var q=player.qv;
+  if(!q||!q.list||!q.list.length)return false;
+  var label=(i<0)?I18N.t("Automatic"):qualityName(q.list[i]||{},i);
+  var prev={pin:player.pin,qFix:player.qFix};
+  var prevLabel=qualityNow()||I18N.t("Automatic");
+  if(i<0){
+    player.pin=null;player.qFix=-1;
+    setStatus(I18N.t("Picture quality")+": "+I18N.t("Automatic")+"   \u00B7  "+I18N.t("Reopening the stream..."));
+    try{reopenNow();}catch(e){}
+    return true;
+  }
+  var pick=(q.list[i]&&q.list[i].url)||"";
+  if(!pick)return false;
+  setStatus(I18N.t("Picture quality")+": "+label+"   \u00B7  "+I18N.t("Checking this quality..."));
+  var probe=document.createElement("video");
+  probe.muted=true;probe.setAttribute("playsinline","");
+  probe.style.position="absolute";probe.style.left="-9999px";probe.style.top="0";probe.style.width="4px";probe.style.height="4px";
+  document.body.appendChild(probe);
+  var done=false,t0=Date.now(),tv=0;
+  var fin=function(good){
+    if(done)return;done=true;clearInterval(tv);
+    try{probe.pause();probe.removeAttribute("src");probe.load();}catch(e){}
+    if(probe.parentNode)probe.parentNode.removeChild(probe);
+    if(!good){
+      var no=I18N.t("This channel does not open at ")+label+".  "+I18N.t("Kept ")+prevLabel+".";
+      setStatus(no,true);osd(no,true);
+      return;
+    }
+    player.qFix=i;player.pin={base:q.url,url:pick};
+    setStatus(I18N.t("Picture quality")+": "+label+"   \u00B7  "+I18N.t("Reopening the stream..."));
+    try{reopenNow();}catch(e){}
+    var qt0=Date.now(),wantH=(q.list[i]&&q.list[i].height)||0;
+    clearInterval(player.qCheck);
+    player.qCheck=setInterval(function(){
+      var v=$("video");
+      if(!v){clearInterval(player.qCheck);return;}
+      /* the picture counts only when it is running at the height that was asked
+         for: a set that fell back to another address is still the old quality. */
+      if(v.readyState>=2&&!v.paused&&v.currentTime>0.3&&(!wantH||Math.abs((v.videoHeight||0)-wantH)<=48)){
+        clearInterval(player.qCheck);
+        setStatus(I18N.t("Picture quality")+": "+label);
+        return;
+      }
+      if(Date.now()-qt0>8000){
+        clearInterval(player.qCheck);
+        player.pin=prev.pin;player.qFix=prev.qFix;
+        try{reopenNow();}catch(e){}
+        var bad=I18N.t("Could not switch to ")+label+".  "+I18N.t("Back to ")+prevLabel+".";
+        setStatus(bad,true);osd(bad,true);
+      }
+    },400);
+  };
+  probe.onerror=function(){fin(false);};
+  probe.src=pick;
+  try{var qq=probe.play();if(qq&&qq.catch)qq.catch(function(){});}catch(e){}
+  tv=setInterval(function(){
+    if(probe.readyState>=2&&probe.currentTime>0.4&&!probe.paused)fin(true);
+    else if(Date.now()-t0>8000)fin(false);
+  },300);
+  return true;
+}
+function setQuality(i){
+  var h=player.hls;
+  if(h&&h.levels&&h.levels.length){
+    player.qFix=i;
+    try{
+      if(i<0){h.nextLevel=-1;h.loadLevel=-1;}
+      else{h.nextLevel=i;h.loadLevel=i;h.currentLevel=i;}
+    }catch(e){}
+    setStatus(I18N.t("Picture quality")+": "+(i<0?I18N.t("Automatic"):qualityName(h.levels[i]||{},i)));
+    return;
+  }
+  var q=player.qv;
+  if(!q||!q.list||!q.list.length){
+    setStatus(I18N.t("This stream does not offer a choice of quality."),true);
+    return;
+  }
+  try{qualitySwitch(i);}catch(e){}
+}
+function qAbs(u,base){
+  u=String(u||"");
+  if(/^https?:\/\//i.test(u))return u;
+  if(u.indexOf("//")===0)return (String(base).split(":")[0])+":"+u;
+  var b=String(base||"").replace(/[?#].*$/,"");
+  if(u.charAt(0)==="/"){var m=/^(https?:\/\/[^\/]+)/i.exec(b);return m?(m[1]+u):u;}
+  return b.replace(/[^\/]*$/,"")+u;
+}
+function qualityProbe(url){
+  if(!player.live||!/\.m3u8(\?|$)/i.test(url||""))return;
+  if(player.qv&&player.qv.url===url)return;
+  if(player.qvBusy===url)return;
+  player.qvBusy=url;
+  var done=function(){if(player.qvBusy===url)player.qvBusy="";};
+  var t=setTimeout(done,9000);
+  try{
+    fetchT(url,8000,"keep").then(function(r){return r.text();}).then(function(txt){
+      clearTimeout(t);done();
+      if(!txt||!/#EXT-X-STREAM-INF/i.test(txt))return;
+      var lines=String(txt).split(/\r?\n/),out=[],pend=null,i,L;
+      for(i=0;i<lines.length;i++){
+        L=lines[i].replace(/\s+$/,"");if(!L)continue;
+        if(/^#EXT-X-STREAM-INF:/i.test(L)){
+          var bw=/(?:^|[:,])BANDWIDTH=(\d+)/i.exec(L),rs=/RESOLUTION=(\d+)x(\d+)/i.exec(L);
+          pend={bitrate:bw?+bw[1]:0,width:rs?+rs[1]:0,height:rs?+rs[2]:0};
+        }else if(pend&&L.charAt(0)!=="#"){
+          pend.url=qAbs(L,url);out.push(pend);pend=null;
+        }
+      }
+      out=out.filter(function(x){return x.url&&x.url!==url;});
+      if(out.length<2)return;
+      out.sort(function(a,b){return (b.height-a.height)||(b.bitrate-a.bitrate);});
+      var cur=player.items&&player.items[player.idx];
+      if(!cur||cur.url!==url)return;
+      player.qv={url:url,list:out};
+    }).catch(function(){clearTimeout(t);done();});
+  }catch(e){clearTimeout(t);done();}
+}
 function renderPage(t,keep){
+  window.__navTok=(window.__navTok||0)+1;
   if(tpage!=="phone"&&player.phoneT)stopPhonePoll();
   var a=document.activeElement,idx=keep?Array.prototype.indexOf.call(t.querySelectorAll(".f"),a):1;
   t.textContent="";
   var v=$("video"),it=curItem();
   var head=function(x,icon){tracksHead(t,x,icon);};
   var note=function(x){t.appendChild(el("div","note",x));};
-  var opt=function(x,fn,on){var b=el("button","opt f"+(on?" on":""),x);b.onclick=fn;t.appendChild(b);return b;};
+  var opt=function(x,fn,on,dim){var b=el("button","opt f"+(on?" on":"")+(dim?" dim":""),x);b.onclick=fn;t.appendChild(b);return b;};
   var go=function(p){return function(){tstack.push(tpage);tpage=p;renderTracks(false);};};
   var navTo=function(p){tstack.push(tpage);tpage=p;renderTracks(false);};
   var cyc=function(label,list,cur,set,head){
@@ -5560,10 +5954,16 @@ function renderPage(t,keep){
   } else if(tpage==="aspect"){
     head("Aspect ratio");
     note("Pick how the picture fills the screen. It applies the moment you choose.");
-    var ak=aspectKey();
+    var ak=aspectKey(),cur=aspectBox(ak),curName=aspectCurName();
     ASPECTS.forEach(function(r){
       var on=String(r[0])===String(ak);
-      opt((on?"\u2713  ":"     ")+r[1],function(){Store.setPref("aspect",aspectPref(r[0]));applyAspect();osd(I18N.t("Aspect ratio")+": "+r[1]);renderTracks(false);},on);
+      /* 0.9.164: an option that would produce exactly the box already on screen
+         cannot change anything for this stream, so it says so instead of looking
+         broken. The option in use is never greyed, and every row still takes the
+         focus, so nothing is skipped or stuck. */
+      var same=!on&&aspectSame(r[0]);
+      var label=(on?"\u2713  ":"     ")+r[1]+(same?("   \u2014  "+I18N.t("same as ")+curName+I18N.t(" for this stream")):"");
+      opt(label,function(){Store.setPref("aspect",aspectPref(r[0]));applyAspect();osd(I18N.t("Aspect ratio")+": "+r[1]);renderTracks(false);},on,same);
     });
     note("Fit keeps the whole picture. Fill and Zoom crop the edges to remove black bars.");
   } else if(tpage==="cc"){
@@ -5730,11 +6130,21 @@ function tracksBack(){
   closeTracks();
 }
 function closeTracks(){tpage="tracks";tstack=[];if(player.phoneT)stopPhonePoll();var t=$("tracks");if(t&&!t.classList.contains("hidden")){t.classList.add("hidden");t.textContent="";}}
+/* 0.9.164: the player menus are placed from their own measured height instead of
+   a CSS transform, so a set that ignores transforms still gets them centred. */
+function centrePanel(el0){
+  if(!el0)return;
+  var h=el0.offsetHeight||0;
+  if(!h)return;
+  el0.style.top=Math.max(0,Math.round((1080-h)/2))+"px";
+}
 function openTracks(page){var t=$("tracks");tstack=[];tpage=(typeof page==="string")?page:"tracks";t.classList.remove("hidden");renderTracks(false);}
-function renderTracks(keep){
+function renderTracks(keep){return renderTracks0(keep);}
+function renderTracks0(keep){
+  window.__navTok=(window.__navTok||0)+1;
   var t=$("tracks"),a=document.activeElement;
   if(keep&&a&&a.tagName==="INPUT")return;
-  if(tpage!=="tracks"){renderPage(t,keep);return;}
+  if(tpage!=="tracks"){renderPage(t,keep);centrePanel(t);return;}
   var idx=keep?Array.prototype.indexOf.call(t.querySelectorAll(".f"),a):1;
   t.textContent="";
   tracksHead(t,"Audio and subtitles");
@@ -5772,6 +6182,7 @@ function renderTracks(keep){
   var bk=el("button","opt f","Back");bk.onclick=function(){closeTracks();};t.appendChild(bk);
   t.appendChild(el("div","note","Your audio and subtitle language choice is remembered for next time. Back closes this panel."));
   var fs=t.querySelectorAll(".f"),f=fs[Math.max(0,Math.min(idx,fs.length-1))];if(f)f.focus({preventScroll:true});
+  centrePanel(t);
 }
 /* ---- seeking with the remote: the bar takes focus, Left/Right move a seek cursor in growing steps, digits type an exact time, OK jumps, Back or leaving the bar cancels without seeking ---- */
 var scrub={on:false,t:0,streak:0,last:0,dir:0,step:10,typed:""};
@@ -5950,11 +6361,23 @@ function showCtl(focusId){
    put it back, so the bar stayed on screen until another key came. */
 function ctlArm(){if(!ctl.vis)return;clearTimeout(ctl.t);var va=$("video");if(va.paused||scrub.on)return;ctl.t=setTimeout(hideCtl,5000);}
 function hideCtl(){if(scrub.on)scrubCancel();if(!$("video").paused)fadeOsd();ctl.vis=false;clearInterval(ctl.tick);clearTimeout(ctl.t);$("ctl").classList.add("hidden");var pt0=$("ptitle");if(pt0)pt0.style.display="none";var pl1=$("player");if(pl1)pl1.classList.remove("ctl-on");if(document.activeElement&&document.activeElement.blur&&$("ctl").contains(document.activeElement))document.activeElement.blur();}
-function togglePlay(){var v=$("video");if(v.paused)v.play();else v.pause();updateCtl();}
+function togglePlay(){
+  var v=$("video"),now=Date.now();
+  /* 0.9.167: the magic remote sends one press twice, a click on the picture and
+     an Enter key. With the control bar on screen both of them toggled, so the
+     press he made to pause paused and then played again a quarter of a second
+     later, and the stream had to refill. One press is one toggle now. */
+  if(player.togAt&&now-player.togAt<350)return;
+  player.togAt=now;
+  if(v.paused){player.wantPlay=true;v.play();}else{player.wantPlay=false;v.pause();}updateCtl();
+}
 (function(){var b=document.getElementById("c_big");if(b)b.onclick=function(){togglePlay();showCtl();};})();
 function ctlKey(k){
   var v=$("video"),cur=document.activeElement,ids=["c_back","ch_audio","ch_subs","ch_next","c_pp","c_seek","c_st","c_pv","c_nx"].filter(function(i){var e=$(i);return e&&getComputedStyle(e).display!=="none";});
   clearTimeout(ctl.t);if(!v.paused&&!scrub.on)ctl.t=setTimeout(hideCtl,5000);
+  /* 0.9.159: a stream that was just reopened must not be paused by the same
+     press that closed the quality list. */
+  if(k===K.ENTER&&player.__reopenAt&&Date.now()-player.__reopenAt<900)return true;
   if(k===K.PLAY||k===K.PAUSE){togglePlay();return true;}
   if(k===K.RW){seekBy(-10);osd(fmt($("video").currentTime)+" / "+fmt($("video").duration));return true;}if(k===K.FF){seekBy(10);osd(fmt($("video").currentTime)+" / "+fmt($("video").duration));return true;}
   var onSeek=cur&&cur.id==="c_seek";
@@ -6193,10 +6616,12 @@ function renderMore(){
   box.appendChild(el("div","mtitle",(it.show||cleanName(it.name)||"")+yr));
   if(mmP.page==="main"){
     mmHead(box,I18N.t("Picture"));
-    var ak=aspectKey();
+    var ak=aspectKey(),cn=aspectCurName();
     ASPECTS.forEach(function(r){
       var on=String(r[0])===String(ak);
-      mmRow(box,I18N.t(r[1]),"",function(){Store.setPref("aspect",aspectPref(r[0]));applyAspect();renderMore();},on);
+      var same=!on&&aspectSame(r[0]);
+      var row=mmRow(box,I18N.t(r[1]),same?(I18N.t("same as ")+cn):"",function(){Store.setPref("aspect",aspectPref(r[0]));applyAspect();renderMore();},on);
+      if(same)row.className+=" dim";
     });
     mmHead(box,I18N.t("More"));
     mmRow(box,I18N.t("Subtitle style"),subStyleTxt(),function(){closeMore();openTracks("style");});
@@ -6262,6 +6687,14 @@ function playerKey(e){
     if(k===K.BACK||k===K.ESC||(k===K.BKSP&&!ai)){tracksBack();return true;}
     if(k===K.LEFT||k===K.RIGHT){if(ai)return false;Nav.move(k===K.LEFT?"left":"right");return true;}
     if(k===K.UP||k===K.DOWN){Nav.move(k===K.UP?"up":"down");return true;}
+    /* 0.9.157: OK on a row of this panel used to be left to the browser's own
+       button activation, which some sets never fire, so a press did nothing.
+       The row is pressed here instead. */
+    if(k===K.ENTER){
+      var fa=document.activeElement;
+      if(!ai&&fa&&tp.contains(fa)&&fa.classList&&fa.classList.contains("f")){e.preventDefault();if(!e.repeat)fa.click();return true;}
+      return false;
+    }
     return false;
   }
   /* 0.9.123: the remote's CH+ / CH- keys change the live channel, now that Up
@@ -6502,10 +6935,22 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
 
 /* ---------- start ---------- */
 var splashAt=Date.now();
-function hideSplash(){var sp=$("splash");if(!sp||sp.classList.contains("out"))return;var w=Math.max(0,450-(Date.now()-splashAt));setTimeout(function(){sp.classList.add("out");sp.style.display="none";if(sp.parentNode)sp.parentNode.removeChild(sp);},w);}
+/* 0.9.161: the launch line must always be seen to run and to finish, so the
+   cover stays for a moment even when the library is already on the disk. */
+function splashFillEnd(){var sp=document.querySelector("#splash .sp-line i");if(sp){try{loadPSet(sp,100);}catch(e){}}}
+function splashWaitBar(cb){
+  var n=0;
+  var iv=setInterval(function(){
+    n++;
+    var sp=document.querySelector("#splash .sp-line i");
+    if(!sp||LOADP.shown>=99.5||n>18){clearInterval(iv);if(sp)loadPSet(sp,100);setTimeout(cb,140);}
+  },100);
+}
+function hideSplash(){var sp=$("splash");if(!sp||sp.classList.contains("out"))return;var w=Math.max(0,300-(Date.now()-splashAt));setTimeout(function(){sp.classList.add("out");sp.style.display="none";if(sp.parentNode)sp.parentNode.removeChild(sp);},w);}
 setTimeout(hideSplash,45000);
 function start(){
   render();
+  try{loadPStart(7);}catch(e){}
   var s=activeSource()||Store.sources()[0];
   if(s){Store.setActive(s.id);var lp=loadSource(s);
     /* 0.9.132: the splash is the app's own cover, not a waiting room for the
@@ -6515,11 +6960,11 @@ function start(){
     /* 0.9.133: the branded splash covers the wait and hands over straight to
        the library. It only lifts early (at six seconds) when the provider is
        still answering, and then the loading page takes over. */
-    var shown=false,go=function(){if(shown)return;shown=true;hideSplash();};
+    var shown=false,go=function(){if(shown)return;shown=true;splashWaitBar(hideSplash);};
     if(lp&&lp.then)lp.then(go,go);
     setTimeout(go,6000);
     var t=document.querySelector(".tab.on");if(t)t.focus({preventScroll:true});}
-  else{hideSplash();setStatus("Welcome. Press OK on Add your source.");setTimeout(function(){var b=document.querySelector("#content .hero .btn");if(b)b.focus({preventScroll:true});},50);}
+  else{splashFillEnd();hideSplash();setStatus("Welcome. Press OK on Add your source.");setTimeout(function(){var b=document.querySelector("#content .hero .btn");if(b)b.focus({preventScroll:true});},50);}
 }
 $("ccbtn").onclick=function(){openTracks();};
 $("c_rw").onclick=function(){seekBy(-10);};$("c_ff").onclick=function(){seekBy(10);};$("c_pp").onclick=togglePlay;
