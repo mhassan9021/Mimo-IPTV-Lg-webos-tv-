@@ -71,7 +71,28 @@ function mapXtream(src,kind,cats,streams){
   return out;
 }
 function mapEpisodes(src,info,seriesId){
-  var base=normServer(src.server), out=[], eps=(info&&info.episodes)||{};
+  var base=normServer(src.server), out=[], raw=(info&&info.episodes);
+  /* 0.9.175: panels do not all send episodes the same way. The standard shape is
+     an object keyed by season, but some send a flat array of episodes that carry
+     their own season number, some nest the whole thing under info.episodes, and
+     some send a single object for a one-episode season. All of those used to
+     come out as an empty series. */
+  if(!raw&&info&&info.info&&info.info.episodes)raw=info.info.episodes;
+  var eps={};
+  if(Object.prototype.toString.call(raw)==="[object Array]"){
+    raw.forEach(function(e){
+      if(!e||typeof e!=="object")return;
+      var sn=+((e.season!==undefined&&e.season!==null)?e.season:(e.season_num!==undefined&&e.season_num!==null)?e.season_num:(e.s!==undefined?e.s:1))||1;
+      if(!eps[sn])eps[sn]=[];
+      eps[sn].push(e);
+    });
+  } else if(raw&&typeof raw==="object"){
+    for(var k in raw)if(raw.hasOwnProperty(k)){
+      var v=raw[k];
+      if(Object.prototype.toString.call(v)==="[object Array]")eps[k]=v;
+      else if(v&&typeof v==="object")eps[k]=[v];
+    }
+  }
   /* 0.9.88: some panels put the series id in `id` and the real episode stream id
      in `episode_id` or `stream_id`. Building the url from `id` there gives every
      episode of the series the same stream, which on a panel whose series and
