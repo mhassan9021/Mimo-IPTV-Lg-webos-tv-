@@ -736,8 +736,9 @@ function renderMushaf(pane){
   var w=el("div","mshwrap"+(MSH.spread?" sp":"")+(MSH.zoom?" z"+MSH.zoom:""));
   var stage=el("div","mshstage");
   var col=el("div","mshcol");
-  /* 0.9.175: a spread reads right to left, so the odd page sits on the right.
-     The old order put page 1 on the left and page 2 on the right, backwards. */
+  /* a spread reads right to left, so the lower page number belongs on the right.
+     The column is laid out left to right on purpose (see .mshcol), so this order
+     is the same whatever the interface language sets as its direction. */
   var list=MSH.spread?[(MSH.page%2===0?MSH.page:MSH.page+1),(MSH.page%2===0?MSH.page-1:MSH.page)]:[MSH.page];
   for(var i=0;i<list.length;i++){
     if(list[i]>604)continue;

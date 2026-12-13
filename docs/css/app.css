@@ -2399,7 +2399,7 @@ body.rtl .septick{right:auto;left:8px}
    plain black. */
 .mshwrap{position:fixed;inset:0;z-index:40;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .mshstage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.mshcol{position:relative;display:flex;align-items:flex-start;justify-content:center;gap:0;height:100%}
+.mshcol{position:relative;display:flex;align-items:flex-start;justify-content:center;gap:0;height:100%;direction:ltr}
 .mshpage{height:100%;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 /* 0.9.177: the page fits inside the screen in BOTH directions. Fitted by height
    alone it was 2675 wide on a 1760-wide phone viewport, so a phone saw the
