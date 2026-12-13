@@ -885,6 +885,10 @@ function mshHlPrep(img,page){
     if(lum<120&&sat<60)mask[y*W+x]=1;
   }
   var bl=mshHlBlock(mask,W);
+  /* the opening pages draw their ayahs inside a medallion on a patterned ground,
+     which the widest-white-run scan cannot separate from the artwork; their text
+     area is set by hand from the printed page */
+  if(!bl&&QURAN_HLBLK[String(page)])bl=QURAN_HLBLK[String(page)];
   if(!bl){MSH_HL={page:page,img:img,mask:mask,W:W,H:H,grid:[],block:null};return true;}
   MSH_HL={page:page,img:img,mask:mask,W:W,H:H,block:bl,grid:mshHlGrid((window.QURAN_POS||{})[String(page)]||[],mask,W,bl)};
   return true;
@@ -928,7 +932,37 @@ function mshHlGridOk(){
   }
   return g.length>0&&hit>=Math.round(g.length*0.7);
 }
+/* 0.9.178: the two opening pages carry their ayahs inside a medallion drawn on a
+   patterned ground, and the page's own artwork defeats the ink scan that finds
+   the text area on every other page. Their ayah boxes are set by hand from the
+   printed medallions in QURAN_POS and the page's line spacing, and each one was
+   checked against the printed page. [left, right, line centre]. */
+var QURAN_HLBLK={"2":[380,960]};
+var QURAN_HLBOX={
+  "1":{"1:1":[[515,836,712]],
+       "1:2":[[464,836,774]],
+       "1:3":[[667,836,836]],
+       "1:4":[[412,691,836]],
+       "1:5":[[504,836,898]],
+       "1:6":[[402,504,898],[634,836,960]],
+       "1:7":[[402,634,960],[402,836,1022],[543,836,1084]]},
+  "2":{"2:1":[[789,940,751]],
+       "2:2":[[455,741,751],[742,940,813]],
+       "2:3":[[455,742,813],[614,940,875]],
+       "2:4":[[455,614,875],[397,940,937]],
+       "2:5":[[455,940,999],[519,940,1061]]}
+};
 function mshHlBands(page,s,a){
+  var TB=QURAN_HLBOX[String(page)];
+  if(TB){
+    var hb=TB[String(s)+":"+a];
+    if(hb){
+      var o=[];
+      for(var q=0;q<hb.length;q++)o.push([hb[q][2]-28,hb[q][2]+28,hb[q][0],hb[q][1]]);
+      return o;
+    }
+    return [];
+  }
   if(!mshHlGridOk())return [];
   var L=(window.QURAN_POS||{})[String(page)]||[];
   var R=null,P=null,i;
