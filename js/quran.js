@@ -308,8 +308,11 @@ function renderHome(pane){
   var w=el("div","qwrap");pane.appendChild(w);
   var head=el("div","qhead2 qhead-g");
   var ctl=el("div","qctrls");
-  var rec=el("button","qrec f",(Q.rec&&Q.rec.name)||"Choose a reciter");
-  rec.onclick=function(){A().st.tab="quran";Q.sub="reciters";A().render();};
+  /* 0.9.178: this chip opens the same reciter list the reading page uses, and
+     the pick is what plays. It used to switch to the old reciter page, which
+     the surah grid replaced in 0.9.168, so pressing it opened nothing. */
+  var rec=el("button","qrec f",(Q.rec&&Q.rec.name)||"\u0627\u062e\u062a\u0627\u0631 \u0642\u0627\u0631\u0626\u0627");
+  rec.onclick=function(){openRecMenu(function(r){mshPickReciter(r);A().render();},1);};
   ctl.appendChild(rec);
   var inp=document.createElement("input");inp.className="qsearch";inp.placeholder="Search a surah";inp.setAttribute("autocomplete","off");
   ctl.appendChild(inp);
@@ -321,9 +324,23 @@ function renderHome(pane){
   head.appendChild(mid);
   head.appendChild(el("div","qh-sp",""));
   w.appendChild(head);
+  /* 0.9.178: the way back into the book. The list is a side door, so the door
+     carries the page he left: one press and he is on it again. */
+  var hasMsh=false;
+  try{hasMsh=!!localStorage.getItem("mimo_mushaf_page");}catch(e){}
+  if(hasMsh){
+    var lastP=mshSaved();
+    var go=el("button","qcont qgo2 f","");
+    go.appendChild(el("div","","\u25B6"));
+    var gt=el("div","");gt.appendChild(el("b","","\u0645\u062a\u0627\u0628\u0639\u0629 \u0627\u0644\u0642\u0631\u0627\u0621\u0629"));
+    gt.appendChild(el("small","",mshLabel(lastP)));
+    go.appendChild(gt);
+    go.onclick=function(){MSH.open=1;MSH.page=lastP;Q.open=0;A().render();};
+    w.appendChild(go);
+  }
   var pos=qPos(),last=0,lastV=0;
   for(var k in pos){if(pos.hasOwnProperty(k)&&pos[k]&&pos[k].t>lastV){lastV=pos[k].t;last=+k;}}
-  if(last){
+  if(last&&!hasMsh){
     var m=qSurahMeta(last),v=(pos[last]&&pos[last].v)||1;
     var c=el("button","qcont f","");
     c.appendChild(el("div","","\u25B6"));
@@ -385,7 +402,8 @@ function savedRec(){
 function openRecMenu(cb,perAyah){
   var w=el("div","qrecwrap");
   var box=el("div","qrecbox");
-  box.appendChild(el("h3","","Reciter"));
+  /* 0.9.178: the sheet opens from the Arabic grid too, so its title follows the app language */
+  box.appendChild(el("h3","",I18N.t("Reciters")));
   /* 0.9.175: in the mushaf player only reciters that really have per-ayah audio
      are offered, so the name on screen always matches the voice. The others are
      left out rather than silently played as Alafasy. */
@@ -396,6 +414,9 @@ function openRecMenu(cb,perAyah){
     box.appendChild(b);
   });
   w.appendChild(box);document.body.appendChild(w);
+  /* 0.9.178: on a phone the page is 1920 CSS px wide and the visible area is a
+     fraction of it, so a sheet centred on the page can land off the glass. Pin
+     it to what is actually on screen, and keep it there when the view turns. */
   var f=box.querySelector(".f");if(f)f.focus({preventScroll:true});
 }
 function quranPage(c){
