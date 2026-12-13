@@ -317,7 +317,7 @@ function renderHome(pane){
   var mid=el("div","qh-t");
   mid.appendChild(el("div","qeye","QURAN"));
   mid.appendChild(el("div","qtitle","القرآن الكريم"));
-  mid.appendChild(el("div","qsub2","114 surahs. Open one to read, and pick up where you stopped."));
+  mid.appendChild(el("div","qsub2","114 surahs. Open one to see its page, and pick up where you stopped."));
   head.appendChild(mid);
   head.appendChild(el("div","qh-sp",""));
   w.appendChild(head);
@@ -400,6 +400,12 @@ function openRecMenu(cb,perAyah){
 }
 function quranPage(c){
   if(!MSH.open){mshChrome(0);mshStop();}
+  /* the button and the remote key call the same function */
+  (function(){
+    var b=el("button","qback f","\u2190 \u0631\u062c\u0648\u0639");
+    b.onclick=function(ev){if(ev)ev.stopPropagation();if(!quranBack()){A().st.tab="home";A().st.view="rows";A().render();}};
+    c.appendChild(b);
+  })();
   /* 0.9.168: the surah page and the reading page fill the screen on their own;
      the rail stays only for the reciter list and the radio list */
   if(Q.sub!=="radio"&&Q.sub!=="reciters"){
@@ -437,17 +443,28 @@ function quranPage(c){
   }
   if(!Q.loaded&&!Q.err&&!Q.busy)load(function(){if(A().st.tab==="quran")A().render();});
 }
-/* Back inside the Quran section steps out one level before leaving the tab. */
+/* 0.9.176: one back ladder, shared by the remote's back key and by the visible
+   back button, so the two can never drift apart. A TV remote that sends 166 or
+   the string keys is accepted too. */
+function quranBack(){
+  if(!A().st||A().st.tab!=="quran")return false;
+  if(MSH.open){
+    if(MSH.zoom){MSH.zoom=0;MSH.pan=0;MSH.panx=0;A().render();return true;}
+    MSH.open=0;mshStop();mshChrome(0);Q.open=1;A().render();return true;
+  }
+  if(Q.open){Q.open=0;A().render();return true;}
+  if(Q.sub==="surahs"){backToReciters();return true;}
+  if(Q.sub==="radio"||Q.sub==="reciters"){Q.sub="";A().render();return true;}
+  return false;
+}
+function isBackKey(e){
+  var k=e.keyCode,key=String(e.key||"");
+  return k===Nav.KEY.BACK||k===Nav.KEY.ESC||k===Nav.KEY.BKSP||k===166||k===10009||key==="GoBack"||key==="BrowserBack"||key==="Back";
+}
 document.addEventListener("keydown",function(e){
   if(!A().st||A().st.tab!=="quran")return;
-  var k=e.keyCode;
-  if(k===Nav.KEY.BACK||k===Nav.KEY.ESC||k===Nav.KEY.BKSP){
-    if(MSH.open){e.stopPropagation();e.preventDefault();if(MSH.zoom){MSH.zoom=0;MSH.pan=0;A().render();return;}MSH.open=0;mshStop();mshChrome(0);Q.open=1;A().render();}
-
-    else if(Q.open){e.stopPropagation();e.preventDefault();Q.open=0;A().render();}
-    else if(Q.sub==="surahs"){e.stopPropagation();e.preventDefault();backToReciters();}
-    else if(Q.sub==="radio"){Q.sub="reciters";e.stopPropagation();e.preventDefault();A().render();}
-  }
+  if(!isBackKey(e))return;
+  if(quranBack()){e.stopPropagation();e.preventDefault();}
 },true);
 window.Quran={page:quranPage,load:load};
 /* 0.9.170: the mushaf view. The printed pages ship with the app as images, so
@@ -494,6 +511,7 @@ function mshFail(n){
   sp.appendChild(b);
 }
 function mshCtl(){
+  MSH.ctlT=Date.now();
   var b=document.querySelector(".mshctl"),w=document.querySelector(".mshwrap");
   if(!b)return;
   b.classList.add("on");if(w)w.classList.add("ctl-on");
@@ -503,16 +521,33 @@ function mshCtl(){
     if(x)x.classList.remove("on");if(y)y.classList.remove("ctl-on");
   },3500);
 }
-function mshPan(v){
+/* 0.9.176: pan in both directions, clamped to the page, with a position bar.
+   Before this the page could only move down, and only from the centre. */
+function mshBounds(){
   var c=document.querySelector(".mshcol"),w=document.querySelector(".mshwrap");
-  if(!c||!w)return;
-  var max=Math.max(0,c.offsetHeight-w.offsetHeight);
-  MSH.pan=Math.max(0,Math.min(max,Math.round(v)));
-  c.style.top=(-MSH.pan)+"px";
+  if(!c||!w)return null;
+  return {c:c,w:w,mx:Math.max(0,c.offsetWidth-w.clientWidth),my:Math.max(0,c.offsetHeight-w.clientHeight)};
 }
+function mshPanTo(x,y){
+  var b=mshBounds();if(!b)return;
+  MSH.panx=Math.max(0,Math.min(b.mx,Math.round(x||0)));
+  MSH.pan=Math.max(0,Math.min(b.my,Math.round(y||0)));
+  b.c.style.transform="translate("+(-MSH.panx)+"px,"+(-MSH.pan)+"px)";
+  var ind=document.querySelector(".mshind");
+  if(ind){
+    ind.classList.toggle("on",!!MSH.zoom);
+    var th=ind.querySelector("i");
+    if(th){
+      var hh=Math.max(0,ind.clientHeight),frac=b.my?Math.min(1,(b.w.clientHeight)/(b.c.offsetHeight)):1;
+      th.style.height=Math.max(28,Math.round(hh*frac))+"px";
+      th.style.top=Math.round((hh-th.offsetHeight)*(b.my?MSH.pan/b.my:0))+"px";
+    }
+  }
+}
+function mshPan(v){mshPanTo(MSH.panx||0,v);}
 function mshSet(kind,v){
-  if(kind==="zoom"){MSH.zoom=(v||0)%3;MSH.pan=0;}
-  else if(kind==="spread"){MSH.spread=v?1:0;MSH.pan=0;}
+  if(kind==="zoom"){MSH.zoom=(v||0)%3;MSH.pan=0;MSH.panx=0;}
+  else if(kind==="spread"){MSH.spread=v?1:0;MSH.pan=0;MSH.panx=0;}
   A().render();
 }
 /* 0.9.170: per-ayah recitation. The audio is streamed from Quran Foundation
@@ -673,11 +708,14 @@ function renderMushaf(pane){
   }
   stage.appendChild(col);
   w.appendChild(stage);
-  /* controls: reciter (same list, same saved choice), spread, zoom */
+  /* 0.9.176: one bar, grouped by what he is doing: play, then how the page is
+     shown, then who is reading, then the way out. Every function that was here
+     before is still here. */
   var bar=el("div","mshctl");
-  var rb=el("button","qrec f",(Q.rec&&Q.rec.name)||"Choose a reciter");
-  rb.onclick=function(ev){if(ev)ev.stopPropagation();openRecMenu(function(r){mshPickReciter(r);},1);};
-  bar.appendChild(rb);
+  var pb=el("button","qrec f",MSH.playing?"\u0625\u064a\u0642\u0627\u0641":"\u062a\u0634\u063a\u064a\u0644");
+  pb.onclick=function(ev){if(ev)ev.stopPropagation();mshPlayToggle();};
+  bar.appendChild(pb);
+  bar.appendChild(el("div","qsep"));
   var sb=el("button","qrec f",MSH.spread?"\u0635\u0641\u062d\u0629 \u0648\u0627\u062d\u062f\u0629":"\u0635\u0641\u062d\u062a\u0627\u0646");
   sb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("spread",MSH.spread?0:1);};
   bar.appendChild(sb);
@@ -685,17 +723,28 @@ function renderMushaf(pane){
   var zb=el("button","qrec f",zl);
   zb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("zoom",MSH.zoom+1);};
   bar.appendChild(zb);
-  var pb=el("button","qrec f",MSH.playing?"\u0625\u064a\u0642\u0627\u0641":"\u062a\u0634\u063a\u064a\u0644");
-  pb.onclick=function(ev){if(ev)ev.stopPropagation();mshPlayToggle();};
-  bar.appendChild(pb);
-  var cr=el("span","mshcred","\u0627\u0644\u062a\u0644\u0627\u0648\u0629: \u0645\u0634\u0627\u0631\u064a \u0631\u0627\u0634\u062f \u0627\u0644\u0639\u0641\u0627\u0633\u064a \u00b7 Quran Foundation");
+  bar.appendChild(el("div","qsep"));
+  var rb=el("button","qrec f",(Q.rec&&Q.rec.name)||"\u0627\u062e\u062a\u0631 \u0642\u0627\u0631\u0626\u0627");
+  rb.onclick=function(ev){if(ev)ev.stopPropagation();openRecMenu(function(r){mshPickReciter(r);},1);};
+  bar.appendChild(rb);
+  var cr=el("span","mshcred",((Q.rec&&Q.rec.name)||"\u0645\u0634\u0627\u0631\u064a \u0631\u0627\u0634\u062f \u0627\u0644\u0639\u0641\u0627\u0633\u064a")+" \u00b7 Quran Foundation");
   bar.appendChild(cr);
+  bar.appendChild(el("div","qsep"));
+  var bb=el("button","qrec f","\u2190 \u0631\u062c\u0648\u0639");
+  bb.onclick=function(ev){if(ev)ev.stopPropagation();quranBack();};
+  bar.appendChild(bb);
   w.appendChild(bar);
+  if(MSH.zoom){
+    var ind=el("div","mshind on");ind.appendChild(el("i"));w.appendChild(ind);
+    var hint=el("div","mshhint","\u25B2\u25BC\u25C0\u25B6 \u062a\u062d\u0631\u064a\u0643 \u00b7 OK \u062a\u0642\u0631\u064a\u0628 \u00b7 \u0631\u062c\u0648\u0639 \u0644\u0644\u062e\u0631\u0648\u062c");
+    w.appendChild(hint);
+  }
   w.appendChild(el("div","mshlab",mshLabel(MSH.page)));
   pane.appendChild(w);
   mshSave(MSH.page);
   mshLabelRefresh();
-  if(MSH.zoom)setTimeout(function(){mshPan(MSH.pan);},0);
+  if(Date.now()-(MSH.ctlT||0)<1500)mshCtl();
+  if(MSH.zoom)setTimeout(function(){mshPanTo(MSH.panx||0,MSH.pan||0);},0);
 }
 document.addEventListener("keydown",function(e){
   if(!A().st||A().st.tab!=="quran"||!MSH.open)return;
@@ -709,8 +758,11 @@ document.addEventListener("keydown",function(e){
   if(k===Nav.KEY.PAUSE||k===Nav.KEY.STOP){e.stopPropagation();e.preventDefault();mshStop();mshLabelRefresh();return;}
   var step=MSH.spread?2:1;
   if(MSH.zoom){
-    if(k===Nav.KEY.DOWN){e.stopPropagation();e.preventDefault();mshPan(MSH.pan+320);return;}
-    if(k===Nav.KEY.UP){e.stopPropagation();e.preventDefault();mshPan(MSH.pan-320);return;}
+    var bz=mshBounds(),canX=bz&&bz.mx>0;
+    if(k===Nav.KEY.DOWN){e.stopPropagation();e.preventDefault();mshPanTo(MSH.panx,MSH.pan+340);return;}
+    if(k===Nav.KEY.UP){e.stopPropagation();e.preventDefault();mshPanTo(MSH.panx,MSH.pan-340);return;}
+    if(canX&&k===Nav.KEY.RIGHT){e.stopPropagation();e.preventDefault();mshPanTo(MSH.panx+340,MSH.pan);return;}
+    if(canX&&k===Nav.KEY.LEFT){e.stopPropagation();e.preventDefault();mshPanTo(MSH.panx-340,MSH.pan);return;}
   }
   if(k===Nav.KEY.LEFT||(!MSH.zoom&&k===Nav.KEY.DOWN)){
     e.stopPropagation();e.preventDefault();
