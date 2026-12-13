@@ -34,7 +34,7 @@ function qInitials(name){
 }
 function photoUrl(r){var p=PHOTOS[r&&r.id];return p?(PHOTO_BASE+encodeURIComponent(p.f)+"?width=300"):"";}
 function photoCredit(r){var p=PHOTOS[r&&r.id];return p?(p.n+" \u2014 "+p.l):"";}
-var Q={reciters:null,radios:null,err:"",busy:false,sub:"",rec:null,loaded:false,open:0};
+var Q={reciters:null,radios:null,err:"",busy:false,sub:"",rec:null,recA:null,loaded:false,open:0};
 
 function readCache(){
   try{
@@ -311,7 +311,8 @@ function renderHome(pane){
   /* 0.9.178: this chip opens the same reciter list the reading page uses, and
      the pick is what plays. It used to switch to the old reciter page, which
      the surah grid replaced in 0.9.168, so pressing it opened nothing. */
-  var rec=el("button","qrec f",(Q.rec&&Q.rec.name)||"\u0627\u062e\u062a\u0627\u0631 \u0642\u0627\u0631\u0626\u0627");
+  if(!Q.recA)Q.recA=savedRec();
+  var rec=el("button","qrec f",(Q.recA&&Q.recA.name)||"\u0627\u062e\u062a\u0627\u0631 \u0642\u0627\u0631\u0626\u0627");
   rec.onclick=function(){openRecMenu(function(r){mshPickReciter(r);A().render();},1);};
   ctl.appendChild(rec);
   var inp=document.createElement("input");inp.className="qsearch";inp.placeholder="Search a surah";inp.setAttribute("autocomplete","off");
@@ -407,12 +408,17 @@ function openRecMenu(cb,perAyah){
   /* 0.9.175: in the mushaf player only reciters that really have per-ayah audio
      are offered, so the name on screen always matches the voice. The others are
      left out rather than silently played as Alafasy. */
-  if(perAyah)box.appendChild(el("p","qrecnote","Only reciters with per-ayah audio are listed here."));
+  if(perAyah)box.appendChild(el("p","qrecnote",I18N.t("Only reciters with per-ayah audio are listed here.")));
   (Q.reciters||[]).filter(function(r){return !perAyah||mshRecId(r&&r.name)>0;}).forEach(function(r){
-    var b=el("button","qrecrow f"+(Q.rec&&Q.rec.id===r.id?" on":""),r.name||"");
+    var cur=perAyah?Q.recA:Q.rec;
+    var b=el("button","qrecrow f"+(cur&&cur.id===r.id?" on":""),r.name||"");
+    /* a remote or a keyboard moves the focus, not the scroll: keep the row he
+       landed on inside the sheet */
+    b.addEventListener("focus",function(){try{b.scrollIntoView({block:"nearest"});}catch(e){}});
     b.onclick=function(){w.parentNode.removeChild(w);cb(r);};
     box.appendChild(b);
   });
+  openRecMenu._op=document.activeElement;
   w.appendChild(box);document.body.appendChild(w);
   /* 0.9.178: on a phone the page is 1920 CSS px wide and the visible area is a
      fraction of it, so a sheet centred on the page can land off the glass. Pin
@@ -430,7 +436,7 @@ function quranPage(c){
   /* 0.9.168: the surah page and the reading page fill the screen on their own;
      the rail stays only for the reciter list and the radio list */
   if(Q.sub!=="radio"&&Q.sub!=="reciters"){
-    if(!Q.rec)Q.rec=savedRec();
+    if(!Q.recA)Q.recA=savedRec();
     if(MSH.open)renderMushaf(c);
     else if(!Q.open)renderBook(c);
     else renderHome(c);
@@ -456,7 +462,11 @@ function quranPage(c){
   });
   rail.appendChild(el("p","ssub","Reciters and radio streams from the mp3quran.net public API. Nothing here is recorded or re-hosted by Mimo."));
   w.appendChild(rail);w.appendChild(pane);c.appendChild(w);
+  /* 0.9.178: these two pages are untouched by the grid work. They were never
+     removed, only left with a branch that drew the grid instead of them. The
+     grid has no entry to them, which is reported, not fixed here. */
   if(Q.sub==="radio")renderRadio(pane);
+  else if(Q.sub==="reciters")renderReciters(pane);
   else renderHome(pane);
   if(Q.railFocus){
     for(var ri=0;ri<railBtns.length;ri++){if(railBtns[ri]._sec===Q.railFocus){railBtns[ri].focus({preventScroll:true});break;}}
@@ -469,6 +479,15 @@ function quranPage(c){
    the string keys is accepted too. */
 function quranBack(){
   if(!A().st||A().st.tab!=="quran")return false;
+  /* 0.9.178: an open sheet is the first thing Back closes, and the control that
+     opened it takes the focus again. */
+  var sheet=document.querySelector(".qrecwrap");
+  if(sheet){
+    sheet.parentNode.removeChild(sheet);
+    var op=openRecMenu._op;openRecMenu._op=null;
+    if(op&&op.focus){try{op.focus({preventScroll:true});}catch(e){}}
+    return true;
+  }
   if(MSH.open){
     if(MSH.zoom){MSH.zoom=0;MSH.pan=0;MSH.panx=0;A().render();return true;}
     MSH.open=0;mshStop();mshChrome(0);Q.open=1;A().render();return true;
@@ -648,7 +667,7 @@ function mshTplFor(r,cb){
 /* Picking a reciter in the mushaf viewer switches the ayah already playing, not
    only the next one. */
 function mshPickReciter(r){
-  Q.rec=r;
+  Q.recA=r;
   try{localStorage.setItem("mimo_quran_rec",String(r&&r.id));}catch(e){}
   mshTplFor(r,function(t){
     if(MSH.playing&&MSH.cur)mshPlayAt(MSH.cur[0],MSH.cur[1]);
@@ -749,10 +768,10 @@ function mshMark(wrap,page,s,a){
 function renderMushaf(pane){
   if(!MSH.page)MSH.page=mshSaved();
   MSH.page=mshPage(MSH.page);
-  if(!Q.rec)Q.rec=savedRec();
+  if(!Q.recA)Q.recA=savedRec();
   /* a saved reciter with no per-ayah audio must not be shown as the one playing */
-  if(Q.rec&&mshRecId(Q.rec.name)===0){Q.rec=null;MSH_TPL=MSH_TPL_DEFAULT;MSH_TPLFOR="";}
-  if(Q.rec)mshTplFor(Q.rec,function(){});
+  if(Q.recA&&mshRecId(Q.recA.name)===0){Q.recA=null;MSH_TPL=MSH_TPL_DEFAULT;MSH_TPLFOR="";}
+  if(Q.recA)mshTplFor(Q.recA,function(){});
   mshChrome(1);
   var w=el("div","mshwrap"+(MSH.spread?" sp":"")+(MSH.zoom?" z"+MSH.zoom:""));
   var stage=el("div","mshstage");
@@ -788,10 +807,10 @@ function renderMushaf(pane){
   zb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("zoom",MSH.zoom+1);};
   bar.appendChild(zb);
   bar.appendChild(el("div","qsep"));
-  var rb=el("button","qrec f",(Q.rec&&Q.rec.name)||"\u0627\u062e\u062a\u0631 \u0642\u0627\u0631\u0626\u0627");
+  var rb=el("button","qrec f",(Q.recA&&Q.recA.name)||"\u0627\u062e\u062a\u0631 \u0642\u0627\u0631\u0626\u0627");
   rb.onclick=function(ev){if(ev)ev.stopPropagation();openRecMenu(function(r){mshPickReciter(r);},1);};
   bar.appendChild(rb);
-  var cr=el("span","mshcred",((Q.rec&&Q.rec.name)||"\u0645\u0634\u0627\u0631\u064a \u0631\u0627\u0634\u062f \u0627\u0644\u0639\u0641\u0627\u0633\u064a")+" \u00b7 Quran Foundation");
+  var cr=el("span","mshcred",((Q.recA&&Q.recA.name)||"\u0645\u0634\u0627\u0631\u064a \u0631\u0627\u0634\u062f \u0627\u0644\u0639\u0641\u0627\u0633\u064a")+" \u00b7 Quran Foundation");
   bar.appendChild(cr);
   bar.appendChild(el("div","qsep"));
   var bb=el("button","qrec f","\u2190 \u0631\u062c\u0648\u0639");
