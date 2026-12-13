@@ -1273,6 +1273,96 @@ function card(it,list,lazy,wide,first,plain){
   b.onclick=function(){rememberFocus();openItem(it,list);};
   return b;
 }
+/* ---------- 0.9.175: channel logos ----------
+   A provider's logo host is the weakest part of a playlist: icons go dead, the
+   host refuses hotlinks, some are http on a page served over https, and a panel
+   asked for a thousand icons at once starts refusing them. The old row code set
+   img.src for every row it drew, never retried, and remembered nothing, so one
+   refused icon stayed a letter box for good. This queue asks only for what is
+   on screen, keeps four requests in flight, retries a failure (the other
+   protocol first, then twice more), sends no referer, and remembers hits and
+   misses so a redraw costs nothing. */
+var LQ={q:[],active:0,max:3,gap:120,last:0,disk:null,seen:{},timer:0};
+function lqDisk(){if(LQ.disk)return LQ.disk;try{LQ.disk=JSON.parse(localStorage.getItem("mimo.logos.v1")||"{}")||{};}catch(e){LQ.disk={};}return LQ.disk;}
+function lqSave(){try{var d=LQ.disk||{},ks=[];for(var k in d)if(d.hasOwnProperty(k))ks.push(k);
+  if(ks.length>1200){ks.sort(function(a,b){return (d[a][1]||0)-(d[b][1]||0);});for(var i=0;i<ks.length-1200;i++)delete d[ks[i]];}
+  localStorage.setItem("mimo.logos.v1",JSON.stringify(d));}catch(e){}}
+function lqState(u){var d=lqDisk(),e=d[u];if(!e)return "";var age=Date.now()-(e[1]||0);
+  if(e[0]==="ok")return age<30*864e5?"ok":"";if(e[0]==="bad")return age<36e5?"bad":"";return "";}
+function lqMark(u,st){var d=lqDisk();d[u]=[st,Date.now()];lqSave();}
+function lqVariants(u){var v=[u];
+  try{if(/^https:\/\//i.test(u))v.push(u.replace(/^https:/i,"http:"));else if(/^http:\/\//i.test(u))v.push(u.replace(/^http:/i,"https:"));}catch(e){}
+  return v;}
+function lqPaint(lg,url,cls){
+  var im=document.createElement("img");im.alt="";im.decoding="async";
+  try{im.referrerPolicy="no-referrer";}catch(e){}
+  im.onload=function(){if(!im.naturalWidth)return;lg.textContent="";lg.style.background="#1b1e29";im.className=cls||"";lg.appendChild(im);};
+  im.src=url;
+}
+/* The list is redrawn often, so a logo that arrives after a redraw goes into
+   whichever row is on screen now, not into the row it was asked for. */
+function lqPaintAll(url){
+  var els=document.querySelectorAll(".lg2,.llogo");
+  for(var i=0;i<els.length;i++){var e=els[i];
+    if(e._logo===url&&!e.querySelector("img"))lqPaint(e,url,e._logoCls);}
+}
+function lqStart(job){
+  var u=job.v[job.vi]||job.url,im=document.createElement("img"),settled=false;
+  var timer=setTimeout(function(){finish(false);},8000);
+  function finish(ok){
+    if(settled)return;settled=true;clearTimeout(timer);
+    if(ok){lqMark(job.url,"ok");lqPaintAll(job.url);}
+    else{
+      job.tries=(job.tries||0)+1;
+      var wait=0;
+      if(job.vi+1<job.v.length){job.vi++;wait=0;}
+      else if(job.tries<3){job.vi=0;wait=job.tries===1?1000:3000;}
+      else{lqMark(job.url,"bad");job.dead=1;}
+      if(!job.dead)LQ.q.push(job);
+      LQ.active=Math.max(0,LQ.active-1);
+      setTimeout(lqPump,wait||40);
+      return;
+    }
+    LQ.active=Math.max(0,LQ.active-1);
+    setTimeout(lqPump,0);
+  }
+  im.alt="";im.decoding="async";
+  try{im.referrerPolicy="no-referrer";}catch(e){}
+  im.onload=function(){finish(im.naturalWidth>0);};
+  im.onerror=function(){finish(false);};
+  im.src=u;
+}
+function lqPump(){
+  if(LQ.timer)return;
+  var wait=LQ.gap-(Date.now()-LQ.last);
+  if(wait>0){LQ.timer=setTimeout(function(){LQ.timer=0;lqPump();},wait);return;}
+  while(LQ.active<LQ.max&&LQ.q.length){LQ.last=Date.now();LQ.active++;lqStart(LQ.q.shift());}
+}
+function lqWant(lg,url,cls){
+  url=String(url||"").replace(/^\s+|\s+$/g,"");
+  if(!url||!lg)return;
+  if(LQ.seen[url]||lqState(url)==="bad")return;
+  LQ.seen[url]=1;
+  LQ.q.push({lg:lg,url:url,cls:cls||"",v:lqVariants(url),vi:0});
+  lqPump();
+}
+/* Only rows near the viewport ask for a logo. Without IntersectionObserver the
+   queue still paces them. */
+var LQIO=null;
+function lqWatch(lg,url,cls){
+  if(!url||!lg)return;
+  var st=lqState(url);
+  if(st==="bad")return;
+  lg._logo=url;lg._logoCls=cls||"";
+  if(st==="ok"){lqPaint(lg,url,cls);return;}
+  if(!("IntersectionObserver" in window)){lqWant(lg,url,cls);return;}
+  if(!LQIO)LQIO=new IntersectionObserver(function(es){
+    for(var i=0;i<es.length;i++){var e=es[i];
+      if(e.isIntersecting){LQIO.unobserve(e.target);lqWant(e.target,e.target._logo,e.target._logoCls);}}
+  },{root:null,rootMargin:"400px 0px"});
+  LQIO.observe(lg);
+}
+
 var IQ={pending:[],active:[],max:8};
 function imgPri(c){
   var row=c.closest?c.closest(".row"):null,ct=$("content"),dy=row?Math.abs(row.offsetTop-ct.scrollTop-150):Math.abs((c.offsetTop||0)-ct.scrollTop-200),st0=c.parentNode,dx=st0?Math.max(0,c.offsetLeft-(st0.scrollLeft||0)-1800):0;
@@ -2752,10 +2842,7 @@ function liveTile(it,list){
   b._item=it;b._src=it.logo||"";
   b._load=function(){
     if(b._done||!b._src)return;b._done=1;
-    var im=document.createElement("img");im.alt="";
-    im.onload=function(){lg.textContent="";lg.style.background="#1b1e29";im.className="llimg";lg.appendChild(im);};
-    im.onerror=function(){};
-    im.src=b._src;
+    lqWant(lg,b._src,"llimg");
   };
   b.onclick=function(){rememberFocus();openItem(it,list);};
   return b;
@@ -3042,7 +3129,7 @@ function livePageC(c){
       var tx=el("div","lt2");tx.appendChild(el("div","ln2",it.name||""));var sub=el("div","lc2",it.cat||"");tx.appendChild(sub);rb.appendChild(tx);
       var bars=el("div","lbars");bars.appendChild(el("i"));bars.appendChild(el("i"));bars.appendChild(el("i"));rb.appendChild(bars);
       rb._item=it;
-      if(it.logo){var im=document.createElement("img");im.alt="";im.onload=function(){lg.textContent="";lg.appendChild(im);};im.src=it.logo;}
+      if(it.logo)lqWatch(lg,it.logo,"");
       rb.onclick=function(){rememberFocus();openItem(it,liveItems());};
       list.appendChild(rb);
       var hb=el("button","lfav f"+(Store.isFav(it)?" on":""),Store.isFav(it)?"\u2665":"\u2661");hb._it=it;hb.onclick=function(){toggleF(it);};hearts.push(hb);list.appendChild(hb);
