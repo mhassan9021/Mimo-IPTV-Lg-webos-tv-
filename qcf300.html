@@ -1,0 +1,37 @@
+<!doctype html><html dir="rtl"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'p300';src:url('quran/assets/qcf2/p300.woff2') format('woff2');font-display:block;}
+html,body{margin:0;background:#111;}
+#pg{position:relative;width:1280px;height:1830px;overflow:hidden;background:rgb(255,255,255);}
+#fr{position:absolute;inset:0;width:100%;height:100%;}
+#txt{position:absolute;left:20.70%;top:11.7486%;width:67.19%;height:77.54%;display:flex;flex-direction:column;justify-content:flex-start;}
+.ln{display:flex;direction:rtl;justify-content:space-between;align-items:center;white-space:nowrap;height:94.6px;line-height:1;font-size:54.7px;}
+.w{unicode-bidi:bidi-override;direction:rtl;font-family:'p300';}
+.cart{position:absolute;}
+#probe{position:absolute;visibility:hidden;white-space:nowrap;font-family:'p300';font-size:100px;}
+</style></head><body>
+<div id="pg"><img id="fr" src="quran/assets/print/frame.webp"><img class="cart" style="left:16.80%;top:1.475%;width:23.83%;height:5.08%" src="quran/assets/print/surah/18.png">
+<img class="cart" style="left:68.05%;top:1.475%;width:23.98%;height:5.08%" src="quran/assets/print/juz/15.png">
+<img class="cart" style="left:46.33%;top:92.35%;width:8.44%;height:4.37%" src="quran/assets/print/cart300.png">
+<div id="txt"></div><span id="probe"></span></div>
+<script>
+fetch('p300lines.json').then(r=>r.json()).then(L=>{
+  const txt=document.getElementById('txt');
+  const rows=L.map(l=>{
+    const d=document.createElement('div'); d.className='ln';
+    l.w.forEach(w=>{const s=document.createElement('span'); s.className='w'; s.textContent=w.c||w.t; d.appendChild(s);});
+    txt.appendChild(d); return d;
+  });
+  const go=()=>{
+    rows.forEach(r=>r.style.fontSize='100px');
+    const ws=rows.map(r=>{let t=0; for(const s of r.children){t+=s.getBoundingClientRect().width;} return t;});
+    const colPx=txt.getBoundingClientRect().width;
+    const sorted=[...ws].sort((a,b)=>a-b);
+    const med=sorted[sorted.length-1];
+    const fs=100*colPx/med;
+    rows.forEach(r=>r.style.fontSize=fs+'px');
+    document.title=JSON.stringify({fs:Math.round(fs*10)/10,col:Math.round(colPx),ws:ws.map(x=>Math.round(x))});
+  };
+  document.fonts.load('100px p300').then(()=>document.fonts.ready).then(()=>requestAnimationFrame(()=>requestAnimationFrame(go)));
+});
+</script></body></html>

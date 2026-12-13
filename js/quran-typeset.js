@@ -4,8 +4,8 @@
    cut from the printed pages and recoloured. */
 (function(){
 var PX=1280, PY=1830;                 /* the scan's coordinate space */
-var COL={x:230,y:215,w:900,h:1450,lines:15};
-var R={band:[250,186,860,114],surah:[250,92,282,86],juz:[858,92,284,86],page:[600,1632,100,74]};
+var COL={x:205,y:215,w:955,h:1450,lines:15};
+var R={band:[215,128,929,123],surah:[215,27,305,93],juz:[871,27,307,93],page:[593,1690,108,80]};
 var DATA=null,META=null,QP=null;
 function q(s){return new URLSearchParams(location.search).get(s);}
 function pct(v,total){return (v/total*100)+'%';}
@@ -34,7 +34,7 @@ function render(page,hl,host,bw,bh){
   if(sn){var c=img('quran/assets/cart-surah/'+sn+'.webp');place(c,R.surah);wrap.appendChild(c);}
   if(juz){var j=img('quran/assets/cart-juz/'+juz+'.webp');place(j,R.juz);wrap.appendChild(j);}
   if(page>2){var pn=img('quran/assets/cart-page/'+page+'.webp');place(pn,R.page);wrap.appendChild(pn);}
-  if(banded&&sn>2){var b=img('quran/assets/surah/'+sn+'.webp');place(b,R.band);wrap.appendChild(b);}
+  if(false&&banded&&sn>2){var b=img('quran/assets/surah/'+sn+'.webp');place(b,R.band);wrap.appendChild(b);}
   var used=0;for(var u=0;u<segs.length;u++)if(segs[u][1].length)used++;
   var box=el('div','txt');
   if(used<COL.lines){box.style.justifyContent='center';}
