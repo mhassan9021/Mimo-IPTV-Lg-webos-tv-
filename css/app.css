@@ -2452,6 +2452,8 @@ body.rtl .septick{right:auto;left:8px}
 .mshim{max-height:100%;max-width:100%;width:auto;height:auto;display:block;background:#fff}
 /* the mark fills the printed rosette from the inside only, so the digits stay
    readable: a warm gold multiplied over the green keeps the number black. */
+.mshband{position:absolute;inset:0;pointer-events:none;z-index:2}
+.mshband i{position:absolute;display:block;border-radius:9px;background:rgba(255,196,0,.23);border:2px solid rgba(255,140,0,.41);box-sizing:border-box}
 .mshmark{position:absolute;border-radius:50%;background:#d4af37;mix-blend-mode:multiply;opacity:.8;pointer-events:none}
 /* 0.9.176: zoom that fills the screen and a pan that moves the page in both
    directions from its own top-left corner. Step one fills the width, step two

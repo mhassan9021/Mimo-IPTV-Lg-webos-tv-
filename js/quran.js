@@ -765,6 +765,7 @@ function mshStop(){
   MSH.playing=0;
   var m=document.querySelector(".mshmark");
   if(m&&m.parentNode)m.parentNode.removeChild(m);
+  mshBandClear();
 }
 function mshPlayAt(s,a){
   mshStop();
@@ -778,7 +779,7 @@ function mshPlayAt(s,a){
     var iw=document.querySelector(".mshimgwrap");
     var was=document.querySelector(".mshmark");
     if(was)was.parentNode.removeChild(was);
-    if(iw)mshMark(iw,MSH.page,MSH.cur[0],MSH.cur[1]);
+    if(iw){mshMark(iw,MSH.page,MSH.cur[0],MSH.cur[1]);try{mshBand(iw,MSH.page,MSH.cur[0],MSH.cur[1]);}catch(e){}}
   }
   var pr=au.play();
   if(pr&&pr.catch)pr.catch(function(){mshStop();mshSay("\u062a\u0639\u0630\u0651\u0631 \u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u062a\u0644\u0627\u0648\u0629");});
@@ -818,6 +819,156 @@ function mshMarkPos(page,s,a){
   for(var i=0;i<L.length;i++)if(L[i][0]===s&&L[i][1]===a)return L[i];
   return null;
 }
+
+/* ---- verse highlight: a translucent band over the verse being recited ----
+   Nothing is written on the printed page. The geometry comes from the page image
+   itself: the line grid is the medallion spacing, the text area is where the
+   inter-line background is white (so the coloured frame is never tinted), and
+   each line's span is its own ink. A verse runs right to left, so on the last
+   line the band starts at the verse's own medallion, and on a line where it
+   begins mid-line the band stops before the previous verse's medallion.
+   If any of that cannot be established for a page, no band is drawn and the
+   rosette marker alone is left in place. */
+var MSH_HL={page:0,img:null,mask:null,grid:null,block:null};
+function mshHlPitch(L){var d=[];for(var i=1;i<L.length;i++){var g=(L[i][3]+L[i][5]/2)-(L[i-1][3]+L[i-1][5]/2);if(g>20&&g<200)d.push(g);}d.sort(function(a,b){return a-b;});return d.length?d[0]:95;}
+function mshHlGrid(L,mask,W,bl){
+  /* the line rows come from the page's own ink when the mask is available,
+     because a page carrying a surah heading does not follow the medallion
+     spacing; the medallion spacing is the fallback */
+  if(mask&&bl){
+    var runs=[],cur=null,y,x,n;
+    for(y=200;y<1680;y++){
+      n=0;
+      for(x=bl[0];x<bl[1];x+=2)if(mask[y*W+x])n++;
+      if(n>=6){cur=cur?[cur[0],y]:[y,y];}
+      else{if(cur&&cur[1]-cur[0]>=14)runs.push(cur);cur=null;}
+    }
+    if(cur&&cur[1]-cur[0]>=14)runs.push(cur);
+    var merged=[];
+    for(y=0;y<runs.length;y++){
+      if(merged.length&&runs[y][0]-merged[merged.length-1][1]<=6)merged[merged.length-1]=[merged[merged.length-1][0],runs[y][1]];
+      else merged.push(runs[y]);
+    }
+    if(merged.length>=5){
+      var out=[];
+      for(y=0;y<merged.length;y++)out.push((merged[y][0]+merged[y][1])/2);
+      return out;
+    }
+  }
+  var cs=[],i;
+  for(i=0;i<L.length;i++)cs.push(L[i][3]+L[i][5]/2);
+  cs.sort(function(a,b){return a-b;});
+  var pt=95,diffs=[];
+  for(i=1;i<cs.length;i++)diffs.push(cs[i]-cs[i-1]);
+  for(i=0;i<diffs.length;i++)if(diffs[i]>20&&diffs[i]<200&&diffs[i]<pt)pt=diffs[i];
+  var seen={},res=[];
+  for(i=0;i<L.length;i++){var cy=L[i][3]+L[i][5]/2;
+    for(var k=-20;k<=20;k++){var c=Math.round(cy+pt*k);if(c>=215&&c<=1665)seen[c]=1;}}
+  var ks=Object.keys(seen).map(Number).sort(function(a,b){return a-b;});
+  var gap=Math.max(12,Math.round(pt*0.5));
+  for(i=0;i<ks.length;i++)if(!res.length||ks[i]-res[res.length-1]>gap)res.push(ks[i]);
+  return res;
+}
+function mshHlPrep(img,page){
+  if(MSH_HL.page===page&&MSH_HL.img===img)return true;
+  var W=img.naturalWidth||1280,H=img.naturalHeight||1830;
+  if(!W||!H)return false;
+  var cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  var cx=cv.getContext("2d",{willReadFrequently:true});
+  try{cx.drawImage(img,0,0);}catch(e){return false;}
+  var d;
+  try{d=cx.getImageData(0,0,W,H).data;}catch(e){return false;}
+  var mask=new Uint8Array(W*H),y,x,i,r,g,b,lum,sat;
+  for(y=180;y<1700;y++)for(x=190;x<1150;x++){
+    i=(y*W+x)*4;r=d[i];g=d[i+1];b=d[i+2];
+    lum=(r+g+b)/3;sat=Math.max(r,g,b)-Math.min(r,g,b);
+    if(lum<120&&sat<60)mask[y*W+x]=1;
+  }
+  var bl=mshHlBlock(mask,W);
+  if(!bl){MSH_HL={page:page,img:img,mask:mask,W:W,H:H,grid:[],block:null};return true;}
+  MSH_HL={page:page,img:img,mask:mask,W:W,H:H,block:bl,grid:mshHlGrid((window.QURAN_POS||{})[String(page)]||[],mask,W,bl)};
+  return true;
+}
+function mshHlBlock(mask,W){
+  var H=1830,rows=[];
+  for(var y=300;y<1600;y+=95)rows.push(y);
+  var runs=[],cur=null;
+  for(var x=120;x<W-120;x++){
+    var w=0;
+    for(var k=0;k<rows.length;k++){if(!mask[rows[k]*W+x])w++;}
+    if(w>=Math.round(0.6*rows.length)){cur=cur?[cur[0],x]:[x,x];}
+    else{if(cur&&cur[1]-cur[0]>40)runs.push(cur);cur=null;}
+  }
+  if(cur&&cur[1]-cur[0]>40)runs.push(cur);
+  var best=runs[0];
+  for(var i=1;i<runs.length;i++)if(runs[i][1]-runs[i][0]>(best?best[1]-best[0]:0))best=runs[i];
+  /* a text area has to look like one: inside the frame, and wide enough to hold
+     a printed line. If it does not, the page is uncertain and the caller draws
+     the rosette alone rather than tinting the wrong words. */
+  if(!best||best[0]<100||best[1]>1200||(best[1]-best[0])<700)return null;
+  return best;
+}
+function mshHlInk(cy){
+  var m=MSH_HL.mask,W=MSH_HL.W,b=MSH_HL.block;
+  if(!m||!b)return null;
+  var l=null,r=null,top=Math.round(cy-26),bot=Math.round(cy+26);
+  for(var x=b[0];x<b[1];x++)for(var y=top;y<bot;y++){
+    if(m[y*W+x]){if(l===null)l=x;r=x;break;}
+  }
+  return l===null?null:[l,r];
+}
+function mshHlGridOk(){
+  /* the grid is only trusted if its lines land on printed text. A page carrying
+     a surah heading has gaps the medallion spacing does not know about, and
+     there the band would sit on the wrong row. */
+  var g=MSH_HL.grid||[],hit=0,i;
+  for(i=0;i<g.length;i++){
+    var lr=mshHlInk(g[i]);
+    if(lr&&lr[1]-lr[0]>=60)hit++;
+  }
+  return g.length>0&&hit>=Math.round(g.length*0.7);
+}
+function mshHlBands(page,s,a){
+  if(!mshHlGridOk())return [];
+  var L=(window.QURAN_POS||{})[String(page)]||[];
+  var R=null,P=null,i;
+  for(i=0;i<L.length;i++)if(L[i][0]===s&&L[i][1]===a)R=L[i];
+  for(i=0;i<L.length;i++)if(L[i][0]===s&&L[i][1]===a-1)P=L[i];
+  if(!R)return [];
+  var g=MSH_HL.grid,ce=R[3]+R[5]/2,ie=0,best=1e9;
+  for(i=0;i<g.length;i++){var dd=Math.abs(g[i]-ce);if(dd<best){best=dd;ie=i;}}
+  if(best>48)return [];
+  var isx=0;
+  if(P){var pc=P[3]+P[5]/2,bb=1e9;for(i=0;i<g.length;i++){var d2=Math.abs(g[i]-pc);if(d2<bb){bb=d2;isx=i;}}}
+  var out=[];
+  for(i=isx;i<=ie;i++){
+    var lr=mshHlInk(g[i]);if(!lr)continue;
+    var lo=lr[0],hi=lr[1];
+    if(P&&i===isx)hi=Math.min(hi,P[2]-2);
+    if(i===ie)lo=Math.max(lo,R[2]);
+    if(hi-lo<12)continue;
+    out.push([g[i]-33,g[i]+33,lo-4,hi+4]);
+  }
+  return out;
+}
+function mshBandClear(){var b=document.querySelectorAll(".mshband");for(var i=0;i<b.length;i++)if(b[i].parentNode)b[i].parentNode.removeChild(b[i]);}
+function mshBand(wrap,page,s,a){
+  mshBandClear();
+  var img=wrap.querySelector(".mshim");
+  if(!img||!img.naturalWidth)return 0;
+  if(!mshHlPrep(img,page))return 0;
+  var bs=mshHlBands(page,s,a);
+  if(!bs.length)return 0;
+  var W=MSH_HL.W,H=MSH_HL.H,d=el("div","mshband");
+  for(var i=0;i<bs.length;i++){
+    var b=bs[i],q=el("i","");
+    q.style.top=(b[0]/H*100)+"%";q.style.height=((b[1]-b[0])/H*100)+"%";
+    q.style.left=(b[2]/W*100)+"%";q.style.width=((b[3]-b[2])/W*100)+"%";
+    d.appendChild(q);
+  }
+  wrap.appendChild(d);
+  return bs.length;
+}
 function mshMark(wrap,page,s,a){
   var r=mshMarkPos(page,s,a);
   if(!r)return;
@@ -855,7 +1006,7 @@ function renderMushaf(pane){
     var iw=el("div","mshimgwrap");
     iw.appendChild(mshImg(list[i],"mshim"));
     pg.appendChild(iw);
-    if(MSH.playing&&MSH.cur)mshMark(iw,list[i],MSH.cur[0],MSH.cur[1]);
+    if(MSH.playing&&MSH.cur){mshMark(iw,list[i],MSH.cur[0],MSH.cur[1]);try{mshBand(iw,list[i],MSH.cur[0],MSH.cur[1]);}catch(e){}}
     col.appendChild(pg);
   }
   stage.appendChild(col);
