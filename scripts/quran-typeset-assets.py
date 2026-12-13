@@ -28,6 +28,10 @@ R_JUZ_CART   = (858, 92, 1142, 178)
 R_PAGE_CART  = (600, 1632, 700, 1706)
 R_BAND       = (250, 186, 1110, 300)
 PAPER = (250, 246, 232)
+RECOLOUR = None   # set to hsv_recolour for the green variant; None keeps the print's colours
+
+def identity(im):
+    return im
 
 def hsv_recolour(im):
     a = np.asarray(im.convert('RGB')).astype(np.float32) / 255.0
@@ -101,21 +105,21 @@ def main():
     for y in range(FRAME_TEXT[1], FRAME_TEXT[3]):
         for x in range(FRAME_TEXT[0], FRAME_TEXT[2]):
             d[x, y] = PAPER
-    fr = hsv_recolour(fr)
+    fr = (RECOLOUR or (lambda x: x))(fr)
     save(fr, os.path.join(OUT, 'frame.webp'), 2, 80)
     # surah bands and cartouches
     for sn, p in starts.items():
         im = Image.open(os.path.join(PAGES, '%d.jpg' % p)).convert('RGB')
-        band = hsv_recolour(im.crop(R_BAND))
+        band = (RECOLOUR or (lambda x: x))(im.crop(R_BAND))
         save(band, os.path.join(OUT, 'surah', '%d.webp' % sn), 1.5, 78)
-        cs = hsv_recolour(im.crop(R_SURAH_CART))
+        cs = (RECOLOUR or (lambda x: x))(im.crop(R_SURAH_CART))
         save(cs, os.path.join(OUT, 'cart-surah', '%d.webp' % sn), 2, 82)
     for jz, p in juz_page.items():
         im = Image.open(os.path.join(PAGES, '%d.jpg' % p)).convert('RGB')
-        save(hsv_recolour(im.crop(R_JUZ_CART)), os.path.join(OUT, 'cart-juz', '%d.webp' % jz), 2, 82)
+        save((RECOLOUR or (lambda x: x))(im.crop(R_JUZ_CART)), os.path.join(OUT, 'cart-juz', '%d.webp' % jz), 2, 82)
     for p in range(1, 605):
         im = Image.open(os.path.join(PAGES, '%d.jpg' % p)).convert('RGB')
-        save(hsv_recolour(im.crop(R_PAGE_CART)), os.path.join(OUT, 'cart-page', '%d.webp' % p), 2, 82)
+        save((RECOLOUR or (lambda x: x))(im.crop(R_PAGE_CART)), os.path.join(OUT, 'cart-page', '%d.webp' % p), 2, 82)
     for root, _, files in os.walk(OUT):
         for f in files:
             total += os.path.getsize(os.path.join(root, f))

@@ -20,14 +20,14 @@ function medallion(n){
   var b=el('b');b.textContent=n;d.appendChild(b);
   return d;
 }
-function render(page,hl){
-  var wrap=document.getElementById('qp');
-  var vw=+(q('w')||window.innerWidth),vh=+(q('h')||window.innerHeight);
+function render(page,hl,host,bw,bh){
+  var wrap=host||document.getElementById('qp');
+  var vw=bw||+(q('w')||window.innerWidth),vh=bh||+(q('h')||window.innerHeight);
   var h=Math.min(vh,vw*PY/PX), w=h*PX/PY;
   wrap.style.width=w+'px';wrap.style.height=h+'px';
   wrap.innerHTML='';
   /* the two illuminated opening pages stay as printed images */
-  if(page===1||page===2){
+  if((page===1||page===2)&&q('flat')!=='1'){
     var im=img('quran/pages/'+page+'.jpg');im.className='fr';im.style.objectFit='fill';wrap.appendChild(im);return;
   }
   var f=img('quran/assets/frame.webp');f.className='fr';wrap.appendChild(f);
@@ -87,7 +87,24 @@ function render(page,hl){
 function start(){
   Promise.all([fetch('quran/data/pages.json').then(function(r){return r.json();}),fetch('quran/data/pages-meta.json').then(function(r){return r.json();})]).then(function(dd){
     DATA=dd[0];META=dd[1];
-    var go=function(){render(+(q('page')||300),q('hl')||'');};
+    var go=function(){
+      var sp=q('spread');
+      if(sp){
+        var body=document.body;
+        body.style.gap='8px';
+        var pg=+(sp);
+        var vw=+(q('w')||window.innerWidth),vh=+(q('h')||window.innerHeight);
+        var half=(vw-8)/2;
+        var host1=document.getElementById('qp');
+        render(pg,q('hl')||'',host1,half,vh);
+        var host2=document.createElement('div');host2.className='qp';document.body.appendChild(host2);
+        render(pg+1,'',host2,half,vh);
+        var r1=host1.getBoundingClientRect(), r2=host2.getBoundingClientRect();
+        document.title=JSON.stringify({right_page:r1.left>r2.left?pg:pg+1,left_page:r1.left>r2.left?pg+1:pg,order:[pg,pg+1],dir:getComputedStyle(document.body).direction,r1:Math.round(r1.left),r2:Math.round(r2.left)});
+        return;
+      }
+      render(+(q('page')||300),q('hl')||'');
+    };
     if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else go();
   });
 }
