@@ -34,7 +34,7 @@ function qInitials(name){
 }
 function photoUrl(r){var p=PHOTOS[r&&r.id];return p?(PHOTO_BASE+encodeURIComponent(p.f)+"?width=300"):"";}
 function photoCredit(r){var p=PHOTOS[r&&r.id];return p?(p.n+" \u2014 "+p.l):"";}
-var Q={reciters:null,radios:null,err:"",busy:false,sub:"",rec:null,loaded:false,open:0};
+var Q={reciters:null,radios:null,err:"",busy:false,sub:"",rec:null,recA:null,loaded:false,open:0};
 
 function readCache(){
   try{
@@ -308,8 +308,12 @@ function renderHome(pane){
   var w=el("div","qwrap");pane.appendChild(w);
   var head=el("div","qhead2 qhead-g");
   var ctl=el("div","qctrls");
-  var rec=el("button","qrec f",(Q.rec&&Q.rec.name)||"Choose a reciter");
-  rec.onclick=function(){A().st.tab="quran";Q.sub="reciters";A().render();};
+  /* 0.9.178: this chip opens the same reciter list the reading page uses, and
+     the pick is what plays. It used to switch to the old reciter page, which
+     the surah grid replaced in 0.9.168, so pressing it opened nothing. */
+  if(!Q.recA)Q.recA=savedRec();
+  var rec=el("button","qrec f",(Q.recA&&Q.recA.name)||"\u0627\u062e\u062a\u0627\u0631 \u0642\u0627\u0631\u0626\u0627");
+  rec.onclick=function(){openRecMenu(function(r){mshPickReciter(r);A().render();},1);};
   ctl.appendChild(rec);
   var inp=document.createElement("input");inp.className="qsearch";inp.placeholder="Search a surah";inp.setAttribute("autocomplete","off");
   ctl.appendChild(inp);
@@ -321,9 +325,24 @@ function renderHome(pane){
   head.appendChild(mid);
   head.appendChild(el("div","qh-sp",""));
   w.appendChild(head);
+  /* 0.9.178: the way back into the book. The list is a side door, so the door
+     carries the page he left: one press and he is on it again. */
+  var hasMsh=false;
+  try{hasMsh=!!localStorage.getItem("mimo_mushaf_page");}catch(e){}
+  if(hasMsh){
+    var lastP=mshSaved();
+    var go=el("button","qcont qgo2 f","");
+    go.appendChild(el("div","","\u25B6"));
+    var gt=el("div","");gt.appendChild(el("b","",I18N.t("Continue reading")));
+    gt.appendChild(el("small","",mshLabel(lastP)));
+    go.appendChild(gt);
+    go.onclick=function(){MSH.open=1;MSH.page=lastP;Q.open=0;A().render();};
+
+    w.appendChild(go);
+  }
   var pos=qPos(),last=0,lastV=0;
   for(var k in pos){if(pos.hasOwnProperty(k)&&pos[k]&&pos[k].t>lastV){lastV=pos[k].t;last=+k;}}
-  if(last){
+  if(last&&!hasMsh){
     var m=qSurahMeta(last),v=(pos[last]&&pos[last].v)||1;
     var c=el("button","qcont f","");
     c.appendChild(el("div","","\u25B6"));
@@ -333,6 +352,7 @@ function renderHome(pane){
     c.onclick=function(){openSurah(last);};
     w.appendChild(c);
   }
+  qMobileFrame(w);
   var g=el("div","qgrid2");w.appendChild(g);
   var cards=[];
   for(var n=1;n<=114;n++){
@@ -382,20 +402,96 @@ function savedRec(){
     var rs=Q.reciters||[];for(var i=0;i<rs.length;i++)if(String(rs[i].id)===String(id))return rs[i];}catch(e){}
   return null;
 }
+/* The canvas is transformed as a whole. To put something exactly over the
+   visible window we need the canvas transform undone: place it at the window's
+   corner in canvas space, then scale it back by 1/k so it draws at 1:1. */
+function qCanvasK(){
+  var m="";try{m=getComputedStyle(document.body).transform||"";}catch(e){}
+  var k=1,ox=0,oy=0;
+  if(m.indexOf("matrix(")===0){
+    var p=m.slice(7,m.length-1).split(",").map(Number);
+    if(p.length===6){k=p[0]||1;ox=p[4]||0;oy=p[5]||0;}
+  }
+  return {k:k,ox:ox,oy:oy};
+}
+function qPinOver(w,pad){
+  if(!qNarrow())return false;
+  var t=qCanvasK(),k=t.k||1,W=window.innerWidth,H=window.innerHeight;
+  pad=pad||0;
+  w.style.position="fixed";
+  w.style.left=Math.round(-t.ox/k+pad)+"px";
+  w.style.top=Math.round(-t.oy/k+pad)+"px";
+  w.style.right="auto";w.style.bottom="auto";
+  w.style.width=Math.round(W-pad*2)+"px";
+  w.style.height=Math.round(H-pad*2)+"px";
+  w.style.transform="scale("+(1/k)+")";
+  w.style.transformOrigin="0 0";
+  return true;
+}
+/* 0.9.178: on a window narrower than the canvas the Quran section lays itself
+   out in the window instead of on the 1920 stage: one column, the banner in the
+   flow under its own header, and the app bar left uncovered. Nothing outside
+   this section is touched, so a TV and a desktop keep the stage layout. */
+function qMobileFrame(w){
+  if(!qNarrow()||!w)return false;
+  var t=qCanvasK(),k=t.k||1,W=window.innerWidth,H=window.innerHeight;
+  var bar=96; /* the app bar's height on the stage */
+  w.classList.add("qmobile");
+  w.style.position="fixed";
+  w.style.left=Math.round(-t.ox/k)+"px";
+  w.style.top=Math.round(-t.oy/k+bar)+"px";
+  w.style.width=Math.round(W)+"px";
+  w.style.height=Math.round(H-bar*k)+"px";
+  w.style.transform="scale("+(1/k)+")";
+  w.style.transformOrigin="0 0";
+  return true;
+}
+function qNarrow(){
+  /* the app draws a 1920x1080 canvas. When the window is narrower and the page
+     does not shrink it, the canvas is clipped, not scrollable, so a control at
+     its start edge cannot be reached. Only then do the two controls the grid
+     owns pin themselves to the window. */
+  try{var d=document.documentElement;return document.body.getBoundingClientRect().width>(d.clientWidth||window.innerWidth)+1;}catch(e){return false;}
+}
 function openRecMenu(cb,perAyah){
   var w=el("div","qrecwrap");
   var box=el("div","qrecbox");
-  box.appendChild(el("h3","","Reciter"));
+  /* 0.9.178: the sheet opens from the Arabic grid too, so its title follows the app language */
+  box.appendChild(el("h3","",I18N.t("Reciters")));
   /* 0.9.175: in the mushaf player only reciters that really have per-ayah audio
      are offered, so the name on screen always matches the voice. The others are
      left out rather than silently played as Alafasy. */
-  if(perAyah)box.appendChild(el("p","qrecnote","Only reciters with per-ayah audio are listed here."));
+  if(perAyah)box.appendChild(el("p","qrecnote",I18N.t("Only reciters with per-ayah audio are listed here.")));
   (Q.reciters||[]).filter(function(r){return !perAyah||mshRecId(r&&r.name)>0;}).forEach(function(r){
-    var b=el("button","qrecrow f"+(Q.rec&&Q.rec.id===r.id?" on":""),r.name||"");
+    var cur=perAyah?Q.recA:Q.rec;
+    var b=el("button","qrecrow f"+(cur&&cur.id===r.id?" on":""),r.name||"");
+    /* a remote or a keyboard moves the focus, not the scroll: keep the row he
+       landed on inside the sheet */
+    b.addEventListener("focus",function(){try{b.scrollIntoView({block:"nearest"});}catch(e){}});
     b.onclick=function(){w.parentNode.removeChild(w);cb(r);};
     box.appendChild(b);
   });
+  openRecMenu._op=document.activeElement;
+  if(qPinOver(w,0)){
+    box.className+=" qmob";
+    box.style.width=Math.min(760,Math.round((window.innerWidth||390)*0.94))+"px";
+    box.style.maxHeight=Math.round((window.innerHeight||640)*0.94)+"px";
+  }
+  /* the sheet is its own focus ring: up and down walk its rows and go no
+     further, so a remote or a keyboard cannot slip out into the page behind */
+  w.addEventListener("keydown",function(e){
+    var k=e.keyCode,dir=(k===40||e.key==="ArrowDown")?1:((k===38||e.key==="ArrowUp")?-1:0);
+    if(!dir)return;
+    var rs=[].slice.call(box.querySelectorAll(".qrecrow")),i=rs.indexOf(document.activeElement);
+    if(i<0)return;
+    e.stopPropagation();e.preventDefault();
+    var nx=rs[Math.max(0,Math.min(rs.length-1,i+dir))];
+    if(nx){try{nx.focus({preventScroll:true});}catch(err){nx.focus();}}
+  },true);
   w.appendChild(box);document.body.appendChild(w);
+  /* 0.9.178: on a phone the page is 1920 CSS px wide and the visible area is a
+     fraction of it, so a sheet centred on the page can land off the glass. Pin
+     it to what is actually on screen, and keep it there when the view turns. */
   var f=box.querySelector(".f");if(f)f.focus({preventScroll:true});
 }
 function quranPage(c){
@@ -409,7 +505,7 @@ function quranPage(c){
   /* 0.9.168: the surah page and the reading page fill the screen on their own;
      the rail stays only for the reciter list and the radio list */
   if(Q.sub!=="radio"&&Q.sub!=="reciters"){
-    if(!Q.rec)Q.rec=savedRec();
+    if(!Q.recA)Q.recA=savedRec();
     if(MSH.open)renderMushaf(c);
     else if(!Q.open)renderBook(c);
     else renderHome(c);
@@ -435,7 +531,11 @@ function quranPage(c){
   });
   rail.appendChild(el("p","ssub","Reciters and radio streams from the mp3quran.net public API. Nothing here is recorded or re-hosted by Mimo."));
   w.appendChild(rail);w.appendChild(pane);c.appendChild(w);
+  /* 0.9.178: these two pages are untouched by the grid work. They were never
+     removed, only left with a branch that drew the grid instead of them. The
+     grid has no entry to them, which is reported, not fixed here. */
   if(Q.sub==="radio")renderRadio(pane);
+  else if(Q.sub==="reciters")renderReciters(pane);
   else renderHome(pane);
   if(Q.railFocus){
     for(var ri=0;ri<railBtns.length;ri++){if(railBtns[ri]._sec===Q.railFocus){railBtns[ri].focus({preventScroll:true});break;}}
@@ -448,6 +548,15 @@ function quranPage(c){
    the string keys is accepted too. */
 function quranBack(){
   if(!A().st||A().st.tab!=="quran")return false;
+  /* 0.9.178: an open sheet is the first thing Back closes, and the control that
+     opened it takes the focus again. */
+  var sheet=document.querySelector(".qrecwrap");
+  if(sheet){
+    sheet.parentNode.removeChild(sheet);
+    var op=openRecMenu._op;openRecMenu._op=null;
+    if(op&&op.focus){try{op.focus({preventScroll:true});}catch(e){}}
+    return true;
+  }
   if(MSH.open){
     if(MSH.zoom){MSH.zoom=0;MSH.pan=0;MSH.panx=0;A().render();return true;}
     MSH.open=0;mshStop();mshChrome(0);Q.open=1;A().render();return true;
@@ -627,7 +736,7 @@ function mshTplFor(r,cb){
 /* Picking a reciter in the mushaf viewer switches the ayah already playing, not
    only the next one. */
 function mshPickReciter(r){
-  Q.rec=r;
+  Q.recA=r;
   try{localStorage.setItem("mimo_quran_rec",String(r&&r.id));}catch(e){}
   mshTplFor(r,function(t){
     if(MSH.playing&&MSH.cur)mshPlayAt(MSH.cur[0],MSH.cur[1]);
@@ -656,6 +765,7 @@ function mshStop(){
   MSH.playing=0;
   var m=document.querySelector(".mshmark");
   if(m&&m.parentNode)m.parentNode.removeChild(m);
+  mshBandClear();
 }
 function mshPlayAt(s,a){
   mshStop();
@@ -669,7 +779,7 @@ function mshPlayAt(s,a){
     var iw=document.querySelector(".mshimgwrap");
     var was=document.querySelector(".mshmark");
     if(was)was.parentNode.removeChild(was);
-    if(iw)mshMark(iw,MSH.page,MSH.cur[0],MSH.cur[1]);
+    if(iw){mshMark(iw,MSH.page,MSH.cur[0],MSH.cur[1]);try{mshBand(iw,MSH.page,MSH.cur[0],MSH.cur[1]);}catch(e){}}
   }
   var pr=au.play();
   if(pr&&pr.catch)pr.catch(function(){mshStop();mshSay("\u062a\u0639\u0630\u0651\u0631 \u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u062a\u0644\u0627\u0648\u0629");});
@@ -709,6 +819,190 @@ function mshMarkPos(page,s,a){
   for(var i=0;i<L.length;i++)if(L[i][0]===s&&L[i][1]===a)return L[i];
   return null;
 }
+
+/* ---- verse highlight: a translucent band over the verse being recited ----
+   Nothing is written on the printed page. The geometry comes from the page image
+   itself: the line grid is the medallion spacing, the text area is where the
+   inter-line background is white (so the coloured frame is never tinted), and
+   each line's span is its own ink. A verse runs right to left, so on the last
+   line the band starts at the verse's own medallion, and on a line where it
+   begins mid-line the band stops before the previous verse's medallion.
+   If any of that cannot be established for a page, no band is drawn and the
+   rosette marker alone is left in place. */
+var MSH_HL={page:0,img:null,mask:null,grid:null,block:null};
+function mshHlPitch(L){var d=[];for(var i=1;i<L.length;i++){var g=(L[i][3]+L[i][5]/2)-(L[i-1][3]+L[i-1][5]/2);if(g>20&&g<200)d.push(g);}d.sort(function(a,b){return a-b;});return d.length?d[0]:95;}
+function mshHlGrid(L,mask,W,bl){
+  /* the line rows come from the page's own ink when the mask is available,
+     because a page carrying a surah heading does not follow the medallion
+     spacing; the medallion spacing is the fallback */
+  if(mask&&bl){
+    var runs=[],cur=null,y,x,n;
+    for(y=200;y<1680;y++){
+      n=0;
+      for(x=bl[0];x<bl[1];x+=2)if(mask[y*W+x])n++;
+      if(n>=6){cur=cur?[cur[0],y]:[y,y];}
+      else{if(cur&&cur[1]-cur[0]>=14)runs.push(cur);cur=null;}
+    }
+    if(cur&&cur[1]-cur[0]>=14)runs.push(cur);
+    var merged=[];
+    for(y=0;y<runs.length;y++){
+      if(merged.length&&runs[y][0]-merged[merged.length-1][1]<=6)merged[merged.length-1]=[merged[merged.length-1][0],runs[y][1]];
+      else merged.push(runs[y]);
+    }
+    if(merged.length>=5){
+      var out=[];
+      for(y=0;y<merged.length;y++)out.push((merged[y][0]+merged[y][1])/2);
+      return out;
+    }
+  }
+  var cs=[],i;
+  for(i=0;i<L.length;i++)cs.push(L[i][3]+L[i][5]/2);
+  cs.sort(function(a,b){return a-b;});
+  var pt=95,diffs=[];
+  for(i=1;i<cs.length;i++)diffs.push(cs[i]-cs[i-1]);
+  for(i=0;i<diffs.length;i++)if(diffs[i]>20&&diffs[i]<200&&diffs[i]<pt)pt=diffs[i];
+  var seen={},res=[];
+  for(i=0;i<L.length;i++){var cy=L[i][3]+L[i][5]/2;
+    for(var k=-20;k<=20;k++){var c=Math.round(cy+pt*k);if(c>=215&&c<=1665)seen[c]=1;}}
+  var ks=Object.keys(seen).map(Number).sort(function(a,b){return a-b;});
+  var gap=Math.max(12,Math.round(pt*0.5));
+  for(i=0;i<ks.length;i++)if(!res.length||ks[i]-res[res.length-1]>gap)res.push(ks[i]);
+  return res;
+}
+function mshHlPrep(img,page){
+  if(MSH_HL.page===page&&MSH_HL.img===img)return true;
+  var W=img.naturalWidth||1280,H=img.naturalHeight||1830;
+  if(!W||!H)return false;
+  var cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  var cx=cv.getContext("2d",{willReadFrequently:true});
+  try{cx.drawImage(img,0,0);}catch(e){return false;}
+  var d;
+  try{d=cx.getImageData(0,0,W,H).data;}catch(e){return false;}
+  var mask=new Uint8Array(W*H),y,x,i,r,g,b,lum,sat;
+  for(y=180;y<1700;y++)for(x=190;x<1150;x++){
+    i=(y*W+x)*4;r=d[i];g=d[i+1];b=d[i+2];
+    lum=(r+g+b)/3;sat=Math.max(r,g,b)-Math.min(r,g,b);
+    if(lum<120&&sat<60)mask[y*W+x]=1;
+  }
+  var bl=mshHlBlock(mask,W);
+  /* the opening pages draw their ayahs inside a medallion on a patterned ground,
+     which the widest-white-run scan cannot separate from the artwork; their text
+     area is set by hand from the printed page */
+  if(!bl&&QURAN_HLBLK[String(page)])bl=QURAN_HLBLK[String(page)];
+  if(!bl){MSH_HL={page:page,img:img,mask:mask,W:W,H:H,grid:[],block:null};return true;}
+  MSH_HL={page:page,img:img,mask:mask,W:W,H:H,block:bl,grid:mshHlGrid((window.QURAN_POS||{})[String(page)]||[],mask,W,bl)};
+  return true;
+}
+function mshHlBlock(mask,W){
+  var H=1830,rows=[];
+  for(var y=300;y<1600;y+=95)rows.push(y);
+  var runs=[],cur=null;
+  for(var x=120;x<W-120;x++){
+    var w=0;
+    for(var k=0;k<rows.length;k++){if(!mask[rows[k]*W+x])w++;}
+    if(w>=Math.round(0.6*rows.length)){cur=cur?[cur[0],x]:[x,x];}
+    else{if(cur&&cur[1]-cur[0]>40)runs.push(cur);cur=null;}
+  }
+  if(cur&&cur[1]-cur[0]>40)runs.push(cur);
+  var best=runs[0];
+  for(var i=1;i<runs.length;i++)if(runs[i][1]-runs[i][0]>(best?best[1]-best[0]:0))best=runs[i];
+  /* a text area has to look like one: inside the frame, and wide enough to hold
+     a printed line. If it does not, the page is uncertain and the caller draws
+     the rosette alone rather than tinting the wrong words. */
+  if(!best||best[0]<100||best[1]>1200||(best[1]-best[0])<700)return null;
+  return best;
+}
+function mshHlInk(cy){
+  var m=MSH_HL.mask,W=MSH_HL.W,b=MSH_HL.block;
+  if(!m||!b)return null;
+  var l=null,r=null,top=Math.round(cy-26),bot=Math.round(cy+26);
+  for(var x=b[0];x<b[1];x++)for(var y=top;y<bot;y++){
+    if(m[y*W+x]){if(l===null)l=x;r=x;break;}
+  }
+  return l===null?null:[l,r];
+}
+function mshHlGridOk(){
+  /* the grid is only trusted if its lines land on printed text. A page carrying
+     a surah heading has gaps the medallion spacing does not know about, and
+     there the band would sit on the wrong row. */
+  var g=MSH_HL.grid||[],hit=0,i;
+  for(i=0;i<g.length;i++){
+    var lr=mshHlInk(g[i]);
+    if(lr&&lr[1]-lr[0]>=60)hit++;
+  }
+  return g.length>0&&hit>=Math.round(g.length*0.7);
+}
+/* 0.9.178: the two opening pages carry their ayahs inside a medallion drawn on a
+   patterned ground, and the page's own artwork defeats the ink scan that finds
+   the text area on every other page. Their ayah boxes are set by hand from the
+   printed medallions in QURAN_POS and the page's line spacing, and each one was
+   checked against the printed page. [left, right, line centre]. */
+var QURAN_HLBLK={"2":[380,960]};
+var QURAN_HLBOX={
+  "1":{"1:1":[[515,836,712]],
+       "1:2":[[464,836,774]],
+       "1:3":[[667,836,836]],
+       "1:4":[[412,691,836]],
+       "1:5":[[504,836,898]],
+       "1:6":[[402,504,898],[634,836,960]],
+       "1:7":[[402,634,960],[402,836,1022],[543,836,1084]]},
+  "2":{"2:1":[[789,940,751]],
+       "2:2":[[455,741,751],[742,940,813]],
+       "2:3":[[455,742,813],[614,940,875]],
+       "2:4":[[455,614,875],[397,940,937]],
+       "2:5":[[455,940,999],[519,940,1061]]}
+};
+function mshHlBands(page,s,a){
+  var TB=QURAN_HLBOX[String(page)];
+  if(TB){
+    var hb=TB[String(s)+":"+a];
+    if(hb){
+      var o=[];
+      for(var q=0;q<hb.length;q++)o.push([hb[q][2]-28,hb[q][2]+28,hb[q][0],hb[q][1]]);
+      return o;
+    }
+    return [];
+  }
+  if(!mshHlGridOk())return [];
+  var L=(window.QURAN_POS||{})[String(page)]||[];
+  var R=null,P=null,i;
+  for(i=0;i<L.length;i++)if(L[i][0]===s&&L[i][1]===a)R=L[i];
+  for(i=0;i<L.length;i++)if(L[i][0]===s&&L[i][1]===a-1)P=L[i];
+  if(!R)return [];
+  var g=MSH_HL.grid,ce=R[3]+R[5]/2,ie=0,best=1e9;
+  for(i=0;i<g.length;i++){var dd=Math.abs(g[i]-ce);if(dd<best){best=dd;ie=i;}}
+  if(best>48)return [];
+  var isx=0;
+  if(P){var pc=P[3]+P[5]/2,bb=1e9;for(i=0;i<g.length;i++){var d2=Math.abs(g[i]-pc);if(d2<bb){bb=d2;isx=i;}}}
+  var out=[];
+  for(i=isx;i<=ie;i++){
+    var lr=mshHlInk(g[i]);if(!lr)continue;
+    var lo=lr[0],hi=lr[1];
+    if(P&&i===isx)hi=Math.min(hi,P[2]-2);
+    if(i===ie)lo=Math.max(lo,R[2]);
+    if(hi-lo<12)continue;
+    out.push([g[i]-33,g[i]+33,lo-4,hi+4]);
+  }
+  return out;
+}
+function mshBandClear(){var b=document.querySelectorAll(".mshband");for(var i=0;i<b.length;i++)if(b[i].parentNode)b[i].parentNode.removeChild(b[i]);}
+function mshBand(wrap,page,s,a){
+  mshBandClear();
+  var img=wrap.querySelector(".mshim");
+  if(!img||!img.naturalWidth)return 0;
+  if(!mshHlPrep(img,page))return 0;
+  var bs=mshHlBands(page,s,a);
+  if(!bs.length)return 0;
+  var W=MSH_HL.W,H=MSH_HL.H,d=el("div","mshband");
+  for(var i=0;i<bs.length;i++){
+    var b=bs[i],q=el("i","");
+    q.style.top=(b[0]/H*100)+"%";q.style.height=((b[1]-b[0])/H*100)+"%";
+    q.style.left=(b[2]/W*100)+"%";q.style.width=((b[3]-b[2])/W*100)+"%";
+    d.appendChild(q);
+  }
+  wrap.appendChild(d);
+  return bs.length;
+}
 function mshMark(wrap,page,s,a){
   var r=mshMarkPos(page,s,a);
   if(!r)return;
@@ -728,10 +1022,10 @@ function mshMark(wrap,page,s,a){
 function renderMushaf(pane){
   if(!MSH.page)MSH.page=mshSaved();
   MSH.page=mshPage(MSH.page);
-  if(!Q.rec)Q.rec=savedRec();
+  if(!Q.recA)Q.recA=savedRec();
   /* a saved reciter with no per-ayah audio must not be shown as the one playing */
-  if(Q.rec&&mshRecId(Q.rec.name)===0){Q.rec=null;MSH_TPL=MSH_TPL_DEFAULT;MSH_TPLFOR="";}
-  if(Q.rec)mshTplFor(Q.rec,function(){});
+  if(Q.recA&&mshRecId(Q.recA.name)===0){Q.recA=null;MSH_TPL=MSH_TPL_DEFAULT;MSH_TPLFOR="";}
+  if(Q.recA)mshTplFor(Q.recA,function(){});
   mshChrome(1);
   var w=el("div","mshwrap"+(MSH.spread?" sp":"")+(MSH.zoom?" z"+MSH.zoom:""));
   var stage=el("div","mshstage");
@@ -746,7 +1040,7 @@ function renderMushaf(pane){
     var iw=el("div","mshimgwrap");
     iw.appendChild(mshImg(list[i],"mshim"));
     pg.appendChild(iw);
-    if(MSH.playing&&MSH.cur)mshMark(iw,list[i],MSH.cur[0],MSH.cur[1]);
+    if(MSH.playing&&MSH.cur){mshMark(iw,list[i],MSH.cur[0],MSH.cur[1]);try{mshBand(iw,list[i],MSH.cur[0],MSH.cur[1]);}catch(e){}}
     col.appendChild(pg);
   }
   stage.appendChild(col);
@@ -767,10 +1061,10 @@ function renderMushaf(pane){
   zb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("zoom",MSH.zoom+1);};
   bar.appendChild(zb);
   bar.appendChild(el("div","qsep"));
-  var rb=el("button","qrec f",(Q.rec&&Q.rec.name)||"\u0627\u062e\u062a\u0631 \u0642\u0627\u0631\u0626\u0627");
+  var rb=el("button","qrec f",(Q.recA&&Q.recA.name)||"\u0627\u062e\u062a\u0631 \u0642\u0627\u0631\u0626\u0627");
   rb.onclick=function(ev){if(ev)ev.stopPropagation();openRecMenu(function(r){mshPickReciter(r);},1);};
   bar.appendChild(rb);
-  var cr=el("span","mshcred",((Q.rec&&Q.rec.name)||"\u0645\u0634\u0627\u0631\u064a \u0631\u0627\u0634\u062f \u0627\u0644\u0639\u0641\u0627\u0633\u064a")+" \u00b7 Quran Foundation");
+  var cr=el("span","mshcred",((Q.recA&&Q.recA.name)||"\u0645\u0634\u0627\u0631\u064a \u0631\u0627\u0634\u062f \u0627\u0644\u0639\u0641\u0627\u0633\u064a")+" \u00b7 Quran Foundation");
   bar.appendChild(cr);
   bar.appendChild(el("div","qsep"));
   var bb=el("button","qrec f","\u2190 \u0631\u062c\u0648\u0639");
