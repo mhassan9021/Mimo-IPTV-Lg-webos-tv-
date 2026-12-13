@@ -2359,14 +2359,36 @@ body.rtl .septick{right:auto;left:8px}
 .qgo2 b{font-weight:700;color:#f4f6fb}
 .qgo2 small{color:#c3c9dc}
 .qgo2:hover b,.qgo2:focus b{color:#ffffff}
-.qgo2:focus{outline:none;box-shadow:0 0 0 3px #8d6bff,0 0 0 6px rgba(141,107,255,.35)}
-/* 0.9.178: when the 1920 canvas is wider than the window and cannot scroll, the
-   continue banner and the reciter sheet pin to the window, so they stay
-   reachable on a phone. On a TV or a desktop the canvas fits and neither rule
-   applies. */
-.qgo2v{position:fixed;left:10px;right:10px;top:10px;margin:0;z-index:70;background:rgba(28,24,54,.97);border-color:rgba(141,107,255,.6);min-width:0;align-self:auto}
-.qrecwrapv{width:100vw;height:100vh;left:0;top:0}
-.qrecwrapv .qrecbox{width:min(92vw,760px);max-height:88vh}
+.qgo2:focus{outline:none;box-shadow:0 0 0 3px #8d6bff,0 0 0 6px rgba(141,107,255,.35)}/* 0.9.178: the Quran section on a window narrower than the stage. It draws in
+   the window at 1:1, in one column, with the continue banner in the flow under
+   its own header. Scoped to .qmobile: a TV and a desktop never see it. */
+.qwrap.qmobile{overflow-y:auto;overscroll-behavior:contain;background:#0b0c12;z-index:5;box-sizing:border-box;padding:12px 12px 28px;direction:rtl}
+.qmobile .qhead2{display:block;text-align:center;margin:0 0 6px}
+.qmobile .qhead-g{display:flex;flex-direction:column}
+.qmobile .qhead-g .qh-t{order:0}
+.qmobile .qhead-g .qctrls{order:1}
+.qmobile .qhead-g .qh-sp{display:none}
+.qmobile .qhead-g .qh-t{max-width:none;margin:0 0 10px}
+.qmobile .qhead-g .qtitle{font-size:30px;padding:0}
+.qmobile .qhead-g .qeye{margin:0 0 8px;font-size:12px}
+.qmobile .qhead-g .qsub2{font-size:14px;margin-top:6px}
+.qmobile .qctrls{flex-wrap:wrap;gap:8px;margin:0 0 4px}
+.qmobile .qsearch{flex:1 1 100%;width:100%;height:46px;font-size:15px;order:2}
+.qmobile .qrec{height:46px;font-size:15px;padding:0 14px;max-width:none;order:1}
+.qmobile .qgo2{order:0;width:100%;min-width:0;height:60px;margin:0 0 10px}
+.qmobile .qgo2 b{font-size:17px}
+.qmobile .qgo2 small{font-size:13px}
+.qmobile .qgrid2{display:block}
+.qmobile .qsc{position:relative;display:block;width:100%;height:auto;margin:0 0 8px;padding:12px 16px 12px 64px;box-sizing:border-box;text-align:right}
+.qmobile .qsc .t b{font-size:18px}
+.qmobile .qsc .t i{font-size:12px;margin-top:4px;display:block}
+.qmobile .qsc .num{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:14px;margin:0}
+.qmobile .qsc .num .vn{width:40px;height:40px}
+/* the reciter sheet on the same narrow window: all nine rows inside one screen */
+.qrecbox.qmob{padding:16px 14px 18px}
+.qrecbox.qmob h3{font-size:20px;margin:0 0 6px}
+.qrecbox.qmob .qrecnote{font-size:12px;margin:4px 0 10px}
+.qrecbox.qmob .qrecrow{font-size:16px;padding:11px 12px;margin:4px 0}
 /* the reciter list has to sit above the reading page and the credit line */
 .qrecwrap{z-index:80}
 .qh-sp{grid-column:3;justify-self:end;width:1px}

@@ -337,7 +337,7 @@ function renderHome(pane){
     gt.appendChild(el("small","",mshLabel(lastP)));
     go.appendChild(gt);
     go.onclick=function(){MSH.open=1;MSH.page=lastP;Q.open=0;A().render();};
-    if(qNarrow())go.className+=" qgo2v";
+
     w.appendChild(go);
   }
   var pos=qPos(),last=0,lastV=0;
@@ -352,6 +352,7 @@ function renderHome(pane){
     c.onclick=function(){openSurah(last);};
     w.appendChild(c);
   }
+  qMobileFrame(w);
   var g=el("div","qgrid2");w.appendChild(g);
   var cards=[];
   for(var n=1;n<=114;n++){
@@ -401,6 +402,50 @@ function savedRec(){
     var rs=Q.reciters||[];for(var i=0;i<rs.length;i++)if(String(rs[i].id)===String(id))return rs[i];}catch(e){}
   return null;
 }
+/* The canvas is transformed as a whole. To put something exactly over the
+   visible window we need the canvas transform undone: place it at the window's
+   corner in canvas space, then scale it back by 1/k so it draws at 1:1. */
+function qCanvasK(){
+  var m="";try{m=getComputedStyle(document.body).transform||"";}catch(e){}
+  var k=1,ox=0,oy=0;
+  if(m.indexOf("matrix(")===0){
+    var p=m.slice(7,m.length-1).split(",").map(Number);
+    if(p.length===6){k=p[0]||1;ox=p[4]||0;oy=p[5]||0;}
+  }
+  return {k:k,ox:ox,oy:oy};
+}
+function qPinOver(w,pad){
+  if(!qNarrow())return false;
+  var t=qCanvasK(),k=t.k||1,W=window.innerWidth,H=window.innerHeight;
+  pad=pad||0;
+  w.style.position="fixed";
+  w.style.left=Math.round(-t.ox/k+pad)+"px";
+  w.style.top=Math.round(-t.oy/k+pad)+"px";
+  w.style.right="auto";w.style.bottom="auto";
+  w.style.width=Math.round(W-pad*2)+"px";
+  w.style.height=Math.round(H-pad*2)+"px";
+  w.style.transform="scale("+(1/k)+")";
+  w.style.transformOrigin="0 0";
+  return true;
+}
+/* 0.9.178: on a window narrower than the canvas the Quran section lays itself
+   out in the window instead of on the 1920 stage: one column, the banner in the
+   flow under its own header, and the app bar left uncovered. Nothing outside
+   this section is touched, so a TV and a desktop keep the stage layout. */
+function qMobileFrame(w){
+  if(!qNarrow()||!w)return false;
+  var t=qCanvasK(),k=t.k||1,W=window.innerWidth,H=window.innerHeight;
+  var bar=96; /* the app bar's height on the stage */
+  w.classList.add("qmobile");
+  w.style.position="fixed";
+  w.style.left=Math.round(-t.ox/k)+"px";
+  w.style.top=Math.round(-t.oy/k+bar)+"px";
+  w.style.width=Math.round(W)+"px";
+  w.style.height=Math.round(H-bar*k)+"px";
+  w.style.transform="scale("+(1/k)+")";
+  w.style.transformOrigin="0 0";
+  return true;
+}
 function qNarrow(){
   /* the app draws a 1920x1080 canvas. When the window is narrower and the page
      does not shrink it, the canvas is clipped, not scrollable, so a control at
@@ -409,7 +454,7 @@ function qNarrow(){
   try{var d=document.documentElement;return document.body.getBoundingClientRect().width>(d.clientWidth||window.innerWidth)+1;}catch(e){return false;}
 }
 function openRecMenu(cb,perAyah){
-  var w=el("div","qrecwrap"+(qNarrow()?" qrecwrapv":""));
+  var w=el("div","qrecwrap");
   var box=el("div","qrecbox");
   /* 0.9.178: the sheet opens from the Arabic grid too, so its title follows the app language */
   box.appendChild(el("h3","",I18N.t("Reciters")));
@@ -427,6 +472,11 @@ function openRecMenu(cb,perAyah){
     box.appendChild(b);
   });
   openRecMenu._op=document.activeElement;
+  if(qPinOver(w,0)){
+    box.className+=" qmob";
+    box.style.width=Math.min(760,Math.round((window.innerWidth||390)*0.94))+"px";
+    box.style.maxHeight=Math.round((window.innerHeight||640)*0.94)+"px";
+  }
   /* the sheet is its own focus ring: up and down walk its rows and go no
      further, so a remote or a keyboard cannot slip out into the page behind */
   w.addEventListener("keydown",function(e){
