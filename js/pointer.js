@@ -23,7 +23,11 @@ function fit(){
      now grows to fill a screen that is bigger than 1920x1080. */
   var k=tvShell?Math.max(1,Math.min(w/1920,h/1080)):Math.min(w/1920,h/1080);
   if(!(k>0))k=1;
-  k=Math.max(0.25,Math.min(3,k));
+  /* 0.9.178: the floor was 0.25, so a 390 or 440 CSS px phone got a 480px canvas
+     and lost 45px at each edge, which cut the start of every RTL row. The floor
+     only exists to stop a degenerate window from shrinking the app to nothing;
+     0.15 still fits a 320px phone and leaves desktop and TV at 1. */
+  k=Math.max(0.15,Math.min(3,k));
   /* A fractional scale leaves the 1920x1080 canvas straddling a device pixel
      row. Chromium then paints the half-covered edge row of a hardware video
      surface with whatever was in the texture, which is the green strip people

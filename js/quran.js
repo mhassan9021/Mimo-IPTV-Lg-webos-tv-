@@ -333,10 +333,11 @@ function renderHome(pane){
     var lastP=mshSaved();
     var go=el("button","qcont qgo2 f","");
     go.appendChild(el("div","","\u25B6"));
-    var gt=el("div","");gt.appendChild(el("b","","\u0645\u062a\u0627\u0628\u0639\u0629 \u0627\u0644\u0642\u0631\u0627\u0621\u0629"));
+    var gt=el("div","");gt.appendChild(el("b","",I18N.t("Continue reading")));
     gt.appendChild(el("small","",mshLabel(lastP)));
     go.appendChild(gt);
     go.onclick=function(){MSH.open=1;MSH.page=lastP;Q.open=0;A().render();};
+    if(qNarrow())go.className+=" qgo2v";
     w.appendChild(go);
   }
   var pos=qPos(),last=0,lastV=0;
@@ -400,8 +401,15 @@ function savedRec(){
     var rs=Q.reciters||[];for(var i=0;i<rs.length;i++)if(String(rs[i].id)===String(id))return rs[i];}catch(e){}
   return null;
 }
+function qNarrow(){
+  /* the app draws a 1920x1080 canvas. When the window is narrower and the page
+     does not shrink it, the canvas is clipped, not scrollable, so a control at
+     its start edge cannot be reached. Only then do the two controls the grid
+     owns pin themselves to the window. */
+  try{var d=document.documentElement;return document.body.getBoundingClientRect().width>(d.clientWidth||window.innerWidth)+1;}catch(e){return false;}
+}
 function openRecMenu(cb,perAyah){
-  var w=el("div","qrecwrap");
+  var w=el("div","qrecwrap"+(qNarrow()?" qrecwrapv":""));
   var box=el("div","qrecbox");
   /* 0.9.178: the sheet opens from the Arabic grid too, so its title follows the app language */
   box.appendChild(el("h3","",I18N.t("Reciters")));
@@ -419,6 +427,17 @@ function openRecMenu(cb,perAyah){
     box.appendChild(b);
   });
   openRecMenu._op=document.activeElement;
+  /* the sheet is its own focus ring: up and down walk its rows and go no
+     further, so a remote or a keyboard cannot slip out into the page behind */
+  w.addEventListener("keydown",function(e){
+    var k=e.keyCode,dir=(k===40||e.key==="ArrowDown")?1:((k===38||e.key==="ArrowUp")?-1:0);
+    if(!dir)return;
+    var rs=[].slice.call(box.querySelectorAll(".qrecrow")),i=rs.indexOf(document.activeElement);
+    if(i<0)return;
+    e.stopPropagation();e.preventDefault();
+    var nx=rs[Math.max(0,Math.min(rs.length-1,i+dir))];
+    if(nx){try{nx.focus({preventScroll:true});}catch(err){nx.focus();}}
+  },true);
   w.appendChild(box);document.body.appendChild(w);
   /* 0.9.178: on a phone the page is 1920 CSS px wide and the visible area is a
      fraction of it, so a sheet centred on the page can land off the glass. Pin

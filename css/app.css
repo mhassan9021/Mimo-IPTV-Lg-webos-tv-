@@ -2355,8 +2355,18 @@ body.rtl .septick{right:auto;left:8px}
    already uses, so it reads as one control rather than a new idea */
 .qgo2{align-self:stretch;margin:10px 0 6px;min-width:0;text-align:left;cursor:pointer}
 .qgo2>div:first-child{font-size:20px;color:#c9b8ff}
-.qgo2 b{font-weight:700}
+/* the heading was inheriting the button ink and came out black on the dark banner */
+.qgo2 b{font-weight:700;color:#f4f6fb}
+.qgo2 small{color:#c3c9dc}
+.qgo2:hover b,.qgo2:focus b{color:#ffffff}
 .qgo2:focus{outline:none;box-shadow:0 0 0 3px #8d6bff,0 0 0 6px rgba(141,107,255,.35)}
+/* 0.9.178: when the 1920 canvas is wider than the window and cannot scroll, the
+   continue banner and the reciter sheet pin to the window, so they stay
+   reachable on a phone. On a TV or a desktop the canvas fits and neither rule
+   applies. */
+.qgo2v{position:fixed;left:10px;right:10px;top:10px;margin:0;z-index:70;background:rgba(28,24,54,.97);border-color:rgba(141,107,255,.6);min-width:0;align-self:auto}
+.qrecwrapv{width:100vw;height:100vh;left:0;top:0}
+.qrecwrapv .qrecbox{width:min(92vw,760px);max-height:88vh}
 /* the reciter list has to sit above the reading page and the credit line */
 .qrecwrap{z-index:80}
 .qh-sp{grid-column:3;justify-self:end;width:1px}
