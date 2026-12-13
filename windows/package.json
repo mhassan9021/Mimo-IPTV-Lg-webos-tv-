@@ -9,7 +9,8 @@
     "start": "electron .",
     "dist": "electron-builder --win --publish never",
     "dist:win": "electron-builder --win --publish never",
-    "dist:mac": "electron-builder --mac --publish never"
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:portable": "electron-builder --win portable --x64 --publish never"
   },
   "devDependencies": {
     "@electron/universal": "1.5.1",
@@ -40,6 +41,12 @@
           "arch": [
             "ia32"
           ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "artifactName": "Mimo-IPTV-Setup-${version}-${arch}.exe",
@@ -69,6 +76,9 @@
       "icon": "app/assets/icon512.png",
       "identity": null,
       "artifactName": "Mimo-IPTV-${version}-macOS.dmg"
+    },
+    "portable": {
+      "artifactName": "mimo-iptv-windows.exe"
     }
   }
 }
