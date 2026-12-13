@@ -382,11 +382,15 @@ function savedRec(){
     var rs=Q.reciters||[];for(var i=0;i<rs.length;i++)if(String(rs[i].id)===String(id))return rs[i];}catch(e){}
   return null;
 }
-function openRecMenu(cb){
+function openRecMenu(cb,perAyah){
   var w=el("div","qrecwrap");
   var box=el("div","qrecbox");
   box.appendChild(el("h3","","Reciter"));
-  (Q.reciters||[]).forEach(function(r){
+  /* 0.9.175: in the mushaf player only reciters that really have per-ayah audio
+     are offered, so the name on screen always matches the voice. The others are
+     left out rather than silently played as Alafasy. */
+  if(perAyah)box.appendChild(el("p","qrecnote","Only reciters with per-ayah audio are listed here."));
+  (Q.reciters||[]).filter(function(r){return !perAyah||mshRecId(r&&r.name)>0;}).forEach(function(r){
     var b=el("button","qrecrow f"+(Q.rec&&Q.rec.id===r.id?" on":""),r.name||"");
     b.onclick=function(){w.parentNode.removeChild(w);cb(r);};
     box.appendChild(b);
@@ -648,6 +652,8 @@ function renderMushaf(pane){
   if(!MSH.page)MSH.page=mshSaved();
   MSH.page=mshPage(MSH.page);
   if(!Q.rec)Q.rec=savedRec();
+  /* a saved reciter with no per-ayah audio must not be shown as the one playing */
+  if(Q.rec&&mshRecId(Q.rec.name)===0){Q.rec=null;MSH_TPL=MSH_TPL_DEFAULT;MSH_TPLFOR="";}
   if(Q.rec)mshTplFor(Q.rec,function(){});
   mshChrome(1);
   var w=el("div","mshwrap"+(MSH.spread?" sp":"")+(MSH.zoom?" z"+MSH.zoom:""));
@@ -670,7 +676,7 @@ function renderMushaf(pane){
   /* controls: reciter (same list, same saved choice), spread, zoom */
   var bar=el("div","mshctl");
   var rb=el("button","qrec f",(Q.rec&&Q.rec.name)||"Choose a reciter");
-  rb.onclick=function(ev){if(ev)ev.stopPropagation();openRecMenu(function(r){mshPickReciter(r);});};
+  rb.onclick=function(ev){if(ev)ev.stopPropagation();openRecMenu(function(r){mshPickReciter(r);},1);};
   bar.appendChild(rb);
   var sb=el("button","qrec f",MSH.spread?"\u0635\u0641\u062d\u0629 \u0648\u0627\u062d\u062f\u0629":"\u0635\u0641\u062d\u062a\u0627\u0646");
   sb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("spread",MSH.spread?0:1);};

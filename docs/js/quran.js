@@ -34,7 +34,7 @@ function qInitials(name){
 }
 function photoUrl(r){var p=PHOTOS[r&&r.id];return p?(PHOTO_BASE+encodeURIComponent(p.f)+"?width=300"):"";}
 function photoCredit(r){var p=PHOTOS[r&&r.id];return p?(p.n+" \u2014 "+p.l):"";}
-var Q={reciters:null,radios:null,err:"",busy:false,sub:"",rec:null,loaded:false,readSurah:0,open:0};
+var Q={reciters:null,radios:null,err:"",busy:false,sub:"",rec:null,loaded:false,open:0};
 
 function readCache(){
   try{
@@ -285,17 +285,13 @@ function renderRadio(pane){
 }
 
 /* ---------- 0.9.168: surahs are the page, and a surah opens to read ---------- */
-var QTEXT=null;
-function qtext(){
-  if(QTEXT)return QTEXT;
-  var raw=(window.QURAN_TEXT_RAW||"").split("\n"),by={},i,parts;
-  for(i=0;i<raw.length;i++){
-    var l=raw[i];if(!l||l.charAt(0)==="#")continue;
-    parts=l.split("|");if(parts.length<3)continue;
-    var n=+parts[0];if(!by[n])by[n]=[];
-    by[n].push(parts[2]);
+function mshPageOfSurah(n){
+  var A2=window.QURAN_AYAHS||{};
+  for(var p=1;p<=604;p++){
+    var segs=A2[String(p)]||[];
+    for(var i=0;i<segs.length;i++)if(+segs[i][0]===+n&&+segs[i][1]<=1)return p;
   }
-  QTEXT=by;return by;
+  return 1;
 }
 function qPos(){try{return JSON.parse(localStorage.getItem("mimo_quran_pos")||"{}")||{};}catch(e){return {};}}
 function qSavePos(n,v){try{var o=qPos();o[n]=v;localStorage.setItem("mimo_quran_pos",JSON.stringify(o));}catch(e){}}
@@ -358,7 +354,9 @@ function renderHome(pane){
   if(!A().st.noFocus)cards[0].focus({preventScroll:true});
 }
 function openSurah(n){
-  Q.readSurah=n;A().render();
+  /* 0.9.175: the text reader is gone. A surah opens the mushaf at the page
+     where that surah starts. */
+  MSH.open=1;MSH.page=mshPageOfSurah(n);A().render();
 }
 
 /* ---------- 0.9.169: the section is the book ---------- */
@@ -384,82 +382,21 @@ function savedRec(){
     var rs=Q.reciters||[];for(var i=0;i<rs.length;i++)if(String(rs[i].id)===String(id))return rs[i];}catch(e){}
   return null;
 }
-function openRecMenu(cb){
+function openRecMenu(cb,perAyah){
   var w=el("div","qrecwrap");
   var box=el("div","qrecbox");
   box.appendChild(el("h3","","Reciter"));
-  (Q.reciters||[]).forEach(function(r){
+  /* 0.9.175: in the mushaf player only reciters that really have per-ayah audio
+     are offered, so the name on screen always matches the voice. The others are
+     left out rather than silently played as Alafasy. */
+  if(perAyah)box.appendChild(el("p","qrecnote","Only reciters with per-ayah audio are listed here."));
+  (Q.reciters||[]).filter(function(r){return !perAyah||mshRecId(r&&r.name)>0;}).forEach(function(r){
     var b=el("button","qrecrow f"+(Q.rec&&Q.rec.id===r.id?" on":""),r.name||"");
     b.onclick=function(){w.parentNode.removeChild(w);cb(r);};
     box.appendChild(b);
   });
   w.appendChild(box);document.body.appendChild(w);
   var f=box.querySelector(".f");if(f)f.focus({preventScroll:true});
-}
-function renderRead(pane,n){
-  /* the text is a 750 KB bundle: it is fetched the first time a surah is opened,
-     never at app start */
-  if(!window.QURAN_TEXT_RAW){
-    var w0=el("div","qwrap");w0.appendChild(el("div","qsub2","Opening the surah..."));
-    pane.appendChild(w0);
-    if(window.ensureScript)window.ensureScript("js/quran-text.js",function(){A().render();});
-    return;
-  }
-  var m=qSurahMeta(n),w=el("div","qwrap");pane.appendChild(w);
-  var head=el("div","qhead2"),left=el("div","qh-t");
-  left.appendChild(el("div","qtitle","سورة "+m.ar));
-  left.appendChild(el("div","qsub2",m.en+" \u00B7 "+m.verses+" verses \u00B7 "+m.where));
-  head.appendChild(left);
-  var ctl=el("div","qctrls");
-  var rb=el("button","qrec f",(Q.rec&&Q.rec.name)||"Choose a reciter");
-  rb.onclick=function(){openRecMenu(function(r){Q.rec=r;try{localStorage.setItem("mimo_quran_rec",String(r.id));}catch(e){}A().render();});};
-  ctl.appendChild(rb);
-  var pl=el("button","qrec f",(A().player&&A().player.audio)?"\u23F9  Stop":"\u25B6  Play surah");
-  pl.onclick=function(){
-    if(A().player&&A().player.audio){A().closePlayer();return;}
-    if(!Q.rec){openRecMenu(function(r){Q.rec=r;try{localStorage.setItem("mimo_quran_rec",String(r.id));}catch(e){}A().render();});return;}
-    var items=surahItems(Q.rec),ix=-1,i;
-    for(i=0;i<items.length;i++)if(items[i].url&&items[i].url.indexOf(pad3(n)+".mp3")>=0){ix=i;break;}
-    if(ix<0){A().osd&&A().osd("This reciter has no audio for this surah.",true);return;}
-    play(items,ix);
-  };
-  ctl.appendChild(pl);
-  ctl.appendChild(el("span","qaud","Audio streamed from mp3quran.net"));
-  var bk=el("button","qrec f","\u2190 All surahs");
-  bk.onclick=function(){Q.readSurah=0;A().render();};
-  ctl.appendChild(bk);head.appendChild(ctl);w.appendChild(head);
-  var mid=el("div","qmid");w.appendChild(mid);
-  var box=el("div","qread");mid.appendChild(box);
-  var tx=el("div","qtext");box.appendChild(tx);
-  var vs=qtext()[n]||[];
-  for(var i=0;i<vs.length;i++){tx.appendChild(document.createTextNode(vs[i]+" "));tx.appendChild(vnSvg(i+1));tx.appendChild(document.createTextNode(" "));}
-  /* 0.9.169: a short surah ends where its text ends instead of leaving half the screen as empty box;
-     a long one keeps the fixed box and scrolls inside it */
-  setTimeout(function(){
-    try{
-      var avail=mid.clientHeight-40;
-      var need=tx.offsetHeight+62;
-      var h=Math.min(Math.max(need,200),Math.max(avail,200));
-      box.style.flex="0 0 auto";box.style.height=Math.round(h)+"px";
-    }catch(e){}
-  },0);
-  var cr=el("div","qcred","Quran text: Tanzil Project \u00B7 tanzil.net \u00B7 bundled offline, unmodified");
-  mid.appendChild(cr);
-  var pos=qPos()[n];
-  if(pos&&pos.v>1){
-    var marks=tx.querySelectorAll(".vn");
-    if(marks[pos.v-1]){try{box.scrollTop=marks[pos.v-1].offsetTop-140;}catch(e){}}
-  }
-  var saveT=0;
-  box.addEventListener("scroll",function(){
-    clearTimeout(saveT);
-    saveT=setTimeout(function(){
-      var marks=tx.querySelectorAll(".vn"),best=1;
-      for(var i=0;i<marks.length;i++){if(marks[i].offsetTop-box.scrollTop<200)best=i+1;else break;}
-      qSavePos(n,{v:best,t:Date.now()});
-    },400);
-  });
-  if(!A().st.noFocus){box.setAttribute("tabindex","0");box.focus({preventScroll:true});}
 }
 function quranPage(c){
   if(!MSH.open){mshChrome(0);mshStop();}
@@ -469,7 +406,7 @@ function quranPage(c){
     if(!Q.rec)Q.rec=savedRec();
     if(MSH.open)renderMushaf(c);
     else if(!Q.open)renderBook(c);
-    else if(Q.readSurah)renderRead(c,Q.readSurah);else renderHome(c);
+    else renderHome(c);
     if(!Q.loaded&&!Q.err&&!Q.busy)load(function(){if(A().st.tab==="quran")A().render();});
     return;
   }
@@ -493,7 +430,6 @@ function quranPage(c){
   rail.appendChild(el("p","ssub","Reciters and radio streams from the mp3quran.net public API. Nothing here is recorded or re-hosted by Mimo."));
   w.appendChild(rail);w.appendChild(pane);c.appendChild(w);
   if(Q.sub==="radio")renderRadio(pane);
-  else if(Q.readSurah)renderRead(pane,Q.readSurah);
   else renderHome(pane);
   if(Q.railFocus){
     for(var ri=0;ri<railBtns.length;ri++){if(railBtns[ri]._sec===Q.railFocus){railBtns[ri].focus({preventScroll:true});break;}}
@@ -507,7 +443,7 @@ document.addEventListener("keydown",function(e){
   var k=e.keyCode;
   if(k===Nav.KEY.BACK||k===Nav.KEY.ESC||k===Nav.KEY.BKSP){
     if(MSH.open){e.stopPropagation();e.preventDefault();if(MSH.zoom){MSH.zoom=0;MSH.pan=0;A().render();return;}MSH.open=0;mshStop();mshChrome(0);Q.open=1;A().render();}
-    else if(Q.readSurah){e.stopPropagation();e.preventDefault();Q.readSurah=0;A().render();}
+
     else if(Q.open){e.stopPropagation();e.preventDefault();Q.open=0;A().render();}
     else if(Q.sub==="surahs"){e.stopPropagation();e.preventDefault();backToReciters();}
     else if(Q.sub==="radio"){Q.sub="reciters";e.stopPropagation();e.preventDefault();A().render();}
@@ -580,16 +516,55 @@ function mshSet(kind,v){
   A().render();
 }
 /* 0.9.170: per-ayah recitation. The audio is streamed from Quran Foundation
-   (verses.quran.com), one file per ayah, Alafasy by default. Nothing is
-   downloaded into the app and nothing is drawn on the page. */
-var RECITER_PA="Alafasy";
+   (verses.quran.com), one file per ayah. Nothing is downloaded into the app and
+   nothing is drawn on the page.
+   0.9.175: the url is no longer built from one hardcoded name. Every recitation
+   has its own per-ayah path; it is resolved once from the recitations API,
+   cached, and the url is still built locally after that. A reciter with no
+   per-ayah audio falls back to Alafasy and says so. */
+var MSH_TPL_DEFAULT="https://verses.quran.com/Alafasy/mp3/%s.mp3";
+var MSH_TPL=MSH_TPL_DEFAULT,MSH_TPLFOR="";
+var RECPAIRS=[["\u0627\u0644\u0639\u0641\u0627\u0633\u064A",7],["\u0639\u0628\u062F\u0627\u0644\u0628\u0627\u0633\u0637",2],["\u0627\u0644\u062D\u0635\u0631\u064A",6],["\u0627\u0644\u0645\u0646\u0634\u0627\u0648\u064A",8],["\u0627\u0644\u0634\u0631\u064A\u0645",10],["\u0627\u0644\u0637\u0628\u0644\u0627\u0648\u064A",11],["\u0627\u0644\u0634\u0627\u0637\u0631\u064A",4],["\u0627\u0644\u0631\u0641\u0627\u0639\u064A",5]];
+function mshNorm(s){return String(s||"").replace(/[\u064B-\u0652\u0670\u0640]/g,"").replace(/[\u0623\u0625\u0622]/g,"\u0627").replace(/\u0649/g,"\u064A").replace(/\u0629/g,"\u0647").replace(/[^\u0621-\u064A0-9a-zA-Z]/g,"");}
+function mshRecId(name){var n=mshNorm(name);for(var i=0;i<RECPAIRS.length;i++)if(n.indexOf(mshNorm(RECPAIRS[i][0]))>=0)return RECPAIRS[i][1];return 0;}
+function mshTplCache(){try{return JSON.parse(localStorage.getItem("mimo.rec.tpl.v1")||"{}")||{};}catch(e){return {};}}
+function mshTplSave(k,t){try{var c=mshTplCache();c[k]=t;localStorage.setItem("mimo.rec.tpl.v1",JSON.stringify(c));}catch(e){}}
+function mshTplFromUrl(u){
+  u=String(u||"");if(!u)return "";
+  if(u.indexOf("//")===0)u="https:"+u;else if(!/^https?:/i.test(u))u="https://verses.quran.com/"+u.replace(/^\/+/,"");
+  return u.replace(/\d{6}\.mp3(\?.*)?$/i,"%s.mp3");
+}
+function mshTplFor(r,cb){
+  var key=String((r&&r.id!=null)?("i"+r.id):("n"+mshNorm(r&&r.name)));
+  if(MSH_TPLFOR===key&&MSH_TPL){cb(MSH_TPL);return;}
+  var c=mshTplCache();
+  if(c.hasOwnProperty(key)){MSH_TPL=c[key]||MSH_TPL_DEFAULT;MSH_TPLFOR=key;cb(c[key]);return;}
+  var id=mshRecId(r&&r.name);
+  if(!id){MSH_TPL=MSH_TPL_DEFAULT;MSH_TPLFOR=key;cb("");return;}
+  fetch("https://api.quran.com/api/v4/recitations/"+id+"/by_ayah/1:1").then(function(x){return x.json();}).then(function(j){
+    var u=(j&&j.audio_files&&j.audio_files[0]&&j.audio_files[0].url)||"",t=mshTplFromUrl(u);
+    if(!t){MSH_TPL=MSH_TPL_DEFAULT;MSH_TPLFOR=key;cb("");return;}
+    mshTplSave(key,t);MSH_TPL=t;MSH_TPLFOR=key;cb(t);
+  }).catch(function(){MSH_TPL=MSH_TPL_DEFAULT;MSH_TPLFOR=key;cb("");});
+}
+/* Picking a reciter in the mushaf viewer switches the ayah already playing, not
+   only the next one. */
+function mshPickReciter(r){
+  Q.rec=r;
+  try{localStorage.setItem("mimo_quran_rec",String(r&&r.id));}catch(e){}
+  mshTplFor(r,function(t){
+    if(MSH.playing&&MSH.cur)mshPlayAt(MSH.cur[0],MSH.cur[1]);
+    else A().render();
+    if(!t)setTimeout(function(){mshSay("\u0644\u0627 \u062A\u0644\u0627\u0648\u0629 \u0645\u0642\u0637\u0639\u0627\u062A \u0644\u0647\u0630\u0627 \u0627\u0644\u0642\u0627\u0631\u0626");},500);
+  });
+}
 function mshAyahs(n){
   var segs=(window.QURAN_AYAHS||{})[String(n)]||[],out=[];
   for(var i=0;i<segs.length;i++)for(var a=segs[i][1];a<=segs[i][2];a++)out.push([segs[i][0],a]);
   return out;
 }
 function mshPad3(v){v=String(v);while(v.length<3)v="0"+v;return v;}
-function mshUrl(s,a){return "https://verses.quran.com/"+RECITER_PA+"/mp3/"+mshPad3(s)+mshPad3(a)+".mp3";}
+function mshUrl(s,a){return (MSH_TPL||MSH_TPL_DEFAULT).replace("%s",mshPad3(s)+mshPad3(a));}
 function mshSay(t){
   var lab=document.querySelector(".mshlab");
   if(lab)lab.textContent=t;
@@ -677,11 +652,16 @@ function renderMushaf(pane){
   if(!MSH.page)MSH.page=mshSaved();
   MSH.page=mshPage(MSH.page);
   if(!Q.rec)Q.rec=savedRec();
+  /* a saved reciter with no per-ayah audio must not be shown as the one playing */
+  if(Q.rec&&mshRecId(Q.rec.name)===0){Q.rec=null;MSH_TPL=MSH_TPL_DEFAULT;MSH_TPLFOR="";}
+  if(Q.rec)mshTplFor(Q.rec,function(){});
   mshChrome(1);
   var w=el("div","mshwrap"+(MSH.spread?" sp":"")+(MSH.zoom?" z"+MSH.zoom:""));
   var stage=el("div","mshstage");
   var col=el("div","mshcol");
-  var list=MSH.spread?[MSH.page,MSH.page+1]:[MSH.page];
+  /* 0.9.175: a spread reads right to left, so the odd page sits on the right.
+     The old order put page 1 on the left and page 2 on the right, backwards. */
+  var list=MSH.spread?[(MSH.page%2===0?MSH.page:MSH.page+1),(MSH.page%2===0?MSH.page-1:MSH.page)]:[MSH.page];
   for(var i=0;i<list.length;i++){
     if(list[i]>604)continue;
     var pg=el("div","mshpage");
@@ -696,7 +676,7 @@ function renderMushaf(pane){
   /* controls: reciter (same list, same saved choice), spread, zoom */
   var bar=el("div","mshctl");
   var rb=el("button","qrec f",(Q.rec&&Q.rec.name)||"Choose a reciter");
-  rb.onclick=function(ev){if(ev)ev.stopPropagation();openRecMenu(function(r){Q.rec=r;try{localStorage.setItem("mimo_quran_rec",String(r.id));}catch(e){}A().render();});};
+  rb.onclick=function(ev){if(ev)ev.stopPropagation();openRecMenu(function(r){mshPickReciter(r);},1);};
   bar.appendChild(rb);
   var sb=el("button","qrec f",MSH.spread?"\u0635\u0641\u062d\u0629 \u0648\u0627\u062d\u062f\u0629":"\u0635\u0641\u062d\u062a\u0627\u0646");
   sb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("spread",MSH.spread?0:1);};
