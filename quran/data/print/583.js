@@ -1,1 +1,1 @@
-window.QPRINT=window.QPRINT||{};window.QPRINT[583]={"p": 583, "scan": 1, "why": "words do not fit the print rows"};
+window.QPRINT=window.QPRINT||{};window.QPRINT[583]={"p": 583, "scan": 1, "why": "print page"};

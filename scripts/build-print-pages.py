@@ -247,12 +247,24 @@ def build(p, m=15):
     return {'p': p, 's': SUR.get(p), 'j': juz.get(p), 'fs': round(fs, 2), 'col': col,
             'rf': refined, 'tc': fallback, 'st': strips, 'b': bands}, None
 
+# pages where the source's own lines do not land on the print's rows: these print
+# the print itself. Measured, not chosen: see check-words-fit.py
+FORCE_SCAN = {29, 77, 121, 207, 208, 295, 332, 341, 342, 350, 356, 367, 377, 418, 446,
+              453, 496, 499, 507, 519, 526, 528, 549, 556, 558, 564, 567, 569, 575,
+              579, 583, 585, 588, 589, 591, 594, 599, 603, 604}
+
 if __name__ == '__main__':
     os.makedirs('quran/assets/print/band', exist_ok=True)
     os.makedirs('quran/assets/print/strip', exist_ok=True)
     bad = []
     for p in range(3, 605):
         if os.path.exists('quran/assets/print/strip/%d-sur.webp' % p) and os.path.exists('quran/data/print/%d.js' % p):
+            continue
+        if p in FORCE_SCAN:
+            bad.append((p, 'print page'))
+            open('quran/data/print/%d.js' % p, 'w').write(
+                'window.QPRINT=window.QPRINT||{};window.QPRINT[%d]=%s;' % (
+                    p, json.dumps({'p': p, 'scan': 1, 'why': 'print page'}, ensure_ascii=False)))
             continue
         rec, err = build(p)
         if rec is None or words_fit(rec, p) is not None:
