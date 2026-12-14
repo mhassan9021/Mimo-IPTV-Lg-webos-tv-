@@ -46,25 +46,44 @@ def dp_cuts(pr, m, y0=184, y1=1650, lo=52, hi=135):
     return cuts
 
 
-def refine(mask, y0, y1, pad=70, maxh=140):
-    """Put the band on the print's own line: inside a window around the cut, take
-    the run of ink that belongs to this row rather than the cut's own edges. If
-    the ink there is two lines touching, keep the cut and say so."""
-    a = max(184, y0 - pad); b = min(1650, y1 + pad)
+def line_bands(mask, a, b, maxh, minh=34):
+    """The print's lines inside a window, each run of ink separated by blank
+    paper. Where two lines touch, the run is cut at its lowest point between
+    them, so a row never gets a band that spans two lines."""
     seg = mask[a:b]
     ink = seg.sum(axis=1) > 2
+    prof = seg.sum(axis=1).astype(float)
     runs = []
     start = None
     for i, v in enumerate(ink):
         if v and start is None: start = i
         elif not v and start is not None:
-            runs.append((start + a, i + a)); start = None
-    if start is not None: runs.append((start + a, len(ink) + a))
-    if not runs: return (y0, y1, None)
-    # the run that overlaps the cut most
-    best = max(runs, key=lambda r: min(r[1], y1) - max(r[0], y0))
-    if best[1] - best[0] > maxh:
-        return (y0, y1, 'two lines touching')
+            runs.append([start + a, i + a]); start = None
+    if start is not None: runs.append([start + a, len(ink) + a])
+    out = []
+    for r in runs:
+        stack = [r]
+        while stack:
+            y0, y1 = stack.pop()
+            if y1 - y0 <= maxh or y1 - y0 < 2 * minh:
+                out.append((y0, y1)); continue
+            mid0 = y0 + minh; mid1 = y1 - minh
+            if mid1 <= mid0:
+                out.append((y0, y1)); continue
+            cut = mid0 + int(np.argmin(prof[mid0 - a:mid1 - a]))
+            stack.append((cut, y1)); stack.append((y0, cut))
+    out.sort()
+    return out
+
+def refine(mask, y0, y1, maxh, pad=70):
+    """Put the band on the print's own line: the line inside the window that the
+    cut overlaps most."""
+    a = max(184, y0 - pad); b = min(1650, y1 + pad)
+    bands = line_bands(mask, a, b, maxh)
+    if not bands: return (y0, y1, 'no ink')
+    best = max(bands, key=lambda r: min(r[1], y1) - max(r[0], y0))
+    if best[1] <= y0 or best[0] >= y1:
+        return (y0, y1, 'cut lands on no line')
     return (best[0], best[1], None)
 
 def surah_starts(L):
@@ -99,29 +118,31 @@ def build(p):
     L = pg[str(p)]['lines']; n = len(L); m = 15
     mask, grey = mask_of(p)
     cs = dp_cuts(mask.sum(axis=1).astype(float), m)
+    hs = []
+    for i in range(m):
+        e = ext(mask, cs[i], cs[i + 1])
+        if e is not None: hs.append(e[1] - e[0])
+    med = sorted(hs)[len(hs) // 2] if hs else 90
+    maxh = int(1.35 * med)
     exts = []
-    refined = 0; touching = 0
+    refined = 0; fallback = 0
     for i in range(m):
         e = ext(mask, cs[i], cs[i + 1])
         if e is None:
             exts.append(None); continue
-        ry0, ry1, why = refine(mask, e[0], e[1])
+        ry0, ry1, why = refine(mask, e[0], e[1], maxh)
         if why:
-            touching += 1
+            fallback += 1
         elif (ry0, ry1) != (e[0], e[1]):
             refined += 1
-        exts.append((ry0, ry1, e[2], e[3]))
-    # a band that came out far taller than this page's other rows, or that runs
-    # into the row above it, is two lines touching: keep the cut there
-    hs = sorted(e[1] - e[0] for e in exts)
-    med = hs[len(hs) // 2]
+        else:
+            refined += 1
+        exts.append((int(ry0), int(ry1), int(e[2]), int(e[3])))
     fixed = []
     for i, e in enumerate(exts):
-        tall = (e[1] - e[0]) > 1.35 * med
-        clash = i > 0 and e[0] < fixed[-1][1]
-        fixed.append((int(cs[i]), int(cs[i + 1]), int(e[2]), int(e[3])) if (tall or clash) else (int(e[0]), int(e[1]), int(e[2]), int(e[3])))
+        clash = i > 0 and fixed[-1] is not None and e[0] < fixed[-1][1]
+        fixed.append((int(cs[i]), int(cs[i + 1]), e[2], e[3]) if clash else e)
     exts = fixed
-    if any(e is None for e in exts): return None, 'empty band'
     # the page's own line numbers say which row each line of words sits on;
     # every row without words is a surah heading or a basmala, cut from the print
     plan = [None] * m
@@ -165,7 +186,7 @@ def build(p):
         img.crop((x0 + dx, y0, x1 + dx, y1)).save(fn, quality=90, method=6)
         strips[name] = {'img': fn, 'x': x0, 'y': y0, 'w': x1 - x0, 'h': y1 - y0}
     return {'p': p, 's': SUR.get(p), 'j': juz.get(p), 'fs': round(fs, 2), 'col': col,
-            'rf': refined, 'tc': touching, 'st': strips, 'b': bands}, None
+            'rf': refined, 'tc': fallback, 'st': strips, 'b': bands}, None
 
 if __name__ == '__main__':
     os.makedirs('quran/assets/print/band', exist_ok=True)

@@ -3,6 +3,7 @@
 vertical shift that best lands the render's ink on the print's ink inside a
 window around that row, then store it on the row."""
 import json, sys
+CLAMP = []
 import numpy as np
 from PIL import Image
 
@@ -45,7 +46,11 @@ def fit(p):
             v = (sh & rs).sum() / max(1, sh.sum())
             if v > v0: v0, dy0 = v, dy
         v = -int(dy0)
-        b['dy'] = v if abs(v) <= 12 else 0
+        if abs(v) > 12:
+            CLAMP.append({'page': p, 'row': rec['b'].index(b), 'want': v})
+            b['dy'] = 0
+        else:
+            b['dy'] = v
     open(fn, 'w').write(head + json.dumps(rec, ensure_ascii=False, separators=(',', ':')) + ';')
     return [b.get('dy', 0) for b in rec['b'] if b.get('x0')]
 
@@ -56,4 +61,6 @@ if __name__ == '__main__':
         if p <= 2: continue
         vals += fit(p)
     import collections
+    json.dump(CLAMP, open('/tmp/clamp.json','w'))
     print('rows', len(vals), collections.Counter(vals).most_common(8))
+    print('rows wanting more than 12 px:', len(CLAMP), 'on', len(set(c['page'] for c in CLAMP)), 'pages')
