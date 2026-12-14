@@ -67,7 +67,7 @@ function build(el,p){
       if(!b.x0)continue;
       var d=document.createElement("div"),j;
       d.className="mshln";
-      d.style.cssText="position:absolute;left:"+b.x0+"px;top:"+b.y+"px;width:"+(b.x1-b.x0)+"px;height:"+b.h+"px;font-size:"+rec.fs+"px";
+      d.style.cssText="position:absolute;left:"+b.x0+"px;top:"+(b.y+(b.dy||0))+"px;width:"+(b.x1-b.x0)+"px;height:"+b.h+"px;font-size:"+rec.fs+"px";
       for(j=0;j<b.w.length;j++){
         var w=document.createElement("span");
         w.className="w";w.textContent=b.w[j][0];w.setAttribute("data-v",b.w[j][1]);
