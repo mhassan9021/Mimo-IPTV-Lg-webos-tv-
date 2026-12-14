@@ -44,7 +44,7 @@ def fit(p):
             elif dy < 0: sh[dy:, :] = False
             v = (sh & rs).sum() / max(1, sh.sum())
             if v > v0: v0, dy0 = v, dy
-        b['dy'] = int(dy0)
+        b['dy'] = -int(dy0)
     open(fn, 'w').write(head + json.dumps(rec, ensure_ascii=False, separators=(',', ':')) + ';')
     return [b.get('dy', 0) for b in rec['b'] if b.get('x0')]
 

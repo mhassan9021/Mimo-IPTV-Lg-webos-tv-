@@ -45,41 +45,6 @@ def dp_cuts(pr, m, y0=184, y1=1650, lo=52, hi=135):
     cuts.append(y0); cuts.append(y1); cuts.sort()
     return cuts
 
-
-def row_cuts(mask, m, gap=5, lo=50, hi=140):
-    """The print's own rows, found from the blank gaps between its lines, then
-    split or merged until there are exactly fifteen."""
-    prof = mask.sum(axis=1)
-    ink = prof > 3
-    runs = []
-    start = None; blank = 0
-    for y in range(184, 1650):
-        if ink[y]:
-            if start is None: start = y
-            blank = 0
-        else:
-            if start is not None:
-                blank += 1
-                if blank >= gap:
-                    runs.append([start, y - blank]); start = None; blank = 0
-    if start is not None: runs.append([start, 1649])
-    runs = [r for r in runs if r[1] - r[0] >= 20]
-    while len(runs) > m:
-        i = min(range(len(runs) - 1), key=lambda j: runs[j + 1][0] - runs[j][1])
-        runs[i] = [runs[i][0], runs[i + 1][1]]
-        del runs[i + 1]
-    while len(runs) < m:
-        i = max(range(len(runs)), key=lambda j: runs[j][1] - runs[j][0])
-        a, b = runs[i]
-        if b - a < 2 * lo: break
-        mid = (a + b) // 2
-        seg = prof[a + lo:b - lo]
-        cut = a + lo + int(np.argmin(seg)) if len(seg) else mid
-        runs[i:i + 1] = [[a, cut], [cut, b]]
-    cs = [runs[0][0]] + [r[0] for r in runs[1:]] + [runs[-1][1]]
-    cs = [184] + [r[0] for r in runs] + [1650]
-    return cs
-
 def surah_starts(L):
     s = 0; prev = None
     for ln in L:
@@ -111,7 +76,7 @@ def widths(p):
 def build(p):
     L = pg[str(p)]['lines']; n = len(L); m = 15
     mask, grey = mask_of(p)
-    cs = row_cuts(mask, m)
+    cs = dp_cuts(mask.sum(axis=1).astype(float), m)
     exts = [ext(mask, cs[i], cs[i + 1]) for i in range(m)]
     if any(e is None for e in exts): return None, 'empty band'
     # the page's own line numbers say which row each line of words sits on;
@@ -127,23 +92,9 @@ def build(p):
     # widths set the size, measured on the full lines only
     ws = widths(p)
     natw = [sum(l) for l in ws]
-    # size the page from the print's own line widths: for every full line, the
-    # size that would make the font's line as wide as the print's, then the
-    # median so one badly measured row cannot set the page
-    wmax = max(exts[k][3] - exts[k][2] for k in range(m) if plan[k] is not None)
-    ratios = []
-    for k in range(m):
-        li = plan[k]
-        if li is None: continue
-        w = exts[k][3] - exts[k][2]
-        if w >= 0.85 * wmax and natw[li] > 0:
-            ratios.append(100.0 * w / natw[li])
-    ratios.sort()
-    fs = ratios[len(ratios) // 2] if ratios else 55.0
-    if not (50.0 <= fs <= 60.0):          # a page whose rows did not measure cleanly
-        top = sorted(natw, reverse=True)[:5]
-        fs = 872.0 * 100.0 / (sum(top) / len(top))
-    col = int(wmax)
+    top = sorted(natw, reverse=True)[:5]
+    fs = 872.0 * 100.0 / (sum(top) / len(top))
+    col = 872
     cx = 688
     img = Image.open('quran/pages/%d.jpg' % p).convert('RGB')
     arr = np.array(img)
