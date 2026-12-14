@@ -33,6 +33,17 @@ for (const name of items) {
   console.log('copied:', name);
 }
 
+/* the desktop workflow copies the whole quran folder into app/ before this runs,
+   so the two build-only paths have to be removed here as well as skipped above,
+   otherwise the copy made by that earlier step is what ends up in the package. */
+for (const rel of notRuntime) {
+  const target = path.join(dest, rel);
+  if (fs.existsSync(target)) {
+    fs.rmSync(target, { recursive: true, force: true });
+    console.log('removed:', rel);
+  }
+}
+
 const PAGES = 604;
 const pagesDir = path.join(dest, 'quran', 'pages');
 const printDir = path.join(dest, 'quran', 'data', 'print');
