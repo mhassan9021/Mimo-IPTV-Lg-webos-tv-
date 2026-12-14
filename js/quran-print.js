@@ -1,0 +1,110 @@
+/* 0.9.181: the printed page, built from the print itself.
+   The frame, the surah plate, the juz plate and the page cartouche are 1:1
+   cuts of the Madinah page; the words are the page's own QCF glyph font. Nothing
+   on the page is drawn, recoloured or scaled: the page is laid out at the
+   print's own 1280x1830 size and the whole page is scaled only to fit the
+   screen. */
+(function(){
+var W=1280,H=1830;
+var G={frame:"quran/assets/print/frame.webp",
+  sur:{x:215,y:27,w:305,h:93,dir:"quran/assets/print/surah-plate/"},
+  juz:{x:871,y:27,w:307,h:93,dir:"quran/assets/print/juz-plate/"},
+  cart:{x:593,y:1690,w:108,h:80,dir:"quran/assets/print/pages/"},
+  txt:{x:265,y:215,w:859},pitch:94.6,fs:54.7};
+var facesOn=0,data={},wait={};
+function style(){
+  if(document.getElementById("qpstyle"))return;
+  var s=document.createElement("style");s.id="qpstyle";
+  s.textContent=
+   ".mshpg{position:relative;background:#fff;transform-origin:0 0;overflow:hidden}"+
+   ".mshpg img{position:absolute;display:block}"+
+   ".mshpg .mshtxt{position:absolute;color:#141414}"+
+   ".mshpg .mshln{display:flex;direction:rtl;justify-content:center;align-items:center;white-space:nowrap;line-height:1}"+
+   
+   ".mshpg .w{unicode-bidi:bidi-override;direction:rtl}"+
+   ".mshpg .w.hl{background:rgba(122,176,58,.28);border-radius:8px}";
+  document.head.appendChild(s);
+}
+function faces(){
+  if(facesOn)return;facesOn=1;
+  var css="";
+  for(var p=1;p<=604;p++)css+="@font-face{font-family:'qcf"+p+"';src:url('quran/assets/qcf2/p"+p+".woff2') format('woff2');font-display:block}";
+  var s=document.createElement("style");s.textContent=css;document.head.appendChild(s);
+}
+function load(p,cb){
+  if(data[p])return cb(data[p]);
+  if(wait[p]){wait[p].push(cb);return;}
+  wait[p]=[cb];
+  var s=document.createElement("script");
+  s.src="quran/data/print/"+p+".js";
+  s.onload=function(){var r=(window.QPRINT||{})[p];data[p]=r;var q=wait[p];wait[p]=null;for(var i=0;i<q.length;i++)q[i](r);};
+  s.onerror=function(){wait[p]=null;cb(null);};
+  document.head.appendChild(s);
+}
+function im(src,x,y,w,h){
+  var i=document.createElement("img");i.src=src;i.alt="";i.draggable=false;
+  i.style.left=x+"px";i.style.top=y+"px";i.style.width=w+"px";i.style.height=h+"px";
+  return i;
+}
+function build(el,p){
+  el.innerHTML="";
+  /* pages 1 and 2 are the printed frontispiece: their ayahs sit inside a
+     patterned medallion, so the print itself is the page. */
+  if(p<=2){el.appendChild(im("quran/pages/"+p+".jpg",0,0,W,H));el.setAttribute("data-ready","1");return;}
+  el.appendChild(im(G.frame,0,0,W,H));
+  load(p,function(rec){
+    if(!rec)return;
+    /* the page's own plates and cartouche, on the shared frame */
+    if(rec.st){
+      for(var k in rec.st){var s2=rec.st[k];if(s2&&s2.img)el.appendChild(im(s2.img,s2.x,s2.y,s2.w,s2.h));}
+    }
+    var t=document.createElement("div");t.className="mshtxt";
+    t.style.cssText="left:0;top:0;width:1280px;height:1830px;font-family:'qcf"+p+"'";
+    for(var i=0;i<rec.b.length;i++){
+      var b=rec.b[i];
+      /* a surah heading or basmala row is the print's own row, placed as it is */
+      if(b.img){el.appendChild(im(b.img,b.x,b.y,b.w,b.h));continue;}
+      if(!b.x0)continue;
+      var d=document.createElement("div"),j;
+      d.className="mshln";
+      d.style.cssText="position:absolute;left:"+b.x0+"px;top:"+b.y+"px;width:"+(b.x1-b.x0)+"px;height:"+b.h+"px;font-size:"+rec.fs+"px";
+      for(j=0;j<b.w.length;j++){
+        var w=document.createElement("span");
+        w.className="w";w.textContent=b.w[j][0];w.setAttribute("data-v",b.w[j][1]);
+        d.appendChild(w);
+      }
+      t.appendChild(d);
+    }
+    el.appendChild(t);
+    el.setAttribute("data-ready","1");
+    try{window.dispatchEvent(new Event("resize"));}catch(e){}
+  });
+}
+function pageEl(p){
+  style();faces();
+  var out=document.createElement("div");
+  out.className="mshim";out.setAttribute("data-w",W);out.setAttribute("data-h",H);
+  out.style.position="relative";out.style.overflow="hidden";
+  var inner=document.createElement("div");
+  inner.className="mshpg";inner.style.width=W+"px";inner.style.height=H+"px";
+  out.appendChild(inner);
+  build(inner,p);
+  if(window.ResizeObserver){
+    var ro=new ResizeObserver(function(){var w=out.clientWidth;if(w>0)inner.style.transform="scale("+(w/W)+")";});
+    ro.observe(out);
+  }
+  return out;
+}
+function mark(host,v){
+  var el=host&&host.querySelector?host.querySelector(".mshpg"):null;
+  if(!el)return 0;
+  var ws=el.querySelectorAll(".w"),n=0;
+  for(var i=0;i<ws.length;i++){
+    var on=!!v&&ws[i].getAttribute("data-v")===v;
+    if(on)ws[i].className="w hl";else ws[i].className="w";
+    if(on)n++;
+  }
+  return n;
+}
+window.QPrint={pageEl:pageEl,mark:mark,load:load};
+})();

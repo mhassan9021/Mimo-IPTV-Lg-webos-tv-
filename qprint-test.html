@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#fff}#box{width:1280px;height:1830px;overflow:hidden}</style></head>
+<body><div id="box"></div><script src="js/quran-print.js"></script>
+<script>
+window.__renderPage=function(p){
+  var box=document.getElementById("box");box.innerHTML="";
+  var el=QPrint.pageEl(p);el.style.width="1280px";el.style.height="1830px";
+  box.appendChild(el);
+  return new Promise(function(res){
+    var t0=Date.now();
+    (function wait(){
+      var imgs=Array.from(el.querySelectorAll("img"));
+      var ready=imgs.length&&imgs.every(function(i){return i.complete&&i.naturalWidth>0;});
+      var dr=el.querySelector(".mshpg")&&el.querySelector(".mshpg").getAttribute("data-ready");
+      if((ready&&dr)||Date.now()-t0>4000){
+        requestAnimationFrame(function(){requestAnimationFrame(function(){res();});});
+        return;
+      }
+      setTimeout(wait,40);
+    })();
+  });
+};
+var q=new URLSearchParams(location.search),p=+(q.get("page")||300);
+if(p)window.__renderPage(p).then(function(){document.title="ready";});
+</script></body></html>

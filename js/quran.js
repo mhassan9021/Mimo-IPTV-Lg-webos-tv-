@@ -336,7 +336,7 @@ function renderHome(pane){
     var gt=el("div","");gt.appendChild(el("b","",I18N.t("Continue reading")));
     gt.appendChild(el("small","",mshLabel(lastP)));
     go.appendChild(gt);
-    go.onclick=function(){location.href="quran-typeset.html?page="+lastP;};
+    go.onclick=function(){mshOpen(lastP);};
 
     w.appendChild(go);
   }
@@ -376,7 +376,7 @@ function renderHome(pane){
 function openSurah(n){
   /* the page is typeset now, so a surah opens the typeset view at the page
      where that surah starts. */
-  location.href="quran-typeset.html?page="+mshPageOfSurah(n);
+  mshOpen(mshPageOfSurah(n));
 }
 
 /* ---------- 0.9.169: the section is the book ---------- */
@@ -387,7 +387,7 @@ function renderBook(c){
   var im=document.createElement("img");
   im.className="qbk-cover";im.alt="";im.draggable=false;im.src="quran/cover.png";
   bk.appendChild(im);
-  bk.onclick=function(){location.href="quran-typeset.html?page="+mshSaved();};
+  bk.onclick=function(){mshOpen(mshSaved());};
   w.appendChild(bk);
   w.appendChild(el("div","qbk-line",I18N.lang()==="ar"?"\u0661\u0661\u0664 \u0633\u0648\u0631\u0629 \u00b7 \u0627\u0636\u063a\u0637 OK \u0644\u0644\u0641\u062a\u062d":"114 surahs \u00b7 press OK to open"));
   /* the surah-by-surah reading page stays reachable from here */
@@ -575,7 +575,7 @@ document.addEventListener("keydown",function(e){
   if(!isBackKey(e))return;
   if(quranBack()){e.stopPropagation();e.preventDefault();}
 },true);
-window.Quran={page:quranPage,load:load};
+window.Quran={page:quranPage,load:load,openMushaf:mshOpen,setSpread:function(v){MSH.spread=v?1:0;MSH.pan=0;MSH.panx=0;A().render();},play:function(s,a){mshPlayAt(s,a);},stop:function(){mshStop();mshLabelRefresh();},state:function(){return {page:MSH.page,spread:MSH.spread,zoom:MSH.zoom,playing:MSH.playing,open:MSH.open};}};
 /* 0.9.170: the mushaf view. The printed pages ship with the app as images, so
    nothing here draws a page: the app puts the printed page on the screen and
    gets out of the way. One page fills the height by default, the spread is a
@@ -583,6 +583,11 @@ window.Quran={page:quranPage,load:load};
    (bar, chips, footer) is hidden while the mushaf is open, and the controls
    only appear on a key press, then fade. */
 var MSH={open:0,page:0,spread:0,zoom:0,pan:0,t:0,playing:0,audio:null,cur:null};
+/* 0.9.181: the page is built from the print itself. The renderer loads with the
+   section; if it is not there yet the printed page image is still shown. */
+(function(){try{var s=document.createElement("script");s.src="js/quran-print.js";document.head.appendChild(s);}catch(e){}})();
+function mshOpen(p){MSH.open=1;MSH.page=mshPage(p||mshSaved());MSH.pan=0;MSH.panx=0;Q.open=0;A().render();}
+function mshIsPrint(iw){try{return !!(window.QPrint&&iw&&iw.querySelector&&iw.querySelector(".mshpg"));}catch(e){return false;}}
 function mshChrome(on){try{document.body.classList[on?"add":"remove"]("msh-on");}catch(e){}}
 function mshSaved(){
   try{var v=+localStorage.getItem("mimo_mushaf_page");return (v>=1&&v<=604)?v:1;}catch(e){return 1;}
@@ -603,12 +608,15 @@ function mshLabel(n){
    CSS alone the wrap and the image could differ, which would put the ayah
    marker in the wrong place. The wrap is kept exactly the size of the image. */
 function mshFit(iw,im){
-  if(!iw||!im||MSH.zoom||!im.naturalWidth)return;
+  if(!iw||!im||MSH.zoom)return;
+  var nw=im.naturalWidth||+(im.getAttribute&&im.getAttribute("data-w"))||0;
+  var nh=im.naturalHeight||+(im.getAttribute&&im.getAttribute("data-h"))||0;
+  if(!nw||!nh)return;
   var box=document.querySelector(".mshwrap");
   var bw=box?box.clientWidth:0,bh=box?box.clientHeight:0;
   if(MSH.spread)bw=Math.floor(bw/2);
   if(!bw||!bh)return;
-  var ar=im.naturalWidth/im.naturalHeight;
+  var ar=nw/nh;
   var w=Math.min(bw,bh*ar),h=w/ar;
   im.style.maxWidth="none";im.style.maxHeight="none";
   iw.style.maxWidth="none";iw.style.maxHeight="none";
@@ -617,6 +625,7 @@ function mshFit(iw,im){
   var pg=iw.parentNode;if(pg&&pg.classList&&pg.classList.contains("mshpage")){pg.style.width=w+"px";pg.style.height=h+"px";}
 }
 function mshImg(n,cls){
+  if(window.QPrint){try{var d=QPrint.pageEl(n);d.className=cls;return d;}catch(e){}}
   var i=document.createElement("img");
   i.className=cls;
   i.alt="";
@@ -761,6 +770,7 @@ function mshAyahSaved(){
 }
 function mshAyahSave(s,a){try{localStorage.setItem("mimo_quran_ayah",s+":"+a);}catch(e){}}
 function mshStop(){
+  if(window.QPrint)try{QPrint.mark(document.body,null);}catch(e){}
   if(MSH.audio){try{MSH.audio.onended=null;MSH.audio.pause();}catch(e){}MSH.audio=null;}
   MSH.playing=0;
   var m=document.querySelector(".mshmark");
@@ -779,7 +789,7 @@ function mshPlayAt(s,a){
     var iw=document.querySelector(".mshimgwrap");
     var was=document.querySelector(".mshmark");
     if(was)was.parentNode.removeChild(was);
-    if(iw){mshMark(iw,MSH.page,MSH.cur[0],MSH.cur[1]);try{mshBand(iw,MSH.page,MSH.cur[0],MSH.cur[1]);}catch(e){}}
+    if(iw){if(mshIsPrint(iw)){QPrint.mark(iw,MSH.cur[0]+":"+MSH.cur[1]);}else{mshMark(iw,MSH.page,MSH.cur[0],MSH.cur[1]);try{mshBand(iw,MSH.page,MSH.cur[0],MSH.cur[1]);}catch(e){}}}
   }
   var pr=au.play();
   if(pr&&pr.catch)pr.catch(function(){mshStop();mshSay("\u062a\u0639\u0630\u0651\u0631 \u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u062a\u0644\u0627\u0648\u0629");});
@@ -1040,7 +1050,8 @@ function renderMushaf(pane){
     var iw=el("div","mshimgwrap");
     iw.appendChild(mshImg(list[i],"mshim"));
     pg.appendChild(iw);
-    if(MSH.playing&&MSH.cur){mshMark(iw,list[i],MSH.cur[0],MSH.cur[1]);try{mshBand(iw,list[i],MSH.cur[0],MSH.cur[1]);}catch(e){}}
+    (function(w2){requestAnimationFrame(function(){mshFit(w2,w2.querySelector(".mshim"));});})(iw);
+    if(MSH.playing&&MSH.cur){if(mshIsPrint(iw)){QPrint.mark(iw,MSH.cur[0]+":"+MSH.cur[1]);}else{mshMark(iw,list[i],MSH.cur[0],MSH.cur[1]);try{mshBand(iw,list[i],MSH.cur[0],MSH.cur[1]);}catch(e){}}}
     col.appendChild(pg);
   }
   stage.appendChild(col);
@@ -1116,7 +1127,7 @@ document.addEventListener("mousedown",function(){if(MSH.open)mshCtl();},true);
 window.addEventListener("resize",function(){
   if(!MSH.open)return;
   var ws=document.querySelectorAll(".mshimgwrap");
-  for(var i=0;i<ws.length;i++)mshFit(ws[i],ws[i].querySelector("img"));
+  for(var i=0;i<ws.length;i++)mshFit(ws[i],ws[i].querySelector(".mshim"));
 });
 document.addEventListener("mousemove",function(){if(MSH.open)mshCtl();},true);
 })();
