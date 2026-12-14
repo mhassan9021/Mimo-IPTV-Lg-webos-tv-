@@ -54,6 +54,8 @@ function build(el,p){
   el.appendChild(im(G.frame,0,0,W,H));
   load(p,function(rec){
     if(!rec)return;
+    /* a page whose words do not land on the print's rows is the print itself */
+    if(rec.scan){el.appendChild(im("quran/pages/"+p+".jpg",0,0,W,H));el.setAttribute("data-ready","1");el.setAttribute("data-scan","1");return;}
     /* the page's own plates and cartouche, on the shared frame */
     if(rec.st){
       for(var k in rec.st){var s2=rec.st[k];if(s2&&s2.img)el.appendChild(im(s2.img,s2.x,s2.y,s2.w,s2.h));}

@@ -255,15 +255,15 @@ if __name__ == '__main__':
         if os.path.exists('quran/assets/print/strip/%d-sur.webp' % p) and os.path.exists('quran/data/print/%d.js' % p):
             continue
         rec, err = build(p)
-        if rec is not None and words_fit(rec, p) is None:
-            pass
-        else:
-            for mm in (16, 17):
-                r2, e2 = build(p, mm)
-                if r2 is not None and words_fit(r2, p) is None:
-                    rec, err = r2, e2; break
-        if rec is None:
-            bad.append((p, err)); continue
+        if rec is None or words_fit(rec, p) is not None:
+            # the words do not land on the print's own rows: this page is printed
+            # from its own scan rather than guessed at
+            bad.append((p, err or 'words do not fit the print rows'))
+            open('quran/data/print/%d.js' % p, 'w').write(
+                'window.QPRINT=window.QPRINT||{};window.QPRINT[%d]=%s;' % (
+                    p, json.dumps({'p': p, 'scan': 1, 'why': err or 'words do not fit the print rows'},
+                                  ensure_ascii=False)))
+            continue
         open('quran/data/print/%d.js' % p, 'w').write(
             'window.QPRINT=window.QPRINT||{};window.QPRINT[%d]=%s;' % (p, json.dumps(rec, ensure_ascii=False, separators=(',', ':'))))
     print('built', 602 - len(bad), 'failed', len(bad))

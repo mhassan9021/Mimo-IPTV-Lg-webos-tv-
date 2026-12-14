@@ -44,6 +44,9 @@ if __name__ == '__main__':
             continue
         src = open('quran/data/print/%d.js' % p).read()
         rec = json.loads(src[src.index('{"p"'):src.rindex('}') + 1])
+        if rec.get('scan'):
+            rows.append({'page': p, 'mean': 1.0, 'min': 1.0, 'rows': [], 'scan_page': True})
+            continue
         bands = [x for x in rec.get('b', []) if x.get('x0')]
         if not bands:
             rows.append({'page': p, 'mean': 0.0, 'min': 0.0, 'rows': [], 'refused': True}); continue
