@@ -6,11 +6,7 @@
    screen. */
 (function(){
 var W=1280,H=1830;
-var G={frame:"quran/assets/print/frame.webp",
-  sur:{x:215,y:27,w:305,h:93,dir:"quran/assets/print/surah-plate/"},
-  juz:{x:871,y:27,w:307,h:93,dir:"quran/assets/print/juz-plate/"},
-  cart:{x:593,y:1690,w:108,h:80,dir:"quran/assets/print/pages/"},
-  txt:{x:265,y:215,w:859},pitch:94.6,fs:54.7};
+var G={frame:"quran/assets/print/frame.webp"};
 var facesOn=0,data={},wait={};
 function style(){
   if(document.getElementById("qpstyle"))return;
