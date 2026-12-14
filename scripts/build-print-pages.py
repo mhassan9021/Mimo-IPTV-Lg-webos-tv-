@@ -140,6 +140,9 @@ def build(p):
             ratios.append(100.0 * w / natw[li])
     ratios.sort()
     fs = ratios[len(ratios) // 2] if ratios else 55.0
+    if not (50.0 <= fs <= 60.0):          # a page whose rows did not measure cleanly
+        top = sorted(natw, reverse=True)[:5]
+        fs = 872.0 * 100.0 / (sum(top) / len(top))
     col = int(wmax)
     cx = 688
     img = Image.open('quran/pages/%d.jpg' % p).convert('RGB')
