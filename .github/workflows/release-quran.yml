@@ -20,7 +20,9 @@ jobs:
           python3 scripts/ci-stage.py stage
       - name: package
         run: |
-          npx --yes @webos-tools/cli ares-package stage -o out
+          npm install -g @webos-tools/cli
+          which ares-package || true
+          ares-package stage -o out
           ls -la out
           mv out/*.ipk out/mimo-iptv-lg-webos.ipk
       - name: release
