@@ -1,0 +1,46 @@
+name: quran-print-prerelease
+on:
+  push:
+    branches: [quran-typeset-page]
+    paths: ['.github/workflows/release-quran.yml']
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: stage the app
+        run: |
+          mkdir -p stage
+          tar cf - --exclude=node_modules --exclude=test --exclude=dist --exclude=.git \
+            --exclude=docs --exclude=quran/data/raw --exclude=quran/data/qcf-pages.json \
+            --exclude=qprint-test.html --exclude=quran-read.html . | tar xf - -C stage
+          cd stage
+          python3 - <<'PY'
+          import json, os, glob
+          keep = {1, 2}
+          for fn in glob.glob('quran/data/print/*.js'):
+              src = open(fn).read()
+              rec = json.loads(src[src.index('{"p"'):src.rindex('}') + 1])
+              if rec.get('scan'): keep.add(rec['p'])
+          for f in glob.glob('quran/pages/*.jpg'):
+              if int(os.path.basename(f).split('.')[0]) not in keep:
+                  os.remove(f)
+          print('page scans kept:', len(keep))
+          PY
+      - name: package
+        run: |
+          npx --yes @webos-tools/cli ares-package stage -o out
+          ls -la out
+          mv out/*.ipk out/mimo-iptv-lg-webos.ipk
+      - name: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create quran-print-pre-0.9.181 out/mimo-iptv-lg-webos.ipk \
+            --prerelease --title "Mimo with the printed mushaf (pre-release)" \
+            --notes "Built from quran-typeset-page at $GITHUB_SHA. Not the store build."
