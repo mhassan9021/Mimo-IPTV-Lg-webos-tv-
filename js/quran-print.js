@@ -58,6 +58,7 @@ function build(el,p){
     if(rec.st){
       for(var k in rec.st){var s2=rec.st[k];if(s2&&s2.img)el.appendChild(im(s2.img,s2.x,s2.y,s2.w,s2.h));}
     }
+    if(rec.bad){el.setAttribute("data-error",rec.bad);el.setAttribute("data-ready","1");return;}
     var t=document.createElement("div");t.className="mshtxt";
     t.style.cssText="left:0;top:0;width:1280px;height:1830px;font-family:'qcf"+p+"'";
     for(var i=0;i<rec.b.length;i++){

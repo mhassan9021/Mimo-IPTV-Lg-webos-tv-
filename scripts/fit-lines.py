@@ -24,7 +24,7 @@ def fit(p):
     rec = json.loads(src[src.index('{"p"'):src.rindex('}') + 1])
     g = ink('quran/pages/%d.jpg' % p)
     r = ink('/tmp/qp/%d.png' % p)
-    for b in rec['b']:
+    for b in rec.get('b', []):
         if not b.get('x0'): continue
         y0 = max(0, b['y'] - 45); y1 = min(1829, b['y'] + b['h'] + 45)
         x0, x1 = 262, 1108
@@ -47,12 +47,12 @@ def fit(p):
             if v > v0: v0, dy0 = v, dy
         v = -int(dy0)
         if abs(v) > 12:
-            CLAMP.append({'page': p, 'row': rec['b'].index(b), 'want': v})
+            CLAMP.append({'page': p, 'row': rec.get('b', []).index(b), 'want': v})
             b['dy'] = 0
         else:
             b['dy'] = v
     open(fn, 'w').write(head + json.dumps(rec, ensure_ascii=False, separators=(',', ':')) + ';')
-    return [b.get('dy', 0) for b in rec['b'] if b.get('x0')]
+    return [b.get('dy', 0) for b in rec.get('b', []) if b.get('x0')]
 
 if __name__ == '__main__':
     a, b = int(sys.argv[1]), int(sys.argv[2])

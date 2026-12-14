@@ -105,11 +105,15 @@ def surah_starts(L):
     if L and L[0][0]['v'].split(':')[1] == '1': s += 1
     return s
 
-def ext(mask, y0, y1):
+def ext(mask, y0, y1, cx0=262, cx1=1108):
     seg = mask[y0:y1]
     rows = np.where(seg.sum(axis=1) > 2)[0]
     if len(rows) == 0: return None
-    cols = np.where(seg[rows.min():rows.max() + 1].sum(axis=0) > 1)[0]
+    body = seg[rows.min():rows.max() + 1]
+    cols = np.where(body.sum(axis=0) > 1)[0]
+    cols = cols[(cols >= cx0) & (cols <= cx1)]
+    if len(cols) == 0:
+        cols = np.where(body.sum(axis=0) > 1)[0]
     return int(rows.min() + y0), int(rows.max() + y0), int(cols.min()), int(cols.max())
 
 _wcache = {}
