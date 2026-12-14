@@ -46,10 +46,11 @@ def dp_cuts(pr, m, y0=184, y1=1650, lo=52, hi=135):
     return cuts
 
 
-def line_bands(mask, a, b, maxh, minh=34):
-    """The print's lines inside a window, each run of ink separated by blank
-    paper. Where two lines touch, the run is cut at its lowest point between
-    them, so a row never gets a band that spans two lines."""
+def line_bands(mask, a, b, maxh, minh=34, join=6):
+    """The print's lines inside a window: runs of ink separated by blank paper.
+    A run holding two touching lines is cut at the low point between them, and
+    pieces a few pixels apart that still add up to less than a line are put back
+    together, so a band is one printed line and not a fragment of one."""
     seg = mask[a:b]
     ink = seg.sum(axis=1) > 2
     prof = seg.sum(axis=1).astype(float)
@@ -66,24 +67,33 @@ def line_bands(mask, a, b, maxh, minh=34):
         while stack:
             y0, y1 = stack.pop()
             if y1 - y0 <= maxh or y1 - y0 < 2 * minh:
-                out.append((y0, y1)); continue
+                out.append([y0, y1]); continue
             mid0 = y0 + minh; mid1 = y1 - minh
             if mid1 <= mid0:
-                out.append((y0, y1)); continue
+                out.append([y0, y1]); continue
             cut = mid0 + int(np.argmin(prof[mid0 - a:mid1 - a]))
-            stack.append((cut, y1)); stack.append((y0, cut))
+            stack.append([cut, y1]); stack.append([y0, cut])
     out.sort()
-    return out
+    joined = True
+    while joined:
+        joined = False
+        for i in range(len(out) - 1):
+            gap = out[i + 1][0] - out[i][1]
+            if gap <= join and (out[i + 1][1] - out[i][0]) <= maxh:
+                out[i:i + 2] = [[out[i][0], out[i + 1][1]]]
+                joined = True
+                break
+    return [tuple(r) for r in out]
 
-def refine(mask, y0, y1, maxh, pad=70):
-    """Put the band on the print's own line: the line inside the window that the
-    cut overlaps most."""
+def refine(mask, y0, y1, maxh, med, pad=70):
+    """Put the band on the print's own line: the line inside the window the cut
+    overlaps most, and among equals the one nearest the page's own row height."""
     a = max(184, y0 - pad); b = min(1650, y1 + pad)
     bands = line_bands(mask, a, b, maxh)
     if not bands: return (y0, y1, 'no ink')
-    best = max(bands, key=lambda r: min(r[1], y1) - max(r[0], y0))
-    if best[1] <= y0 or best[0] >= y1:
-        return (y0, y1, 'cut lands on no line')
+    cands = [r for r in bands if min(r[1], y1) - max(r[0], y0) > 0]
+    if not cands: return (y0, y1, 'cut lands on no line')
+    best = max(cands, key=lambda r: (min(r[1], y1) - max(r[0], y0), -abs((r[1] - r[0]) - med)))
     return (best[0], best[1], None)
 
 def surah_starts(L):
@@ -130,7 +140,7 @@ def build(p):
         e = ext(mask, cs[i], cs[i + 1])
         if e is None:
             exts.append(None); continue
-        ry0, ry1, why = refine(mask, e[0], e[1], maxh)
+        ry0, ry1, why = refine(mask, e[0], e[1], maxh, med)
         if why:
             fallback += 1
         elif (ry0, ry1) != (e[0], e[1]):
