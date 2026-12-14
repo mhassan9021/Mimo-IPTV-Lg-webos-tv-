@@ -173,45 +173,6 @@ def words_fit(rec, p):
     f.close()
     return worst
 
-def natw_of_word(w, p, ws, L):
-    for li, ln in enumerate(L):
-        for j, x in enumerate(ln):
-            if x is w: return ws[li][j]
-    return 0.0
-
-def flow_rows(L, exts, m, fs, natw_of, wmax):
-    """Fill the print's own rows from the page's words by width. Used where the
-    source's line breaks are not the print's: every word is kept, in order, and
-    each row takes as many words as the print's row is wide."""
-    words = [w for ln in L for w in ln]
-    # a row is the print's own (a plate or a basmala) when its ink is much
-    # narrower than the page's lines, or when it is dense like a plate
-    text_rows = []
-    for k in range(m):
-        t, b, x0, x1 = exts[k]
-        w = x1 - x0
-        if w < 0.72 * wmax:
-            continue
-        text_rows.append(k)
-    if not text_rows:
-        return None, 'no text rows'
-    out = {}
-    i = 0
-    for j, k in enumerate(text_rows):
-        t, b, x0, x1 = exts[k]
-        w = (x1 - x0) * 1.02
-        acc = 0.0
-        take = []
-        while i < len(words):
-            c = natw_of(words[i]) * fs / 100.0
-            if take and acc + c > w:
-                break
-            take.append(words[i]); acc += c; i += 1
-        out[k] = take
-    if i < len(words):
-        return None, 'words left over after filling the rows'
-    return out, None
-
 def build(p, m=15):
     L = pg[str(p)]['lines']; n = len(L)
     mask, grey = mask_of(p)
@@ -241,6 +202,15 @@ def build(p, m=15):
         clash = i > 0 and fixed[-1] is not None and e[0] < fixed[-1][1]
         fixed.append((int(cs[i]), int(cs[i + 1]), e[2], e[3]) if clash else e)
     exts = fixed
+    # the page's own line numbers say which row each line of words sits on;
+    # every row without words is a surah heading or a basmala, cut from the print
+    plan = [None] * m
+    for li, ln in enumerate(L):
+        k = ln[0]['ln'] - 1
+        if k < 0 or k >= m or plan[k] is not None:
+            return None, 'line numbers do not map to 15 rows'
+        plan[k] = li
+    if any(x is None for x in plan) != True and False: pass
     # the print's text column is the same on every page; the page font's own line
     # widths set the size, measured on the full lines only
     ws = widths(p)
@@ -249,57 +219,12 @@ def build(p, m=15):
     fs = 872.0 * 100.0 / (sum(top) / len(top))
     col = 872
     cx = 688
-    wmax = max(exts[k][3] - exts[k][2] for k in range(m))
-    # which row does each line of words sit on? The source's own line numbers say,
-    # where they agree with the print. Where they do not, the words are flowed into
-    # the print's own rows by width, so the print's rows are right and no word is lost.
-    plan = [None] * m
-    flowed = 0
-    ok = True
-    try:
-        for li, ln in enumerate(L):
-            k = ln[0]['ln'] - 1
-            if k < 0 or k >= m or plan[k] is not None:
-                ok = False; break
-            plan[k] = li
-    except Exception:
-        ok = False
-    if ok:
-        for k in range(m):
-            li = plan[k]
-            if li is None: continue
-            w = exts[k][3] - exts[k][2]
-            nat = natw[li] * fs / 100.0
-            if w >= 60 and not (0.75 <= nat / w <= 1.30):
-                ok = False; break
-    rowwords = {}
-    if ok:
-        for k in range(m):
-            if plan[k] is not None:
-                rowwords[k] = [[w['c'], w['v']] for w in L[plan[k]]]
-    else:
-        flowed = 1
-        words = [w for ln in L for w in ln]
-        text_rows = [k for k in range(m) if (exts[k][3] - exts[k][2]) >= 0.72 * wmax]
-        i = 0
-        for k in text_rows:
-            w = (exts[k][3] - exts[k][2]) * 1.02
-            acc = 0.0
-            take = []
-            while i < len(words):
-                c = natw_of_word(words[i], p, ws, L) * fs / 100.0
-                if take and acc + c > w:
-                    break
-                take.append([words[i]['c'], words[i]['v']]); acc += c; i += 1
-            if take:
-                rowwords[k] = take
-        if i < len(words):
-            return None, 'words left over after filling the print rows'
     img = Image.open('quran/pages/%d.jpg' % p).convert('RGB')
     arr = np.array(img)
     bands = []
-    for k in range(m):
-        if k not in rowwords:
+    for bi, it in enumerate(plan):
+        k = bi
+        if it is None:
             t, b, cx0, cx1 = exts[k]
             ax0 = max(0, cx0 - 8); ax1 = min(1279, cx1 + 8)
             fn = 'quran/assets/print/band/%d-%d.webp' % (p, k)
@@ -308,7 +233,7 @@ def build(p, m=15):
         else:
             t, b, x0, x1 = exts[k]
             bands.append({'y': t, 'h': b - t, 'x0': cx - 440, 'x1': cx + 440,
-                          'w': rowwords[k]})
+                          'w': [[w['c'], w['v']] for w in L[it]]})
     # the page's own surah plate, juz plate and cartouche, cut 1:1 from its own
     # scan and placed on the shared frame at the print's own position
     dx = DX[p]
@@ -320,7 +245,7 @@ def build(p, m=15):
         img.crop((x0 + dx, y0, x1 + dx, y1)).save(fn, quality=90, method=6)
         strips[name] = {'img': fn, 'x': x0, 'y': y0, 'w': x1 - x0, 'h': y1 - y0}
     return {'p': p, 's': SUR.get(p), 'j': juz.get(p), 'fs': round(fs, 2), 'col': col,
-            'rf': refined, 'tc': fallback, 'flow': flowed, 'st': strips, 'b': bands}, None
+            'rf': refined, 'tc': fallback, 'st': strips, 'b': bands}, None
 
 if __name__ == '__main__':
     os.makedirs('quran/assets/print/band', exist_ok=True)
