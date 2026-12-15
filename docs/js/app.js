@@ -5461,6 +5461,7 @@ function play(items,idx){
   var p=v.play();if(p&&p.catch)p.catch(function(){});
   askSystemPlayer(v);
   addPipButton(v);
+  addFsButton(v);
   showCtl(player.live?"c_pp":"c_seek");
   /* 0.9.31: while a title is opening the screen is black; say what is happening
      and say so again if the stream never starts, instead of leaving it silent. */
@@ -5672,7 +5673,8 @@ function pipPaint(v){
   b.setAttribute("aria-label",lab);b.title=lab;
 }
 function addPipButton(v){
-  var box=$("cbtns")||$("ctl");if(!box||!v)return;
+  /* 0.9.228: the pair lives at the top of the picture, not in the wrapping row */
+  var box=$("ctopr")||$("cbtns")||$("ctl");if(!box||!v)return;
   var b=$("c_pip");
   if(!b){
     b=document.createElement("button");
@@ -5711,6 +5713,48 @@ function addPipButton(v){
   }
   pipPaint(v);
 }
+/* 0.9.228: full screen is a control of ours at the top of the picture, next to
+   picture in picture, so neither depends on what the bottom row can fit. */
+function addFsButton(v){
+  var box=$("ctopr")||$("cbtns")||$("ctl");if(!box||!v)return;
+  var b=$("c_fs");
+  if(!b){
+    b=document.createElement("button");
+    b.id="c_fs";b.className="cb ic";b.type="button";
+    box.appendChild(b);
+  }
+  b.style.display="";
+  b.onclick=function(e){
+    if(e&&e.preventDefault)e.preventDefault();
+    try{
+      if(typeof v.webkitEnterFullscreen!=="function"){pipSay(I18N.t("Full screen is not available on this device"));return;}
+      if(v.webkitDisplayingFullscreen){v.webkitExitFullscreen();}
+      else{v.webkitEnterFullscreen();}
+      setTimeout(function(){
+        try{fsPaint(v);}catch(err){}
+      },300);
+    }catch(err){
+      pipSay("Full screen refused: "+((err&&err.message)||"error"));
+    }
+  };
+  if(b._fsEl!==v){
+    b._fsEl=v;
+    var upd=function(){try{fsPaint(v);}catch(e){}};
+    v.addEventListener("webkitbeginfullscreen",upd);
+    v.addEventListener("webkitendfullscreen",upd);
+  }
+  fsPaint(v);
+}
+function fsPaint(v){
+  var b=$("c_fs");if(!b)return;
+  var on=!!(v&&v.webkitDisplayingFullscreen);
+  b.classList.toggle("on",on);
+  var lab=on?I18N.t("Leave full screen"):I18N.t("Full screen");
+  b.setAttribute("aria-label",lab);b.title=lab;
+  b.innerHTML=on?FS_SVG_OUT:FS_SVG_IN;
+}
+var FS_SVG_IN='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 9V4h5v2.2H6.2V9zM20 9V4h-5v2.2h2.8V9zM4 15v5h5v-2.2H6.2V15zM20 15v5h-5v-2.2h2.8V15z" fill="currentColor"/></svg>';
+var FS_SVG_OUT='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M9 4v5H4v2.2h7.2V4zM15 4v5h5v2.2h-7.2V4zM9 20v-5H4v-2.2h7.2V20zM15 20v-5h5v-2.2h-7.2V20z" fill="currentColor"/></svg>';
 function askSystemPlayer(v){
   if(!phoneUI()||player.audio||!v)return;
   if(typeof v.webkitEnterFullscreen!=="function")return;

@@ -442,6 +442,18 @@ html.phone .lsearch .lqclear{flex:0 0 auto}
 
 /* 0.9.220: the picture in picture button joins the row. The group wraps and
    centres, so a fourth control cannot run off the right edge. */
+/* 0.9.228: picture in picture and full screen live at the top of the picture, next
+   to the close button, as their own controls with their own hit areas. A wrapping
+   row at the bottom can lose them; the top of the player cannot. In a right-to-left
+   interface the close button is on the right, so the pair moves to the left. */
+html.phone #ctopr{position:absolute;top:14px;right:14px;display:flex;gap:8px;z-index:7;pointer-events:auto}
+html.phone body.rtl #ctopr{right:auto;left:14px}
+html.phone #ctopr .cb.ic{width:44px;height:44px;min-width:44px;border-radius:22px;border:0;
+  background:rgba(14,16,24,0.62);color:#fff;line-height:44px;font-size:16px;padding:0;
+  display:flex;align-items:center;justify-content:center}
+html.phone #ctopr .cb.ic svg{width:22px;height:22px;display:block}
+html.phone #ctopr .cb.ic.on{background:#8d6bff}
+
 /* 0.9.226: Safari's bottom bar sits over the layout viewport, so a row anchored to
    bottom:0 is behind it and the button line disappears under the edge. The player
    box follows the dynamic viewport height, and the row is anchored to the visible
