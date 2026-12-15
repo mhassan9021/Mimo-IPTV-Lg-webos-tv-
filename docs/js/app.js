@@ -5703,17 +5703,29 @@ function askSystemPlayer(v){
   if(!phoneUI()||player.audio||!v)return;
   if(typeof v.webkitEnterFullscreen!=="function")return;
   if(v.webkitDisplayingFullscreen)return;
-  /* asked from the tap handler itself, which is what iOS requires */
-  try{v.webkitEnterFullscreen();}catch(e){}
-  /* some iOS versions ignore the ask until the media session has started; one
-     more attempt shortly after, and only if the picture is still inline */
+  /* 0.9.223: it either works or it says why. Asked from the tap handler itself,
+     which is what iOS requires; if it throws, or the element is still not in
+     full screen a moment later, the reason is printed on the picture for a
+     second so it can be read back off the phone instead of guessed at. */
+  try{
+    v.webkitEnterFullscreen();
+  }catch(err){
+    pipSay("Full screen refused: "+((err&&err.message)||"error"));
+    return;
+  }
   clearTimeout(player.fsT);
   player.fsT=setTimeout(function(){
-    try{
-      if(!v.webkitDisplayingFullscreen&&v.readyState>=1&&!v.paused)v.webkitEnterFullscreen();
-    }catch(e){}
+    try{if(v.webkitDisplayingFullscreen)return;}catch(e){return;}
+    try{if(v.readyState>=1&&!v.paused)v.webkitEnterFullscreen();}catch(e){}
+    setTimeout(function(){
+      try{
+        if(v.webkitDisplayingFullscreen)return;
+        pipSay("Full screen did not open (ready "+v.readyState+(typeof v.webkitSupportsFullscreen==="boolean"?", supports "+v.webkitSupportsFullscreen:"")+")");
+      }catch(e){}
+    },900);
   },900);
 }
+
 /* 0.9.215: coming back from the system player left the list locked. The element
    the list scrolls in is the same one the player covers, and the system player
    hands it back with its scrolling stopped. The container is re-armed after every
