@@ -1823,7 +1823,10 @@ document.addEventListener("keydown",function(e){
     /* 0.9.199: OK is delivered to the chip itself, for every code a set may send
        for it, because the browser's own Enter activation only fires for key 13
        and a remote does not always send 13. */
-    if(k===Nav.KEY.OK||k===Nav.KEY.ENTER||k===13){
+    /* 0.9.201: Nav.KEY.OK does not exist in js/nav.js (the table has ENTER:13,
+       BACK:461). The old comparison was against undefined and never matched;
+       the branch has always fired on the real constant and on the raw code. */
+    if(k===Nav.KEY.ENTER||k===13){
       e.stopPropagation();e.preventDefault();
       if(!e.repeat){try{fa.click();}catch(err){}}
       return;
