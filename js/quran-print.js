@@ -79,7 +79,7 @@ function build(el,p){
       for(var i=0;i<rec.b.length;i++){
         var b=rec.b[i];
         /* a surah heading or basmala row is the print's own row, placed as it is */
-        if(b.img){el.appendChild(im(b.img,b.x,b.y,b.w,b.h));continue;}
+        if(b.img){el.appendChild(im(D+String(b.img).replace(/^quran\//,""),b.x,b.y,b.w,b.h));continue;}
         if(!b.x0)continue;
         var d=document.createElement("div"),j;
         d.className="mshln";
