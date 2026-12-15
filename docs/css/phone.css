@@ -619,3 +619,21 @@ html.phone #splash .sp-credit{left:0;right:0;bottom:22px;text-align:center;font-
    at a size that fits the phone. */
 html.phone .aboutcard .ssub{display:block;font-size:12px;line-height:1.5;margin:6px 0;color:#b8bed2}
 html.phone .aboutcard .ssub:first-of-type{font-size:15px;color:#fff}
+
+/* ---------- the series page ---------- */
+/* 0.9.239: the series page keeps its 1920 column. On a phone that column is 620 px
+   wide inside a 390 px dialog, so the title started off the left edge, My List was
+   cut off and the Back button floated over the middle of the page. On a phone the
+   column is the page width, the artwork layer is dropped, and the dialog never
+   scrolls sideways. */
+html.phone #dialog.ser,html.phone .serwrap{overflow-x:hidden!important;max-width:100%!important;box-sizing:border-box}
+html.phone .serleft,html.phone body.rtl .serleft{width:auto!important;flex:0 0 auto!important;max-width:100%!important;
+  margin:0!important;padding:12px 14px 16px!important;box-sizing:border-box}
+html.phone .serart{display:none!important}
+html.phone .serlogo{font-size:22px!important;line-height:1.2!important}
+html.phone .sermeta{font-size:12px!important}
+html.phone .serep{font-size:15px!important;margin-top:10px!important}
+html.phone .serplot{font-size:12px!important;max-width:100%!important;-webkit-line-clamp:4}
+html.phone .serbtns{flex-direction:row!important;flex-wrap:wrap;gap:8px;margin-top:12px!important}
+html.phone .seracts{flex-wrap:wrap!important}
+html.phone .serback{position:static!important;height:auto!important;min-height:34px;margin:0 0 10px!important;padding:6px 12px!important;font-size:13px!important;align-self:flex-start}
