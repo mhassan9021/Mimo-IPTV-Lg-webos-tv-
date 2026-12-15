@@ -359,6 +359,18 @@ html.phone #multi .msmsg{top:70px;font-size:14px}
 html.phone #multi .msname{font-size:11px;left:8px;top:6px;padding:2px 6px}
 html.phone #multi .msbar{position:relative;height:auto;padding:6px;white-space:normal}
 
+/* 0.9.210: the search bar is a fixed 1920 px strip on a television, so on a phone
+   the heading, the box and the hint all ran off the right edge. The bar takes the
+   width it has, in the flow, and the box with it. */
+html.phone .searchpage{padding:0}
+html.phone .sbar{position:relative;left:auto;top:auto;width:100%;height:auto;padding:8px 14px 10px;box-sizing:border-box;background:none}
+html.phone .searchpage h2{font-size:22px;padding:0 4px;margin:0 0 8px}
+html.phone .sbar .searchbox{display:block;width:100%;margin:0;box-sizing:border-box;font-size:15px;padding:10px 12px;border-radius:10px}
+html.phone .sbar .shint{padding:8px 4px 0;font-size:12.5px;line-height:1.45}
+html.phone .snew{margin:8px 0 0}
+html.phone .sgap{height:0}
+html.phone .sfbar{padding:8px 4px 0;max-width:100%}
+
 /* the quran cover: 780 px tall on a phone is off the screen */
 html.phone .qbook2{min-height:42px;padding:8px 20px;font-size:15px;border-radius:21px}
 /* 0.9.208: the cover sat at the top of the page with all the empty space under

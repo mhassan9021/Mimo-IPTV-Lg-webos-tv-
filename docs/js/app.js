@@ -2017,10 +2017,10 @@ function tmdbPane(pane){
       paint();
       st.phoneTimer=setInterval(function(){
         left2-=2;
-        if(left2<=0){clearInterval(st.phoneTimer);st.phoneTimer=0;tick.textContent=hint("Expired. Press Refresh QR.");return;}
+        if(left2<=0){clearInterval(st.phoneTimer);st.phoneTimer=0;tick.textContent=hintText("Expired. Press Refresh QR.");return;}
         paint();
         luna("phonePoll",{token:r.token},8000).then(function(x){
-          if(x.expired){clearInterval(st.phoneTimer);st.phoneTimer=0;tick.textContent=hint("Expired. Press Refresh QR.");return;}
+          if(x.expired){clearInterval(st.phoneTimer);st.phoneTimer=0;tick.textContent=hintText("Expired. Press Refresh QR.");return;}
           if(!x.done)return;
           clearInterval(st.phoneTimer);st.phoneTimer=0;
           var got=(x.data&&x.data.key)||"";
@@ -2138,7 +2138,7 @@ function phoneStartRemote(box,msg,btnWrap){
       var tok=PH.token;
       luna("phonePoll",{token:tok},6000).then(function(x){
         if(!PH.on||PH.token!==tok)return;
-        if(x.expired){phoneStopRemote();phoneSay(hint("The code expired. Press New code."));return;}
+        if(x.expired){phoneStopRemote();phoneSay(hintText("The code expired. Press New code."));return;}
         var cmds=x.cmds||[];
         for(var i=0;i<cmds.length;i++)phoneCmd(cmds[i]);
       }).catch(function(){});
@@ -2154,7 +2154,7 @@ function phonePane(pane){
     pane.appendChild(el("p","ssub",I18N.t("The phone remote needs the Mimo helper service on the TV, which is not available in this install. Use the TV remote instead.")));
     return;
   }
-  var card=setCard(pane,I18N.t("Your phone as a remote"),hint("Scan the code once, then use your phone for arrows, OK, Back, play/pause, volume and typing. Same Wi-Fi only, and only while Mimo is open: nothing leaves your home."));
+  var card=setCard(pane,I18N.t("Your phone as a remote"),hintText("Scan the code once, then use your phone for arrows, OK, Back, play/pause, volume and typing. Same Wi-Fi only, and only while Mimo is open: nothing leaves your home."));
   var box=el("div","tmqrbox");card.appendChild(box);
   var msg=el("p","ssub","");
   var btnWrap=el("div","sbr");card.appendChild(btnWrap);
@@ -2378,7 +2378,7 @@ function settingsPane0(sec,pane){
       if(sr.kind==="xtream"){
         vr.appendChild(el("span","acpill "+stt.cls,(stt.cls==="ok"?"\u2713 ":stt.cls==="bad"?"\u2717 ":"? ")+stt.label.toUpperCase()));
         var exp=ui&&+ui.exp_date>0?+ui.exp_date:0;
-        var exTxt=ui?(exp?t(stt.k==="expired"?"Expired on ":"Valid until ")+fmtDate(exp):(ui.exp_date!==undefined?I18N.t("No end date"):"")):hint("Press Refresh to check");
+        var exTxt=ui?(exp?t(stt.k==="expired"?"Expired on ":"Valid until ")+fmtDate(exp):(ui.exp_date!==undefined?I18N.t("No end date"):"")):hintText("Press Refresh to check");
         vr.appendChild(el("span","acexp",exTxt));
       } else if(sr.kind==="free")vr.appendChild(el("span","acdesc",I18N.t("{n} official free channels (news, sports, documentary, kids, culture, religion). Its own user: separate home, favourites and history. Streams can go offline.").replace("{n}",freeChans().length)));
       else if(sr.kind==="file")vr.appendChild(el("span","acexp","Imported from a file on this device. No account details."));
@@ -2402,7 +2402,7 @@ function settingsPane0(sec,pane){
       sbtn(br,"Edit",function(){addDialog(sr.kind==="m3u"?"m3u":sr.kind==="file"?"file":sr.kind==="stalker"?"stalker":"xtream",sr);});
       if(sr.kind==="xtream")sbtn(br,"Refresh details",function(){refreshAccount(sr,function(){if(st.secNow==="accounts")rerender(pane,"accounts");});});
       var rm=sbtn(br,"Remove",function(){
-        if(rm.dataset.sure!=="1"){rm.dataset.sure="1";rm.textContent=hint("Press again to remove");return;}
+        if(rm.dataset.sure!=="1"){rm.dataset.sure="1";rm.textContent=hintText("Press again to remove");return;}
         Store.removeSource(sr.id);fileMem[sr.id]=null;try{delete fileMem[sr.id];}catch(e){}FileStore.del(sr.id,function(){});var a=activeSource();if(a)loadSource(a);else{st.raw=null;st.data={live:[],movies:[],series:[]};st.loaded=false;}
         settingsPane("accounts",pane);
       });
@@ -2808,7 +2808,7 @@ function searchPage(){
   var i=document.createElement("input");i.className="f searchbox";i.id="f_q";i.type="text";i.autocomplete="off";i.autocapitalize="off";
   i.placeholder=I18N.t("Search channels, movies and series");i.value=st.query||"";sbar.appendChild(i);
   var nb=el("button","btn f sm snew","New search");nb.onclick=function(){i.value="";st.query="";sf.cat="";run();i.focus();};sbar.appendChild(nb);
-  var hint=el("div","shint","Type at least 2 letters. Press OK on the box to open the keyboard.");sbar.appendChild(hint);
+  var hint=el("div","shint",hintText("Type at least 2 letters. Press OK on the box to open the keyboard."));sbar.appendChild(hint);
   var fbar=el("div","sfbar");sbar.appendChild(fbar);
   w.appendChild(el("div","sgap",""));
   var res=el("div","sres");w.appendChild(res);c.appendChild(w);
@@ -2860,7 +2860,7 @@ function searchPage(){
   var run=function(){
     st.query=i.value.trim();res.textContent="";
     var n=norm(st.query).replace(/ /g,"").length;
-    if(n<2){hint.textContent=hint("Type at least 2 letters. Press OK on the box to open the keyboard.");fbar.textContent="";return;}
+    if(n<2){hint.textContent=hintText("Type at least 2 letters. Press OK on the box to open the keyboard.");fbar.textContent="";return;}
     var g=searchGroups(st.query),gg=[],tot=0;
     g.forEach(function(x){
       var items=x.items.filter(function(it){return typeOk(it)&&rateOk(it)&&(!sf.cat||it.cat===sf.cat);});
@@ -2879,7 +2879,7 @@ function searchPage(){
     }
     paintChips(cats);
     gg.forEach(function(x){res.appendChild(rowEl(x));});
-    hint.textContent=tot?tot+hint(" results. Press Down to browse."):I18N.t("Nothing matches these filters.");
+    hint.textContent=tot?tot+hintText(" results. Press Down to browse."):I18N.t("Nothing matches these filters.");
   };
   i.oninput=function(){clearTimeout(tm);tm=setTimeout(run,250);};
   i.onkeydown=function(e){if(e.keyCode===K.ENTER){clearTimeout(tm);setTimeout(run,30);}};
@@ -3069,7 +3069,7 @@ function livePageC(c){
     pvGo();
   };
   var hearts=[];
-  var favTxt=function(it){return Store.isFav(it)?hint("\u2665  In favourites (OK to remove)"):I18N.t("\u2661  Add to favourites");};
+  var favTxt=function(it){return Store.isFav(it)?hintText("\u2665  In favourites (OK to remove)"):I18N.t("\u2661  Add to favourites");};
   var syncFav=function(){
     hearts.forEach(function(h){var f=Store.isFav(h._it);h.textContent=f?"\u2665":"\u2661";h.className="lfav f"+(f?" on":"");});
     var fc=colA.querySelectorAll(".lcc");if(fc&&fc[1])fc[1].textContent=String(liveFavs().length);
@@ -4941,12 +4941,12 @@ function trailerOverlay(it,id){
     if(!/youtube/.test(String(e.origin||"")))return;
     var d=e.data;try{if(typeof d==="string")d=JSON.parse(d);}catch(x){return;}
     if(!d)return;
-    if(d.event==="onError"||(d.event==="infoDelivery"&&d.info&&d.info.errorCode))show(hint("This trailer cannot be played inside the app (YouTube blocked it). Use the QR code to watch it on your phone, or press Close."));
+    if(d.event==="onError"||(d.event==="infoDelivery"&&d.info&&d.info.errorCode))show(hintText("This trailer cannot be played inside the app (YouTube blocked it). Use the QR code to watch it on your phone, or press Close."));
     else if(d.event==="onStateChange"&&d.info===1||(d.event==="infoDelivery"&&d.info&&d.info.playerState===1)){clearTimeout(o._tm);show("");}
   };
   window.addEventListener("message",o._msg);
   fr.onload=function(){try{fr.contentWindow.postMessage(JSON.stringify({event:"listening",id:1}),"*");}catch(e){}};
-  o._tm=setTimeout(function(){if(msg.textContent===I18N.t("Loading the trailer..."))show(hint("If the picture stays black, this device does not let the app play YouTube here. Press Close, or use the QR code to watch on your phone."));},9000);
+  o._tm=setTimeout(function(){if(msg.textContent===I18N.t("Loading the trailer..."))show(hintText("If the picture stays black, this device does not let the app play YouTube here. Press Close, or use the QR code to watch on your phone."));},9000);
   /* a click inside the video moves keyboard focus into it; take it back so the remote's Back key keeps working */
   o._blur=function(){setTimeout(function(){var a=document.activeElement;if(a&&a.tagName==="IFRAME")cl.focus({preventScroll:true});},0);};
   window.addEventListener("blur",o._blur);
@@ -5233,7 +5233,7 @@ function runStages(it,v){
   var stop=function(){clearInterval(player.wd);player.wd=0;};
   var fail=function(){
     stop();player.stageNext=null;player.failed=true;stageTeardown(v);
-    var msg=hint("This channel did not start. The server may not support this stream, or the account is in use on another device. Press OK to try again, or Back.");
+    var msg=hintText("This channel did not start. The server may not support this stream, or the account is in use on another device. Press OK to try again, or Back.");
     try{var as=activeSource(),ui=as&&as.kind==="xtream"&&(acctInfo[as.id]||{}).ui;
       if(ui&&ui.max_connections!=null)msg+="  ("+I18N.t("Connections")+": "+(ui.active_cons!=null?ui.active_cons:"?")+" / "+ui.max_connections+")";}catch(e){}
     msg+="  "+I18N.t("If this is a 4K or HEVC channel, your TV may not be able to play it. Try an HD channel.");
@@ -5344,7 +5344,7 @@ function vodLoadCheck(){
     return;
   }
   if(player.vodReloads<3)vodReload(player.pendingSeek||player.lastPos||0,I18N.t("The stream stopped answering. Reconnecting..."));
-  else osd(hint("This episode is not answering yet. Press Back and open it again."),true);
+  else osd(hintText("This episode is not answering yet. Press Back and open it again."),true);
 }
 /* 0.9.159: a set can ignore the play() issued in the same breath as an address
    change, so a channel picked from the quality list came back paused with the
@@ -6406,8 +6406,8 @@ function scrubShow(){
   var head=fmt(scrub.t),tail,sep="   \u00B7   ";
   /* 0.9.95: the preview speaks the reader's language, and the delta is isolated
      so Arabic cannot move its sign to the other end. */
-  if(scrub.typed)tail=I18N.t("typed {v}").replace("{v}",scrub.typed)+sep+hint("OK to jump");
-  else tail="\u200E"+(delta>=0?"+":"-")+fmt(Math.abs(delta))+"\u200E"+sep+(scrub.step>=60?I18N.t("step {n} min").replace("{n}",scrub.step/60):I18N.t("step {n} s").replace("{n}",scrub.step))+sep+hint("OK to jump");
+  if(scrub.typed)tail=I18N.t("typed {v}").replace("{v}",scrub.typed)+sep+hintText("OK to jump");
+  else tail="\u200E"+(delta>=0?"+":"-")+fmt(Math.abs(delta))+"\u200E"+sep+(scrub.step>=60?I18N.t("step {n} min").replace("{n}",scrub.step/60):I18N.t("step {n} s").replace("{n}",scrub.step))+sep+hintText("OK to jump");
   cs.innerHTML='<span class="cs1">'+head+'</span><span class="cs2">'+tail+'</span>';
 }
 function scrubStep(dir){
@@ -6511,7 +6511,7 @@ function firstChip(){
    translation is looked up by its English key first, so the wording change runs
    on the translated line and the Arabic moves with it (its "press" reads as tap
    once the OK is gone). Television builds are untouched. */
-function hint(s){
+function hintText(s){
   var t=I18N.t(s);
   if(!document.documentElement.classList.contains("phone"))return t;
   t=t.replace(/\u0627\u0636\u063a\u0637 OK/g,"\u0627\u0636\u063a\u0637").replace(/ OK /g," ").replace(/OK to /g,"tap to ");
@@ -6519,7 +6519,7 @@ function hint(s){
   t=t.replace(/Press /g,"Tap ").replace(/press /g,"tap ");
   return t;
 }
-try{window.hint=hint;}catch(e){}
+try{window.hintText=hintText;}catch(e){}
 function updateCtl(){
   var v=$("video"),it=player.items[player.idx]||{};
   var ct=cleanName(it.name||"");

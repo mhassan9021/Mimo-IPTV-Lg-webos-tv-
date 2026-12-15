@@ -1,5 +1,5 @@
 // Branding lives here and in appinfo.json ("title", "id"). Change after naming.
-window.APP_CONFIG = { name: "Mimo IPTV", version: "0.9.209", storeBuild: false, build: "b209a", tagline: "Bring your own playlist", quranBase: "https://raw.githubusercontent.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/quran-data-0.9.193/quran/", subdlDefaultKey: "subdl_vR5ogLgMqoZl85j2cUm5WJllxrXsyNKfpk_v0Eo2jso", weather: { lat: 30.04, lon: 31.24, label: "Cairo" } };
+window.APP_CONFIG = { name: "Mimo IPTV", version: "0.9.210", storeBuild: false, build: "b210a", tagline: "Bring your own playlist", quranBase: "https://raw.githubusercontent.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/quran-data-0.9.193/quran/", subdlDefaultKey: "subdl_vR5ogLgMqoZl85j2cUm5WJllxrXsyNKfpk_v0Eo2jso", weather: { lat: 30.04, lon: 31.24, label: "Cairo" } };
 
 /* 0.9.139: series page back button and poster, episode pictures, the in-player
    episode list for a lone episode, the prayer header without its crescents, and
