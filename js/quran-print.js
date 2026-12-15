@@ -89,7 +89,18 @@ function pageEl(p){
   out.appendChild(inner);
   build(inner,p);
   if(window.ResizeObserver){
-    var ro=new ResizeObserver(function(){var w=out.clientWidth;if(w>0)inner.style.transform="scale("+(w/W)+")";});
+    var ro=new ResizeObserver(function(){
+      var w=out.clientWidth;if(!(w>0))return;
+      var k=w/W;
+      inner.style.transform="scale("+k+")";
+      /* 0.9.181: the page is scaled by a transform, and a transform does not
+         grow the box around it. The wrapper kept the page's own 1830 px height,
+         so in zoom the mushaf could only pan inside that box while the visible
+         page was taller, and the rest of the page could never be reached. The
+         box now takes the scaled height, which is what the pan limits are read
+         from in mshBounds. */
+      out.style.height=Math.round(H*k)+"px";
+    });
     ro.observe(out);
   }
   return out;
