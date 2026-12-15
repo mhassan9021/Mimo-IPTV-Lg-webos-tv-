@@ -1698,7 +1698,7 @@ function renderMushaf(pane){
   if(Q.recA&&!recSource(Q.recA)){MSH_TPL="";MSH_TPLFOR=String((Q.recA.id!=null)?("i"+Q.recA.id):("n"+mshNorm(Q.recA.name)));}
   if(Q.recA)mshTplFor(Q.recA,function(){});
   mshChrome(1);
-  var w=el("div","mshwrap"+(MSH.spread?" sp":"")+(MSH.zoom?" z"+MSH.zoom:""));
+  var w=el("div","mshwrap"+(MSH.spread?" sp":"")+(MSH.zoom?" z"+MSH.zoom:"")+(mshBigSpread()?" bigsp":""));
   /* 0.9.224: a zoomed page was trapped on a phone. Panning was keyboard only
      (mshPanStart on the arrow keys), and a phone has no arrow keys, so dragging
      did nothing and the page could not be moved at all. Dragging moves it now,

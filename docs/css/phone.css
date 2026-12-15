@@ -683,3 +683,8 @@ html.phone .mtchips>*{flex:0 0 auto}
 html.phone .mtc{min-height:100%}
 html.phone .mtstage{position:fixed!important;left:0!important;right:0!important;
   top:var(--hh,92px)!important;bottom:0!important;height:auto!important;min-height:0!important}
+/* 0.9.248: the big spread is centred by the stage as a flex child and then moved
+   again by the pan transform, so the two offsets added up and the screen showed one
+   page instead of the two halves either side of the seam. Absolute from the left
+   edge means the pan is the only offset. */
+html.phone .mshwrap.bigsp .mshcol{position:absolute;left:0;top:0;height:100%}
