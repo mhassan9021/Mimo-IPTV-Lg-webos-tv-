@@ -814,20 +814,65 @@ function mshProg(){
 }
 function mshStop(){
   if(window.QPrint)try{QPrint.mark(document.body,null);}catch(e){}
+  mshPoolClear();
   if(MSH.audio){try{MSH.audio.onended=null;MSH.audio.pause();}catch(e){}MSH.audio=null;}
   MSH.playing=0;
   var m=document.querySelector(".mshmark");
   if(m&&m.parentNode)m.parentNode.removeChild(m);
   mshBandClear();
 }
-function mshPlayAt(s,a){
-  mshStop();
+/* 0.9.182: the recitation runs unbroken. The next three ayahs are fetched and
+   buffered while the current one plays, so a boundary is a play() on an element
+   that is already loaded, not a download. Nothing on the page is rebuilt for it. */
+var MSH_PREFETCH=3;
+function mshKeyOf(s,a){return s+":"+a;}
+function mshPoolTake(s,a){
+  var k=mshKeyOf(s,a),au=MSH.pool&&MSH.pool[k];
+  if(au){
+    try{au.onended=null;au.onerror=null;au.ontimeupdate=null;au.onloadedmetadata=null;}catch(e){}
+    delete MSH.pool[k];
+    return au;
+  }
+  au=new Audio();
+  au.preload="auto";
+  au.src=mshUrl(s,a);
+  try{au.load();}catch(e){}
+  return au;
+}
+function mshPrefetch(s,a){
+  if(!MSH.pool)MSH.pool={};
+  var list=mshAyahs(MSH.page),i=-1,j,k,keep,el;
+  for(j=0;j<list.length;j++)if(list[j][0]===s&&list[j][1]===a){i=j;break;}
+  if(i<0)return;
+  for(j=i+1;j<list.length&&j<=i+MSH_PREFETCH;j++){
+    k=mshKeyOf(list[j][0],list[j][1]);
+    if(MSH.pool[k])continue;
+    el=new Audio();el.preload="auto";el.src=mshUrl(list[j][0],list[j][1]);
+    MSH.pool[k]=el;
+    try{el.load();}catch(e){}
+  }
+  for(k in MSH.pool){
+    if(!MSH.pool.hasOwnProperty(k))continue;
+    keep=false;
+    for(j=i+1;j<list.length&&j<=i+MSH_PREFETCH;j++)if(mshKeyOf(list[j][0],list[j][1])===k){keep=true;break;}
+    if(!keep){try{MSH.pool[k].pause();}catch(e){}delete MSH.pool[k];}
+  }
+}
+function mshPoolClear(){
+  if(!MSH.pool)return;
+  for(var k in MSH.pool)if(MSH.pool.hasOwnProperty(k)){try{MSH.pool[k].pause();}catch(e){}}
+  MSH.pool=null;
+}
+function mshPlayAt(s,a,cont){
+  var prev=MSH.audio;
+  if(!cont){mshStop();}
+  else if(prev){try{prev.onended=null;prev.pause();prev.removeAttribute("src");prev.load();}catch(e){}}
   MSH.playing=1;MSH.cur=[s,a];
   mshAyahSave(s,a);
-  var au=new Audio(mshUrl(s,a));
+  var au=mshPoolTake(s,a);
   MSH.audio=au;
   MSH.paused=0;
-  au.onended=function(){MSH.paused=0;mshNext();};
+  au.onended=function(){MSH.paused=0;mshNext(1);};
   au.ontimeupdate=function(){mshProg();};
   au.onloadedmetadata=function(){mshProg();};
   /* 0.9.181: if the recitation cannot start, the ayah he pressed stays marked and
@@ -843,6 +888,7 @@ function mshPlayAt(s,a){
   mshPlayLabel();mshProg();
   var pr=au.play();
   if(pr&&pr.catch)pr.catch(function(){mshPlayFail("\u062a\u0639\u0630\u0651\u0631 \u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u062a\u0644\u0627\u0648\u0629");});
+  mshPrefetch(s,a);
   mshLabelRefresh();
 }
 function mshLabelRefresh(){
@@ -850,18 +896,18 @@ function mshLabelRefresh(){
   if(MSH.playing&&MSH.cur)t+=" \u00b7 \u0622\u064a\u0629 "+mshAr(MSH.cur[1]);
   mshSay(t);
 }
-function mshNext(){
+function mshNext(cont){
   if(!MSH.cur){mshStop();return;}
   var s=MSH.cur[0],a=MSH.cur[1];
   var list=mshAyahs(MSH.page),i=-1;
   for(var j=0;j<list.length;j++)if(list[j][0]===s&&list[j][1]===a){i=j;break;}
-  if(i>=0&&i+1<list.length){mshPlayAt(list[i+1][0],list[i+1][1]);return;}
+  if(i>=0&&i+1<list.length){mshPlayAt(list[i+1][0],list[i+1][1],cont);return;}
   /* the page is finished: the audio follows the page to the next one */
   if(MSH.page<604){
     MSH.page=MSH.page+1;MSH.pan=0;
     var nx=mshAyahs(MSH.page);
     A().render();
-    if(nx.length)setTimeout(function(){mshPlayAt(nx[0][0],nx[0][1]);},60);
+    if(nx.length)setTimeout(function(){mshPlayAt(nx[0][0],nx[0][1],cont);},60);
     return;
   }
   mshStop();mshLabelRefresh();
