@@ -2578,3 +2578,15 @@ body.rtl .septick{right:auto;left:8px}
   .qhead-g>*:first-child{flex:1}
   .qhead-g>*:last-child{flex:1;text-align:right}
 }
+/* 0.9.190: every mark is centred in its circle, both states, and the back button
+   sits inside the safe area on both screens */
+.mshcbot .cb.ic,.mshctop .cb.ic{display:flex;align-items:center;justify-content:center;line-height:0}
+.mshcbot .cb.ic svg,.mshctop .cb.ic svg{display:block;margin:0 auto}
+.qback{position:fixed;top:26px;left:26px;right:auto;z-index:46;display:flex;align-items:center;gap:8px;font-size:17px;padding:10px 18px;border-radius:40px;border:0;background:rgba(24,27,38,.90);color:#dfe4ef;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.qback:focus{outline:none;box-shadow:0 0 0 4px #8d6bff}
+body.rtl .qback{left:auto;right:26px}
+/* 0.9.190: the mushaf has its own back in the player row, so the page's back
+   steps aside instead of stacking on top of it */
+body.msh-on .qback{display:none}
+/* the surah and ayah sit in the player row, beside the chips */
+.mshctop .mshlab{position:static;left:auto;bottom:auto;margin:0 18px 0 0;font-size:22px;color:#e9eaf2;text-shadow:0 2px 6px #000;white-space:nowrap}

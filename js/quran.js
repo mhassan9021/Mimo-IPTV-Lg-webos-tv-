@@ -376,7 +376,7 @@ function renderHome(pane){
 function openSurah(n){
   /* the page is typeset now, so a surah opens the typeset view at the page
      where that surah starts. */
-  mshOpen(mshPageOfSurah(n));
+  mshOpen(mshPageOfSurah(n),n);
 }
 
 /* ---------- 0.9.169: the section is the book ---------- */
@@ -609,7 +609,21 @@ var MSH={open:0,page:0,spread:0,zoom:0,pan:0,t:0,playing:0,audio:null,el:null,bl
 /* 0.9.181: the page is built from the print itself. The renderer loads with the
    section; if it is not there yet the printed page image is still shown. */
 (function(){try{var s=document.createElement("script");s.src="js/quran-print.js";document.head.appendChild(s);}catch(e){}})();
-function mshOpen(p){MSH.open=1;MSH.page=mshPage(p||mshSaved());MSH.pan=0;MSH.panx=0;Q.open=0;A().render();}
+function mshOpen(p,s){
+  MSH.open=1;MSH.page=mshPage(p||mshSaved());MSH.pan=0;MSH.panx=0;Q.open=0;
+  /* 0.9.190: a surah that starts partway down a page starts there, not at the
+     page's first ayah, which belongs to the surah before it. */
+  MSH.start=null;
+  if(s){
+    var list=mshAyahs(MSH.page);
+    for(var i=0;i<list.length;i++)if(+list[i][0]===+s){MSH.start=[list[i][0],list[i][1]];break;}
+  }
+  A().render();
+  if(MSH.start)setTimeout(function(){
+    var iw=document.querySelector(".mshimgwrap");
+    if(iw&&mshIsPrint(iw)){try{QPrint.mark(iw,MSH.start[0]+":"+MSH.start[1]);}catch(e){}}
+  },60);
+}
 function mshIsPrint(iw){try{return !!(window.QPrint&&iw&&iw.querySelector&&iw.querySelector(".mshpg"));}catch(e){return false;}}
 function mshChrome(on){try{document.body.classList[on?"add":"remove"]("msh-on");}catch(e){}}
 function mshSaved(){
@@ -752,6 +766,33 @@ function mshPageOfAyah(s,a){
   }
   return 0;
 }
+/* 0.9.190: every mark is an inline SVG path, the same construction the movie
+   player uses for its own skip buttons. Border-only and pseudo-element shapes
+   came out blank on his engine; SVG paths draw there. */
+function mshSvg(inner,size){
+  var ns="http://www.w3.org/2000/svg";
+  var sv=document.createElementNS(ns,"svg");
+  sv.setAttribute("viewBox","0 0 24 24");
+  sv.setAttribute("width",String(size||26));
+  sv.setAttribute("height",String(size||26));
+  sv.setAttribute("fill","currentColor");
+  sv.setAttribute("aria-hidden","true");
+  sv.innerHTML=inner;
+  return sv;
+}
+var MK={
+  back:'<path d="M15 4.6L7.6 12 15 19.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  play:'<path d="M8 4.8l12 7.2-12 7.2z"/>',
+  pause:'<path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/>',
+  book:'<path d="M3 6.4l8-2.2v13.6l-8 2.2zM21 6.4l-8-2.2v13.6l8 2.2z"/>',
+  page:'<path d="M6.5 3.5h11v17h-11z"/>',
+  zoom:'<path d="M4 9V4h5v2.2H6.2V9zM20 9V4h-5v2.2h2.8V9zM4 15v5h5v-2.2H6.2V15zM20 15v5h-5v-2.2h2.8V15zM8.5 10.9h7v2.2h-7z"/>',
+  reciter:'<path d="M12 4.2a3.6 3.6 0 110 7.2 3.6 3.6 0 010-7.2zM4.6 20c1.4-3.6 4-5.4 7.4-5.4s6 1.8 7.4 5.4z"/>',
+  prevAyah:'<path d="M6.5 5h2.2v14H6.5zM18.5 5.2L9.4 12l9.1 6.8z"/>',
+  nextAyah:'<path d="M15.3 5h2.2v14h-2.2zM5.5 5.2L14.6 12l-9.1 6.8z"/>',
+  rw:'<path d="M12 5.2V2.4L7.2 6.6 12 10.8V8a6 6 0 11-6 6H3.8A8.2 8.2 0 1012 5.2z"/>',
+  ff:'<path d="M12 5.2V2.4l4.8 4.2L12 10.8V8a6 6 0 106 6h2.2A8.2 8.2 0 1112 5.2z"/>'
+};
 function mshFmt(v){v=Math.max(0,Math.round(v||0));return Math.floor(v/60)+":"+("0"+(v%60)).slice(-2);}
 /* 0.9.184: while the page is zoomed the strip says what the app thinks it is
    doing, so a photograph of the screen answers whether the zoom happened and
@@ -907,6 +948,8 @@ function mshPlayLabel(){
   if(!b)return;
   /* the player's own two marks: a triangle while stopped or paused, two bars while it plays */
   b.className="cb ic f qplay"+(MSH.playing&&!MSH.paused?" playing":"");
+  var sv=b.querySelector("svg");
+  if(sv)sv.innerHTML=(MSH.playing&&!MSH.paused)?MK.pause:MK.play;
   b.setAttribute("aria-label",!MSH.playing?"\u062a\u0634\u063a\u064a\u0644":(MSH.paused?"\u0645\u062a\u0627\u0628\u0639\u0629":"\u0625\u064a\u0642\u0627\u0641 \u0645\u0624\u0642\u062a"));
 }
 /* 0.9.182: how far into the surah the recitation is. The count comes from the
@@ -1113,7 +1156,8 @@ function mshPlayToggle(){
   }
   if(MSH.playing){mshStop();mshLabelRefresh();return;}
   var list=mshAyahs(MSH.page),start=null,sav=mshAyahSaved();
-  if(sav)for(var i=0;i<list.length;i++)if(list[i][0]===sav[0]&&list[i][1]===sav[1]){start=list[i];break;}
+  if(MSH.start)for(var i0=0;i0<list.length;i0++)if(list[i0][0]===MSH.start[0]&&list[i0][1]===MSH.start[1]){start=list[i0];break;}
+  if(!start&&sav)for(var i=0;i<list.length;i++)if(list[i][0]===sav[0]&&list[i][1]===sav[1]){start=list[i];break;}
   if(!start)start=list[0];
   if(!start)return;
   mshPlayAt(start[0],start[1]);
@@ -1366,27 +1410,29 @@ function renderMushaf(pane){
   var grad=el("div","mshcgrad");
   w.appendChild(grad);
   var top=el("div","mshctop");
-  var bb=el("button","cb ic f");bb.appendChild(el("i","tk chev"));
+  var bb=el("button","cb ic f");bb.appendChild(mshSvg(MK.back));
   bb.onclick=function(ev){if(ev)ev.stopPropagation();quranBack();};
   top.appendChild(bb);
   var chips=el("div","mshchips");
-  var sb=el("button","cb ic f");sb.appendChild(el("i","tk "+(MSH.spread?"page":"book")));
+  var sb=el("button","cb ic f");sb.appendChild(mshSvg(MSH.spread?MK.page:MK.book));
   sb.title=MSH.spread?"\u0635\u0641\u062d\u0629 \u0648\u0627\u062d\u062f\u0629":"\u0635\u0641\u062d\u062a\u0627\u0646";
   sb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("spread",MSH.spread?0:1);mshCtlShow();};
   chips.appendChild(sb);
-  var zb=el("button","cb ic f");zb.appendChild(el("i","tk zoom"));
+  var zb=el("button","cb ic f");zb.appendChild(mshSvg(MK.zoom));
   zb.title=MSH.zoom===0?"\u062a\u0642\u0631\u064a\u0628":(MSH.zoom===1?"\u0623\u0643\u0628\u0631":"\u0635\u0641\u062d\u0629 \u0643\u0627\u0645\u0644\u0629");
   zb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("zoom",MSH.zoom+1);mshCtlShow();};
   chips.appendChild(zb);
-  var rb=el("button","cb ic f");rb.appendChild(el("i","tk ring"));
+  var rb=el("button","cb ic f");rb.appendChild(mshSvg(MK.reciter));
   rb.title=(Q.recA&&Q.recA.name)||"\u0627\u062e\u062a\u0631 \u0642\u0627\u0631\u0626\u0627";
   rb.onclick=function(ev){if(ev)ev.stopPropagation();openRecMenu(function(r){mshPickReciter(r);},1);};
   chips.appendChild(rb);
+  var lab=el("div","mshlab",mshLabel(MSH.page));
+  top.appendChild(lab);
   top.appendChild(chips);
   w.appendChild(top);
   var bar=el("div","mshcbot");
   var pb=el("button","cb ic f qplay");
-  pb.appendChild(el("i","pmk"));
+  pb.appendChild(mshSvg(MK.play,30));
   pb.onclick=function(ev){if(ev)ev.stopPropagation();mshPlayToggle();mshCtlShow();};
   bar.appendChild(pb);
   var tm=el("div","mshctime");
@@ -1400,19 +1446,19 @@ function renderMushaf(pane){
   seek.onclick=function(ev){if(ev)ev.stopPropagation();mshSeekCommit();};
   bar.appendChild(seek);
   var btns=el("div","mshcbtns");
-  var qpv=el("button","cb ic f","\u23EE");
+  var qpv=el("button","cb ic f");qpv.appendChild(mshSvg(MK.prevAyah));
   qpv.title="\u0627\u0644\u0622\u064a\u0629 \u0627\u0644\u0633\u0627\u0628\u0642\u0629";
   qpv.onclick=function(ev){if(ev)ev.stopPropagation();mshJump(-1);mshCtlShow();};
   btns.appendChild(qpv);
-  var qrw=el("button","cb ic f","\u21BA");
+  var qrw=el("button","cb ic f");qrw.appendChild(mshSvg(MK.rw));
   qrw.title="\u0661\u0660 \u062b\u0648\u0627\u0646";
   qrw.onclick=function(ev){if(ev)ev.stopPropagation();mshSeekBy(-10);mshCtlShow();};
   btns.appendChild(qrw);
-  var qff=el("button","cb ic f","\u21BB");
+  var qff=el("button","cb ic f");qff.appendChild(mshSvg(MK.ff));
   qff.title="\u0661\u0660 \u062b\u0648\u0627\u0646";
   qff.onclick=function(ev){if(ev)ev.stopPropagation();mshSeekBy(10);mshCtlShow();};
   btns.appendChild(qff);
-  var qnx=el("button","cb ic f","\u23ED");
+  var qnx=el("button","cb ic f");qnx.appendChild(mshSvg(MK.nextAyah));
   qnx.title="\u0627\u0644\u0622\u064a\u0629 \u0627\u0644\u062a\u0627\u0644\u064a\u0629";
   qnx.onclick=function(ev){if(ev)ev.stopPropagation();mshJump(1);mshCtlShow();};
   btns.appendChild(qnx);
