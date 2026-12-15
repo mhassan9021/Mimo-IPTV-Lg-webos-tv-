@@ -492,7 +492,24 @@ function openRecMenu(cb,perAyah){
   /* 0.9.178: on a phone the page is 1920 CSS px wide and the visible area is a
      fraction of it, so a sheet centred on the page can land off the glass. Pin
      it to what is actually on screen, and keep it there when the view turns. */
-  var f=box.querySelector(".f");if(f)f.focus({preventScroll:true});
+  /* 0.9.181: the row that is already chosen takes the focus, so the row under
+     the outline and the row with the fill are the same row. Before this the
+     focus sat on the first row, two rows looked chosen, and OK picked the first. */
+  var f=box.querySelector(".qrecrow.on")||box.querySelector(".f");if(f)f.focus({preventScroll:true});
+}
+/* 0.9.181: a page that fails to build used to leave an empty screen with no
+   way to tell what happened. The message, and the line it came from, go on the
+   screen so the next report carries the cause instead of a blank frame. */
+function quranErr(c,err){
+  try{
+    var b=el("div","qerr");
+    var m=(err&&(err.message||err.name))||String(err||"unknown error");
+    var st=String((err&&err.stack)||"").split("\n")[1]||"";
+    b.appendChild(el("b","",I18N.t("The page could not be drawn on this device.")));
+    b.appendChild(el("div","","\u2022 "+m));
+    if(st)b.appendChild(el("div","","\u2022 "+st.trim().slice(0,160)));
+    c.appendChild(b);
+  }catch(e){}
 }
 function quranPage(c){
   if(!MSH.open){mshChrome(0);mshStop();}
@@ -506,7 +523,7 @@ function quranPage(c){
      the rail stays only for the reciter list and the radio list */
   if(Q.sub!=="radio"&&Q.sub!=="reciters"){
     if(!Q.recA)Q.recA=savedRec();
-    if(MSH.open)renderMushaf(c);
+    if(MSH.open){try{renderMushaf(c);}catch(err){quranErr(c,err);}}
     else if(!Q.open)renderBook(c);
     else renderHome(c);
     if(!Q.loaded&&!Q.err&&!Q.busy)load(function(){if(A().st.tab==="quran")A().render();});
@@ -561,7 +578,13 @@ function quranBack(){
     if(MSH.zoom){MSH.zoom=0;MSH.pan=0;MSH.panx=0;A().render();return true;}
     MSH.open=0;mshStop();mshChrome(0);Q.open=1;A().render();return true;
   }
-  if(Q.open){Q.open=0;A().render();return true;}
+  /* 0.9.181: Back out of the surah grid goes to the page he was reading, not to
+     the cover. A reader who opens the grid to jump and changes his mind expects
+     to be back where he was. */
+  if(Q.open){
+    if(MSH.last){MSH.open=1;MSH.page=mshPage(MSH.last);MSH.pan=0;MSH.panx=0;Q.open=0;A().render();return true;}
+    Q.open=0;A().render();return true;
+  }
   if(Q.sub==="surahs"){backToReciters();return true;}
   if(Q.sub==="radio"||Q.sub==="reciters"){Q.sub="";A().render();return true;}
   return false;
@@ -1032,6 +1055,7 @@ function mshMark(wrap,page,s,a){
 function renderMushaf(pane){
   if(!MSH.page)MSH.page=mshSaved();
   MSH.page=mshPage(MSH.page);
+  MSH.last=MSH.page;
   if(!Q.recA)Q.recA=savedRec();
   /* a saved reciter with no per-ayah audio must not be shown as the one playing */
   if(Q.recA&&mshRecId(Q.recA.name)===0){Q.recA=null;MSH_TPL=MSH_TPL_DEFAULT;MSH_TPLFOR="";}

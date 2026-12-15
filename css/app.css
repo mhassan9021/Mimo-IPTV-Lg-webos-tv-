@@ -2313,7 +2313,7 @@ body.rtl .srailbar{right:auto;left:-4px}
 /* 0.9.148: the words panel can never run past the bottom of the page. It is
    capped to the room under the picture, and the season box inside it is capped
    at three whole rows by the page's own measurement. */
-.serleft .serpanel{max-height:calc(100% - var(--serposter,394px));overflow:hidden}
+.serleft .serpanel{max-height:calc(100% - 394px);overflow:hidden}
 .serleft:not(.wide) .serpanel{padding:12px 24px 2px}
 .serpage h1{margin:0 0 4px}
 .serpage .meta{margin-bottom:4px}
@@ -2404,7 +2404,7 @@ body.rtl .septick{right:auto;left:8px}
 .qsc:hover{background:#191d29;border-color:rgba(255,255,255,.12)}
 .qsc:focus{outline:4px solid #8d6bff;outline-offset:2px;background:#191d2b}
 .qsc .num{flex:0 0 auto;width:44px;height:44px;display:flex;align-items:center;justify-content:center;position:relative;font-size:17px;font-weight:700;color:#e8c872}
-.qsc .num:before{content:"";position:absolute;inset:0;border:1.6px solid rgba(232,200,114,.65);border-radius:8px;transform:rotate(45deg)}
+.qsc .num:before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border:1.6px solid rgba(232,200,114,.65);border-radius:8px;transform:rotate(45deg)}
 .qsc .t{flex:1;min-width:0;direction:rtl}
 .qsc .t b{display:block;font-family:"Mimo Arabic",serif;font-size:25px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qsc .t i{display:block;font-style:normal;font-size:14px;color:#8f96ac;direction:ltr;text-align:right;margin-top:2px}
@@ -2430,18 +2430,21 @@ body.rtl .septick{right:auto;left:8px}
    opens where the eyes are. Pinned to the page viewport it centred below the
    canvas on a phone, where the page is far taller than the app. */
 .qrecwrap{position:fixed;left:0;top:0;width:1920px;height:1080px;background:rgba(6,7,11,.82);z-index:60;display:flex;align-items:center;justify-content:center}
-.qrecbox{width:min(760px,92%);max-height:900px;overflow-y:auto;background:#141722;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:26px 26px 30px}
+.qrecbox{width:92%;max-width:760px;max-height:900px;overflow-y:auto;background:#141722;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:26px 26px 30px}
 .qrecbox h3{font-size:26px;margin-bottom:14px;color:#e9ecf5}
 .qrecrow{display:block;width:100%;text-align:right;font-size:20px;padding:14px 16px;margin:6px 0;border-radius:12px;background:#1b1f2c;border:1px solid rgba(255,255,255,.06);color:#e9ecf5;cursor:pointer}
-.qrecrow.on{border-color:rgba(141,107,255,.7);background:rgba(141,107,255,.18)}
-.qrecrow:focus{outline:4px solid #8d6bff;outline-offset:2px}
+.qrecrow.on{border-color:rgba(141,107,255,.85);background:rgba(141,107,255,.26);font-weight:700;box-shadow:inset -5px 0 0 0 #8d6bff}
+/* the chosen row is a fill and a bar, the focused row is an outline: two
+   different shapes, so a sheet can never show two rows that both look chosen */
+.qrecrow:focus{outline:3px solid #ffffff;outline-offset:2px}
+.qerr{margin:24px 56px;padding:20px 24px;border-radius:14px;background:#2a1620;border:1px solid rgba(255,120,120,.5);color:#ffd9d9;font-size:19px;line-height:1.5}
 
 /* 0.9.170: the mushaf page fills the screen. The app draws nothing around it:
    the image is the printed page, border, surah band and cartouche included. No
    panel, no card, no shadow. Whatever the page's shape leaves at the sides is
    plain black. */
-.mshwrap{position:fixed;inset:0;z-index:40;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center}
-.mshstage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.mshwrap{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.mshstage{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .mshcol{position:relative;display:flex;align-items:flex-start;justify-content:center;gap:0;height:100%;direction:ltr}
 .mshpage{height:100%;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 /* 0.9.177: the page fits inside the screen in BOTH directions. Fitted by height
@@ -2452,7 +2455,7 @@ body.rtl .septick{right:auto;left:8px}
 .mshim{max-height:100%;max-width:100%;width:auto;height:auto;display:block;background:#fff}
 /* the mark fills the printed rosette from the inside only, so the digits stay
    readable: a warm gold multiplied over the green keeps the number black. */
-.mshband{position:absolute;inset:0;pointer-events:none;z-index:2}
+.mshband{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:2}
 .mshband i{position:absolute;display:block;border-radius:9px;background:rgba(255,196,0,.23);border:2px solid rgba(255,140,0,.41);box-sizing:border-box}
 .mshmark{position:absolute;border-radius:50%;background:#d4af37;mix-blend-mode:multiply;opacity:.8;pointer-events:none}
 /* 0.9.176: zoom that fills the screen and a pan that moves the page in both
@@ -2484,8 +2487,10 @@ body.rtl .septick{right:auto;left:8px}
 .mshctl.on{opacity:1;pointer-events:auto}
 .mshcred{font-size:13px;color:#7d8496;white-space:nowrap}
 /* the Quran section's own back button: above the mushaf overlay, out of the way */
-.qback{position:fixed;top:16px;right:18px;z-index:46;font-size:17px;padding:8px 16px;border-radius:10px;border:0;background:rgba(24,27,38,.88);color:#dfe4ef;cursor:pointer}
+.qback{position:fixed;top:16px;left:18px;right:auto;z-index:46;font-size:17px;padding:8px 16px;border-radius:10px;border:0;background:rgba(24,27,38,.88);color:#dfe4ef;cursor:pointer}
 .qback:focus{outline:none;box-shadow:0 0 0 3px #8d6bff}
+/* 0.9.181: the chip keeps the left corner in both directions, so it can never
+   land on the clock and the date in the right corner of the top bar. */
 body.rtl .qback{right:auto;left:18px}
 body.msh-on .qback{display:none}
 .mshhint{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);z-index:4;font-size:16px;color:#c9cfdc;background:rgba(0,0,0,.62);padding:6px 16px;border-radius:9px;pointer-events:none;opacity:0;transition:opacity .3s ease}
@@ -2498,3 +2503,25 @@ body.msh-on #top,body.msh-on #credit,body.msh-on #status,body.msh-on #navback{di
 .msherrh{font-size:26px;color:#e8c872}
 .msherrp{font-size:17px;line-height:1.5;max-width:560px}
 .qaud{font-size:13px;color:#8f96ac;align-self:center;white-space:nowrap}
+
+/* 0.9.179: webOS TV 3.x is Chromium 38, which has no gap in flex and no grid at
+   all. Nothing above changes; these rules apply only where the browser says it
+   has no gap, so every set that has them renders exactly as it did. */
+@supports not (gap:1px){
+  .msbar>*{margin:0 5px}
+  .qhead2>*{margin:0 10px}
+  .qctrls>*{margin:0 6px}
+  .qcont>*{margin:0 8px}
+  .qsc>*{margin:0 6px}
+  .mshctl>*{margin:0 4px}
+  .qmobile .qctrls>*{margin:0 4px 8px 4px}
+  .msherr>*+*{margin-top:12px}
+  .qbookwrap>*+*{margin-top:14px}
+  .qgrid2{display:flex;flex-wrap:wrap;align-content:flex-start}
+  .qgrid2>*{box-sizing:border-box;width:19%;margin:0 .5% 14px .5%}
+  .pinpad{display:flex;flex-wrap:wrap}
+  .pinpad>*{box-sizing:border-box;width:31.5%;margin:0 .75% 14px .75%}
+  .qhead-g{display:flex;align-items:center;justify-content:space-between}
+  .qhead-g>*:first-child{flex:1}
+  .qhead-g>*:last-child{flex:1;text-align:right}
+}

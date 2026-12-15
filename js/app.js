@@ -1,3 +1,51 @@
+/* 0.9.179: webOS TV 3.x ships Chromium 38 (LG's own engine table). Three things
+   the app uses do not exist there, and each one stops it dead rather than
+   degrading: fetch is the whole network, and closest and NodeList.forEach are
+   used all over the lists and rows. They are added once here, and every
+   browser that already has them is left untouched. */
+(function(){
+  if(!window.fetch){
+    var dec=function(buf){
+      if(window.TextDecoder){try{return new TextDecoder("utf-8").decode(new Uint8Array(buf));}catch(e){}}
+      var b=new Uint8Array(buf),o="";for(var i=0;i<b.length;i++)o+=String.fromCharCode(b[i]);return o;
+    };
+    window.fetch=function(url,opt){
+      opt=opt||{};
+      return new Promise(function(res,rej){
+        var x=new XMLHttpRequest();
+        try{x.open(opt.method||"GET",String(url),true);x.responseType="arraybuffer";}catch(e){rej(e);return;}
+        if(opt.headers){for(var k in opt.headers){if(Object.prototype.hasOwnProperty.call(opt.headers,k)){try{x.setRequestHeader(k,opt.headers[k]);}catch(e){}}}}
+        if(opt.signal&&opt.signal.addEventListener){opt.signal.addEventListener("abort",function(){try{x.abort();}catch(e){}});}
+        x.onload=function(){
+          var st=x.status||0,buf=x.response||new ArrayBuffer(0);
+          res({ok:st>=200&&st<300,status:st,statusText:x.statusText||"",
+            headers:{get:function(n){try{return x.getResponseHeader(n);}catch(e){return null;}}},
+            text:function(){return Promise.resolve(dec(buf));},
+            json:function(){return Promise.resolve(dec(buf)).then(function(t){return JSON.parse(t);});},
+            arrayBuffer:function(){return Promise.resolve(buf);},
+            blob:function(){return Promise.resolve(new Blob([buf]));}});
+        };
+        x.onerror=function(){rej(new TypeError("Network request failed"));};
+        x.ontimeout=function(){rej(new TypeError("Network request timed out"));};
+        try{x.send(opt.body===undefined?null:opt.body);}catch(e){rej(e);}
+      });
+    };
+  }
+  if(window.Element&&!Element.prototype.closest){
+    Element.prototype.closest=function(sel){
+      var n=this;
+      while(n&&n.nodeType===1){
+        if(n.matches){if(n.matches(sel))return n;}
+        else if(n.msMatchesSelector&&n.msMatchesSelector(sel))return n;
+        n=n.parentNode;
+      }
+      return null;
+    };
+  }
+  if(window.NodeList&&!NodeList.prototype.forEach){
+    NodeList.prototype.forEach=function(fn,ctx){for(var i=0;i<this.length;i++)fn.call(ctx,this[i],i,this);};
+  }
+})();
 (function(){
 var $=function(id){return document.getElementById(id);};
 var K=Nav.KEY, ROW_MAX=24, ROW_CHUNK=6;
