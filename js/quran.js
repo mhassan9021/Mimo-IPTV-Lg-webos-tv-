@@ -396,6 +396,10 @@ function renderHome(pane){
       var hit=!q||m.ar.indexOf(q)>=0||m.en.toLowerCase().indexOf(q)>=0||String(m.n)===q;
       c.style.display=hit?"":"none";});
   };
+  /* 0.9.196: the list always opens on the first surah. A set that keeps a scroll
+     offset on its own (RTL scrollers are not all alike) cannot land him in the
+     middle of a row. */
+  try{g.scrollTop=0;g.scrollLeft=0;}catch(e){}
   if(!A().st.noFocus)cards[0].focus({preventScroll:true});
 }
 function openSurah(n){
@@ -424,6 +428,7 @@ function renderBook(c){
 }
 function savedRec(){
   try{var id=localStorage.getItem("mimo_quran_rec");if(!id)return null;
+    var m=findMushafRec(String(id));if(m)return m;
     var rs=Q.reciters||[];for(var i=0;i<rs.length;i++)if(String(rs[i].id)===String(id))return rs[i];}catch(e){}
   return null;
 }
@@ -505,7 +510,7 @@ function openRecMenu(cb,perAyah){
      are offered, so the name on screen always matches the voice. The others are
      left out rather than silently played as Alafasy. */
   if(perAyah)box.appendChild(el("p","qrecnote",I18N.t("Only reciters with per-ayah audio are listed here.")));
-  (Q.reciters||[]).filter(function(r){return !perAyah||mshRecId(r&&r.name)>0;}).forEach(function(r){
+  (perAyah?mushafReciters():(Q.reciters||[])).forEach(function(r){
     var cur=perAyah?Q.recA:Q.rec;
     var b=el("button","qrecrow f"+(cur&&cur.id===r.id?" on":""),r.name||"");
     /* a remote or a keyboard moves the focus, not the scroll: keep the row he
@@ -556,12 +561,10 @@ function quranErr(c,err){
 }
 function quranPage(c){
   if(!MSH.open){mshChrome(0);mshStop();}
-  /* the button and the remote key call the same function */
-  (function(){
-    var b=el("button","qback f","\u2190 \u0631\u062c\u0648\u0639");
-    b.onclick=function(ev){if(ev)ev.stopPropagation();if(!quranBack()){A().st.tab="home";A().st.view="rows";A().render();}};
-    c.appendChild(b);
-  })();
+  /* 0.9.196: no back control on the Quran screens. He asked for a back only to
+     leave the page he is reading, and that one lives in the mushaf's own player
+     row. On the lists the tab bar is the way out, so the corner belongs to the
+     logo again instead of a pill drawn over it. */
   /* 0.9.168: the surah page and the reading page fill the screen on their own;
      the rail stays only for the reciter list and the radio list */
   if(Q.sub!=="radio"&&Q.sub!=="reciters"){
@@ -619,15 +622,14 @@ function quranBack(){
   }
   if(MSH.open){
     if(MSH.zoom){MSH.zoom=0;MSH.pan=0;MSH.panx=0;A().render();return true;}
-    MSH.open=0;mshStop();mshChrome(0);Q.open=1;A().render();return true;
+    return mshafExit();
   }
   /* 0.9.181: Back out of the surah grid goes to the page he was reading, not to
      the cover. A reader who opens the grid to jump and changes his mind expects
      to be back where he was. */
-  if(Q.open){
-    if(MSH.last){MSH.open=1;MSH.page=mshPage(MSH.last);MSH.pan=0;MSH.panx=0;Q.open=0;A().render();return true;}
-    Q.open=0;A().render();return true;
-  }
+  /* 0.9.196: from the surah list, Back is the cover. It used to jump back into
+     the page he was reading, which made the list a dead end of its own. */
+  if(Q.open){Q.open=0;A().render();return true;}
   if(Q.sub==="surahs"){backToReciters();return true;}
   if(Q.sub==="radio"||Q.sub==="reciters"){Q.sub="";A().render();return true;}
   return false;
@@ -641,18 +643,21 @@ document.addEventListener("keydown",function(e){
   if(!isBackKey(e))return;
   if(quranBack()){e.stopPropagation();e.preventDefault();}
 },true);
-window.Quran={page:quranPage,load:load,openMushaf:mshOpen,setSpread:function(v){MSH.spread=v?1:0;MSH.pan=0;MSH.panx=0;A().render();},play:function(s,a){mshPlayAt(s,a);},stop:function(){mshStop();mshLabelRefresh();},state:function(){return {page:MSH.page,spread:MSH.spread,zoom:MSH.zoom,playing:MSH.playing,open:MSH.open};}};
+window.Quran={page:quranPage,load:load,openMushaf:mshOpen,mshafOpen:function(){return !!MSH.open;},mshafExit:mshafExit,canBack:quranCanBack,back:quranBack,setSpread:function(v){MSH.spread=v?1:0;MSH.pan=0;MSH.panx=0;A().render();},play:function(s,a){mshPlayAt(s,a);},stop:function(){mshStop();mshLabelRefresh();},state:function(){return {page:MSH.page,spread:MSH.spread,zoom:MSH.zoom,playing:MSH.playing,open:MSH.open};}};
 /* 0.9.170: the mushaf view. The printed pages ship with the app as images, so
    nothing here draws a page: the app puts the printed page on the screen and
    gets out of the way. One page fills the height by default, the spread is a
    toggle, and OK zooms to the full width for a closer look. Everything of ours
    (bar, chips, footer) is hidden while the mushaf is open, and the controls
    only appear on a key press, then fade. */
-var MSH={open:0,page:0,spread:0,zoom:0,pan:0,t:0,playing:0,audio:null,el:null,blob:null,adv:0,cur:null};
+var MSH={open:0,page:0,spread:0,zoom:0,pan:0,t:0,playing:0,audio:null,el:null,blob:null,adv:0,cur:null,notice:"",prev:0};
 /* 0.9.181: the page is built from the print itself. The renderer loads with the
    section; if it is not there yet the printed page image is still shown. */
 (function(){try{var s=document.createElement("script");s.src="js/quran-print.js";document.head.appendChild(s);}catch(e){}})();
 function mshOpen(p,s,a){
+  /* 0.9.196: what Back must put back: the surah list if it was on screen,
+     the cover if he came straight in (Continue reading, a deep call). */
+  MSH.prev=Q.open?1:0;
   MSH.open=1;MSH.page=mshPage(p||mshSaved());MSH.pan=0;MSH.panx=0;Q.open=0;
   /* 0.9.190: a surah that starts partway down a page starts there, not at the
      page's first ayah, which belongs to the surah before it. */
@@ -673,6 +678,24 @@ function mshOpen(p,s,a){
 }
 function mshIsPrint(iw){try{return !!(window.QPrint&&iw&&iw.querySelector&&iw.querySelector(".mshpg"));}catch(e){return false;}}
 function mshChrome(on){try{document.body.classList[on?"add":"remove"]("msh-on");}catch(e){}}
+/* 0.9.196: the one way out of the reading page. Every route in lands here - a
+   surah card, Continue reading, a page jump, the reciter sheet, the player -
+   and it always puts him on the Quran cover, not on the list he came through. */
+function mshafExit(){
+  if(!MSH.open)return false;
+  var wasList=!!MSH.prev;
+  MSH.open=0;MSH.zoom=0;MSH.pan=0;MSH.panx=0;MSH.notice="";
+  mshStop();mshChrome(0);Q.open=wasList?1:0;
+  A().render();
+  return true;
+}
+/* 0.9.196: the three steps are the cover, the surah list and the page. Back
+   walks them down in that order from whatever route he came in by. */
+function quranCanBack(){
+  if(!A().st||A().st.tab!=="quran")return false;
+  if(document.querySelector(".qrecwrap"))return true;
+  return !!(MSH.open||Q.open);
+}
 function mshSaved(){
   try{var v=+localStorage.getItem("mimo_mushaf_page");return (v>=1&&v<=604)?v:1;}catch(e){return 1;}
 }
@@ -1013,6 +1036,84 @@ var RECPAIRS=[
   {all:["\u0627\u0644\u0634\u0627\u0637\u0631\u064A"],id:4},
   {all:["\u0627\u0644\u0633\u062F\u064A\u0633"],id:3}
 ];
+/* 0.9.196: everyayah.com as a second per-ayah source. Quran Foundation carries
+   ten reciters; everyayah carries far more, at one fixed path per folder:
+   https://everyayah.com/data/<folder>/<surah 3><ayah 3>.mp3. These are the
+   reciters that exist there, one row per recording, with the styles that a
+   reciter actually has as their own rows. qf is the Quran Foundation id when
+   one exists, so that source is tried first and gives the exact path it knows.
+   Nothing here is a guess about a voice: every folder was matched to a reciter
+   by name, and a row that stops answering says so instead of playing someone
+   else. */
+var EARECS=[
+  {ea:"Abdul_Basit_Murattal_192kbps",n:"عبد الباسط عبد الصمد — مرتل",s:"مرتل",qf:2},
+  {ea:"Abdul_Basit_Mujawwad_128kbps",n:"عبد الباسط عبد الصمد — مجوّد",s:"مجوّد",qf:2},
+  {ea:"Abdullaah_3awwaad_Al-Juhaynee_128kbps",n:"عبد الله عواد الجهني",s:"",qf:0},
+  {ea:"Abdullah_Basfar_192kbps",n:"عبد الله بصفر",s:"",qf:0},
+  {ea:"Abdullah_Matroud_128kbps",n:"عبد الله المطرود",s:"",qf:0},
+  {ea:"Abdurrahmaan_As-Sudais_192kbps",n:"عبد الرحمن السديس",s:"",qf:3},
+  {ea:"Abu_Bakr_Ash-Shaatree_128kbps",n:"أبو بكر الشاطري",s:"",qf:4},
+  {ea:"Ahmed_Neana_128kbps",n:"أحمد نعينع",s:"",qf:0},
+  {ea:"Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net",n:"أحمد بن علي العجمي",s:"",qf:0},
+  {ea:"Akram_AlAlaqimy_128kbps",n:"أكرم العلاقمي",s:"",qf:0},
+  {ea:"Alafasy_128kbps",n:"مشاري العفاسي",s:"",qf:7},
+  {ea:"Ali_Hajjaj_AlSuesy_128kbps",n:"علي حجاج السويسي",s:"",qf:0},
+  {ea:"Ali_Jaber_64kbps",n:"علي جابر",s:"",qf:0},
+  {ea:"Ayman_Sowaid_64kbps",n:"أيمن سويد",s:"",qf:0},
+  {ea:"Fares_Abbad_64kbps",n:"فارس عباد",s:"",qf:0},
+  {ea:"Ghamadi_40kbps",n:"سعد الغامدي",s:"",qf:0},
+  {ea:"Hani_Rifai_192kbps",n:"هاني الرفاعي",s:"",qf:5},
+  {ea:"Hudhaify_128kbps",n:"علي الحذيفي",s:"",qf:0},
+  {ea:"Husary_128kbps",n:"محمود خليل الحصري — مرتل",s:"مرتل",qf:6},
+  {ea:"Husary_Mujawwad_64kbps",n:"محمود خليل الحصري — مجوّد",s:"مجوّد",qf:6},
+  {ea:"Husary_Muallim_128kbps",n:"محمود خليل الحصري — معلّم",s:"معلّم",qf:6},
+  {ea:"Ibrahim_Akhdar_32kbps",n:"إبراهيم الأخضر",s:"",qf:0},
+  {ea:"Karim_Mansoori_40kbps",n:"كريم منصوري",s:"",qf:0},
+  {ea:"Khaalid_Abdullaah_al-Qahtaanee_192kbps",n:"خالد القحطاني",s:"",qf:0},
+  {ea:"Maher_AlMuaiqly_64kbps",n:"ماهر المعيقلي",s:"",qf:0},
+  {ea:"Minshawy_Murattal_128kbps",n:"محمد صديق المنشاوي — مرتل",s:"مرتل",qf:9},
+  {ea:"Minshawy_Mujawwad_192kbps",n:"محمد صديق المنشاوي — مجوّد",s:"مجوّد",qf:9},
+  {ea:"Minshawy_Teacher_128kbps",n:"محمد صديق المنشاوي — معلّم",s:"معلّم",qf:9},
+  {ea:"Mohammad_al_Tablaway_128kbps",n:"محمد الطبلاوي",s:"",qf:11},
+  {ea:"Muhammad_AbdulKareem_128kbps",n:"محمد عبد الكريم",s:"",qf:0},
+  {ea:"Muhammad_Ayyoub_128kbps",n:"محمد أيوب",s:"",qf:0},
+  {ea:"Muhammad_Jibreel_128kbps",n:"محمد جبريل",s:"",qf:0},
+  {ea:"Muhsin_Al_Qasim_192kbps",n:"محسن القاسم",s:"",qf:0},
+  {ea:"Mustafa_Ismail_48kbps",n:"مصطفى إسماعيل",s:"",qf:0},
+  {ea:"Nabil_Rifa3i_48kbps",n:"نبيل الرفاعي",s:"",qf:0},
+  {ea:"Nasser_Alqatami_128kbps",n:"ناصر القطامي",s:"",qf:0},
+  {ea:"Parhizgar_48kbps",n:"پرهیزگار",s:"",qf:0},
+  {ea:"Sahl_Yassin_128kbps",n:"سهل ياسين",s:"",qf:0},
+  {ea:"Salaah_AbdulRahman_Bukhatir_128kbps",n:"صلاح بوخاطر",s:"",qf:0},
+  {ea:"Salah_Al_Budair_128kbps",n:"صلاح البدير",s:"",qf:0},
+  {ea:"Saood_ash-Shuraym_128kbps",n:"سعود الشريم",s:"",qf:10},
+  {ea:"Yaser_Salamah_128kbps",n:"ياسر سلامة",s:"",qf:0},
+  {ea:"Yasser_Ad-Dussary_128kbps",n:"ياسر الدوسري",s:"",qf:97},
+  {ea:"aziz_alili_128kbps",n:"عزيز العليلي",s:"",qf:0},
+  {ea:"khalefa_al_tunaiji_64kbps",n:"خليفة الطنيجي",s:"",qf:161},
+  {ea:"mahmoud_ali_al_banna_32kbps",n:"محمود علي البنا",s:"",qf:0}
+];
+function mushafReciters(){
+  var out=[],i,x;
+  for(i=0;i<EARECS.length;i++){
+    x=EARECS[i];
+    out.push({id:"ea:"+x.ea,name:x.n,ea:x.ea,qf:x.qf,style:x.s,kind:"ea"});
+  }
+  return out;
+}
+function findMushafRec(id){
+  var l=mushafReciters(),i;
+  for(i=0;i<l.length;i++)if(l[i].id===id)return l[i];
+  return null;
+}
+/* which per-ayah source a reciter has, in the order they are tried */
+function recSource(r){
+  if(!r)return null;
+  if(r.ea)return {ea:r.ea,qf:r.qf||0};
+  var id=mshRecId(r.name);
+  if(id)return {qf:id};
+  return null;
+}
 function mshNorm(s){return String(s||"").replace(/[\u064B-\u0652\u0670\u0640]/g,"").replace(/[\u0623\u0625\u0622]/g,"\u0627").replace(/\u0649/g,"\u064A").replace(/\u0629/g,"\u0647").replace(/[^\u0621-\u064A0-9a-zA-Z]/g,"");}
 /* 0.9.177: match whole words, not substrings. Substring matching turned
    "خالد الشريمي" into "سعود الشريم" and played the wrong reader. */
@@ -1033,18 +1134,30 @@ function mshTplFromUrl(u){
   if(u.indexOf("//")===0)u="https:"+u;else if(!/^https?:/i.test(u))u="https://verses.quran.com/"+u.replace(/^\/+/,"");
   return u.replace(/\d{6}\.mp3(\?.*)?$/i,"%s.mp3");
 }
+/* 0.9.196: the order is Quran Foundation id, then everyayah folder, then
+   nothing at all. Nothing is ever played as another reciter: an empty template
+   means the player says it cannot follow the page for this voice. */
 function mshTplFor(r,cb){
   var key=String((r&&r.id!=null)?("i"+r.id):("n"+mshNorm(r&&r.name)));
-  if(MSH_TPLFOR===key&&MSH_TPL){cb(MSH_TPL);return;}
+  if(MSH_TPLFOR===key){cb(MSH_TPL);return;}
   var c=mshTplCache();
-  if(c.hasOwnProperty(key)){MSH_TPL=c[key]||MSH_TPL_DEFAULT;MSH_TPLFOR=key;cb(c[key]);return;}
-  var id=mshRecId(r&&r.name);
-  if(!id){MSH_TPL=MSH_TPL_DEFAULT;MSH_TPLFOR=key;cb("");return;}
-  fetch("https://api.quran.com/api/v4/recitations/"+id+"/by_ayah/1:1").then(function(x){return x.json();}).then(function(j){
+  if(c.hasOwnProperty(key)){MSH_TPL=c[key]||"";MSH_TPLFOR=key;cb(MSH_TPL);return;}
+  var src=recSource(r);
+  if(!src){MSH_TPL="";MSH_TPLFOR=key;cb("");return;}
+  var eaTpl=src.ea?("https://everyayah.com/data/"+src.ea+"/%s.mp3"):"";
+  if(!src.qf){
+    if(!eaTpl){MSH_TPL="";MSH_TPLFOR=key;cb("");return;}
+    mshTplSave(key,eaTpl);MSH_TPL=eaTpl;MSH_TPLFOR=key;cb(eaTpl);return;
+  }
+  fetch("https://api.quran.com/api/v4/recitations/"+src.qf+"/by_ayah/1:1").then(function(x){return x.json();}).then(function(j){
     var u=(j&&j.audio_files&&j.audio_files[0]&&j.audio_files[0].url)||"",t=mshTplFromUrl(u);
-    if(!t){MSH_TPL=MSH_TPL_DEFAULT;MSH_TPLFOR=key;cb("");return;}
+    if(!t)t=eaTpl;
+    if(!t){MSH_TPL="";MSH_TPLFOR=key;cb("");return;}
     mshTplSave(key,t);MSH_TPL=t;MSH_TPLFOR=key;cb(t);
-  }).catch(function(){MSH_TPL=MSH_TPL_DEFAULT;MSH_TPLFOR=key;cb("");});
+  }).catch(function(){
+    if(eaTpl){mshTplSave(key,eaTpl);MSH_TPL=eaTpl;MSH_TPLFOR=key;cb(eaTpl);return;}
+    MSH_TPL="";MSH_TPLFOR=key;cb("");
+  });
 }
 /* Picking a reciter in the mushaf viewer switches the ayah already playing, not
    only the next one. */
@@ -1066,7 +1179,12 @@ function mshAyahs(n){
   return out;
 }
 function mshPad3(v){v=String(v);while(v.length<3)v="0"+v;return v;}
-function mshUrl(s,a){return (MSH_TPL||MSH_TPL_DEFAULT).replace("%s",mshPad3(s)+mshPad3(a));}
+function mshUrl(s,a){
+  /* an empty template means this reciter has no per-ayah audio at all: no url,
+     so the player says so rather than playing a different voice */
+  if(!MSH_TPL)return "";
+  return MSH_TPL.replace("%s",mshPad3(s)+mshPad3(a));
+}
 function mshSay(t){
   var lab=document.querySelector(".mshlab");
   if(lab)lab.textContent=t;
@@ -1077,7 +1195,7 @@ function mshAyahSaved(){
 }
 function mshAyahSave(s,a){try{localStorage.setItem("mimo_quran_ayah",s+":"+a);}catch(e){}}
 function mshPlayFail(msg){
-  MSH.playing=0;MSH.paused=0;
+  MSH.playing=0;MSH.paused=0;MSH.notice=msg||"";
   if(MSH.audio){try{MSH.audio.onended=null;MSH.audio.pause();}catch(e){}MSH.audio=null;}
   mshSay(msg);mshPlayLabel();mshProg();
 }
@@ -1132,7 +1250,7 @@ function mshProg(){
 function mshStop(){
   if(window.QPrint)try{QPrint.mark(document.body,null);}catch(e){}
   if(MSH.audio){try{MSH.audio.onended=null;MSH.audio.ontimeupdate=null;MSH.audio.onerror=null;MSH.audio.pause();MSH.audio.removeAttribute("src");MSH.audio.load();}catch(e){}MSH.audio=null;}
-  MSH.playing=0;MSH.adv=0;
+  MSH.playing=0;MSH.adv=0;MSH.notice="";
   mshBlobPrune();
   var m=document.querySelector(".mshmark");
   if(m&&m.parentNode)m.parentNode.removeChild(m);
@@ -1241,6 +1359,13 @@ function mshPlayAt(s,a,cont){
      set that cannot reach the reciter looked as if the highlight was broken. */
   au.onerror=function(){mshPlayFail("\u062a\u0639\u0630\u0651\u0631 \u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u062a\u0644\u0627\u0648\u0629 (media "+((au.error&&au.error.code)||"?")+")");};
   var src=mshSrc(s,a);
+  if(!src){
+    mshPlayFail(I18N.t("This reciter has no per-ayah audio, so the page cannot follow the voice."));
+    if(MSH.cur){var iw0=document.querySelector(".mshimgwrap");if(iw0){try{if(mshIsPrint(iw0)){QPrint.mark(iw0,MSH.cur[0]+":"+MSH.cur[1]);}else{mshMark(iw0,MSH.page,MSH.cur[0],MSH.cur[1]);}}catch(e){}}}
+    mshLabelRefresh();
+    return;
+  }
+  MSH.notice="";
   try{au.src=src;au.load();}catch(e){}
   if(MSH.cur){
     var iw=document.querySelector(".mshimgwrap");
@@ -1259,6 +1384,9 @@ function mshSuraName(n){
   return "";
 }
 function mshLabelRefresh(){
+  /* 0.9.196: a reason shown to him (no per-ayah audio, a failed stream) stays on
+     the bar instead of being wiped by the page label in the same frame */
+  if(MSH.notice){mshSay(MSH.notice);return;}
   var t=mshLabel(MSH.page);
   if(MSH.playing&&MSH.cur){
     var nm=mshSuraName(MSH.cur[0]);
@@ -1513,7 +1641,9 @@ function renderMushaf(pane){
   MSH.last=MSH.page;
   if(!Q.recA)Q.recA=savedRec();
   /* a saved reciter with no per-ayah audio must not be shown as the one playing */
-  if(Q.recA&&mshRecId(Q.recA.name)===0){Q.recA=null;MSH_TPL=MSH_TPL_DEFAULT;MSH_TPLFOR="";}
+  /* 0.9.196: a reciter with no per-ayah audio is never swapped for Alafasy. It
+     stays chosen and the player says it cannot follow the page. */
+  if(Q.recA&&!recSource(Q.recA)){MSH_TPL="";MSH_TPLFOR=String((Q.recA.id!=null)?("i"+Q.recA.id):("n"+mshNorm(Q.recA.name)));}
   if(Q.recA)mshTplFor(Q.recA,function(){});
   mshChrome(1);
   var w=el("div","mshwrap"+(MSH.spread?" sp":"")+(MSH.zoom?" z"+MSH.zoom:""));
@@ -1550,9 +1680,8 @@ function renderMushaf(pane){
   var grad=el("div","mshcgrad");
   w.appendChild(grad);
   var top=el("div","mshctop");
-  var bb=el("button","cb ic f");bb.appendChild(mshSvg(MK.back));
-  bb.onclick=function(ev){if(ev)ev.stopPropagation();quranBack();};
-  top.appendChild(bb);
+  /* 0.9.196: no back chip in this row. The way out of the page is the app's own
+     back in the top bar, so nothing of ours is drawn over the printed page. */
   var chips=el("div","mshchips");
   var sb=el("button","cb ic f");sb.appendChild(mshSvg(MSH.spread?MK.page:MK.book));
   sb.title=MSH.spread?"\u0635\u0641\u062d\u0629 \u0648\u0627\u062d\u062f\u0629":"\u0635\u0641\u062d\u062a\u0627\u0646";

@@ -2644,7 +2644,14 @@ function updBack(){
   /* 0.9.101: the same Back in the same place on every page that was drilled into,
      including the Movies and Series sections themselves. Hidden only on Home. */
   var show=(st.view==="grid")||(st.tab&&st.tab!=="home");
+  /* 0.9.196: on the Quran tab the only screen with a back is the reading page,
+     and it is this control, in the top bar. The cover and the surah list are
+     left through the tab bar, so nothing sits over the logo there. */
+  /* 0.9.196: on the Quran tab Back exists exactly while the chain has a step to
+     go back to: the surah list or the page. The cover is left through the tabs. */
+  if(st.tab==="quran"){try{show=!!(window.Quran&&window.Quran.canBack&&window.Quran.canBack());}catch(e){show=false;}}
   n.classList.toggle("hidden",!show);
+  try{document.body.classList.toggle("qnav",st.tab==="quran"&&!!show);}catch(e){}
 }
 /* 0.9.120: Matches, Quran and Prayer are no longer parsed at launch. A tab
    loads its own script the first time it is opened and draws itself when the
@@ -6951,6 +6958,10 @@ function backNav(){
      Home. Whatever brings Back here with a stream running now closes the player
      first, which puts back the page he started the episode from. */
   if(!$("player").classList.contains("hidden")){closePlayer();return true;}
+  /* 0.9.196: inside the Quran tab this control walks the Quran chain (page, then
+     list, then cover) before anything else. Without it the app history walked
+     him out to another screen entirely, which is the fault he reported. */
+  if(st.tab==="quran"&&window.Quran&&window.Quran.back&&window.Quran.back())return true;
   var od=document.querySelector(".dd .ddl");if(od&&od.parentNode&&od.parentNode._open){var bb0=od.parentNode.querySelector(".ddb");od.parentNode._open();if(bb0)bb0.focus({preventScroll:true});return true;}
   if(!$("dialog").classList.contains("hidden")){closeDialog();return true;}
   if(document.getElementById("multi")){closeMulti();return true;}

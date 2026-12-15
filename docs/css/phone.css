@@ -114,10 +114,20 @@ html.phone #clock,html.phone #clock *{font-size:10px!important;line-height:1.25!
 html.phone #clock{max-width:112px;top:8px}
 html.phone .row h2,html.phone .row2 h2,html.phone .row .rt,html.phone .strip h2{font-size:15px!important;line-height:1.3!important;margin:8px 0 6px!important;padding:0 14px!important;white-space:normal}
 html.phone .strip .arrow,html.phone .strip .sarrow,html.phone .strip .navarrow{display:none!important}
-/* the mushaf owns the screen: no bar over the page */
-html.phone body.msh-on #top,html.phone body.msh-on #status{display:none}
-html.phone body.msh-on #main{top:0}
+/* 0.9.196: the reading page on a phone keeps one slim row above the page, and
+   that row carries the only back. It is in the bar, never on the page. */
+html.phone body.msh-on #status{display:none}
+html.phone body.msh-on #top{display:block;height:44px;z-index:70}
+html.phone body.msh-on #blogo,html.phone body.msh-on #brand,html.phone body.msh-on #who,
+html.phone body.msh-on #tabs,html.phone body.msh-on #clock,html.phone body.msh-on #navfs{display:none!important}
+/* the Quran chain's back on a phone: same corner, in the bar, never on the page */
+html.phone body.qnav #navback:not(.hidden){display:inline-flex;left:8px;right:auto;top:6px;width:auto;height:auto;min-height:34px;padding:6px 12px;font-size:13px;border-radius:17px;gap:8px}
+html.phone body.qnav #navback #navbacklab{display:inline;font-size:13px}
+html.phone body.qnav #blogo,html.phone body.qnav #brand{display:none}
+html.phone body.msh-on #main{top:44px}
 html.phone .mshwrap{top:0!important;bottom:0!important}
+html.phone body.msh-on .mshwrap{top:44px!important;bottom:0!important}
+html.phone body.msh-on .mshctop{left:8px;right:8px;top:6px}
 
 /* the mushaf and the sheets sit above the bar on a phone */
 html.phone .mshwrap{z-index:60}
@@ -136,7 +146,6 @@ html.phone .qfindrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;just
 html.phone .qfindrow .qrec{order:1;flex:0 1 auto;max-width:46%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html.phone .qfindrow .qsearch{order:3;flex:1 1 100%;width:100%;min-width:0;height:44px;font-size:15px}
 html.phone .qfindrow .qrec+.qrec{order:2}
-html.phone .qback{position:static;margin:0 0 8px;min-height:40px;font-size:13px}
 html.phone #navback{display:none}
 html.phone .qeye{margin:8px 0 2px}
 html.phone .qtitle{font-size:24px}
@@ -164,8 +173,6 @@ html.phone .sedge,html.phone .row>.sedge,html.phone .row .sedge{display:none!imp
    sits right above the title. */
 html.phone .qwrap{position:relative!important;top:auto!important;bottom:auto!important;
   left:auto!important;right:auto!important;padding:0 10px 70px}
-html.phone .qback{position:static;display:inline-flex;align-items:center;gap:6px;
-  margin:0 0 4px 10px;min-height:34px;padding:6px 12px;font-size:13px;line-height:1.2;border-radius:17px}
 /* a tighter header on the two screens he uses on a phone: the title comes down,
    and the search and the reciter share one row instead of two */
 html.phone .qhead-g .qtitle{font-size:22px;line-height:1.35;margin:0 0 2px}

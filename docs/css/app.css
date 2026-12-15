@@ -2582,12 +2582,24 @@ body.rtl .septick{right:auto;left:8px}
    sits inside the safe area on both screens */
 .mshcbot .cb.ic,.mshctop .cb.ic{display:flex;align-items:center;justify-content:center;line-height:0}
 .mshcbot .cb.ic svg,.mshctop .cb.ic svg{display:block;margin:0 auto}
-.qback{position:fixed;top:26px;left:26px;right:auto;z-index:46;display:flex;align-items:center;gap:8px;font-size:17px;padding:10px 18px;border-radius:40px;border:0;background:rgba(24,27,38,.90);color:#dfe4ef;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}
-.qback:focus{outline:none;box-shadow:0 0 0 4px #8d6bff}
-body.rtl .qback{left:auto;right:26px}
-/* 0.9.190: the mushaf has its own back in the player row, so the page's back
-   steps aside instead of stacking on top of it */
-body.msh-on .qback{display:none}
+/* 0.9.196: the Quran screens carry no back pill. It used to sit in the top-left
+   corner over the logo, and the tab bar already leaves every one of those
+   screens; the reading page keeps its own back in the mushaf player row. */
+/* 0.9.196: the Quran chain is the cover, the surah list and the page, and one
+   back control walks it down. It sits in the top bar, in the corner the logo
+   holds on every other screen, and the logo steps aside while it is there. On
+   the reading page it stays in the bar: nothing is drawn over the printed page
+   except the ayah mark. */
+body.qnav #navback{left:26px;right:auto;top:26px;width:auto;height:auto;min-height:56px;padding:0 22px 0 14px;border-radius:30px;gap:10px}
+body.qnav #navback #navbacklab{display:inline;font-size:19px;font-weight:600;line-height:1}
+body.qnav #navback svg{width:26px;height:26px}
+body.qnav #blogo,body.qnav #brand{display:none}
+body.qnav.msh-on .mshctop{left:200px}
+/* 0.9.196: while the page is open the bar keeps one control and no background,
+   so the printed page is not covered by anything of ours. The tabs and the clock
+   come back the moment he is out of the page. */
+body.msh-on #top{z-index:60;background:none;box-shadow:none}
+body.msh-on #top #tabs,body.msh-on #top #clock,body.msh-on #top #who,body.msh-on #top #navfs{display:none}
 /* the surah and ayah sit in the player row, beside the chips */
 .mshctop .mshlab{position:static;left:auto;bottom:auto;margin:0 18px 0 0;font-size:22px;color:#e9eaf2;text-shadow:0 2px 6px #000;white-space:nowrap}
 /* 0.9.192: the ayah search field in the surah list */

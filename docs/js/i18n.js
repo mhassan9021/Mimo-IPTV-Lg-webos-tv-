@@ -175,7 +175,7 @@ var AR2={
 "Add source":"إضافة مصدر","Edit account":"تعديل الحساب","Save and load":"حفظ وتحميل","Name":"الاسم","Server (host or http://host)":"السيرفر (اسم المضيف أو http://host)","Port (optional, e.g. 8080)":"المنفذ (اختياري، مثل 8080)","Username":"اسم المستخدم","Password":"كلمة المرور","Playlist link (M3U)":"رابط قائمة (M3U)","Xtream login (server, username, password)":"دخول Xtream (سيرفر، مستخدم، كلمة مرور)","Stalker portal (portal URL + MAC)":"بوابة Stalker (رابط البوابة + MAC)","MAC address (as registered with your provider)":"عنوان MAC (كما هو مسجَّل عند مزوّدك)","Portal address (http://host:port/c)":"عنوان البوابة (http://host:port/c)","Playlist link (http...)":"رابط قائمة التشغيل (http...)","My provider":"مزوّدي","My playlist":"قائمتي",
 
 /* quran section */
-"Quran":"القرآن","Reciters":"القرّاء","Continue reading":"متابعة القراءة","Only reciters with per-ayah audio are listed here.":"لا تُعرض هنا إلا أصوات القرّاء المتوفّرة آيةً آية.","Quran radio":"إذاعة القرآن","Choose a reciter, then a surah. Audio comes from mp3quran.net.":"اختر القارئ ثم السورة. الصوت من mp3quran.net.",
+"Quran":"القرآن","Reciters":"القرّاء","Continue reading":"متابعة القراءة","Only reciters with per-ayah audio are listed here.":"لا تُعرض هنا إلا أصوات القرّاء المتوفّرة آيةً آية.","This reciter has no per-ayah audio, so the page cannot follow the voice.":"هذا القارئ لا تتوفّر له تلاوة آيةً آية، فلا يمكن أن تتبع الصفحة صوته.","Quran radio":"إذاعة القرآن","Choose a reciter, then a surah. Audio comes from mp3quran.net.":"اختر القارئ ثم السورة. الصوت من mp3quran.net.",
 "Loading the Quran lists...":"جارٍ تحميل قوائم القرآن...","Could not load the Quran lists.":"تعذّر تحميل قوائم القرآن.","Try again":"حاول مرة أخرى",
 "This reciter has no surah list on the server.":"لا توجد قائمة سور لهذا القارئ على الخادم.","Back":"رجوع","← Back":"← رجوع","← Reciters":"← القرّاء",
 "Live recitation streams from mp3quran.net. Press OK to listen, Back to stop.":"بث مباشر للتلاوة من mp3quran.net. اضغط OK للاستماع، وزر الرجوع للإيقاف.",
@@ -880,7 +880,7 @@ var FR={
 "My provider":"Mon fournisseur",
 "My playlist":"Ma playlist",
 "Quran":"Coran",
-"Reciters":"Récitateurs","Continue reading":"Reprendre la lecture","Only reciters with per-ayah audio are listed here.":"Seuls les récitateurs dont l'audio verset par verset existe sont listés ici.",
+"Reciters":"Récitateurs","Continue reading":"Reprendre la lecture","Only reciters with per-ayah audio are listed here.":"Seuls les récitateurs dont l'audio verset par verset existe sont listés ici.","This reciter has no per-ayah audio, so the page cannot follow the voice.":"Ce récitateur n'a pas d'audio verset par verset : la page ne peut pas suivre sa voix.",
 "Quran radio":"Radio coranique",
 "Choose a reciter, then a surah. Audio comes from mp3quran.net.":"Choisissez un récitateur, puis une sourate. L'audio vient de mp3quran.net.",
 "Loading the Quran lists...":"Chargement des listes du Coran…",
