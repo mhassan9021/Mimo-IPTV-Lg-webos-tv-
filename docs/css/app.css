@@ -2313,7 +2313,7 @@ body.rtl .srailbar{right:auto;left:-4px}
 /* 0.9.148: the words panel can never run past the bottom of the page. It is
    capped to the room under the picture, and the season box inside it is capped
    at three whole rows by the page's own measurement. */
-.serleft .serpanel{max-height:calc(100% - var(--serposter,394px));overflow:hidden}
+.serleft .serpanel{max-height:calc(100% - 394px);overflow:hidden}
 .serleft:not(.wide) .serpanel{padding:12px 24px 2px}
 .serpage h1{margin:0 0 4px}
 .serpage .meta{margin-bottom:4px}
@@ -2404,7 +2404,7 @@ body.rtl .septick{right:auto;left:8px}
 .qsc:hover{background:#191d29;border-color:rgba(255,255,255,.12)}
 .qsc:focus{outline:4px solid #8d6bff;outline-offset:2px;background:#191d2b}
 .qsc .num{flex:0 0 auto;width:44px;height:44px;display:flex;align-items:center;justify-content:center;position:relative;font-size:17px;font-weight:700;color:#e8c872}
-.qsc .num:before{content:"";position:absolute;inset:0;border:1.6px solid rgba(232,200,114,.65);border-radius:8px;transform:rotate(45deg)}
+.qsc .num:before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border:1.6px solid rgba(232,200,114,.65);border-radius:8px;transform:rotate(45deg)}
 .qsc .t{flex:1;min-width:0;direction:rtl}
 .qsc .t b{display:block;font-family:"Mimo Arabic",serif;font-size:25px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qsc .t i{display:block;font-style:normal;font-size:14px;color:#8f96ac;direction:ltr;text-align:right;margin-top:2px}
@@ -2430,18 +2430,21 @@ body.rtl .septick{right:auto;left:8px}
    opens where the eyes are. Pinned to the page viewport it centred below the
    canvas on a phone, where the page is far taller than the app. */
 .qrecwrap{position:fixed;left:0;top:0;width:1920px;height:1080px;background:rgba(6,7,11,.82);z-index:60;display:flex;align-items:center;justify-content:center}
-.qrecbox{width:min(760px,92%);max-height:900px;overflow-y:auto;background:#141722;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:26px 26px 30px}
+.qrecbox{width:92%;max-width:760px;max-height:900px;overflow-y:auto;background:#141722;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:26px 26px 30px}
 .qrecbox h3{font-size:26px;margin-bottom:14px;color:#e9ecf5}
 .qrecrow{display:block;width:100%;text-align:right;font-size:20px;padding:14px 16px;margin:6px 0;border-radius:12px;background:#1b1f2c;border:1px solid rgba(255,255,255,.06);color:#e9ecf5;cursor:pointer}
-.qrecrow.on{border-color:rgba(141,107,255,.7);background:rgba(141,107,255,.18)}
-.qrecrow:focus{outline:4px solid #8d6bff;outline-offset:2px}
+.qrecrow.on{border-color:rgba(141,107,255,.85);background:rgba(141,107,255,.26);font-weight:700;box-shadow:inset -5px 0 0 0 #8d6bff}
+/* the chosen row is a fill and a bar, the focused row is an outline: two
+   different shapes, so a sheet can never show two rows that both look chosen */
+.qrecrow:focus{outline:3px solid #ffffff;outline-offset:2px}
+.qerr{margin:24px 56px;padding:20px 24px;border-radius:14px;background:#2a1620;border:1px solid rgba(255,120,120,.5);color:#ffd9d9;font-size:19px;line-height:1.5}
 
 /* 0.9.170: the mushaf page fills the screen. The app draws nothing around it:
    the image is the printed page, border, surah band and cartouche included. No
    panel, no card, no shadow. Whatever the page's shape leaves at the sides is
    plain black. */
-.mshwrap{position:fixed;inset:0;z-index:40;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center}
-.mshstage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.mshwrap{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.mshstage{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .mshcol{position:relative;display:flex;align-items:flex-start;justify-content:center;gap:0;height:100%;direction:ltr}
 .mshpage{height:100%;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 /* 0.9.177: the page fits inside the screen in BOTH directions. Fitted by height
@@ -2452,7 +2455,7 @@ body.rtl .septick{right:auto;left:8px}
 .mshim{max-height:100%;max-width:100%;width:auto;height:auto;display:block;background:#fff}
 /* the mark fills the printed rosette from the inside only, so the digits stay
    readable: a warm gold multiplied over the green keeps the number black. */
-.mshband{position:absolute;inset:0;pointer-events:none;z-index:2}
+.mshband{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:2}
 .mshband i{position:absolute;display:block;border-radius:9px;background:rgba(255,196,0,.23);border:2px solid rgba(255,140,0,.41);box-sizing:border-box}
 .mshmark{position:absolute;border-radius:50%;background:#d4af37;mix-blend-mode:multiply;opacity:.8;pointer-events:none}
 /* 0.9.176: zoom that fills the screen and a pan that moves the page in both
@@ -2472,29 +2475,125 @@ body.rtl .septick{right:auto;left:8px}
 /* the label lives in the black margin only. At fit that is the strip beside the
    page; when zoomed there is no black at all, so it appears only with the
    controls and never at rest. */
-.mshlab{position:absolute;left:26px;bottom:18px;z-index:3;font-size:19px;color:#8f95a3;background:transparent;padding:0;white-space:nowrap;pointer-events:none}
-.mshwrap.z1 .mshlab,.mshwrap.z2 .mshlab{display:none}
-.mshwrap.z1.ctl-on .mshlab,.mshwrap.z2.ctl-on .mshlab{display:block;left:50%;bottom:auto;top:14px;transform:translateX(-50%);color:#c9cfdc;background:rgba(0,0,0,.62);padding:5px 14px;border-radius:9px}
+.mshlab{position:static;left:auto;bottom:auto;z-index:3;font-size:22px;color:#c9cfdc;background:transparent;padding:0;white-space:nowrap;pointer-events:none;text-align:right;min-width:220px;overflow:hidden;text-overflow:ellipsis}
+.mshwrap.z1 .mshlab,.mshwrap.z2 .mshlab{display:block}
 /* 0.9.176: the bar sits at the bottom centre, where a remote's focus ring and a
    thumb both expect it, and it groups play, view, reciter and back in one pill. */
-.mshctl{position:absolute;left:50%;bottom:14px;top:auto;transform:translateX(-50%);z-index:44;display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:14px;background:rgba(10,12,18,.97);border:1px solid rgba(255,255,255,.10);box-shadow:0 8px 24px rgba(0,0,0,.55);opacity:0;transition:opacity .3s ease;pointer-events:none;white-space:nowrap}
-.mshctl .qrec{font-size:16px;padding:9px 14px;border-radius:10px;background:#1b1f2b;border:1px solid rgba(255,255,255,.08);color:#e7ebf5}
-.mshctl .qrec:focus{outline:none;box-shadow:0 0 0 3px #8d6bff}
-.mshctl .qsep{width:1px;height:26px;background:rgba(255,255,255,.12);margin:0 4px}
-.mshctl.on{opacity:1;pointer-events:auto}
-.mshcred{font-size:13px;color:#7d8496;white-space:nowrap}
-/* the Quran section's own back button: above the mushaf overlay, out of the way */
-.qback{position:fixed;top:16px;right:18px;z-index:46;font-size:17px;padding:8px 16px;border-radius:10px;border:0;background:rgba(24,27,38,.88);color:#dfe4ef;cursor:pointer}
-.qback:focus{outline:none;box-shadow:0 0 0 3px #8d6bff}
-body.rtl .qback{right:auto;left:18px}
-body.msh-on .qback{display:none}
-.mshhint{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);z-index:4;font-size:16px;color:#c9cfdc;background:rgba(0,0,0,.62);padding:6px 16px;border-radius:9px;pointer-events:none;opacity:0;transition:opacity .3s ease}
-.mshwrap.ctl-on .mshhint{opacity:1}
-body.msh-on #top,body.msh-on #credit,body.msh-on #status,body.msh-on #navback{display:none!important}
-.qbook2{height:56px;padding:0 26px;border-radius:14px;background:rgba(232,200,114,.14);border:1px solid rgba(232,200,114,.5);color:#e8c872;font-size:19px;cursor:pointer}
-.qbook2:focus{outline:3px solid #8d6bff;outline-offset:4px}
+.mshctl{direction:ltr;overflow:hidden;position:absolute;left:0;right:0;bottom:0;top:auto;transform:none;z-index:44;display:flex;flex-direction:column;justify-content:center;gap:9px;height:152px;box-sizing:border-box;padding:8px 26px 12px;border-radius:0;background:linear-gradient(180deg,rgba(12,14,20,.90),rgba(6,7,11,.98));border-top:1px solid rgba(255,255,255,.10);box-shadow:0 -10px 26px rgba(0,0,0,.45);white-space:nowrap;opacity:1;pointer-events:auto}
+.mshctl .mrow{display:flex;align-items:center;gap:16px;width:100%;min-width:0}
+.mshctl .mrow2{justify-content:space-between;padding-right:56px}
+.mshctl .mgroup{display:flex;align-items:center;gap:12px;min-width:0}
+.mshctl .mtrans{gap:150px}
+/* 0.9.186: every control in the strip is a big target with its label under the
+   mark, so a word is never cramped inside a small button. The marks are drawn
+   with borders and blocks: no icon font, no SVG, no glyph. */
+.mgroup{display:flex;align-items:center;gap:14px;min-width:0}
+.ctl{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;min-width:112px;height:96px;padding:9px 12px 7px;border-radius:15px;background:#1b1f2b;border:1px solid rgba(255,255,255,.10);cursor:pointer;flex:0 0 auto}
+.ctl:focus{outline:none;box-shadow:0 0 0 4px #8d6bff}
+.ctl .cl{font-size:22px;line-height:1;color:#dfe4ef;white-space:nowrap;max-width:230px;overflow:hidden;text-overflow:ellipsis}
+.mk{position:relative;display:block;width:44px;height:36px;flex:0 0 auto}
+.mk.next::before{content:"";position:absolute;left:1px;top:50%;margin-top:-16px;width:7px;height:32px;background:#e7ebf5;border-radius:3px}
+.mk.next::after{content:"";position:absolute;left:15px;top:50%;width:22px;height:22px;border-left:8px solid #e7ebf5;border-bottom:8px solid #e7ebf5;transform:translate(0,-50%) rotate(45deg)}
+.mk.prev::before{content:"";position:absolute;right:1px;top:50%;margin-top:-16px;width:7px;height:32px;background:#e7ebf5;border-radius:3px}
+.mk.prev::after{content:"";position:absolute;right:15px;top:50%;width:22px;height:22px;border-right:8px solid #e7ebf5;border-top:8px solid #e7ebf5;transform:translate(0,-50%) rotate(45deg)}
+.mk.tri{width:0;height:0;border-left:28px solid #e7ebf5;border-top:18px solid transparent;border-bottom:18px solid transparent;margin:0 8px}
+.qplay.playing .mk.tri{visibility:hidden}
+.mk.bar{display:none;position:absolute;top:0;width:15px;height:36px;background:#e7ebf5;border-radius:2px}
+.mk.bar.b1{left:calc(50% - 21px)}
+.mk.bar.b2{left:calc(50% + 6px)}
+.qplay.playing .mk.bar{display:block}
+.mk.box{width:36px;height:36px;border:6px solid #e7ebf5;border-radius:9px}
+.mk.ring{width:36px;height:36px;border:6px solid #e7ebf5;border-radius:50%}
+/* an open book: two leaves leaning apart, so it cannot be read as the pause bars */
+.mk.book::before{content:"";position:absolute;left:1px;top:7px;width:19px;height:27px;background:#e7ebf5;border-radius:2px;transform:skewY(-14deg)}
+.mk.book::after{content:"";position:absolute;left:24px;top:7px;width:19px;height:27px;background:#e7ebf5;border-radius:2px;transform:skewY(14deg)}
+.mk.page::before{content:"";position:absolute;left:8px;top:3px;width:28px;height:31px;background:#e7ebf5;border-radius:3px}
+.mk.zoom{width:36px;height:36px;border:6px solid #e7ebf5;border-radius:7px}
+.mk.zoom::after{content:"";position:absolute;left:5px;bottom:5px;width:14px;height:14px;background:#e7ebf5;border-radius:2px}
+.mshprog{position:relative;width:auto;height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden;margin:0;flex:1 1 auto;min-width:80px}
+.mshclock{font-size:17px;color:#aab2c4;min-width:132px;text-align:left;font-variant-numeric:tabular-nums}
+/* 0.9.184: while zoomed, the strip says what the page is doing, so a screen
+   photograph answers whether the zoom happened and whether there is room */
+.mshdbg{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);z-index:45;font-size:16px;color:#9aa3b5;background:rgba(0,0,0,.62);padding:5px 12px;border-radius:9px;pointer-events:none;white-space:nowrap}
+.mshprog i{position:absolute;left:0;top:0;bottom:0;width:0;background:#8d6bff;border-radius:2px}
 
+/* 0.9.188: the mushaf's controls are the movie player's controls. Same bar, same
+   geometry, same five second fade, so the two players look like one app. */
+.mshcgrad{position:absolute;left:0;right:0;bottom:0;height:330px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.88) 58%);pointer-events:none;z-index:45;opacity:0;transition:opacity .25s ease}
+.mshcgrad.on{opacity:1}
+.mshctop{position:absolute;left:64px;right:64px;top:40px;z-index:47;display:flex;justify-content:space-between;align-items:center;opacity:0;transition:opacity .25s ease;pointer-events:none}
+.mshctop.on{opacity:1;pointer-events:auto}
+.mshchips{display:flex;align-items:center;gap:10px}
+.mshcbot{position:absolute;left:64px;right:64px;bottom:40px;z-index:47;display:flex;align-items:center;opacity:0;transition:opacity .25s ease;direction:ltr}
+.mshcbot .cb{pointer-events:auto}
+.mshctime .dur:before{content:"/ ";opacity:.55}
+.mshctime{font-size:21px;font-weight:700;color:#e9eaf2;text-shadow:0 2px 6px #000;display:flex;gap:12px;margin:0 20px;min-width:140px}
+.mshcseek{flex:1 1 auto;height:26px;padding:10px 0;border:0;background:none;border-radius:0;margin:0}
+.mshcseek:focus{outline:none;background:none;box-shadow:none}
+.mshcbar{position:relative;height:5px;border-radius:3px;background:rgba(255,255,255,.26)}
+.mshcfill{position:absolute;left:0;top:0;height:5px;border-radius:3px;background:linear-gradient(90deg,#8d6bff,#33d6c5);width:0}
+.mshcknob{position:absolute;top:-7px;width:19px;height:19px;margin-left:-9px;border-radius:10px;background:#fff;border:2px solid #8d6bff;left:0;opacity:0;transition:opacity .15s}
+.mshcseek:focus .mshcknob{opacity:1}
+.mshcbtns{display:flex;align-items:center;margin-left:18px;direction:ltr}
+.mshcbot .cb.ic{width:64px;height:64px;border-radius:50%;background:rgba(16,18,26,.55);border:1px solid rgba(255,255,255,.16);font-size:24px;line-height:62px;color:#f2f2f5;padding:0;margin:0 8px 0 0;text-align:center}
+.mshcbot .cb.ic:focus,.mshctop .cb.ic:focus{outline:none;background:#fff;color:#0c0d12;border-color:#fff;box-shadow:0 0 0 4px rgba(141,107,255,.85)}
+/* the play and pause marks are drawn, not typed, so no engine can be missing them */
+.qplay .pmk{display:block;width:0;height:0;border-left:20px solid currentColor;border-top:12px solid transparent;border-bottom:12px solid transparent;margin-left:6px}
+.qplay.playing .pmk{width:7px;height:22px;border:0;background:currentColor;box-shadow:13px 0 0 0 currentColor;margin-left:0}
+/* 0.9.189: every mark in the top row is drawn, not typed. The typed glyphs for
+   the spread, the zoom and the reciter came out as empty boxes on his set. */
+.mshctop .cb{position:relative}
+.tk{position:relative;display:block;width:30px;height:30px;margin:0 auto}
+.tk.chev::before{content:"";position:absolute;left:6px;top:50%;width:14px;height:14px;border-left:4px solid currentColor;border-bottom:4px solid currentColor;transform:translateY(-50%) rotate(45deg)}
+.tk.book::before{content:"";position:absolute;left:1px;top:6px;width:12px;height:18px;background:currentColor;border-radius:1px;transform:skewY(-14deg)}
+.tk.book::after{content:"";position:absolute;left:16px;top:6px;width:12px;height:18px;background:currentColor;border-radius:1px;transform:skewY(14deg)}
+.tk.page::before{content:"";position:absolute;left:6px;top:4px;width:18px;height:22px;background:currentColor;border-radius:2px}
+.tk.zoom{border:4px solid currentColor;border-radius:4px;width:22px;height:22px;margin:2px auto 0}
+.tk.zoom::after{content:"";position:absolute;left:3px;bottom:3px;width:9px;height:9px;background:currentColor;border-radius:1px}
+.tk.ring{border:4px solid currentColor;border-radius:50%;width:22px;height:22px;margin:2px auto 0}
+.tk.ring::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:currentColor}
 .msherr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:40px;color:#a9b0c6}
 .msherrh{font-size:26px;color:#e8c872}
 .msherrp{font-size:17px;line-height:1.5;max-width:560px}
 .qaud{font-size:13px;color:#8f96ac;align-self:center;white-space:nowrap}
+
+/* 0.9.179: webOS TV 3.x is Chromium 38, which has no gap in flex and no grid at
+   all. Nothing above changes; these rules apply only where the browser says it
+   has no gap, so every set that has them renders exactly as it did. */
+@supports not (gap:1px){
+  .msbar>*{margin:0 5px}
+  .qhead2>*{margin:0 10px}
+  .qctrls>*{margin:0 6px}
+  .qcont>*{margin:0 8px}
+  .qsc>*{margin:0 6px}
+  .mshctl>*{margin:0 4px}
+  .qmobile .qctrls>*{margin:0 4px 8px 4px}
+  .msherr>*+*{margin-top:12px}
+  .qbookwrap>*+*{margin-top:14px}
+  .qgrid2{display:flex;flex-wrap:wrap;align-content:flex-start}
+  .qgrid2>*{width:19%;margin:0 .5% 14px .5%}
+  .pinpad{display:flex;flex-wrap:wrap}
+  .pinpad>*{width:31.5%;margin:0 .75% 14px .75%}
+  .qhead-g{display:flex;align-items:center;justify-content:space-between}
+  .qhead-g>*:first-child{flex:1}
+  .qhead-g>*:last-child{flex:1;text-align:right}
+}
+/* 0.9.190: every mark is centred in its circle, both states, and the back button
+   sits inside the safe area on both screens */
+.mshcbot .cb.ic,.mshctop .cb.ic{display:flex;align-items:center;justify-content:center;line-height:0}
+.mshcbot .cb.ic svg,.mshctop .cb.ic svg{display:block;margin:0 auto}
+.qback{position:fixed;top:26px;left:26px;right:auto;z-index:46;display:flex;align-items:center;gap:8px;font-size:17px;padding:10px 18px;border-radius:40px;border:0;background:rgba(24,27,38,.90);color:#dfe4ef;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.qback:focus{outline:none;box-shadow:0 0 0 4px #8d6bff}
+body.rtl .qback{left:auto;right:26px}
+/* 0.9.190: the mushaf has its own back in the player row, so the page's back
+   steps aside instead of stacking on top of it */
+body.msh-on .qback{display:none}
+/* the surah and ayah sit in the player row, beside the chips */
+.mshctop .mshlab{position:static;left:auto;bottom:auto;margin:0 18px 0 0;font-size:22px;color:#e9eaf2;text-shadow:0 2px 6px #000;white-space:nowrap}
+/* 0.9.192: the ayah search field in the surah list */
+.qfindbox{display:flex;flex-direction:column;gap:10px}
+.qfindrow{display:flex;gap:12px;align-items:center}
+.qfindrow .qsearch{width:400px;height:60px;font-size:22px}
+.qfindrow .qrec{flex:0 0 auto}
+.qsearch::placeholder{color:#a9b2c6;opacity:1}
+.qsearchmsg{font-size:19px;color:#e8c872;line-height:1.45;max-width:700px;white-space:normal}
