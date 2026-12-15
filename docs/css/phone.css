@@ -40,7 +40,12 @@ html.phone #navbacklab{display:none}
 /* ---------- the page area ---------- */
 html.phone #main{position:absolute;left:0;right:0;top:92px;bottom:0;width:auto;height:auto;margin:0}
 html.phone #content{position:relative;width:100%;height:100%;overflow-y:auto;overflow-x:hidden;
-  padding:0 0 24px;-webkit-overflow-scrolling:touch}
+  padding:0 0 24px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+/* 0.9.205: the Live TV page adds .nofx to the page container, which locks it with
+   overflow:hidden !important because on a TV the columns scroll themselves. On a
+   phone the columns are laid out inline and the page is the only scroller, so that
+   lock left the channel list cut off and impossible to move by touch. */
+html.phone #content.nofx{overflow-y:auto!important;overflow-x:hidden!important}
 html.phone #content{padding-bottom:40px}
 html.phone #status{position:fixed;left:0;right:0;bottom:0;height:32px;padding:7px 10px;box-sizing:border-box;
   font-size:11px;line-height:18px;background:#0c0d12;z-index:35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -111,6 +116,13 @@ html.phone .mshctl>*{min-height:40px;min-width:40px}
 
 /* ---------- player: full width, controls that a thumb can hit ---------- */
 html.phone #player{position:fixed;left:0;right:0;top:0;bottom:0}
+/* 0.9.205: a channel has to take the whole screen again. The app bar above is
+   fixed at z-index 40 and the player is z-index 30, so from the phone layout on
+   the bar and its tab row painted over the picture and the channel played in
+   the strip underneath it. While a title is open the bar and the status line
+   leave the layout, and the player fills what is left. */
+html.phone body.playing #top{display:none!important}
+html.phone body.playing #status{display:none!important}
 html.phone #video{width:100%!important;height:100%!important;object-fit:contain;background:#000}
 html.phone .pbar{position:absolute;left:0;right:0;bottom:0;height:auto;padding:8px 6px 12px;
   display:flex;flex-wrap:wrap;gap:4px;justify-content:center;background:linear-gradient(transparent,rgba(0,0,0,.85))}
@@ -485,3 +497,9 @@ html.phone #splash .sp-plat{display:flex;flex-wrap:wrap;justify-content:center;g
 html.phone #splash .sp-plat .pl{font-size:11px;padding:5px 9px 5px 7px;margin:0;white-space:nowrap}
 html.phone #splash .sp-plat .pl svg{width:14px;height:14px;margin-right:5px}
 html.phone #splash .sp-credit{left:0;right:0;bottom:22px;text-align:center;font-size:11px}
+
+/* 0.9.205: the About card is made of .ssub paragraphs and the phone layout hides
+   .ssub, so the pane showed only the card title. Its own lines are shown again,
+   at a size that fits the phone. */
+html.phone .aboutcard .ssub{display:block;font-size:12px;line-height:1.5;margin:6px 0;color:#b8bed2}
+html.phone .aboutcard .ssub:first-of-type{font-size:15px;color:#fff}

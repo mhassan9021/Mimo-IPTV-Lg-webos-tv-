@@ -50,7 +50,7 @@
 var $=function(id){return document.getElementById(id);};
 var K=Nav.KEY, ROW_MAX=24, ROW_CHUNK=6;
 var st={tab:"home",view:"rows",data:{live:[],movies:[],series:[]},loaded:false,query:"",gridList:[],gridTitle:"",hint:"Hold OK on a title to add or remove a favourite",hero:null};
-var player={items:[],idx:0,hls:null,live:false,osdTimer:0};
+var player={items:[],idx:0,hls:null,live:false,osdTimer:0,histOn:false};
 var lastFocus=null, rowState={defs:[],n:0};
 
 /* 0.9.97: a panel font does not always carry the arrow characters, and a missing
@@ -2602,6 +2602,10 @@ function settingsPane0(sec,pane){
   } else {
     pane.appendChild(el("h2","","About"));
     var c=setCard(pane,APP_CONFIG.name,"Bring your own playlist. This app includes no channels.");
+    /* 0.9.205: the phone layout hides .ssub to save room, and every line of this
+       pane is a .ssub, so the pane showed the card title and nothing else. The
+       card carries a class now and the phone stylesheet shows its lines again. */
+    c.classList.add("aboutcard");
     var q=(function(){try{return String(location.search||"");}catch(e){return "";}})();
     var shellNote="";
     if(/shell=windows/.test(q))shellNote=", Windows desktop build, hardware acceleration "+(/gpu=off/.test(q)?"off":"on");
@@ -5396,6 +5400,7 @@ function play(items,idx){
      unless the caller already named a page to come back to. */
   if(!player.ret)player.ret={page:histSnap()};
   $("player").classList.remove("hidden");
+  markPlaying();
   applyAspect();try{v.playbackRate=1;v.preload="auto";}catch(e){}
   player.live=(it.type==="live");
   osd(cleanName(it.name)+(player.live?(items.length>1?"   (Up/Down: channel, Info: audio and subtitles)":"   (Info: audio and subtitles)"):"   (Up: audio and subtitles)"));
@@ -5574,7 +5579,33 @@ function freezeForReturn(){
   try{$("video").pause();}catch(e){}
 }
 function releaseMedia(){setTimeout(function(){try{stopMedia();}catch(e){}},40);}
+/* 0.9.205: a phone has no Back key. The picture used to sit under the app bar and
+   the browser's own back gesture walked out of the app instead of closing the
+   channel. While a title is open the page carries a playing class, which the
+   phone stylesheet uses to take the bar and the status line out of the layout,
+   and it holds one history entry, so the back gesture closes the channel and
+   lands back on the list it was opened from. The on-picture arrow closes the
+   same way and pops that entry, so the history does not grow while he hops
+   between channels. */
+function phoneUI(){return document.documentElement.classList.contains("phone");}
+function markPlaying(){
+  document.body.classList.add("playing");
+  if(!phoneUI())return;
+  try{if(!(history.state&&history.state.mimoPlayer)){player.histOn=true;history.pushState({mimoPlayer:1},"",location.href);}}catch(e){}
+}
+function unmarkPlaying(){
+  document.body.classList.remove("playing");
+  if(!player.histOn)return;
+  player.histOn=false;
+  try{if(history.state&&history.state.mimoPlayer)history.back();}catch(e){}
+}
+window.addEventListener("popstate",function(){
+  if(!player.histOn)return;
+  player.histOn=false;
+  if(!$("player").classList.contains("hidden"))closePlayer();
+});
 function closePlayer(){
+  unmarkPlaying();
   clearTimeout(player.sleepT);player.sleepAt=0;player.sleepM=0;hideCtl();freezeForReturn();
   /* 0.9.123: Back goes straight back to the screen the title came from. Home
      used to be redrawn first (refreshProgress) and the player was hidden at
