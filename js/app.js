@@ -801,6 +801,18 @@ function rowDefs(tab){
     if(hist.length)defs.push({title:"Continue watching",items:hist});
     ["movies","series"].forEach(function(t){var r=topRated(t);if(r.length)defs.push({title:"Top rated "+(t==="movies"?"movies":"series"),items:r});});
     ["movies","series"].forEach(function(t){var n=newest(t);if(n.items.length)defs.push({title:(n.dated?"Recently added ":"Start of your list \u00B7 ")+(t==="movies"?"movies":"series"),items:n.items});});
+    /* 0.9.240: every Home row was built from history, favourites or films and series.
+       A source that only has live channels, which is what he is watching, left Home
+       with nothing to draw and the words "Nothing in this section." on the first tab.
+       Favourites of any kind and the channel list are real rows, so they fill Home
+       whenever the other rows are empty. The blank message is kept for an app with
+       nothing at all in it. */
+    if(!defs.length){
+      var favAll=Store.favItems();
+      if(favAll.length)defs.push({title:"\u2665 My favourites",items:favAll,plain:true});
+      var lv=(st.data.live||[]);
+      if(lv.length)defs.push({title:"Live TV",items:lv.slice(0,40),plain:true});
+    }
   } else {
     if(tab==="movies"){
       var mix=[],seen={},add=function(arr){for(var i=0;i<arr.length;i++){var x=arr[i],k=String(x.id||x.name);if(!seen[k]){seen[k]=1;mix.push(x);}}};
