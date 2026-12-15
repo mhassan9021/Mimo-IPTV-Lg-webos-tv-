@@ -2444,7 +2444,7 @@ body.rtl .septick{right:auto;left:8px}
    panel, no card, no shadow. Whatever the page's shape leaves at the sides is
    plain black. */
 .mshwrap{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center}
-.mshstage{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.mshstage{position:absolute;top:0;right:0;bottom:112px;left:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .mshcol{position:relative;display:flex;align-items:flex-start;justify-content:center;gap:0;height:100%;direction:ltr}
 .mshpage{height:100%;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 /* 0.9.177: the page fits inside the screen in BOTH directions. Fitted by height
@@ -2475,12 +2475,28 @@ body.rtl .septick{right:auto;left:8px}
 /* the label lives in the black margin only. At fit that is the strip beside the
    page; when zoomed there is no black at all, so it appears only with the
    controls and never at rest. */
-.mshlab{position:absolute;left:26px;bottom:18px;z-index:3;font-size:19px;color:#8f95a3;background:transparent;padding:0;white-space:nowrap;pointer-events:none}
-.mshwrap.z1 .mshlab,.mshwrap.z2 .mshlab{display:none}
-.mshwrap.z1.ctl-on .mshlab,.mshwrap.z2.ctl-on .mshlab{display:block;left:50%;bottom:auto;top:14px;transform:translateX(-50%);color:#c9cfdc;background:rgba(0,0,0,.62);padding:5px 14px;border-radius:9px}
+.mshlab{position:static;left:auto;bottom:auto;z-index:3;font-size:19px;color:#c9cfdc;background:transparent;padding:0;white-space:nowrap;pointer-events:none;text-align:right;min-width:220px;overflow:hidden;text-overflow:ellipsis}
+.mshwrap.z1 .mshlab,.mshwrap.z2 .mshlab{display:block}
 /* 0.9.176: the bar sits at the bottom centre, where a remote's focus ring and a
    thumb both expect it, and it groups play, view, reciter and back in one pill. */
-.mshctl{position:absolute;left:50%;bottom:14px;top:auto;transform:translateX(-50%);z-index:44;display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:14px;background:rgba(10,12,18,.97);border:1px solid rgba(255,255,255,.10);box-shadow:0 8px 24px rgba(0,0,0,.55);opacity:0;transition:opacity .3s ease;pointer-events:none;white-space:nowrap}
+.mshctl{position:absolute;left:0;right:0;bottom:0;top:auto;transform:none;z-index:44;display:flex;flex-direction:column;justify-content:center;gap:9px;height:112px;box-sizing:border-box;padding:9px 26px 12px;border-radius:0;background:linear-gradient(180deg,rgba(12,14,20,.90),rgba(6,7,11,.98));border-top:1px solid rgba(255,255,255,.10);box-shadow:0 -10px 26px rgba(0,0,0,.45);white-space:nowrap;opacity:1;pointer-events:auto}
+.mshctl .mrow{display:flex;align-items:center;gap:16px;width:100%;min-width:0}
+.mshctl .mrow2{justify-content:space-between}
+.mshctl .mgroup{display:flex;align-items:center;gap:12px;min-width:0}
+.mshctl .mtrans{gap:150px}
+/* the arrows are two borders and the play mark is a triangle or two bars:
+   shapes and colours only, no icon font, no glyph */
+.mtn{position:relative;flex:0 0 auto;width:78px;height:56px;border-radius:13px;background:#1b1f2b;border:1px solid rgba(255,255,255,.10);cursor:pointer}
+.mtn:focus{outline:none;box-shadow:0 0 0 3px #8d6bff}
+.mtn i{position:absolute;top:50%;left:50%}
+.mtn.next i{width:20px;height:20px;border-left:6px solid #e7ebf5;border-bottom:6px solid #e7ebf5;transform:translate(-20%,-50%) rotate(45deg)}
+.mtn.prev i{width:20px;height:20px;border-right:6px solid #e7ebf5;border-top:6px solid #e7ebf5;transform:translate(-80%,-50%) rotate(45deg)}
+/* a bar behind the chevron, so a page turn cannot be mistaken for the play mark */
+.mtn.next::before{content:"";position:absolute;left:15px;top:50%;margin-top:-13px;width:5px;height:26px;background:#e7ebf5;border-radius:2px}
+.mtn.prev::before{content:"";position:absolute;right:15px;top:50%;margin-top:-13px;width:5px;height:26px;background:#e7ebf5;border-radius:2px}
+.qplay{width:96px}
+.qplay i{width:0;height:0;border-left:24px solid #e7ebf5;border-top:15px solid transparent;border-bottom:15px solid transparent;transform:translate(-35%,-50%)}
+.qplay.playing i{width:10px;height:30px;border:0;background:#e7ebf5;box-shadow:17px 0 0 0 #e7ebf5;transform:translate(-70%,-50%)}
 .mshctl .qrec{font-size:16px;padding:9px 14px;border-radius:10px;background:#1b1f2b;border:1px solid rgba(255,255,255,.08);color:#e7ebf5}
 .mshctl .qrec:focus{outline:none;box-shadow:0 0 0 3px #8d6bff}
 .mshctl .qsep{width:1px;height:26px;background:rgba(255,255,255,.12);margin:0 4px}
@@ -2528,5 +2544,9 @@ body.msh-on #top,body.msh-on #credit,body.msh-on #status,body.msh-on #navback{di
 
 /* 0.9.181: the ayah playing gets a line of its own in the bar, so the progress
    never covers the page. */
-.mshprog{position:relative;width:120px;height:4px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden;margin:0 8px;flex:0 0 auto}
+.mshprog{position:relative;width:auto;height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden;margin:0;flex:1 1 auto;min-width:80px}
+.mshclock{font-size:17px;color:#aab2c4;min-width:132px;text-align:left;font-variant-numeric:tabular-nums}
+/* 0.9.184: while zoomed, the strip says what the page is doing, so a screen
+   photograph answers whether the zoom happened and whether there is room */
+.mshdbg{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);z-index:45;font-size:16px;color:#9aa3b5;background:rgba(0,0,0,.62);padding:5px 12px;border-radius:9px;pointer-events:none;white-space:nowrap}
 .mshprog i{position:absolute;left:0;top:0;bottom:0;width:0;background:#8d6bff;border-radius:2px}

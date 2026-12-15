@@ -57,7 +57,13 @@ function pageEl(p){
     inner.setAttribute("data-ready","1");
     say("\u0635\u0641\u062d\u0629 "+p+": \u0627\u0644\u0635\u0648\u0631\u0629 \u0644\u0645 \u062a\u064f\u062d\u0645\u0651\u0644\n"+url+"\n\u062c\u0627\u0631\u064d \u0627\u0644\u062a\u062d\u0642\u0642 \u0645\u0646 \u0627\u0644\u062d\u0627\u0644\u0629\u2026");
     fetch(url).then(function(r){
-      say("\u0635\u0641\u062d\u0629 "+p+": \u0627\u0644\u0635\u0648\u0631\u0629 \u0644\u0645 \u062a\u064f\u062d\u0645\u0651\u0644 (HTTP "+r.status+")\n"+url);
+      if(r.ok){
+        /* the bytes arrived and the element still could not draw them: that is
+           a decode failure on this engine, not a missing file */
+        say("\u0635\u0641\u062d\u0629 "+p+": \u0648\u0635\u0644\u062a \u0627\u0644\u0635\u0648\u0631\u0629 \u0644\u0643\u0646 \u0627\u0644\u0645\u062a\u0635\u0641\u062d \u0644\u0645 \u064a\u0633\u062a\u0637\u0639 \u0641\u0643\u0651\u0647\u0627 (HTTP 200)\n"+url+"\n(naturalWidth "+im.naturalWidth+")");
+      }else{
+        say("\u0635\u0641\u062d\u0629 "+p+": \u0627\u0644\u0635\u0648\u0631\u0629 \u0644\u0645 \u062a\u064f\u062d\u0645\u0651\u0644 (HTTP "+r.status+")\n"+url);
+      }
     }).catch(function(e){
       say("\u0635\u0641\u062d\u0629 "+p+": \u062a\u0639\u0630\u0651\u0631 \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0635\u0648\u0631\u0629\n"+url+"\n"+((e&&e.message)||"network error"));
     });
