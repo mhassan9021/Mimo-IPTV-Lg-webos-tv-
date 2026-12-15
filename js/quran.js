@@ -650,7 +650,7 @@ window.Quran={page:quranPage,load:load,openMushaf:mshOpen,mshafOpen:function(){r
    toggle, and OK zooms to the full width for a closer look. Everything of ours
    (bar, chips, footer) is hidden while the mushaf is open, and the controls
    only appear on a key press, then fade. */
-var MSH={open:0,page:0,spread:0,zoom:0,pan:0,t:0,playing:0,audio:null,el:null,blob:null,adv:0,cur:null,notice:"",prev:0};
+var MSH={open:0,page:0,spread:0,zoom:0,pan:0,t:0,playing:0,audio:null,el:null,blob:null,adv:0,cur:null,notice:"",prev:0,rowI:0};
 /* 0.9.181: the page is built from the print itself. The renderer loads with the
    section; if it is not there yet the printed page image is still shown. */
 (function(){try{var s=document.createElement("script");s.src="js/quran-print.js";document.head.appendChild(s);}catch(e){}})();
@@ -760,6 +760,13 @@ function mshFail(n){
   b.appendChild(el("div","msherrp","Page "+n+" could not be drawn on this device. The page image did not decode, so the screen says so instead of showing a blank page."));
   sp.appendChild(b);
 }
+function mshChips(){return [].slice.call(document.querySelectorAll(".mshctop .cb"));}
+function mshChipFocus(i){
+  var c=mshChips();if(!c.length)return;
+  var x=c[Math.max(0,Math.min(c.length-1,i))];
+  try{x.focus({preventScroll:true});}catch(e){try{x.focus();}catch(e2){}}
+  MSH.rowI=c.indexOf(x);mshCtlShow();
+}
 function mshCtl(){
   MSH.ctlT=Date.now();
   var b=document.querySelector(".mshctl"),w=document.querySelector(".mshwrap");
@@ -797,6 +804,10 @@ function mshCtlHide(){
   /* the bar stays only while the seek cursor has focus, as in the movie player */
   var onSeek=document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains("mshcseek");
   if(MSH_CTL.scrub&&onSeek)return;
+  /* 0.9.198: and it stays while the focus is in the row of controls, or the ring
+     would fade out from under the finger that just put it there */
+  var fa=document.activeElement;
+  if(fa&&fa.closest&&fa.closest(".mshctop"))return;
   MSH_CTL.scrub=0;
   MSH_CTL.vis=0;
   var g=document.querySelector(".mshcgrad"),t=document.querySelector(".mshctop"),b=document.querySelector(".mshcbot");
@@ -1689,15 +1700,16 @@ function renderMushaf(pane){
   var chips=el("div","mshchips");
   var sb=el("button","cb ic f");sb.appendChild(mshSvg(MSH.spread?MK.page:MK.book));
   sb.title=MSH.spread?"\u0635\u0641\u062d\u0629 \u0648\u0627\u062d\u062f\u0629":"\u0635\u0641\u062d\u062a\u0627\u0646";
-  sb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("spread",MSH.spread?0:1);mshCtlShow();};
+  /* 0.9.198: the row is rebuilt by the render, so the focus is put back on the same chip; otherwise a remote user has to press Up again after every press */
+  sb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("spread",MSH.spread?0:1);mshChipFocus(0);mshCtlShow();};
   chips.appendChild(sb);
   var zb=el("button","cb ic f");zb.appendChild(mshSvg(MK.zoom));
   zb.title=MSH.zoom===0?"\u062a\u0642\u0631\u064a\u0628":(MSH.zoom===1?"\u0623\u0643\u0628\u0631":"\u0635\u0641\u062d\u0629 \u0643\u0627\u0645\u0644\u0629");
-  zb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("zoom",MSH.zoom+1);mshCtlShow();};
+  zb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("zoom",MSH.zoom+1);mshChipFocus(1);mshCtlShow();};
   chips.appendChild(zb);
   var rb=el("button","cb ic f");rb.appendChild(mshSvg(MK.reciter));
   rb.title=(Q.recA&&Q.recA.name)||"\u0627\u062e\u062a\u0631 \u0642\u0627\u0631\u0626\u0627";
-  rb.onclick=function(ev){if(ev)ev.stopPropagation();openRecMenu(function(r){mshPickReciter(r);},1);};
+  rb.onclick=function(ev){if(ev)ev.stopPropagation();openRecMenu(function(r){mshPickReciter(r);mshChipFocus(2);},1);};
   chips.appendChild(rb);
   var lab=el("div","mshlab",mshLabel(MSH.page));
   top.appendChild(lab);
@@ -1795,8 +1807,22 @@ document.addEventListener("keydown",function(e){
      chip saw them, so the spread, zoom and reciter buttons did nothing on a TV
      remote while a mouse click on the same buttons worked. */
   if(document.querySelector(".qrecwrap"))return;
+  /* 0.9.198: the row of controls has to be reachable with the arrows, because a
+     remote has no pointer. While the focus is in the row the arrows move inside
+     it, DOWN gives the page back, and OK reaches the button itself. */
   var fa=document.activeElement;
-  if(fa&&fa.closest&&fa.closest(".mshctop"))return;
+  var inRow=fa&&fa.closest&&fa.closest(".mshctop");
+  if(inRow){
+    var chips=mshChips(),ix=chips.indexOf(fa);
+    if(k===Nav.KEY.LEFT||k===Nav.KEY.RIGHT){
+      e.stopPropagation();e.preventDefault();
+      var step=(k===Nav.KEY.LEFT)?-1:1;if(I18N.isRTL())step=-step;
+      mshChipFocus(ix+step);return;
+    }
+    if(k===Nav.KEY.DOWN||k===Nav.KEY.UP){e.stopPropagation();e.preventDefault();try{fa.blur();}catch(err){}MSH.rowI=ix;return;}
+    if(k===Nav.KEY.OK||k===13)return;
+    return;
+  }
   if(k===Nav.KEY.OK||k===13){
     e.stopPropagation();e.preventDefault();mshSet("zoom",MSH.zoom+1);return;
   }
@@ -1819,8 +1845,12 @@ document.addEventListener("keydown",function(e){
   if(canY&&k===Nav.KEY.UP){e.stopPropagation();e.preventDefault();mshPanStart(0,-900);return;}
   if(canX&&k===Nav.KEY.RIGHT){e.stopPropagation();e.preventDefault();mshPanStart(900,0);return;}
   if(canX&&k===Nav.KEY.LEFT){e.stopPropagation();e.preventDefault();mshPanStart(-900,0);return;}
+  /* 0.9.198: Up with nowhere left to pan opens the row of controls. Before this
+     the arrows only ever panned and turned, so the row could not be reached from
+     a remote at all: the three buttons were pointer-only. */
+  if(k===Nav.KEY.UP&&!canY){e.stopPropagation();e.preventDefault();mshChipFocus(MSH.rowI||0);return;}
   if(k===Nav.KEY.LEFT||k===Nav.KEY.DOWN){e.stopPropagation();e.preventDefault();mshTurn(1);return;}
-  if(k===Nav.KEY.RIGHT||k===Nav.KEY.UP){e.stopPropagation();e.preventDefault();mshTurn(-1);return;}
+  if(k===Nav.KEY.RIGHT){e.stopPropagation();e.preventDefault();mshTurn(-1);return;}
 },true);
 window.addEventListener("keyup",function(){mshPanStop();},true);
 document.addEventListener("mousedown",function(){if(MSH.open){mshCtl();mshCtlShow();}},true);
