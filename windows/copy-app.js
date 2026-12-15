@@ -12,7 +12,10 @@ const path = require('path');
 
 const root = path.join(__dirname, '..');
 const dest = path.join(__dirname, 'app');
-const items = ['index.html', 'appinfo.json', 'manifest.webmanifest', 'js', 'css', 'fonts', 'assets', 'quran'];
+/* 0.9.231: the hosted entry is a loader that asks for version.json; a desktop
+   package has no host to ask, so the package carries the app document as
+   index.html, exactly as the ipk and the wgt do. */
+const items = ['app.html', 'appinfo.json', 'manifest.webmanifest', 'js', 'css', 'fonts', 'assets', 'quran'];
 
 fs.mkdirSync(dest, { recursive: true });
 /* the raw page scans and the qcf page map are build inputs, not runtime files:
@@ -29,7 +32,8 @@ for (const name of items) {
     console.log('skip (missing):', name);
     continue;
   }
-  fs.cpSync(from, path.join(dest, name), { recursive: true, filter: keepOnlyRuntime });
+  const to = path.join(dest, name === 'app.html' ? 'index.html' : name);
+  fs.cpSync(from, to, { recursive: true, filter: keepOnlyRuntime });
   console.log('copied:', name);
 }
 

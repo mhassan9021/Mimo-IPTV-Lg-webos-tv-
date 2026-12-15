@@ -18,6 +18,12 @@ html.phone #brand{position:absolute!important;left:40px!important;top:9px!import
 html.phone #who{display:none}
 html.phone #clock{position:absolute;right:8px;top:6px;font-size:10px;line-height:1.25;text-align:right;max-width:44%;color:#c7cddd;white-space:normal}
 html.phone #clock .big,html.phone #clock b{font-size:13px}
+/* 0.9.232: in the standalone app the status bar lies over the page, so the first
+   row of tabs sat under it and Home and Live TV could not be tapped. The bar keeps
+   the safe-area inset at the top, which also feeds --hh so the content starts under
+   the real height. */
+html.phone #top{padding-top:env(safe-area-inset-top,0px)}
+
 /* 0.9.216: the row was a 974 px scroller, so picking the last tab pushed Home
    off the left edge and it could not be reached. The tabs wrap into as many rows
    as they need, and #main starts under whatever height the bar ends up with. */

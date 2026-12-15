@@ -5603,6 +5603,9 @@ function phoneUI(){return document.documentElement.classList.contains("phone");}
    never covers the page and a single row never leaves a gap. */
 function phoneHeaderFit(){
   if(!phoneUI())return;
+  /* 0.9.232: the page must start at the top, or a sticky header is already shifted
+     up before anything is touched */
+  try{if(window.scrollY)window.scrollTo(0,0);}catch(e){}
   var t=$("top");if(!t)return;
   var h=Math.round(t.getBoundingClientRect().height);
   if(h>0)document.documentElement.style.setProperty("--hh",h+"px");

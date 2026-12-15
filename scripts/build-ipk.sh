@@ -8,16 +8,19 @@ set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${1:-"$ROOT/dist"}
 V=$(node -p "require('$ROOT/appinfo.json').version")
-WEB="js css assets fonts quran index.html manifest.webmanifest appinfo.json"
+WEB="js css assets fonts quran app.html manifest.webmanifest appinfo.json"
 B=$(mktemp -d)
 D="$B/usr/palm/applications/io.byoplayer.tv"
 P="$B/usr/palm/packages/io.byoplayer.tv"
 mkdir -p "$D" "$P" "$OUT"
 for x in $WEB; do cp -R "$ROOT/$x" "$D/"; done
+# the package opens the app document itself, not the hosted loader: a television
+# has no version.json to ask for
+mv "$D/app.html" "$D/index.html"
 # the TV fetches the page scans and the print data from the quran-data tag
 rm -rf "$D/quran/assets/qcf2" "$D/quran/data" "$D/quran/assets/print" "$D/quran/pages"
 python3 -c "import json;json.dump({'id':'io.byoplayer.tv','version':'$V','app':'io.byoplayer.tv'},open('$P/packageinfo.json','w'),indent=2)"
-python3 "$ROOT/scripts/check-cache-query.py" "$ROOT/index.html" "$V"
+python3 "$ROOT/scripts/check-cache-query.py" "$ROOT/app.html" "$V"
 python3 "$ROOT/scripts/check-ipk-manifest.py" "$B"
 SZ=$(du -sk "$D" | cut -f1)
 C=$(mktemp -d); K=$(mktemp -d)
