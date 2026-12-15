@@ -41,11 +41,16 @@ function load(p,cb){
   if(data[p])return cb(data[p]);
   if(wait[p]){wait[p].push(cb);return;}
   wait[p]=[cb];
-  var s=document.createElement("script");
-  s.src=D+"data/print/"+p+".js";
-  s.onload=function(){var r=(window.QPRINT||{})[p];data[p]=r;var q=wait[p];wait[p]=null;for(var i=0;i<q.length;i++)q[i](r);};
-  s.onerror=function(){wait[p]=null;cb(null);};
-  document.head.appendChild(s);
+  /* the record is fetched as text and read as JSON: raw.githubusercontent serves
+     .js as text/plain with nosniff, so it cannot be loaded as a script */
+  fetch(D+"data/print/"+p+".js").then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);return r.text();})
+   .then(function(txt){
+      var k=txt.indexOf("window.QPRINT["+p+"]="),rec=null;
+      try{var a=txt.indexOf("{",k),b=txt.lastIndexOf("}");rec=JSON.parse(txt.slice(a,b+1));}catch(e){rec=null;}
+      data[p]=rec;var q=wait[p];wait[p]=null;for(var i=0;i<q.length;i++)q[i](rec);
+   })
+   .catch(function(){wait[p]=null;cb(null);});
 }
 function im(src,x,y,w,h){
   var i=document.createElement("img");i.src=src;i.alt="";i.draggable=false;
