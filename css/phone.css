@@ -18,9 +18,11 @@ html.phone #brand{position:absolute!important;left:40px!important;top:9px!import
 html.phone #who{display:none}
 html.phone #clock{position:absolute;right:8px;top:6px;font-size:10px;line-height:1.25;text-align:right;max-width:44%;color:#c7cddd;white-space:normal}
 html.phone #clock .big,html.phone #clock b{font-size:13px}
-html.phone #tabs{position:static;display:flex;width:100%;gap:6px;margin:40px 0 0;padding:2px 8px 6px;box-sizing:border-box;
-  overflow-x:auto;overflow-y:hidden;background:none;border:0;box-shadow:none;border-radius:0;
-  -webkit-overflow-scrolling:touch;scrollbar-width:none}
+/* 0.9.216: the row was a 974 px scroller, so picking the last tab pushed Home
+   off the left edge and it could not be reached. The tabs wrap into as many rows
+   as they need, and #main starts under whatever height the bar ends up with. */
+html.phone #tabs{position:static;display:flex;flex-wrap:wrap;width:100%;gap:5px 5px;margin:40px 0 0;padding:2px 8px 6px;box-sizing:border-box;
+  overflow:visible;background:none;border:0;box-shadow:none;border-radius:0}
 html.phone #tabs::-webkit-scrollbar{display:none}
 html.phone .tab{flex:0 0 auto;min-height:40px;padding:9px 13px;font-size:13px;border-radius:20px;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:#e7eaf3}
@@ -28,17 +30,17 @@ html.phone .tab{flex:0 0 auto;min-height:40px;padding:9px 13px;font-size:13px;bo
    has the same fixed height and the row centres them, so a selected one can never
    grow, shift up, or paint an outline over the bar above it. */
 html.phone #tabs{align-items:center}
-html.phone .tab{height:40px;min-height:40px;max-height:40px;box-sizing:border-box;line-height:18px;
+html.phone .tab{height:32px;min-height:32px;max-height:32px;box-sizing:border-box;line-height:16px;padding:6px 10px;font-size:12px;
   display:inline-flex;align-items:center;justify-content:center}
 html.phone .tab.on,html.phone .tab:focus{background:#8d6bff;border-color:#8d6bff;color:#fff;outline:none;
-  transform:none;box-shadow:none;border-width:1px;height:40px;min-height:40px;max-height:40px}
-html.phone .tab.ic{min-width:42px;display:flex;align-items:center;justify-content:center;padding:9px}
-html.phone .tab.ic svg{width:19px;height:19px}
+  transform:none;box-shadow:none;border-width:1px;height:32px;min-height:32px;max-height:32px}
+html.phone .tab.ic{min-width:34px;display:flex;align-items:center;justify-content:center;padding:6px}
+html.phone .tab.ic svg{width:17px;height:17px}
 html.phone #navback{position:absolute;left:8px;top:44px;min-height:36px;padding:6px 12px;font-size:12px;border-radius:18px;background:rgba(255,255,255,.08)}
 html.phone #navbacklab{display:none}
 
 /* ---------- the page area ---------- */
-html.phone #main{position:absolute;left:0;right:0;top:92px;bottom:0;width:auto;height:auto;margin:0}
+html.phone #main{position:absolute;left:0;right:0;top:var(--hh,92px);bottom:0;width:auto;height:auto;margin:0}
 html.phone #content{position:relative;width:100%;height:100%;overflow-y:auto;overflow-x:hidden;
   padding:0 0 24px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 /* 0.9.205: the Live TV page adds .nofx to the page container, which locks it with
@@ -85,7 +87,11 @@ html.phone .srail h2{display:none}
 html.phone .ritem{flex:0 0 auto;width:auto;min-height:26px;padding:3px 9px;font-size:11px;line-height:18px;border-radius:13px;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);white-space:nowrap}
 html.phone .ritem.on,html.phone .ritem:focus{background:#8d6bff;border-color:#8d6bff;color:#fff}
-html.phone .ssub{display:none}
+/* 0.9.216: only the Home hero hides its subtitle. Every settings pane explains
+   itself in a .ssub line, and hiding those left the Phone remote pane, the
+   Maintenance card and the rest blank on a phone with nothing to press. */
+html.phone .hero .ssub{display:none}
+html.phone .spane .ssub,html.phone .scard .ssub{display:block}
 html.phone .spane{width:100%;max-height:none;overflow:visible;padding:0 12px 24px;box-sizing:border-box}
 
 /* ---------- quran: header, one column of surahs ---------- */
@@ -428,6 +434,22 @@ html.phone .det .txt>.btn{display:block;width:100%;font-size:14px;line-height:1.
   padding:12px 14px;margin:0 0 8px!important;min-height:44px;text-align:center;box-sizing:border-box}
 
 /* ---------- sixth pass: the three panes that still ran wide ---------- */
+/* 0.9.216: the prayer screen is a 1920 page: the big card is 1180 px wide and the
+   six prayer tiles sit in another 1180 px row, so on a phone the card ran off the
+   right edge and the row showed a tile and a half. Both take the width they have
+   and the tiles wrap two to a row. */
+html.phone .praypage{padding:14px 12px 26px}
+html.phone .ppcard{display:block!important;flex-wrap:wrap;width:100%!important;max-width:100%;padding:14px 12px;margin:0 auto 12px;border-radius:16px}
+html.phone .ppcard>*{width:100%!important;max-width:100%!important;flex:0 0 100%!important;box-sizing:border-box}
+html.phone .pptiles{display:flex;flex-wrap:wrap;width:100%!important;max-width:100%;margin:0 auto 12px;justify-content:center}
+html.phone .pptile{flex:0 0 auto;width:calc(50% - 10px);margin:5px!important;padding:10px 6px!important;border-radius:14px}
+html.phone .pptile .ppg{font-size:22px}
+html.phone .pptile .ppn{font-size:11px}
+html.phone .pphead h1,html.phone .pptitle{font-size:26px}
+html.phone .ppclock{font-size:44px!important;line-height:1.1}
+html.phone .pprow,html.phone .ppdua{width:100%!important;max-width:100%}
+html.phone .ppsun,html.phone .ppbar{max-width:100%}
+
 /* prayer times: three tiles of a 1920 page squeezed into a third of a phone
    screen cut the times off; two to a row with a smaller time */
 html.phone .ptbl{margin:8px 0 0}
@@ -467,7 +489,7 @@ html.phone .livegrid .card .t,html.phone .gridin .card .t{white-space:normal!imp
 html.phone .hints{display:none!important}
 /* 2. a pushed page keeps the bar, and the bar carries the back arrow. The sheet
    starts under the bar instead of over it, so the arrow is reachable. */
-html.phone #dialog{top:92px!important;height:auto;bottom:0}
+html.phone #dialog{top:var(--hh,92px)!important;height:auto;bottom:0}
 html.phone #navback{display:flex!important;position:absolute;top:6px;right:8px;left:auto;
   width:34px;height:34px;min-height:0;padding:0;border-radius:17px;z-index:41}
 html.phone body.rtl #navback{right:8px;left:auto}

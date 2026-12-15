@@ -1743,7 +1743,7 @@ function appendRows(){
   rowState.n=end;
 }
 /* ---------- settings ---------- */
-var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["apifoot","API-Football key"],["clock","Clock and weather"],["prayer","Prayer times"],["library","Library and sorting"],["profiles","Profiles"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["audit","Maintenance"],["about","About"],["exit","Exit"]].filter(function(s){return !(STORE_BUILD&&s[0]==="free");});
+var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["apifoot","API-Football key"],["clock","Clock and weather"],["prayer","Prayer times"],["library","Library and sorting"],["profiles","Profiles"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["audit","Maintenance"],["about","About"],["exit","Exit"]].filter(function(s){return !(STORE_BUILD&&s[0]==="free");}).filter(function(s){return !(s[0]==="phone"&&document.documentElement.classList.contains("phone"));});
 var LANGS=[["","Automatic"],["ar","Arabic"],["en","English"],["fr","French"],["es","Spanish"],["tr","Turkish"],["de","German"],["it","Italian"]];
 var SORTS=[["provider","Provider order"],["added","Recently added"],["rating","Top rated"],["year","Year (newest first)"],["az","A to Z"]];
 var acctInfo={};
@@ -5590,6 +5590,21 @@ function releaseMedia(){setTimeout(function(){try{stopMedia();}catch(e){}try{rea
    same way and pops that entry, so the history does not grow while he hops
    between channels. */
 function phoneUI(){return document.documentElement.classList.contains("phone");}
+/* 0.9.216: the phone bar is as tall as the tabs it holds, and the tabs now wrap.
+   The content area starts under the bar whatever height that is, so a wrapped row
+   never covers the page and a single row never leaves a gap. */
+function phoneHeaderFit(){
+  if(!phoneUI())return;
+  var t=$("top");if(!t)return;
+  var h=Math.round(t.getBoundingClientRect().height);
+  if(h>0)document.documentElement.style.setProperty("--hh",h+"px");
+}
+if(phoneUI()){
+  window.addEventListener("resize",phoneHeaderFit);
+  window.addEventListener("orientationchange",phoneHeaderFit);
+  setTimeout(phoneHeaderFit,0);
+  try{new MutationObserver(phoneHeaderFit).observe($("tabs"),{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});}catch(e){}
+}
 /* 0.9.215: on iOS the system player only takes the picture the first time a video
    element plays. The second channel opened on the same element stayed in the page,
    with no full screen and no picture in picture, which is what he saw after closing
