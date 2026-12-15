@@ -2444,7 +2444,7 @@ body.rtl .septick{right:auto;left:8px}
    panel, no card, no shadow. Whatever the page's shape leaves at the sides is
    plain black. */
 .mshwrap{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center}
-.mshstage{position:absolute;top:0;right:0;bottom:112px;left:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.mshstage{position:absolute;top:0;right:0;bottom:136px;left:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .mshcol{position:relative;display:flex;align-items:flex-start;justify-content:center;gap:0;height:100%;direction:ltr}
 .mshpage{height:100%;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 /* 0.9.177: the page fits inside the screen in BOTH directions. Fitted by height
@@ -2479,76 +2479,36 @@ body.rtl .septick{right:auto;left:8px}
 .mshwrap.z1 .mshlab,.mshwrap.z2 .mshlab{display:block}
 /* 0.9.176: the bar sits at the bottom centre, where a remote's focus ring and a
    thumb both expect it, and it groups play, view, reciter and back in one pill. */
-.mshctl{direction:ltr;overflow:hidden;position:absolute;left:0;right:0;bottom:0;top:auto;transform:none;z-index:44;display:flex;flex-direction:column;justify-content:center;gap:9px;height:112px;box-sizing:border-box;padding:9px 26px 12px;border-radius:0;background:linear-gradient(180deg,rgba(12,14,20,.90),rgba(6,7,11,.98));border-top:1px solid rgba(255,255,255,.10);box-shadow:0 -10px 26px rgba(0,0,0,.45);white-space:nowrap;opacity:1;pointer-events:auto}
+.mshctl{direction:ltr;overflow:hidden;position:absolute;left:0;right:0;bottom:0;top:auto;transform:none;z-index:44;display:flex;flex-direction:column;justify-content:center;gap:9px;height:136px;box-sizing:border-box;padding:10px 26px 12px;border-radius:0;background:linear-gradient(180deg,rgba(12,14,20,.90),rgba(6,7,11,.98));border-top:1px solid rgba(255,255,255,.10);box-shadow:0 -10px 26px rgba(0,0,0,.45);white-space:nowrap;opacity:1;pointer-events:auto}
 .mshctl .mrow{display:flex;align-items:center;gap:16px;width:100%;min-width:0}
-.mshctl .mrow2{justify-content:space-between}
+.mshctl .mrow2{justify-content:space-between;padding-right:56px}
 .mshctl .mgroup{display:flex;align-items:center;gap:12px;min-width:0}
 .mshctl .mtrans{gap:150px}
-/* the arrows are two borders and the play mark is a triangle or two bars:
-   shapes and colours only, no icon font, no glyph */
-.mtn{position:relative;flex:0 0 auto;width:78px;height:56px;border-radius:13px;background:#1b1f2b;border:1px solid rgba(255,255,255,.10);cursor:pointer}
-.mtn:focus{outline:none;box-shadow:0 0 0 3px #8d6bff}
-.mtn i{position:absolute;top:50%;left:50%}
-.mtn.next i{width:20px;height:20px;border-left:6px solid #e7ebf5;border-bottom:6px solid #e7ebf5;transform:translate(-20%,-50%) rotate(45deg)}
-.mtn.prev i{width:20px;height:20px;border-right:6px solid #e7ebf5;border-top:6px solid #e7ebf5;transform:translate(-80%,-50%) rotate(45deg)}
-/* a bar behind the chevron, so a page turn cannot be mistaken for the play mark */
-.mtn.next::before{content:"";position:absolute;left:15px;top:50%;margin-top:-13px;width:5px;height:26px;background:#e7ebf5;border-radius:2px}
-.mtn.prev::before{content:"";position:absolute;right:15px;top:50%;margin-top:-13px;width:5px;height:26px;background:#e7ebf5;border-radius:2px}
-.qplay{width:96px}
-.qplay .tri{width:0;height:0;border-left:26px solid #e7ebf5;border-top:16px solid transparent;border-bottom:16px solid transparent;transform:translate(-35%,-50%)}
-/* two bars, each its own element, so the pause cannot read as one bar */
-.qplay .bar{display:none;width:14px;height:40px;border-radius:2px;background:#e7ebf5;transform:translateY(-50%)}
-.qplay.playing .tri{display:none}
-.qplay.playing .bar{display:block}
-.qplay.playing .bar.b1{left:30%}
-.qplay.playing .bar.b2{left:62%}
-.mshctl .qrec{font-size:16px;padding:9px 14px;border-radius:10px;background:#1b1f2b;border:1px solid rgba(255,255,255,.08);color:#e7ebf5}
-.mshctl .qrec:focus{outline:none;box-shadow:0 0 0 3px #8d6bff}
-.mshctl .qsep{width:1px;height:26px;background:rgba(255,255,255,.12);margin:0 4px}
-.mshctl.on{opacity:1;pointer-events:auto}
-.mshcred{font-size:13px;color:#7d8496;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0;max-width:330px}
-/* the Quran section's own back button: above the mushaf overlay, out of the way */
-.qback{position:fixed;top:16px;left:18px;right:auto;z-index:46;font-size:17px;padding:8px 16px;border-radius:10px;border:0;background:rgba(24,27,38,.88);color:#dfe4ef;cursor:pointer}
-.qback:focus{outline:none;box-shadow:0 0 0 3px #8d6bff}
-/* 0.9.181: the chip keeps the left corner in both directions, so it can never
-   land on the clock and the date in the right corner of the top bar. */
-body.rtl .qback{right:auto;left:18px}
-body.msh-on .qback{display:none}
-.mshhint{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);z-index:4;font-size:16px;color:#c9cfdc;background:rgba(0,0,0,.62);padding:6px 16px;border-radius:9px;pointer-events:none;opacity:0;transition:opacity .3s ease}
-.mshwrap.ctl-on .mshhint{opacity:1}
-body.msh-on #top,body.msh-on #credit,body.msh-on #status,body.msh-on #navback{display:none!important}
-.qbook2{height:56px;padding:0 26px;border-radius:14px;background:rgba(232,200,114,.14);border:1px solid rgba(232,200,114,.5);color:#e8c872;font-size:19px;cursor:pointer}
-.qbook2:focus{outline:3px solid #8d6bff;outline-offset:4px}
-
-.msherr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:40px;color:#a9b0c6}
-.msherrh{font-size:26px;color:#e8c872}
-.msherrp{font-size:17px;line-height:1.5;max-width:560px}
-.qaud{font-size:13px;color:#8f96ac;align-self:center;white-space:nowrap}
-
-/* 0.9.179: webOS TV 3.x is Chromium 38, which has no gap in flex and no grid at
-   all. Nothing above changes; these rules apply only where the browser says it
-   has no gap, so every set that has them renders exactly as it did. */
-@supports not (gap:1px){
-  .msbar>*{margin:0 5px}
-  .qhead2>*{margin:0 10px}
-  .qctrls>*{margin:0 6px}
-  .qcont>*{margin:0 8px}
-  .qsc>*{margin:0 6px}
-  .mshctl>*{margin:0 4px}
-  .qmobile .qctrls>*{margin:0 4px 8px 4px}
-  .msherr>*+*{margin-top:12px}
-  .qbookwrap>*+*{margin-top:14px}
-  .qgrid2{display:flex;flex-wrap:wrap;align-content:flex-start}
-  .qgrid2>*{box-sizing:border-box;width:19%;margin:0 .5% 14px .5%}
-  .pinpad{display:flex;flex-wrap:wrap}
-  .pinpad>*{box-sizing:border-box;width:31.5%;margin:0 .75% 14px .75%}
-  .qhead-g{display:flex;align-items:center;justify-content:space-between}
-  .qhead-g>*:first-child{flex:1}
-  .qhead-g>*:last-child{flex:1;text-align:right}
-}
-
-/* 0.9.181: the ayah playing gets a line of its own in the bar, so the progress
-   never covers the page. */
+/* 0.9.186: every control in the strip is a big target with its label under the
+   mark, so a word is never cramped inside a small button. The marks are drawn
+   with borders and blocks: no icon font, no SVG, no glyph. */
+.mgroup{display:flex;align-items:center;gap:14px;min-width:0}
+.ctl{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;min-width:112px;height:100px;padding:9px 12px 7px;border-radius:15px;background:#1b1f2b;border:1px solid rgba(255,255,255,.10);cursor:pointer;flex:0 0 auto}
+.ctl:focus{outline:none;box-shadow:0 0 0 4px #8d6bff}
+.ctl .cl{font-size:22px;line-height:1;color:#dfe4ef;white-space:nowrap;max-width:230px;overflow:hidden;text-overflow:ellipsis}
+.mk{position:relative;display:block;width:44px;height:36px;flex:0 0 auto}
+.mk.next::before{content:"";position:absolute;left:1px;top:50%;margin-top:-16px;width:7px;height:32px;background:#e7ebf5;border-radius:3px}
+.mk.next::after{content:"";position:absolute;left:15px;top:50%;width:22px;height:22px;border-left:8px solid #e7ebf5;border-bottom:8px solid #e7ebf5;transform:translate(0,-50%) rotate(45deg)}
+.mk.prev::before{content:"";position:absolute;right:1px;top:50%;margin-top:-16px;width:7px;height:32px;background:#e7ebf5;border-radius:3px}
+.mk.prev::after{content:"";position:absolute;right:15px;top:50%;width:22px;height:22px;border-right:8px solid #e7ebf5;border-top:8px solid #e7ebf5;transform:translate(0,-50%) rotate(45deg)}
+.mk.tri{width:0;height:0;border-left:28px solid #e7ebf5;border-top:18px solid transparent;border-bottom:18px solid transparent;margin:0 8px}
+.qplay.playing .mk.tri{visibility:hidden}
+.mk.bar{display:none;position:absolute;top:0;width:15px;height:36px;background:#e7ebf5;border-radius:2px}
+.mk.bar.b1{left:calc(50% - 21px)}
+.mk.bar.b2{left:calc(50% + 6px)}
+.qplay.playing .mk.bar{display:block}
+.mk.box{width:36px;height:36px;border:6px solid #e7ebf5;border-radius:9px}
+.mk.ring{width:36px;height:36px;border:6px solid #e7ebf5;border-radius:50%}
+.mk.two::before{content:"";position:absolute;left:3px;top:0;width:15px;height:36px;background:#e7ebf5;border-radius:3px}
+.mk.two::after{content:"";position:absolute;left:26px;top:0;width:15px;height:36px;background:#e7ebf5;border-radius:3px}
+.mk.one::before{content:"";position:absolute;left:14px;top:0;width:16px;height:36px;background:#e7ebf5;border-radius:3px}
+.mk.zoom{width:36px;height:36px;border:6px solid #e7ebf5;border-radius:7px}
+.mk.zoom::after{content:"";position:absolute;left:5px;bottom:5px;width:14px;height:14px;background:#e7ebf5;border-radius:2px}
 .mshprog{position:relative;width:auto;height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden;margin:0;flex:1 1 auto;min-width:80px}
 .mshclock{font-size:17px;color:#aab2c4;min-width:132px;text-align:left;font-variant-numeric:tabular-nums}
 /* 0.9.184: while zoomed, the strip says what the page is doing, so a screen
