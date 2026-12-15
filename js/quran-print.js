@@ -111,8 +111,11 @@ function mark(host,v){
   for(i=0;i<order.length;i++){
     r=rows[order[i]];
     var d=document.createElement("i");
-    d.style.left=r[0]+"px";d.style.top=(r[2]+6)+"px";
-    d.style.width=(r[1]-r[0])+"px";d.style.height=(r[3]-12)+"px";
+    /* 0.9.191: a thin box still has to read as a band, so the inset shrinks with
+       the box and the height never drops below a legible sliver */
+    var ins=Math.min(6,Math.round(r[3]*0.15)),hh=Math.max(12,r[3]-2*ins);
+    d.style.left=r[0]+"px";d.style.top=(r[2]+ins)+"px";
+    d.style.width=(r[1]-r[0])+"px";d.style.height=hh+"px";
     layer.appendChild(d);
   }
   return order.length;
