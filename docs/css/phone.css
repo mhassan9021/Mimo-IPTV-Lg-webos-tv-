@@ -383,6 +383,12 @@ html.phone #multi .msv{position:relative;width:100%;height:180px}
 html.phone #multi .msmsg{top:70px;font-size:14px}
 html.phone #multi .msname{font-size:11px;left:8px;top:6px;padding:2px 6px}
 html.phone #multi .msbar{position:relative;height:auto;padding:6px;white-space:normal}
+/* 0.9.250: Multi Screen is gone from the phone. Four live pictures at once is a
+   television idea; on a phone it was one tall tile per row, two and a half of the
+   four visible, and nothing worth watching. The entry is the grid icon in the bar
+   and it is the only way in, so hiding it hides the page. Every television build
+   keeps Multi Screen exactly as it was. */
+html.phone .tab[data-tab="multi"]{display:none!important}
 
 /* 0.9.215: the stadium sheet on a phone. The preview was a 200 px window onto an
    element with a 1036 px minimum height, so it showed only empty sky. The five
@@ -637,6 +643,35 @@ html.phone .serplot{font-size:12px!important;max-width:100%!important;-webkit-li
 html.phone .serbtns{flex-direction:row!important;flex-wrap:wrap;gap:8px;margin-top:12px!important}
 html.phone .seracts{flex-wrap:wrap!important}
 html.phone .serback{position:static!important;height:auto!important;min-height:34px;margin:0 0 10px!important;padding:6px 12px!important;font-size:13px!important;align-self:flex-start}
+
+/* 0.9.250: the series page at 390. 0.9.239 sized the columns but left the box they
+   sit in alone: the text column still carried the television layout's left:60px and
+   right:60px, and once it was position:relative those two became an offset, so the
+   whole page sat 60 px off the left edge. The title lost its first letters, the meta
+   line started mid-word and My List was cut in half. The block that holds the name
+   and the buttons is a card that bleeds 30 px past the column on a television, which
+   cut the first letter off again. On a phone the column is static and full width, the
+   two columns stack, that card loses its bleed, and the empty poster box that took
+   the top of the screen is gone. The Back control was placed for a 1920 screen and
+   landed over the title; it is now the first thing on the page, in a header row. */
+html.phone .serpage .txt{position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+  width:auto!important;max-width:100%!important;padding:0!important;display:block!important;box-sizing:border-box}
+html.phone .serpage .serleft{width:auto!important;flex:0 0 auto!important;max-width:100%!important;margin:0!important;
+  padding:0 0 10px!important;box-sizing:border-box;overflow:visible!important}
+html.phone .serpage .serright{width:auto!important;flex:0 0 auto!important;min-width:0!important;max-width:100%!important}
+html.phone .serpage .serposter{display:none!important}
+html.phone .serpage .sertx{height:auto!important;overflow:visible!important;flex:0 0 auto!important;max-width:100%!important}
+html.phone .serpage .serleft:not(.wide) .serpanel{margin:0!important;padding:12px 0 0!important;background:transparent!important;
+  border-radius:0!important;box-shadow:none!important;max-height:none!important;overflow:visible!important}
+html.phone .serpage .serbacktop{position:absolute!important;top:6px!important;left:12px!important;right:auto!important;
+  height:38px!important;min-height:0!important;padding:0 14px!important;font-size:14px!important;border-radius:10px!important;z-index:7}
+html.phone .serpage .serbacktop .bchev{font-size:16px!important;margin:0 6px 0 0!important}
+html.phone .serpage .txt{padding-top:50px!important}
+/* the season rail is a fixed column beside the episode list on a television */
+html.phone .serpage .seprail{width:auto!important;flex:0 0 auto!important;max-width:100%!important}
+html.phone .serpage .sepbox{width:auto!important;max-width:100%!important}
+html.phone .serpage .seprow{width:auto!important;max-width:100%!important}
+html.phone .serpage .srailwrap{max-width:100%!important}
 
 /* ---------- the settings cards and the mushaf on a phone ---------- */
 /* 0.9.241: the settings cards sit in a wrapping row of fixed 520 px cards, which at
