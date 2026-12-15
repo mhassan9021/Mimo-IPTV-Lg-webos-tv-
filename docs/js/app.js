@@ -5539,7 +5539,7 @@ function startVodWatch(v){
     still=0;vodReload(ct,I18N.t("Reconnecting to the stream..."));
   },2000);
 }
-(function(){
+function wireVideoA(){
   var v=document.getElementById("video");if(!v)return;
   v.addEventListener("loadedmetadata",function(){
     if(player.pendingSeek==null){
@@ -5564,7 +5564,8 @@ function startVodWatch(v){
     if(!v.error&&v.readyState>=2)return;
     vodReload(v.currentTime||player.lastPos||0,I18N.t("Reconnecting to the stream..."));
   });
-})();
+}
+wireVideoA();
 /* 0.9.167: leaving the player used to blank the picture first and build the page
    afterwards, so the screen was black for as long as the page behind it took to
    exist - a flash on a movie, the whole provider round trip on a series. The
@@ -5580,7 +5581,23 @@ function freezeForReturn(){
   try{saveProgress();}catch(e){}
   try{$("video").pause();}catch(e){}
 }
-function releaseMedia(){setTimeout(function(){try{stopMedia();}catch(e){}try{rearmPageScroll();}catch(e){}},40);}
+/* 0.9.217: iOS hands a video element to the system player on its first play and
+   never again, which is why the second channel opened in the page with no full
+   screen and no picture in picture. The element is destroyed when a channel
+   closes and a fresh one is built for the next open, so every open is a first
+   play. The new element is written before it is in the document, carries no
+   playsinline, and the open calls play() from the tap itself. */
+function rebuildVideo(){
+  var old=$("video");if(!old||!old.parentNode)return;
+  var v=document.createElement("video");
+  v.id="video";
+  v.setAttribute("autoplay","");v.setAttribute("preload","auto");
+  try{v.className=old.className||"";v.style.cssText=old.style.cssText||"";}catch(e){}
+  v.setAttribute("data-gen",String((+old.getAttribute("data-gen")||0)+1));
+  old.parentNode.replaceChild(v,old);
+  try{wireVideoA();}catch(e){}try{wireVideoB();}catch(e){}try{wireVideoC();}catch(e){}
+}
+function releaseMedia(){setTimeout(function(){try{stopMedia();}catch(e){}try{rearmPageScroll();}catch(e){}try{rebuildVideo();}catch(e){}},40);}
 /* 0.9.205: a phone has no Back key. The picture used to sit under the app bar and
    the browser's own back gesture walked out of the app instead of closing the
    channel. While a title is open the page carries a playing class, which the
@@ -5935,10 +5952,11 @@ function applyAspect(){
   v.style.left=(Math.round((W-w)/2)-2)+"px";v.style.top=(Math.round((H-h)/2)-2)+"px";
   /* 0.9.117: the diagnostic line has done its job; it is out of the build. */
 }
-(function(){var v=document.getElementById("video");if(v){
+function wireVideoB(){var v=document.getElementById("video");if(v){
   v.addEventListener("loadedmetadata",function(){applyAspect();repaintAspect();});
   v.addEventListener("resize",function(){applyAspect();repaintAspect();});
-}})();
+}}
+wireVideoB();
 /* 0.9.164: a different stream makes a different set of options identical, so the
    open picture menu is redrawn when the stream's shape changes. */
 function repaintAspect(){
@@ -5977,7 +5995,7 @@ function qualPaint(){
   if(a){if(a.textContent!==t)a.textContent=t;a.style.display=t?"":"none";}
   if(b){if(b.textContent!==t)b.textContent=t;b.style.display=t?"":"none";}
 }
-(function(){
+function wireVideoC(){
   var v=document.getElementById("video");
   if(v){
     v.addEventListener("loadedmetadata",qualPaint);
@@ -5987,7 +6005,8 @@ function qualPaint(){
   setInterval(function(){
     try{if(!document.getElementById("player").classList.contains("hidden"))qualPaint();}catch(e){}
   },2000);
-})();
+}
+wireVideoC();
 function stopPhonePoll(){clearInterval(player.phoneT);player.phoneT=0;try{if(svcOK())luna("phoneStop",{},3000).catch(function(){});}catch(e){}}
 /* 0.9.156: the picture quality of an hls.js stream, chosen by hand from the
    same menu that holds audio and subtitles. Auto is the default and what the
