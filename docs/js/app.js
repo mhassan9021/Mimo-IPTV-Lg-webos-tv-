@@ -4391,7 +4391,16 @@ function seriesPage(it,restore){
       if(!eps.length){
         /* a panel can return a series with no episodes at all: say so instead of
            leaving an empty black column under the season chips */
-        listBox.appendChild(el("div","sepdur",I18N.t("This series has no episodes on this provider.")));
+        /* 0.9.237: the panel can answer a series page in three ways that all used to
+           read "no episodes on this provider": it has no episode data for the series,
+           it refused the request outright (an expired account or a connection limit
+           comes back as user_info auth 0), or the series really is empty. The first
+           and the third are the provider's business; the refusal is not, and saying
+           "no episodes" there sends him looking in the wrong place. */
+        var refused=!!(info&&info.user_info&&(info.user_info.auth===0||info.user_info.auth==="0"));
+        listBox.appendChild(el("div","sepdur",I18N.t(refused
+          ?"The provider refused this series. The account may be expired or at its connection limit."
+          :"This series has no episodes on this provider.")));
         if(epsDebugOn())listBox.appendChild(el("div","sepdur",epsDebugText(info)));
         return;
       }
