@@ -5448,6 +5448,7 @@ function play(items,idx){
   player.loading=!player.live;
   var p=v.play();if(p&&p.catch)p.catch(function(){});
   askSystemPlayer(v);
+  addPipButton(v);
   showCtl(player.live?"c_pp":"c_seek");
   /* 0.9.31: while a title is opening the screen is black; say what is happening
      and say so again if the stream never starts, instead of leaving it silent. */
@@ -5633,6 +5634,56 @@ if(phoneUI()){
    with no full screen and no picture in picture, which is what he saw after closing
    a channel and picking another one. Every open asks the system player again, in
    the same tap that starts the stream. */
+/* 0.9.220: our own picture in picture button. iOS only offers PiP inside its own
+   player chrome, and this app sets its own controls, so that chrome never appears
+   and there was no PiP affordance at all. The button asks the element directly and
+   reflects the mode it is in. */
+var PIP_SVG_IN='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="11" width="8" height="7" rx="1.6" fill="currentColor"/></svg>';
+var PIP_SVG_OUT='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="11" width="8" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11l8 7M20 11l-8 7" stroke="currentColor" stroke-width="1.6"/></svg>';
+function pipSupported(v){
+  try{return !!(v&&v.webkitSupportsPresentationMode&&v.webkitSupportsPresentationMode("picture-in-picture"));}catch(e){return false;}
+}
+function pipPaint(v){
+  var b=$("c_pip");if(!b)return;
+  if(!pipSupported(v)){b.style.display="none";return;}
+  var on=(v.webkitPresentationMode==="picture-in-picture");
+  b.style.display="";
+  b.innerHTML=on?PIP_SVG_OUT:PIP_SVG_IN;
+  b.classList.toggle("on",on);
+  var lab=on?I18N.t("Leave picture in picture"):I18N.t("Picture in picture");
+  b.setAttribute("aria-label",lab);b.title=lab;
+}
+function addPipButton(v){
+  var box=$("cbtns")||$("ctl");if(!box||!v)return;
+  var b=$("c_pip");
+  if(!b){
+    b=document.createElement("button");
+    b.id="c_pip";b.className="cb ic";b.type="button";
+    box.appendChild(b);
+  }
+  b.onclick=function(e){
+    if(e&&e.preventDefault)e.preventDefault();
+    try{
+      /* on iOS fullscreen and picture in picture are exclusive */
+      if(v.webkitDisplayingFullscreen)return;
+      if(typeof v.webkitSetPresentationMode!=="function")return;
+      v.webkitSetPresentationMode(v.webkitPresentationMode==="picture-in-picture"?"inline":"picture-in-picture");
+    }catch(err){}
+  };
+  if(!b._pipWired){
+    b._pipWired=true;
+    v.addEventListener("webkitpresentationmodechanged",function(){
+      pipPaint(v);
+      /* leaving picture in picture is leaving the player */
+      if(v.webkitPresentationMode!=="picture-in-picture"&&player.wasPip){
+        player.wasPip=false;
+        try{closePlayer();}catch(err){}
+      }
+      if(v.webkitPresentationMode==="picture-in-picture")player.wasPip=true;
+    });
+  }
+  pipPaint(v);
+}
 function askSystemPlayer(v){
   if(!phoneUI()||player.audio||!v)return;
   if(typeof v.webkitEnterFullscreen!=="function")return;
@@ -7225,6 +7276,16 @@ document.addEventListener("keyup",function(e){
   if(can&&!tv){fb.style.display="";}else{fb.parentNode&&fb.parentNode.removeChild(fb);}
 })();
 function toggleFullscreen(){
+  /* 0.9.220: on a phone the element is the thing that can go full screen, not the
+     document, and the button reflects what the element is actually doing */
+  var vv=$("video");
+  if(phoneUI()&&vv&&typeof vv.webkitEnterFullscreen==="function"){
+    try{
+      if(vv.webkitDisplayingFullscreen)vv.webkitExitFullscreen();
+      else vv.webkitEnterFullscreen();
+    }catch(e){}
+    return;
+  }
   try{
     if(document.fullscreenElement||document.webkitFullscreenElement){
       (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document);
