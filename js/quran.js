@@ -812,6 +812,9 @@ function mshTplFor(r,cb){
 /* Picking a reciter in the mushaf viewer switches the ayah already playing, not
    only the next one. */
 function mshPickReciter(r){
+  /* 0.9.185: the bytes of the previous reciter are dropped, so the next ayah is
+     fetched from the new reciter's own path */
+  mshBlobDrop();
   Q.recA=r;
   try{localStorage.setItem("mimo_quran_rec",String(r&&r.id));}catch(e){}
   mshTplFor(r,function(t){
@@ -912,7 +915,9 @@ function mshEl(){
 }
 function mshBlob(s,a){
   if(!MSH.blob)MSH.blob={};
-  var k=mshKeyOf(s,a);
+  /* 0.9.185: the key carries the reciter, so choosing another reciter cannot be
+     served from the bytes of the one before it */
+  var k=(MSH_TPLFOR||"")+"|"+mshKeyOf(s,a);
   if(!MSH.blob[k]){
     var rec={u:null,ready:0,err:null,t:Date.now()};
     MSH.blob[k]=rec;
@@ -931,12 +936,17 @@ function mshSrc(s,a){
   /* not fetched yet: the element can stream it directly, so the ayah still starts */
   return mshUrl(s,a);
 }
+function mshBlobDrop(){
+  if(!MSH.blob)return;
+  for(var k in MSH.blob)if(MSH.blob.hasOwnProperty(k)){try{if(MSH.blob[k].u)URL.revokeObjectURL(MSH.blob[k].u);}catch(e){}}
+  MSH.blob=null;
+}
 function mshBlobPrune(){
   if(!MSH.blob)return;
   var keys=[],k;
   for(k in MSH.blob)if(MSH.blob.hasOwnProperty(k))keys.push(k);
   if(keys.length<=8)return;
-  var cur=MSH.cur?mshKeyOf(MSH.cur[0],MSH.cur[1]):"";
+  var cur=MSH.cur?((MSH_TPLFOR||"")+"|"+mshKeyOf(MSH.cur[0],MSH.cur[1])):"";
   keys.sort(function(x,y){return (MSH.blob[x].t||0)-(MSH.blob[y].t||0);});
   for(var i=0;i<keys.length&&keys.length-i>8;i++){
     if(keys[i]===cur)continue;
@@ -1310,7 +1320,10 @@ function renderMushaf(pane){
   var tb2=el("button","mtn next f");tb2.appendChild(el("i",""));
   tb2.onclick=function(ev){if(ev)ev.stopPropagation();mshTurn(1);};
   gC.appendChild(tb2);
-  var pb=el("button","mtn qplay f");pb.appendChild(el("i",""));
+  var pb=el("button","mtn qplay f");
+  pb.appendChild(el("i","tri"));
+  pb.appendChild(el("i","bar b1"));
+  pb.appendChild(el("i","bar b2"));
   pb.onclick=function(ev){if(ev)ev.stopPropagation();mshPlayToggle();};
   gC.appendChild(pb);
   var tb1=el("button","mtn prev f");tb1.appendChild(el("i",""));

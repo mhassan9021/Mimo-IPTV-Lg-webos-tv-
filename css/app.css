@@ -2479,7 +2479,7 @@ body.rtl .septick{right:auto;left:8px}
 .mshwrap.z1 .mshlab,.mshwrap.z2 .mshlab{display:block}
 /* 0.9.176: the bar sits at the bottom centre, where a remote's focus ring and a
    thumb both expect it, and it groups play, view, reciter and back in one pill. */
-.mshctl{position:absolute;left:0;right:0;bottom:0;top:auto;transform:none;z-index:44;display:flex;flex-direction:column;justify-content:center;gap:9px;height:112px;box-sizing:border-box;padding:9px 26px 12px;border-radius:0;background:linear-gradient(180deg,rgba(12,14,20,.90),rgba(6,7,11,.98));border-top:1px solid rgba(255,255,255,.10);box-shadow:0 -10px 26px rgba(0,0,0,.45);white-space:nowrap;opacity:1;pointer-events:auto}
+.mshctl{direction:ltr;overflow:hidden;position:absolute;left:0;right:0;bottom:0;top:auto;transform:none;z-index:44;display:flex;flex-direction:column;justify-content:center;gap:9px;height:112px;box-sizing:border-box;padding:9px 26px 12px;border-radius:0;background:linear-gradient(180deg,rgba(12,14,20,.90),rgba(6,7,11,.98));border-top:1px solid rgba(255,255,255,.10);box-shadow:0 -10px 26px rgba(0,0,0,.45);white-space:nowrap;opacity:1;pointer-events:auto}
 .mshctl .mrow{display:flex;align-items:center;gap:16px;width:100%;min-width:0}
 .mshctl .mrow2{justify-content:space-between}
 .mshctl .mgroup{display:flex;align-items:center;gap:12px;min-width:0}
@@ -2495,13 +2495,18 @@ body.rtl .septick{right:auto;left:8px}
 .mtn.next::before{content:"";position:absolute;left:15px;top:50%;margin-top:-13px;width:5px;height:26px;background:#e7ebf5;border-radius:2px}
 .mtn.prev::before{content:"";position:absolute;right:15px;top:50%;margin-top:-13px;width:5px;height:26px;background:#e7ebf5;border-radius:2px}
 .qplay{width:96px}
-.qplay i{width:0;height:0;border-left:24px solid #e7ebf5;border-top:15px solid transparent;border-bottom:15px solid transparent;transform:translate(-35%,-50%)}
-.qplay.playing i{width:10px;height:30px;border:0;background:#e7ebf5;box-shadow:17px 0 0 0 #e7ebf5;transform:translate(-70%,-50%)}
+.qplay .tri{width:0;height:0;border-left:26px solid #e7ebf5;border-top:16px solid transparent;border-bottom:16px solid transparent;transform:translate(-35%,-50%)}
+/* two bars, each its own element, so the pause cannot read as one bar */
+.qplay .bar{display:none;width:14px;height:40px;border-radius:2px;background:#e7ebf5;transform:translateY(-50%)}
+.qplay.playing .tri{display:none}
+.qplay.playing .bar{display:block}
+.qplay.playing .bar.b1{left:30%}
+.qplay.playing .bar.b2{left:62%}
 .mshctl .qrec{font-size:16px;padding:9px 14px;border-radius:10px;background:#1b1f2b;border:1px solid rgba(255,255,255,.08);color:#e7ebf5}
 .mshctl .qrec:focus{outline:none;box-shadow:0 0 0 3px #8d6bff}
 .mshctl .qsep{width:1px;height:26px;background:rgba(255,255,255,.12);margin:0 4px}
 .mshctl.on{opacity:1;pointer-events:auto}
-.mshcred{font-size:13px;color:#7d8496;white-space:nowrap}
+.mshcred{font-size:13px;color:#7d8496;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0;max-width:330px}
 /* the Quran section's own back button: above the mushaf overlay, out of the way */
 .qback{position:fixed;top:16px;left:18px;right:auto;z-index:46;font-size:17px;padding:8px 16px;border-radius:10px;border:0;background:rgba(24,27,38,.88);color:#dfe4ef;cursor:pointer}
 .qback:focus{outline:none;box-shadow:0 0 0 3px #8d6bff}
