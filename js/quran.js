@@ -337,7 +337,7 @@ function renderHome(pane){
      or empty string. The commit event submits on its own, and the field's own
      Enter still works. */
   inp.oninput=function(){Q.qref=inp.value;};
-  inp.onchange=function(){var v=String(inp.value||"");if(v.trim()&&v!==Q.qdone)mshSearchGo(v);};
+  inp.onchange=function(){var v=String(inp.value||"");if(v.trim()&&mshClean(v)!==Q.qdone)mshSearchGo(v);};
   inp.onkeydown=function(ev){
     var k=ev.keyCode||ev.which;
     if(k===13||k===461||k===Nav.KEY.ENTER){ev.stopPropagation();ev.preventDefault();mshSearchGo(inp.value);}
@@ -490,7 +490,7 @@ function qNarrow(){
     var i=document.getElementById("q_ayah");
     if(!i)return;
     var v=String(i.value||"");
-    if(!v.trim()||v===Q.qdone)return;
+    if(!v.trim()||mshClean(v)===Q.qdone)return;
     e.preventDefault();e.stopPropagation();
     if(e.stopImmediatePropagation)e.stopImmediatePropagation();
     mshSearchGo(v);
