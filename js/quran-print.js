@@ -1,9 +1,14 @@
-/* 0.9.183: the page is the print's own scan, fetched when the page opens.
+/* 0.9.184: the page is the print's own scan, fetched when the page opens.
+   The pages are JPEG, the format every webOS WebView decodes; 0.9.183 asked for
+   WebP and pages 1 and 2 had no WebP file in the data tag, so the two pages
+   everyone opens first came up white.
    Nothing is drawn with a font: no page font is loaded, no letter is placed and
    no text layer exists. The only thing over the image is our own layer of plain
    rectangles, which is what the ayah band and the highlight are.
    The rectangles come from quran/data/boxes/<page>.json, measured once from the
-   scan itself: [x0,x1,y,h,"surah:ayah"] for every word on the page. */
+   scan itself: [x0,x1,y,h,"surah:ayah"] for every word on the page.
+   0.9.184 also makes a page that does not arrive say so on screen, with the URL
+   and the HTTP status, instead of leaving a white rectangle. */
 (function(){
 var W=1280,H=1830;
 var D=(window.APP_CONFIG&&APP_CONFIG.quranBase)||"quran/";
@@ -15,7 +20,8 @@ function style(){
    ".mshpg{position:relative;background:#fff;transform-origin:0 0;overflow:hidden}"+
    ".mshpg img.mshscan{position:absolute;left:0;top:0;width:1280px;height:1830px;display:block}"+
    ".mshpg .mshhl{position:absolute;left:0;top:0;width:1280px;height:1830px;pointer-events:none}"+
-   ".mshpg .mshhl i{position:absolute;background:rgba(214,168,60,.30);border-radius:6px}";
+   ".mshpg .mshhl i{position:absolute;background:rgba(214,168,60,.30);border-radius:6px}"+
+   ".mshpg .mshmsg{position:absolute;left:0;top:0;width:1280px;height:1830px;box-sizing:border-box;padding:180px 90px;background:#fff;color:#111;font-family:sans-serif;font-size:34px;line-height:1.55;direction:rtl;text-align:center;white-space:pre-wrap;word-break:break-all;z-index:4}";
   document.head.appendChild(s);
 }
 function loadBoxes(p,cb){
@@ -35,12 +41,33 @@ function pageEl(p){
   var inner=document.createElement("div");
   inner.className="mshpg";inner.setAttribute("data-page",p);
   inner.style.width=W+"px";inner.style.height=H+"px";
+  var url=D+"pages/"+p+".jpg";
   var im=document.createElement("img");
   im.className="mshscan";im.alt="";im.draggable=false;
-  im.onload=function(){inner.setAttribute("data-ready","1");try{window.dispatchEvent(new Event("resize"));}catch(e){}};
-  im.onerror=function(){inner.setAttribute("data-error","1");inner.setAttribute("data-ready","1");};
-  im.src=D+"pages/"+p+".webp";
+  /* the message layer: text only, drawn with the device's own default font, so
+     a page that does not arrive is a diagnosis and not a white rectangle */
+  var msg=document.createElement("div");msg.className="mshmsg";msg.style.display="none";
+  var done=0,timer=0,tries=0;
+  function say(t){if(done)return;msg.textContent=t;msg.style.display="block";}
+  function clear(){done=1;if(timer){clearTimeout(timer);timer=0;}msg.style.display="none";}
+  im.onload=function(){clear();inner.setAttribute("data-ready","1");try{window.dispatchEvent(new Event("resize"));}catch(e){}};
+  im.onerror=function(){
+    inner.setAttribute("data-error","1");
+    if(tries<1){tries=1;setTimeout(function(){if(!done)im.src=url+"?r="+tries;},1200);return;}
+    inner.setAttribute("data-ready","1");
+    say("\u0635\u0641\u062d\u0629 "+p+": \u0627\u0644\u0635\u0648\u0631\u0629 \u0644\u0645 \u062a\u064f\u062d\u0645\u0651\u0644\n"+url+"\n\u062c\u0627\u0631\u064d \u0627\u0644\u062a\u062d\u0642\u0642 \u0645\u0646 \u0627\u0644\u062d\u0627\u0644\u0629\u2026");
+    fetch(url).then(function(r){
+      say("\u0635\u0641\u062d\u0629 "+p+": \u0627\u0644\u0635\u0648\u0631\u0629 \u0644\u0645 \u062a\u064f\u062d\u0645\u0651\u0644 (HTTP "+r.status+")\n"+url);
+    }).catch(function(e){
+      say("\u0635\u0641\u062d\u0629 "+p+": \u062a\u0639\u0630\u0651\u0631 \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0635\u0648\u0631\u0629\n"+url+"\n"+((e&&e.message)||"network error"));
+    });
+  };
+  im.src=url;
+  timer=setTimeout(function(){
+    say("\u0635\u0641\u062d\u0629 "+p+": \u0644\u0645 \u062a\u0635\u0644 \u0627\u0644\u0635\u0648\u0631\u0629 \u0628\u0639\u062f (7 \u062b)\n"+url);
+  },7000);
   inner.appendChild(im);
+  inner.appendChild(msg);
   var hl=document.createElement("div");hl.className="mshhl";inner.appendChild(hl);
   out.appendChild(inner);
   loadBoxes(p,function(){});
