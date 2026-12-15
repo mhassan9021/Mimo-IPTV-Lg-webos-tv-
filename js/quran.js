@@ -736,19 +736,12 @@ function mshSeekBy(sec){
 /* the seek bar walks the surah: a fraction of the surah picks the ayah and the
    offset inside it, exactly what the progress line already shows */
 function mshSeekCommit(){
+  /* the line is the ayah, so a seek moves inside the ayah that is playing */
   var a=MSH.audio;
-  if(!MSH.cur)return;
-  var s=MSH.cur[0],tot=mshSuraCount(s);
-  if(!tot)return;
-  var target=MSH_CTL.frac*tot;
-  var an=Math.min(tot,Math.max(1,Math.floor(target)+1));
-  var off=(target-Math.floor(target));
-  var page=mshPageOfAyah(s,an);
-  if(!page)return;
-  var go=function(){mshPlayAt(s,an,1);setTimeout(function(){
-      var au=MSH.audio;if(au&&au.duration&&isFinite(au.duration)){try{au.currentTime=Math.max(0,Math.min(au.duration-0.3,off*au.duration));}catch(e){}}
-      mshProg();},260);};
-  if(page!==MSH.page){MSH.page=page;A().render();mshAfterPage(go);}else go();
+  if(!a||!a.duration||!isFinite(a.duration))return;
+  try{a.currentTime=Math.max(0,Math.min(a.duration-0.2,MSH_CTL.frac*a.duration));}catch(e){}
+  MSH_CTL.scrub=0;
+  mshProg();
 }
 function mshSeekStep(dir){
   MSH_CTL.scrub=1;
@@ -979,16 +972,10 @@ function mshProg(){
   var a=MSH.audio,d=0,t=0;
   if(a&&!MSH.paused){t=a.duration||0;d=a.currentTime||0;}
   else if(a){t=a.duration||0;d=a.currentTime||0;}
+  /* 0.9.190: the line and the clock are the ayah that is playing, so the two
+     always agree. The surah position lives in the label, not in the bar. */
   var pc=t>0?Math.max(0,Math.min(100,d/t*100)):0;
-  /* the line is the surah, not the ayah: ayah position plus what is left of the ayah */
-  if(MSH.cur){
-    var sn=MSH.cur[0],an=MSH.cur[1],tot=mshSuraCount(sn);
-    if(tot>0){
-      var within=t>0?Math.max(0,Math.min(1,d/t)):0;
-      pc=Math.max(0,Math.min(100,((an-1)+within)/tot*100));
-      if(box)box.setAttribute("data-ayah",an+"/"+tot);
-    }
-  }
+  if(MSH.cur&&box)box.setAttribute("data-ayah",MSH.cur[1]+"/"+mshSuraCount(MSH.cur[0]));
   fill.style.width=pc.toFixed(1)+"%";
   if(box)box.setAttribute("data-pc",Math.round(pc));
   var cur=document.querySelector(".mshctime .cur"),dur=document.querySelector(".mshctime .dur");
@@ -1121,9 +1108,17 @@ function mshPlayAt(s,a,cont){
   mshPrefetch(s,a);
   mshLabelRefresh();
 }
+function mshSuraName(n){
+  var L=window.SURAHS||[];
+  for(var i=0;i<L.length;i++)if(+L[i][0]===+n)return L[i][1];
+  return "";
+}
 function mshLabelRefresh(){
   var t=mshLabel(MSH.page);
-  if(MSH.playing&&MSH.cur)t+=" \u00b7 \u0622\u064a\u0629 "+mshAr(MSH.cur[1]);
+  if(MSH.playing&&MSH.cur){
+    var nm=mshSuraName(MSH.cur[0]);
+    t=(nm?nm+" \u00b7 ":"")+"\u0622\u064a\u0629 "+mshAr(MSH.cur[1])+" / "+mshAr(mshSuraCount(MSH.cur[0]));
+  }
   mshSay(t);
 }
 function mshNext(cont){
