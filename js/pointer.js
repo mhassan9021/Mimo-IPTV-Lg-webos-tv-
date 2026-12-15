@@ -8,11 +8,26 @@
 var tvShell=false;
 try{tvShell=!!(window.luna||window.tizen);}catch(e){}
 var lastW=0,lastH=0;
+/* 0.9.193: the size the canvas has to fit is the visible one. A set can give
+   the app a 1920 layout viewport and a smaller visual viewport (a 4K panel with
+   a device pixel ratio above 1, or the browser's own page zoom). The canvas
+   then sat at its full 1920 and the part past the visual viewport was cropped,
+   and in Arabic that crop is the left edge: the surah list lost its search
+   field and its leftmost column. While the on-screen keyboard is open the
+   visual viewport shrinks with it, so the size is latched from the last moment
+   nothing was being typed and never follows the keyboard. */
+var fitBase={w:0,h:0};
+function fitTyping(){
+  try{var a=document.activeElement;return !!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"));}catch(e){return false;}
+}
 function viewSize(){
   var vv=window.visualViewport,d=document.documentElement;
-  var w=(vv&&vv.width)||window.innerWidth||d.clientWidth||1920;
-  var h=(vv&&vv.height)||window.innerHeight||d.clientHeight||1080;
-  return {w:Math.round(w),h:Math.round(h)};
+  var w=window.innerWidth||d.clientWidth||1920;
+  var h=window.innerHeight||d.clientHeight||1080;
+  if(vv&&vv.width&&vv.height){w=Math.min(w,vv.width);h=Math.min(h,vv.height);}
+  w=Math.round(w);h=Math.round(h);
+  if(!fitTyping()||!fitBase.w){fitBase.w=w;fitBase.h=h;}
+  return {w:fitBase.w,h:fitBase.h};
 }
 function fit(){
   var d=document.documentElement,b=document.body,s=viewSize(),w=s.w,h=s.h;
@@ -21,7 +36,10 @@ function fit(){
      canvas at 1920x1080 left the app in the middle of the screen with black
      all round it. A TV still never shrinks below the native canvas, but it
      now grows to fill a screen that is bigger than 1920x1080. */
-  var k=tvShell?Math.max(1,Math.min(w/1920,h/1080)):Math.min(w/1920,h/1080);
+  /* 0.9.193: a TV grows the canvas to fill a bigger screen and shrinks it to
+     fit a smaller one. Forcing the scale to at least 1 is what cropped the
+     left edge of every screen on a set whose visible area is under 1920. */
+  var k=Math.min(w/1920,h/1080);
   if(!(k>0))k=1;
   k=Math.max(0.25,Math.min(3,k));
   /* A fractional scale leaves the 1920x1080 canvas straddling a device pixel
