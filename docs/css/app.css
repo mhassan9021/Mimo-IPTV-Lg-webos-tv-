@@ -2603,7 +2603,18 @@ body.qnav.msh-on .mshctop{left:200px}
 /* 0.9.196: while the page is open the bar keeps one control and no background,
    so the printed page is not covered by anything of ours. The tabs and the clock
    come back the moment he is out of the page. */
-body.msh-on #top{z-index:60;background:none;box-shadow:none}
+/* 0.9.203: while the reading page is open the header (z-index 60) sits above the
+   mushaf overlay (z-index 40) and its 110px band covers the control row at top 40,
+   so every pointer event in that strip landed on the header and never on a chip.
+   The header passes pointer events through while the mushaf is open and only its
+   own controls take them; the class is added and removed with the page, so the
+   header is untouched everywhere else. */
+body.msh-on #top{z-index:60;background:none;box-shadow:none;pointer-events:none}
+body.msh-on #top button,
+body.msh-on #top a,
+body.msh-on #top .tab,
+body.msh-on #top input,
+body.msh-on #top [role="button"]{pointer-events:auto}
 body.msh-on #top #tabs,body.msh-on #top #clock,body.msh-on #top #who,body.msh-on #top #navfs{display:none}
 /* the surah and ayah sit in the player row, beside the chips */
 .mshctop .mshlab{position:static;left:auto;bottom:auto;margin:0 18px 0 0;font-size:22px;color:#e9eaf2;text-shadow:0 2px 6px #000;white-space:nowrap}
