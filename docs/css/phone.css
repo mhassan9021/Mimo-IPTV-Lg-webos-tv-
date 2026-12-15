@@ -24,7 +24,14 @@ html.phone #tabs{position:static;display:flex;width:100%;gap:6px;margin:40px 0 0
 html.phone #tabs::-webkit-scrollbar{display:none}
 html.phone .tab{flex:0 0 auto;min-height:40px;padding:9px 13px;font-size:13px;border-radius:20px;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:#e7eaf3}
-html.phone .tab.on,html.phone .tab:focus{background:#8d6bff;border-color:#8d6bff;color:#fff;outline:none;transform:none}
+/* 0.9.204: the selected chip is told apart by colour and weight only. Every chip
+   has the same fixed height and the row centres them, so a selected one can never
+   grow, shift up, or paint an outline over the bar above it. */
+html.phone #tabs{align-items:center}
+html.phone .tab{height:40px;min-height:40px;max-height:40px;box-sizing:border-box;line-height:18px;
+  display:inline-flex;align-items:center;justify-content:center}
+html.phone .tab.on,html.phone .tab:focus{background:#8d6bff;border-color:#8d6bff;color:#fff;outline:none;
+  transform:none;box-shadow:none;border-width:1px;height:40px;min-height:40px;max-height:40px}
 html.phone .tab.ic{min-width:42px;display:flex;align-items:center;justify-content:center;padding:9px}
 html.phone .tab.ic svg{width:19px;height:19px}
 html.phone #navback{position:absolute;left:8px;top:44px;min-height:36px;padding:6px 12px;font-size:12px;border-radius:18px;background:rgba(255,255,255,.08)}
@@ -60,11 +67,17 @@ html.phone .card .num,html.phone .card .badge{font-size:10px}
 
 /* ---------- settings: rail becomes a chip strip ---------- */
 html.phone .settings{position:relative;display:block;width:100%;height:auto;padding:8px 0 0;box-sizing:border-box}
-html.phone .srail{width:100%;max-height:none;overflow-x:auto;overflow-y:hidden;display:flex;gap:6px;
-  padding:4px 12px 8px;margin:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+/* 0.9.204: the strip did not wrap. At 390 px the eighteen section chips ran out to
+   6,570 px of one row, so a phone showed exactly one of them and every other
+   setting, including Add account and Performance, was off the screen. It wraps
+   into rows now, so the whole list is on the page and reachable by scrolling. */
+html.phone .srail{width:100%;max-height:none;overflow:visible;display:flex;flex-wrap:wrap;gap:5px;
+  padding:4px 12px 8px;margin:0;scrollbar-width:none}
 html.phone .srail::-webkit-scrollbar{display:none}
 html.phone .srail h2{display:none}
-html.phone .ritem{flex:0 0 auto;min-height:42px;padding:10px 14px;font-size:13px;border-radius:20px;
+/* 0.9.204: the chips are compact so eighteen of them wrap into a few short rows
+   instead of a wall that pushes the pane off the screen. */
+html.phone .ritem{flex:0 0 auto;width:auto;min-height:26px;padding:3px 9px;font-size:11px;line-height:18px;border-radius:13px;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);white-space:nowrap}
 html.phone .ritem.on,html.phone .ritem:focus{background:#8d6bff;border-color:#8d6bff;color:#fff}
 html.phone .ssub{display:none}
@@ -310,6 +323,11 @@ html.phone .mtrow .mtlg{font-size:10px}
 html.phone .mtrow .mtdt{font-size:9px}
 html.phone .mtcredit{font-size:10px;max-width:100%}
 html.phone .mtstage{min-height:100%!important;left:-10px!important;right:-10px!important;top:-6px!important}
+/* 0.9.204: the stadium band was 100% of its container, so on a page shorter than
+   the screen the picture stopped where the content did and plain black showed
+   under it. It is the height of the visible viewport now, whatever the content. */
+html.phone .mtstage{min-height:100vh!important;min-height:100dvh!important;height:auto!important}
+html.phone .mtc{overflow:visible}
 
 /* the multi-screen wall: tiles one under another at phone width */
 html.phone #multi{position:fixed;left:0!important;top:0!important;width:100%!important;height:100%!important;overflow-y:auto}
@@ -442,3 +460,28 @@ html.phone .lsearch .lqclear svg{stroke:#0c0d12;fill:none}
 /* the bar carries the back arrow on a pushed page, so the detail page does not
    need a second one at the bottom of the button stack */
 html.phone .det .txt>.btn:last-of-type{display:none!important}
+
+/* 0.9.204: a cycling option laid its label and its value side by side in a flex
+   row with no gap between them. At phone width both wrapped and the two columns
+   ran together, so "Free playlist" and "All free channels (49)" read as one
+   unreadable string inside the select box. On a phone the label sits above the
+   value, each on its own line, with normal spacing. The TV keeps the row. */
+html.phone .ddb{display:block;text-align:left;line-height:1.3;padding:12px 14px}
+html.phone .ddb .ol{display:block;font-size:14px;color:#9aa0b6;margin:0 0 6px 0}
+html.phone .ddb .ov{display:block;font-size:17px;font-weight:700}
+html.phone .ddb .ov:after{content:"";}
+
+/* 0.9.204: the launch screen was laid out for the 1920 canvas and never checked at
+   phone width: the wordmark ran past the right edge with its last letter cut off,
+   the progress line was wider than the glass, and the seven platform chips ran off
+   the screen. Everything scales to the viewport now and the chips wrap. */
+html.phone #splash .sp-c{position:absolute;left:0;right:0;top:16vh;padding:0 14px;box-sizing:border-box;text-align:center}
+html.phone #splash .sp-logo{width:92px;height:92px}
+html.phone #splash .sp-name{font-size:36px;line-height:1.15;margin-top:10px;letter-spacing:0}
+html.phone #splash .sp-tag{font-size:14px;line-height:1.35;margin-top:8px;color:#c4c8d8}
+html.phone #splash .sp-load{font-size:11px;margin-top:10px}
+html.phone #splash .sp-line{width:min(76vw,300px);height:5px;margin-top:12px}
+html.phone #splash .sp-plat{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:20px;padding:0 6px}
+html.phone #splash .sp-plat .pl{font-size:11px;padding:5px 9px 5px 7px;margin:0;white-space:nowrap}
+html.phone #splash .sp-plat .pl svg{width:14px;height:14px;margin-right:5px}
+html.phone #splash .sp-credit{left:0;right:0;bottom:22px;text-align:center;font-size:11px}

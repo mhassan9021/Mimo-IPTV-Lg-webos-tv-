@@ -2357,6 +2357,12 @@ function settingsPane0(sec,pane){
   var pr=Store.prefs();
   if(sec==="accounts"){
     pane.appendChild(el("h2","","Accounts"));
+    /* 0.9.204: on a phone this is the pane he lands on, and the add methods live in
+       another section of the strip. One button here, at the top, so adding a
+       provider is a tap away instead of a search. */
+    if(document.documentElement.classList.contains("phone")){
+      sbtn(pane,"Add account",function(){gotoSettings("add");},"primary");
+    }
     var list=allSources(),act=Store.active();
     var wrap2=el("div","acwrap"),colA=el("div","accol"),colB=el("div","acside");wrap2.appendChild(colA);wrap2.appendChild(colB);pane.appendChild(wrap2);
     list.forEach(function(sr){
@@ -2411,7 +2417,8 @@ function settingsPane0(sec,pane){
   } else if(sec==="add"){
     pane.appendChild(el("h2","","Add account"));
     var c=setCard(pane,"Xtream login","Server, port, username and password from your provider.");
-    sbtn(c,"Type on the TV",function(){addDialog("xtream");},"primary");
+    /* 0.9.204: "Type on the TV" is wrong wording in a browser or on a phone */
+    sbtn(c,(document.documentElement.classList.contains("phone")||hasFilePicker())?"Enter details":"Type on the TV",function(){addDialog("xtream");},"primary");
     if(svcOK())sbtn(c,I18N.t("Sign in from your phone (QR)"),function(){phoneDialog("login");},"primary");
     var c2=setCard(pane,"Playlist link","An M3U link from your provider.");
     sbtn(c2,"Add playlist link",function(){addDialog("m3u");});
