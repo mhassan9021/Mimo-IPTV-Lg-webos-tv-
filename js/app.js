@@ -98,10 +98,16 @@ function freeChans(){var pl=Store.prefs().freePl||"all";return (window.FREE_CHAN
    web builds leave it false and behave exactly as before. js/freech.js is not
    edited: the store package simply carries an empty catalogue. */
 var STORE_BUILD=!!(window.APP_CONFIG&&window.APP_CONFIG.storeBuild);
-if(STORE_BUILD)window.FREE_CHANNELS=[];
+/* 0.9.242: the bundled list of public broadcaster feeds is a per-target decision, not
+   a store-build one. The Samsung package and the phone build ship without it, because
+   the store listing says the app carries no channels and a reviewer would see the list;
+   the LG package and the PC build keep it. One flag in config.js, set by each build:
+   freeChannels false turns the whole feature off, catalogue included. */
+var FREE_OFF=!!(STORE_BUILD||(window.APP_CONFIG&&window.APP_CONFIG.freeChannels===false));
+if(FREE_OFF)window.FREE_CHANNELS=[];
 var FREE_SRC={id:"free",name:"Free channels",kind:"free"};
-function allSources(){return Store.sources().concat(STORE_BUILD?[]:[FREE_SRC]);}
-function activeSource(){var id=Store.active();if(id==="free")return STORE_BUILD?null:FREE_SRC;return Store.sources().filter(function(s){return s.id===id;})[0]||null;}
+function allSources(){return Store.sources().concat(FREE_OFF?[]:[FREE_SRC]);}
+function activeSource(){var id=Store.active();if(id==="free")return FREE_OFF?null:FREE_SRC;return Store.sources().filter(function(s){return s.id===id;})[0]||null;}
 
 /* ---------- playlist files kept on the device ---------- */
 var fileMem={};   /* text for this session, so a large file is read once */
@@ -480,7 +486,7 @@ function loadXtream0(src,probe){
 }
 var ADULT=/(\bxxx\b|adult|porn|\b18\s*\+|\+\s*18|erotic|\bsex\b|\u0644\u0644\u0643\u0628\u0627\u0631)/i;
 function mergeFree(){
-  if(STORE_BUILD||Store.prefs().freeCh===false||!window.FREE_CHANNELS)return;
+  if(FREE_OFF||Store.prefs().freeCh===false||!window.FREE_CHANNELS)return;
   window.FREE_CHANNELS.forEach(function(c,i){st.raw.live.push({id:"f"+i,name:c.name,logo:"",cat:"Free official channels",type:"live",url:c.url});});
 }
 /* 0.9.133: a TV starts light. The glow, the zoom and the motion are the three
@@ -1755,7 +1761,7 @@ function appendRows(){
   rowState.n=end;
 }
 /* ---------- settings ---------- */
-var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["apifoot","API-Football key"],["clock","Clock and weather"],["prayer","Prayer times"],["library","Library and sorting"],["profiles","Profiles"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["audit","Maintenance"],["backup","Backup"],["about","About"],["exit","Exit"]].filter(function(s){return !(STORE_BUILD&&s[0]==="free");}).filter(function(s){
+var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["apifoot","API-Football key"],["clock","Clock and weather"],["prayer","Prayer times"],["library","Library and sorting"],["profiles","Profiles"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["audit","Maintenance"],["backup","Backup"],["about","About"],["exit","Exit"]].filter(function(s){return !(FREE_OFF&&s[0]==="free");}).filter(function(s){
   /* 0.9.230: on a phone there is no helper service for the phone remote to talk to,
      and a web page cannot close itself, so neither entry is offered there. Both stay
      on the television, the PC and everywhere else. */
@@ -2542,7 +2548,7 @@ function settingsPane(sec,pane){
   try{var h=pane.querySelector("h2");if(h&&window.Icons&&Icons.has(sec))Icons.prepend(h,sec);}catch(e){}
 }
 function settingsPane0(sec,pane){
-  if(STORE_BUILD&&sec==="free")sec="accounts";
+  if(FREE_OFF&&sec==="free")sec="accounts";
   if(sec!=="tmdb")tmdbStopPhone();
   pane.textContent="";
   if(profileKids()&&KIDSLOCK.indexOf(sec)>=0){
