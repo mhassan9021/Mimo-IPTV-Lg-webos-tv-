@@ -1790,6 +1790,13 @@ document.addEventListener("keydown",function(e){
   var k=e.keyCode;
   mshCtl();
   if(k===Nav.KEY.BACK||k===Nav.KEY.ESC||k===Nav.KEY.BKSP)return;
+  /* 0.9.198: a control in the player row owns its own keys. Before this the
+     handler below took OK for zoom and the arrows for panning before any focused
+     chip saw them, so the spread, zoom and reciter buttons did nothing on a TV
+     remote while a mouse click on the same buttons worked. */
+  if(document.querySelector(".qrecwrap"))return;
+  var fa=document.activeElement;
+  if(fa&&fa.closest&&fa.closest(".mshctop"))return;
   if(k===Nav.KEY.OK||k===13){
     e.stopPropagation();e.preventDefault();mshSet("zoom",MSH.zoom+1);return;
   }
