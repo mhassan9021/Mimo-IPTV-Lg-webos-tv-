@@ -50,7 +50,7 @@
 var $=function(id){return document.getElementById(id);};
 var K=Nav.KEY, ROW_MAX=24, ROW_CHUNK=6;
 var st={tab:"home",view:"rows",data:{live:[],movies:[],series:[]},loaded:false,query:"",gridList:[],gridTitle:"",hint:"Hold OK on a title to add or remove a favourite",hero:null};
-var player={items:[],idx:0,hls:null,live:false,osdTimer:0};
+var player={items:[],idx:0,hls:null,live:false,osdTimer:0,histOn:false};
 var lastFocus=null, rowState={defs:[],n:0};
 
 /* 0.9.97: a panel font does not always carry the arrow characters, and a missing
@@ -98,10 +98,16 @@ function freeChans(){var pl=Store.prefs().freePl||"all";return (window.FREE_CHAN
    web builds leave it false and behave exactly as before. js/freech.js is not
    edited: the store package simply carries an empty catalogue. */
 var STORE_BUILD=!!(window.APP_CONFIG&&window.APP_CONFIG.storeBuild);
-if(STORE_BUILD)window.FREE_CHANNELS=[];
+/* 0.9.242: the bundled list of public broadcaster feeds is a per-target decision, not
+   a store-build one. The Samsung package and the phone build ship without it, because
+   the store listing says the app carries no channels and a reviewer would see the list;
+   the LG package and the PC build keep it. One flag in config.js, set by each build:
+   freeChannels false turns the whole feature off, catalogue included. */
+var FREE_OFF=!!(STORE_BUILD||(window.APP_CONFIG&&window.APP_CONFIG.freeChannels===false));
+if(FREE_OFF)window.FREE_CHANNELS=[];
 var FREE_SRC={id:"free",name:"Free channels",kind:"free"};
-function allSources(){return Store.sources().concat(STORE_BUILD?[]:[FREE_SRC]);}
-function activeSource(){var id=Store.active();if(id==="free")return STORE_BUILD?null:FREE_SRC;return Store.sources().filter(function(s){return s.id===id;})[0]||null;}
+function allSources(){return Store.sources().concat(FREE_OFF?[]:[FREE_SRC]);}
+function activeSource(){var id=Store.active();if(id==="free")return FREE_OFF?null:FREE_SRC;return Store.sources().filter(function(s){return s.id===id;})[0]||null;}
 
 /* ---------- playlist files kept on the device ---------- */
 var fileMem={};   /* text for this session, so a large file is read once */
@@ -480,7 +486,7 @@ function loadXtream0(src,probe){
 }
 var ADULT=/(\bxxx\b|adult|porn|\b18\s*\+|\+\s*18|erotic|\bsex\b|\u0644\u0644\u0643\u0628\u0627\u0631)/i;
 function mergeFree(){
-  if(STORE_BUILD||Store.prefs().freeCh===false||!window.FREE_CHANNELS)return;
+  if(FREE_OFF||Store.prefs().freeCh===false||!window.FREE_CHANNELS)return;
   window.FREE_CHANNELS.forEach(function(c,i){st.raw.live.push({id:"f"+i,name:c.name,logo:"",cat:"Free official channels",type:"live",url:c.url});});
 }
 /* 0.9.133: a TV starts light. The glow, the zoom and the motion are the three
@@ -801,6 +807,18 @@ function rowDefs(tab){
     if(hist.length)defs.push({title:"Continue watching",items:hist});
     ["movies","series"].forEach(function(t){var r=topRated(t);if(r.length)defs.push({title:"Top rated "+(t==="movies"?"movies":"series"),items:r});});
     ["movies","series"].forEach(function(t){var n=newest(t);if(n.items.length)defs.push({title:(n.dated?"Recently added ":"Start of your list \u00B7 ")+(t==="movies"?"movies":"series"),items:n.items});});
+    /* 0.9.240: every Home row was built from history, favourites or films and series.
+       A source that only has live channels, which is what he is watching, left Home
+       with nothing to draw and the words "Nothing in this section." on the first tab.
+       Favourites of any kind and the channel list are real rows, so they fill Home
+       whenever the other rows are empty. The blank message is kept for an app with
+       nothing at all in it. */
+    if(!defs.length){
+      var favAll=Store.favItems();
+      if(favAll.length)defs.push({title:"\u2665 My favourites",items:favAll,plain:true});
+      var lv=(st.data.live||[]);
+      if(lv.length)defs.push({title:"Live TV",items:lv.slice(0,40),plain:true});
+    }
   } else {
     if(tab==="movies"){
       var mix=[],seen={},add=function(arr){for(var i=0;i<arr.length;i++){var x=arr[i],k=String(x.id||x.name);if(!seen[k]){seen[k]=1;mix.push(x);}}};
@@ -1130,7 +1148,8 @@ function hintsBox(pairs){
   var d=el("div","hints","");
   pairs.forEach(function(pr,i){
     if(i)d.appendChild(el("span","hsep","\u00B7"));
-    d.appendChild(el("span","hk",pr[0]));
+    var ph=document.documentElement.classList.contains("phone");
+    d.appendChild(el("span","hk",ph?String(pr[0]).replace(/^OK$/,"Tap").replace(/^Hold OK$/,"Hold"):pr[0]));
     if(pr[1]){d.appendChild(el("span","hka","\u00B7"));d.appendChild(el("span","ha",pr[1]));}
   });
   return d;
@@ -1742,7 +1761,13 @@ function appendRows(){
   rowState.n=end;
 }
 /* ---------- settings ---------- */
-var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["apifoot","API-Football key"],["clock","Clock and weather"],["prayer","Prayer times"],["library","Library and sorting"],["profiles","Profiles"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["audit","Maintenance"],["about","About"],["exit","Exit"]].filter(function(s){return !(STORE_BUILD&&s[0]==="free");});
+var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["apifoot","API-Football key"],["clock","Clock and weather"],["prayer","Prayer times"],["library","Library and sorting"],["profiles","Profiles"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["audit","Maintenance"],["backup","Backup"],["about","About"],["exit","Exit"]].filter(function(s){return !(FREE_OFF&&s[0]==="free");}).filter(function(s){
+  /* 0.9.230: on a phone there is no helper service for the phone remote to talk to,
+     and a web page cannot close itself, so neither entry is offered there. Both stay
+     on the television, the PC and everywhere else. */
+  if(!document.documentElement.classList.contains("phone"))return true;
+  return !(s[0]==="phone"||s[0]==="exit");
+});
 var LANGS=[["","Automatic"],["ar","Arabic"],["en","English"],["fr","French"],["es","Spanish"],["tr","Turkish"],["de","German"],["it","Italian"]];
 var SORTS=[["provider","Provider order"],["added","Recently added"],["rating","Top rated"],["year","Year (newest first)"],["az","A to Z"]];
 var acctInfo={};
@@ -2017,10 +2042,10 @@ function tmdbPane(pane){
       paint();
       st.phoneTimer=setInterval(function(){
         left2-=2;
-        if(left2<=0){clearInterval(st.phoneTimer);st.phoneTimer=0;tick.textContent=I18N.t("Expired. Press Refresh QR.");return;}
+        if(left2<=0){clearInterval(st.phoneTimer);st.phoneTimer=0;tick.textContent=hintText("Expired. Press Refresh QR.");return;}
         paint();
         luna("phonePoll",{token:r.token},8000).then(function(x){
-          if(x.expired){clearInterval(st.phoneTimer);st.phoneTimer=0;tick.textContent=I18N.t("Expired. Press Refresh QR.");return;}
+          if(x.expired){clearInterval(st.phoneTimer);st.phoneTimer=0;tick.textContent=hintText("Expired. Press Refresh QR.");return;}
           if(!x.done)return;
           clearInterval(st.phoneTimer);st.phoneTimer=0;
           var got=(x.data&&x.data.key)||"";
@@ -2138,7 +2163,7 @@ function phoneStartRemote(box,msg,btnWrap){
       var tok=PH.token;
       luna("phonePoll",{token:tok},6000).then(function(x){
         if(!PH.on||PH.token!==tok)return;
-        if(x.expired){phoneStopRemote();phoneSay(I18N.t("The code expired. Press New code."));return;}
+        if(x.expired){phoneStopRemote();phoneSay(hintText("The code expired. Press New code."));return;}
         var cmds=x.cmds||[];
         for(var i=0;i<cmds.length;i++)phoneCmd(cmds[i]);
       }).catch(function(){});
@@ -2154,7 +2179,7 @@ function phonePane(pane){
     pane.appendChild(el("p","ssub",I18N.t("The phone remote needs the Mimo helper service on the TV, which is not available in this install. Use the TV remote instead.")));
     return;
   }
-  var card=setCard(pane,I18N.t("Your phone as a remote"),I18N.t("Scan the code once, then use your phone for arrows, OK, Back, play/pause, volume and typing. Same Wi-Fi only, and only while Mimo is open: nothing leaves your home."));
+  var card=setCard(pane,I18N.t("Your phone as a remote"),hintText("Scan the code once, then use your phone for arrows, OK, Back, play/pause, volume and typing. Same Wi-Fi only, and only while Mimo is open: nothing leaves your home."));
   var box=el("div","tmqrbox");card.appendChild(box);
   var msg=el("p","ssub","");
   var btnWrap=el("div","sbr");card.appendChild(btnWrap);
@@ -2339,13 +2364,191 @@ function profilePane(pane){
     });
   }
 }
-var KIDSLOCK=["accounts","add","parental","tmdb","phone","performance","library","free","speed","exit"];
+/* ---------- backup: accounts, playlists and settings in one file ----------
+   Everything the app remembers lives in a handful of localStorage keys, except the
+   playlist files it was handed, which live in IndexedDB because they are large. A
+   backup copies those keys as they are, plus the text of every imported file, so a
+   restore puts the device back exactly as it was. Values are copied raw, not through
+   Store, so nothing is re-encoded or lost on the way. */
+var BK_KEYS=["sources","active","prefs","favs","history","watched"];
+function bkStamp(){var d=new Date(),p=function(n){return (n<10?"0":"")+n;};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());}
+function backupCollect(withFiles,cb){
+  var d={},i,k;
+  for(i=0;i<BK_KEYS.length;i++){
+    k=BK_KEYS[i];
+    try{var v=localStorage.getItem(k);if(v!=null)d[k]=v;}catch(e){}
+  }
+  var files={},ids=[];
+  if(withFiles){
+    try{(Store.sources()||[]).forEach(function(s){if(s&&s.kind==="file"&&s.id)ids.push(s.id);});}catch(e){}
+  }
+  var done=function(){
+    cb({app:"Mimo IPTV",kind:"mimo-backup",version:(window.APP_CONFIG&&APP_CONFIG.version)||"",exportedAt:new Date().toISOString(),files:files,data:d});
+  };
+  if(!ids.length)return done();
+  var left=ids.length;
+  ids.forEach(function(id){
+    FileStore.get(id,function(text){
+      if(text!=null)files[id]=text;
+      if(--left===0)done();
+    });
+  });
+}
+function backupValid(d){
+  var i,k,v;
+  for(i=0;i<BK_KEYS.length;i++){
+    k=BK_KEYS[i];v=d[k];
+    if(v==null)continue;
+    if(typeof v!=="string")return false;
+    if(v.indexOf("e1:")===0)continue;         /* an encrypted value from a store build */
+    try{JSON.parse(v);}catch(e){return false;}
+  }
+  return true;
+}
+function backupCheck(obj){
+  if(!obj||typeof obj!=="object"||obj.kind!=="mimo-backup"||!obj.data||typeof obj.data!=="object")return "That is not a Mimo backup.";
+  if(!backupValid(obj.data))return "The backup is damaged. Its settings could not be read.";
+  return null;
+}
+function backupApply(obj,cb){
+  if(!obj||typeof obj!=="object"||obj.kind!=="mimo-backup"||!obj.data||typeof obj.data!=="object")return cb("That is not a Mimo backup file.");
+  if(!backupValid(obj.data))return cb("The backup is damaged. Its settings could not be read.");
+  var i,k;
+  for(i=0;i<BK_KEYS.length;i++){
+    k=BK_KEYS[i];
+    if(typeof obj.data[k]!=="string")continue;
+    try{localStorage.setItem(k,obj.data[k]);}catch(e){return cb("This device has no room to keep the backup.");}
+  }
+  var files=obj.files||{},ids=[];
+  try{ids=Object.keys(files);}catch(e){ids=[];}
+  if(!ids.length)return cb(null);
+  var left=ids.length;
+  ids.forEach(function(id){
+    FileStore.put(id,String(files[id]),function(){if(--left===0)cb(null);});
+  });
+}
+function backupSave(obj){
+  try{
+    var blob=new Blob([JSON.stringify(obj)],{type:"application/json"});
+    var url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="mimo-backup-"+bkStamp()+".json";
+    a.style.display="none";document.body.appendChild(a);a.click();
+    setTimeout(function(){try{URL.revokeObjectURL(url);}catch(e){}if(a.parentNode)a.parentNode.removeChild(a);},5000);
+    return true;
+  }catch(e){return false;}
+}
+function backupCopy(text,cb){
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){cb(true);},function(){cb(bkCopyOld(text));});
+      return;
+    }
+  }catch(e){}
+  cb(bkCopyOld(text));
+}
+function bkCopyOld(text){
+  try{
+    var t=document.createElement("textarea");
+    t.value=text;t.style.position="fixed";t.style.left="-9999px";
+    document.body.appendChild(t);t.focus();t.select();
+    var ok=false;try{ok=document.execCommand("copy");}catch(e){}
+    if(t.parentNode)t.parentNode.removeChild(t);
+    return ok;
+  }catch(e){return false;}
+}
+function backupReadFile(f,cb){
+  try{
+    var fr=new FileReader();
+    fr.onerror=function(){cb("That file could not be read.");};
+    fr.onload=function(){backupParse(String(fr.result||""),cb);};
+    fr.readAsText(f,"UTF-8");
+  }catch(e){cb("That file could not be read.");}
+}
+function backupParse(text,cb){
+  var o=null;
+  try{o=JSON.parse(String(text||""));}catch(e){return cb("That is not a Mimo backup.");}
+  cb(null,o);
+}
+function backupPane(pane){
+  pane.appendChild(el("h2","","Backup"));
+  var note=el("p","ssub","");
+  var c=setCard(pane,"Save a copy","Your accounts, playlists, settings, favourites and what you have watched, in one file. The playlist files you imported are kept inside it too.");
+  var b1=sbtn(c,"Save a backup file",function(){
+    note.textContent=I18N.t("Preparing the backup...");
+    backupCollect(true,function(obj){
+      var ok=backupSave(obj);
+      note.textContent=ok?I18N.t("Saved. If no file appeared, use the copy button below and paste it into a note or a message to yourself."):I18N.t("This device would not save a file. Use the copy button below.");
+    });
+  },"primary");
+  var b2=sbtn(c,"Copy settings and links",function(){
+    note.textContent=I18N.t("Preparing the backup...");
+    backupCollect(false,function(obj){
+      backupCopy(JSON.stringify(obj),function(ok){
+        note.textContent=ok?I18N.t("Copied. Paste it somewhere safe. Imported playlist files are not in this copy, only the links."):I18N.t("This device would not copy. Use the save button above.");
+      });
+    });
+  });
+  c.appendChild(note);
+  var r=setCard(pane,"Restore a copy","This replaces the accounts, playlists and settings on this device with the ones in the file.");
+  var fin=document.createElement("input");fin.type="file";fin.accept=".json,application/json";fin.className="f sinput";
+  r.appendChild(fin);
+  var rn=el("p","ssub","");
+  sbtn(r,"Restore from that file",function(){
+    var f=fin.files&&fin.files[0];
+    if(!f){rn.textContent=I18N.t("Choose a backup file first.");return;}
+    backupReadFile(f,function(err,obj){
+      if(err){rn.textContent=err;return;}
+      var bad=backupCheck(obj);
+      if(bad){rn.textContent=bad;return;}
+      backupConfirm(obj,rn);
+    });
+  },"primary");
+  var ta=document.createElement("textarea");ta.className="f sinput";ta.rows=3;ta.placeholder=I18N.t("Or paste the copied backup here");
+  r.appendChild(ta);
+  sbtn(r,"Restore from the pasted text",function(){
+    if(!ta.value){rn.textContent=I18N.t("Paste a backup first.");return;}
+    backupParse(ta.value,function(err,obj){
+      if(err){rn.textContent=err;return;}
+      var bad=backupCheck(obj);
+      if(bad){rn.textContent=bad;return;}
+      backupConfirm(obj,rn);
+    });
+  });
+  r.appendChild(rn);
+  r.appendChild(el("p","ssub","A backup made by a store build of the app only restores on the same device."));
+}
+function backupConfirm(obj,note){
+  var n=0,files=0;
+  try{var src=JSON.parse((obj.data||{}).sources||"[]");n=(src&&src.length)||0;}catch(e){n=0;}
+  try{files=Object.keys(obj.files||{}).length;}catch(e){files=0;}
+  var what=n?(n+(n===1?" account":" accounts")):I18N.t("no accounts");
+  if(files)what+=", "+files+" imported playlist "+(files===1?"file":"files");
+  showDialog(function(d){
+    d.classList.add("confirm");
+    var box=el("div","cbox");d.appendChild(box);
+    box.appendChild(el("h2","","Restore this backup?"));
+    box.appendChild(el("p","","It holds "+what+", and it replaces what is on this device now. The app restarts when it is done."));
+    var row=el("div","crow");box.appendChild(row);
+    var go=el("button","btn f danger","Restore");row.appendChild(go);
+    var no=el("button","btn f","Cancel");no.onclick=closeDialog;row.appendChild(no);
+    go.onclick=function(){
+      go.disabled=true;
+      backupApply(obj,function(err){
+        if(err){closeDialog();if(note)note.textContent=err;return;}
+        try{setStatus(I18N.t("Restored. Restarting..."));}catch(e){}
+        setTimeout(function(){try{location.reload();}catch(e){}},400);
+      });
+    };
+    setTimeout(function(){no.focus({preventScroll:true});},30);
+  });
+}
+var KIDSLOCK=["accounts","add","parental","tmdb","phone","performance","library","free","speed","exit","backup"];
 function settingsPane(sec,pane){
   settingsPane0(sec,pane);
   try{var h=pane.querySelector("h2");if(h&&window.Icons&&Icons.has(sec))Icons.prepend(h,sec);}catch(e){}
 }
 function settingsPane0(sec,pane){
-  if(STORE_BUILD&&sec==="free")sec="accounts";
+  if(FREE_OFF&&sec==="free")sec="accounts";
   if(sec!=="tmdb")tmdbStopPhone();
   pane.textContent="";
   if(profileKids()&&KIDSLOCK.indexOf(sec)>=0){
@@ -2378,7 +2581,7 @@ function settingsPane0(sec,pane){
       if(sr.kind==="xtream"){
         vr.appendChild(el("span","acpill "+stt.cls,(stt.cls==="ok"?"\u2713 ":stt.cls==="bad"?"\u2717 ":"? ")+stt.label.toUpperCase()));
         var exp=ui&&+ui.exp_date>0?+ui.exp_date:0;
-        var exTxt=ui?(exp?t(stt.k==="expired"?"Expired on ":"Valid until ")+fmtDate(exp):(ui.exp_date!==undefined?I18N.t("No end date"):"")):I18N.t("Press Refresh to check");
+        var exTxt=ui?(exp?t(stt.k==="expired"?"Expired on ":"Valid until ")+fmtDate(exp):(ui.exp_date!==undefined?I18N.t("No end date"):"")):hintText("Press Refresh to check");
         vr.appendChild(el("span","acexp",exTxt));
       } else if(sr.kind==="free")vr.appendChild(el("span","acdesc",I18N.t("{n} official free channels (news, sports, documentary, kids, culture, religion). Its own user: separate home, favourites and history. Streams can go offline.").replace("{n}",freeChans().length)));
       else if(sr.kind==="file")vr.appendChild(el("span","acexp","Imported from a file on this device. No account details."));
@@ -2402,7 +2605,7 @@ function settingsPane0(sec,pane){
       sbtn(br,"Edit",function(){addDialog(sr.kind==="m3u"?"m3u":sr.kind==="file"?"file":sr.kind==="stalker"?"stalker":"xtream",sr);});
       if(sr.kind==="xtream")sbtn(br,"Refresh details",function(){refreshAccount(sr,function(){if(st.secNow==="accounts")rerender(pane,"accounts");});});
       var rm=sbtn(br,"Remove",function(){
-        if(rm.dataset.sure!=="1"){rm.dataset.sure="1";rm.textContent=I18N.t("Press again to remove");return;}
+        if(rm.dataset.sure!=="1"){rm.dataset.sure="1";rm.textContent=hintText("Press again to remove");return;}
         Store.removeSource(sr.id);fileMem[sr.id]=null;try{delete fileMem[sr.id];}catch(e){}FileStore.del(sr.id,function(){});var a=activeSource();if(a)loadSource(a);else{st.raw=null;st.data={live:[],movies:[],series:[]};st.loaded=false;}
         settingsPane("accounts",pane);
       });
@@ -2599,9 +2802,15 @@ function settingsPane0(sec,pane){
     },"primary");
     c.appendChild(out);
     c.appendChild(el("p","ssub","This measures your internet, not your provider. Provider servers can be slower or faster."));
+  } else if(sec==="backup"){
+    backupPane(pane);
   } else {
     pane.appendChild(el("h2","","About"));
     var c=setCard(pane,APP_CONFIG.name,"Bring your own playlist. This app includes no channels.");
+    /* 0.9.205: the phone layout hides .ssub to save room, and every line of this
+       pane is a .ssub, so the pane showed the card title and nothing else. The
+       card carries a class now and the phone stylesheet shows its lines again. */
+    c.classList.add("aboutcard");
     var q=(function(){try{return String(location.search||"");}catch(e){return "";}})();
     var shellNote="";
     if(/shell=windows/.test(q))shellNote=", Windows desktop build, hardware acceleration "+(/gpu=off/.test(q)?"off":"on");
@@ -2620,6 +2829,8 @@ function settingsPane0(sec,pane){
       if(j&&j.version)vl.textContent="Version "+j.version+buildTag()+shellNote;
     });}catch(e){}
     c.appendChild(el("p","ssub","Developed by Mohamed A. Hassan"));
+    var pipn=el("p","ssub","Picture in picture is not available when Mimo is opened from the home screen; open it in Safari for that.");
+    pipn.style.fontSize="16px";c.appendChild(pipn);
     var tv=el("p","ssub",I18N.t("Episode titles, plots and stills come from TVmaze (tvmaze.com) when your provider does not send them. TVmaze data is used under CC BY-SA and credited here."));
     tv.style.fontSize="16px";c.appendChild(tv);
     var pc=el("p","ssub",I18N.t("City photos: Wikipedia and Wikimedia Commons, by various photographers, under CC BY-SA or public domain licences. Credits are on each city's Wikipedia page."));pc.style.fontSize="18px";c.appendChild(pc);
@@ -2804,7 +3015,7 @@ function searchPage(){
   var i=document.createElement("input");i.className="f searchbox";i.id="f_q";i.type="text";i.autocomplete="off";i.autocapitalize="off";
   i.placeholder=I18N.t("Search channels, movies and series");i.value=st.query||"";sbar.appendChild(i);
   var nb=el("button","btn f sm snew","New search");nb.onclick=function(){i.value="";st.query="";sf.cat="";run();i.focus();};sbar.appendChild(nb);
-  var hint=el("div","shint","Type at least 2 letters. Press OK on the box to open the keyboard.");sbar.appendChild(hint);
+  var hint=el("div","shint",hintText("Type at least 2 letters. Press OK on the box to open the keyboard."));sbar.appendChild(hint);
   var fbar=el("div","sfbar");sbar.appendChild(fbar);
   w.appendChild(el("div","sgap",""));
   var res=el("div","sres");w.appendChild(res);c.appendChild(w);
@@ -2856,7 +3067,7 @@ function searchPage(){
   var run=function(){
     st.query=i.value.trim();res.textContent="";
     var n=norm(st.query).replace(/ /g,"").length;
-    if(n<2){hint.textContent=I18N.t("Type at least 2 letters. Press OK on the box to open the keyboard.");fbar.textContent="";return;}
+    if(n<2){hint.textContent=hintText("Type at least 2 letters. Press OK on the box to open the keyboard.");fbar.textContent="";return;}
     var g=searchGroups(st.query),gg=[],tot=0;
     g.forEach(function(x){
       var items=x.items.filter(function(it){return typeOk(it)&&rateOk(it)&&(!sf.cat||it.cat===sf.cat);});
@@ -2875,7 +3086,7 @@ function searchPage(){
     }
     paintChips(cats);
     gg.forEach(function(x){res.appendChild(rowEl(x));});
-    hint.textContent=tot?tot+I18N.t(" results. Press Down to browse."):I18N.t("Nothing matches these filters.");
+    hint.textContent=tot?tot+hintText(" results. Press Down to browse."):I18N.t("Nothing matches these filters.");
   };
   i.oninput=function(){clearTimeout(tm);tm=setTimeout(run,250);};
   i.onkeydown=function(e){if(e.keyCode===K.ENTER){clearTimeout(tm);setTimeout(run,30);}};
@@ -3065,7 +3276,7 @@ function livePageC(c){
     pvGo();
   };
   var hearts=[];
-  var favTxt=function(it){return Store.isFav(it)?I18N.t("\u2665  In favourites (OK to remove)"):I18N.t("\u2661  Add to favourites");};
+  var favTxt=function(it){return Store.isFav(it)?hintText("\u2665  In favourites (OK to remove)"):I18N.t("\u2661  Add to favourites");};
   var syncFav=function(){
     hearts.forEach(function(h){var f=Store.isFav(h._it);h.textContent=f?"\u2665":"\u2661";h.className="lfav f"+(f?" on":"");});
     var fc=colA.querySelectorAll(".lcc");if(fc&&fc[1])fc[1].textContent=String(liveFavs().length);
@@ -3231,7 +3442,7 @@ function livePageC(c){
     }
     var items=liveItems(),to=Math.min(items.length,Math.max(30,live.shown||60));
     title.textContent=(live.mode==="guide"?I18N.t("Guide")+"  \u00B7  ":"")+I18N.t(catLabel())+"  \u00B7  "+items.length+I18N.t(" channels");
-    if(!items.length){list.appendChild(el("div","empty",live.cat==="fav"?"No favourite channels yet. Hold OK on a channel to add one.":live.cat==="hist"?"Nothing watched yet.":"No channels match."));return;}
+    if(!items.length){list.appendChild(el("div","empty",live.cat==="fav"?hintText("No favourite channels yet. Hold OK on a channel to add one."):live.cat==="hist"?"Nothing watched yet.":"No channels match."));return;}
     drawRows(items,0,to);
     syncMore(items);
     if(live.mode==="guide")guideChain(items.slice(0,to));
@@ -3286,7 +3497,7 @@ function livePage(c){
   var items=liveItems();
   if(live.cat==="all"&&!live.q){strip("Favourites",liveFavs());strip("Recently watched",liveHist());}
   var hd=el("h3","lh",catLabel()+"  \u00B7  "+items.length+" channels");left.appendChild(hd);
-  if(!items.length){left.appendChild(el("div","empty",live.cat==="fav"?"No favourite channels yet. Hold OK on a channel to add one.":live.cat==="hist"?"Nothing watched yet.":"No channels match."));}
+  if(!items.length){left.appendChild(el("div","empty",live.cat==="fav"?hintText("No favourite channels yet. Hold OK on a channel to add one."):live.cat==="hist"?"Nothing watched yet.":"No channels match."));}
   var grid=el("div","livegrid");left.appendChild(grid);
   var draw=function(){
     var to=Math.min(items.length,live.shown);
@@ -3572,7 +3783,7 @@ function drawGrid(isSearch){
   var c=$("content");c.textContent="";c.scrollTop=0;c.classList.remove("nofx");
   var w=el("div","gridwrap");w.appendChild(el("h2","",st.gridTitle));
   
-  if(!st.gridList.length){w.appendChild(el("div","empty",st.tab==="favs"?"No favourites yet. Hold OK on a title to add one.":st.tab==="search"?"Nothing to show.":"Nothing here."));c.appendChild(w);return;}
+  if(!st.gridList.length){w.appendChild(el("div","empty",st.tab==="favs"?hintText("No favourites yet. Hold OK on a title to add one."):st.tab==="search"?"Nothing to show.":"Nothing here."));c.appendChild(w);return;}
   var g=el("div","gridin");
   var chunk=st.gridList.slice(0,300);chunk.forEach(function(it){g.appendChild(card(it,chunk));});
   w.appendChild(g);c.appendChild(w);
@@ -4133,6 +4344,25 @@ function epDurTxt(e){
    and again for the episode list - so a slow provider made him wait for the same
    answer twice. One request per series is shared, and kept for two minutes. */
 var SINFO={};
+/* 0.9.236: a support line for a series page that comes back with nothing. It says
+   what the panel actually sent, in structure only, never the values: which keys the
+   answer has, whether episodes is missing, an array or an object and how many
+   seasons it claims. Behind ?epsdebug=1, so nothing shows on a normal screen. */
+function epsDebugOn(){try{return /[?&]epsdebug=1(&|$)/.test(String(location.search||""));}catch(e){return false;}}
+function epsDebugText(info,err){
+  try{
+    if(err)return "epsdebug: request failed: "+String(err.message||err).slice(0,120);
+    var keys=[];if(info&&typeof info==="object")keys=Object.keys(info);
+    var e=info&&info.episodes,es="missing";
+    if(e)es=Object.prototype.toString.call(e)==="[object Array]"?("array["+e.length+"]"):("object{"+Object.keys(e).join(",")+"}");
+    var sc="missing";
+    if(info&&info.seasons)sc=Object.prototype.toString.call(info.seasons)==="[object Array]"?("array["+info.seasons.length+"]"):"object";
+    var auth="";
+    if(info&&info.user_info&&info.user_info.auth!==undefined)auth=" auth="+info.user_info.auth;
+    return "epsdebug: keys="+(keys.join(",")||"none")+"  episodes="+es+"  seasons="+sc+auth;
+  }catch(e){return "epsdebug: the answer could not be read";}
+}
+window.__epsDebug=epsDebugText;window.__epsDebugOn=epsDebugOn;
 function seriesInfoP(src,sid){
   var k=String(sid),e=SINFO[k],now=Date.now();
   if(e&&(e.p||now-e.t<120000))return e.p||Promise.resolve(e.v);
@@ -4181,7 +4411,17 @@ function seriesPage(it,restore){
       if(!eps.length){
         /* a panel can return a series with no episodes at all: say so instead of
            leaving an empty black column under the season chips */
-        listBox.appendChild(el("div","sepdur",I18N.t("This series has no episodes on this provider.")));
+        /* 0.9.237: the panel can answer a series page in three ways that all used to
+           read "no episodes on this provider": it has no episode data for the series,
+           it refused the request outright (an expired account or a connection limit
+           comes back as user_info auth 0), or the series really is empty. The first
+           and the third are the provider's business; the refusal is not, and saying
+           "no episodes" there sends him looking in the wrong place. */
+        var refused=!!(info&&info.user_info&&(info.user_info.auth===0||info.user_info.auth==="0"));
+        listBox.appendChild(el("div","sepdur",I18N.t(refused
+          ?"The provider refused this series. The account may be expired or at its connection limit."
+          :"This series has no episodes on this provider.")));
+        if(epsDebugOn())listBox.appendChild(el("div","sepdur",epsDebugText(info)));
         return;
       }
       var cntSeason=0;eps.forEach(function(e){if(e.season===season)cntSeason++;});
@@ -4461,7 +4701,8 @@ function seriesPage(it,restore){
         dlg._fill(map);
       });
     }
-  }).catch(function(e){try{console.error("epsfail",(e&&e.stack)||String(e));}catch(_){ }setStatus("Could not load episodes.");});
+  }).catch(function(e){try{console.error("epsfail",(e&&e.stack)||String(e));}catch(_){ }setStatus("Could not load episodes.");
+    if(epsDebugOn()){try{var db=$("content");if(db)db.insertBefore(el("div","sepdur",epsDebugText(null,e)),db.firstChild);}catch(_){}}});
 }
 function episodesDialog(it,focusEp,fromDetail,season,restoreTop){
   hydrate(it);
@@ -4937,12 +5178,12 @@ function trailerOverlay(it,id){
     if(!/youtube/.test(String(e.origin||"")))return;
     var d=e.data;try{if(typeof d==="string")d=JSON.parse(d);}catch(x){return;}
     if(!d)return;
-    if(d.event==="onError"||(d.event==="infoDelivery"&&d.info&&d.info.errorCode))show(I18N.t("This trailer cannot be played inside the app (YouTube blocked it). Use the QR code to watch it on your phone, or press Close."));
+    if(d.event==="onError"||(d.event==="infoDelivery"&&d.info&&d.info.errorCode))show(hintText("This trailer cannot be played inside the app (YouTube blocked it). Use the QR code to watch it on your phone, or press Close."));
     else if(d.event==="onStateChange"&&d.info===1||(d.event==="infoDelivery"&&d.info&&d.info.playerState===1)){clearTimeout(o._tm);show("");}
   };
   window.addEventListener("message",o._msg);
   fr.onload=function(){try{fr.contentWindow.postMessage(JSON.stringify({event:"listening",id:1}),"*");}catch(e){}};
-  o._tm=setTimeout(function(){if(msg.textContent===I18N.t("Loading the trailer..."))show(I18N.t("If the picture stays black, this device does not let the app play YouTube here. Press Close, or use the QR code to watch on your phone."));},9000);
+  o._tm=setTimeout(function(){if(msg.textContent===I18N.t("Loading the trailer..."))show(hintText("If the picture stays black, this device does not let the app play YouTube here. Press Close, or use the QR code to watch on your phone."));},9000);
   /* a click inside the video moves keyboard focus into it; take it back so the remote's Back key keeps working */
   o._blur=function(){setTimeout(function(){var a=document.activeElement;if(a&&a.tagName==="IFRAME")cl.focus({preventScroll:true});},0);};
   window.addEventListener("blur",o._blur);
@@ -5229,10 +5470,10 @@ function runStages(it,v){
   var stop=function(){clearInterval(player.wd);player.wd=0;};
   var fail=function(){
     stop();player.stageNext=null;player.failed=true;stageTeardown(v);
-    var msg=I18N.t("This channel did not start. The server may not support this stream, or the account is in use on another device. Press OK to try again, or Back.");
+    var msg=hintText("This channel did not start. The server may not support this stream, or the account is in use on another device. Press OK to try again, or Back.");
     try{var as=activeSource(),ui=as&&as.kind==="xtream"&&(acctInfo[as.id]||{}).ui;
       if(ui&&ui.max_connections!=null)msg+="  ("+I18N.t("Connections")+": "+(ui.active_cons!=null?ui.active_cons:"?")+" / "+ui.max_connections+")";}catch(e){}
-    msg+="  "+I18N.t("If this is a 4K or HEVC channel, your TV may not be able to play it. Try an HD channel.");
+    msg+="  "+hintText("If this is a 4K or HEVC channel, your TV may not be able to play it. Try an HD channel.");
     osd(msg,true);
   };
   var next=function(){
@@ -5340,7 +5581,7 @@ function vodLoadCheck(){
     return;
   }
   if(player.vodReloads<3)vodReload(player.pendingSeek||player.lastPos||0,I18N.t("The stream stopped answering. Reconnecting..."));
-  else osd(I18N.t("This episode is not answering yet. Press Back and open it again."),true);
+  else osd(hintText("This episode is not answering yet. Press Back and open it again."),true);
 }
 /* 0.9.159: a set can ignore the play() issued in the same breath as an address
    change, so a channel picked from the quality list came back paused with the
@@ -5396,6 +5637,7 @@ function play(items,idx){
      unless the caller already named a page to come back to. */
   if(!player.ret)player.ret={page:histSnap()};
   $("player").classList.remove("hidden");
+  markPlaying();
   applyAspect();try{v.playbackRate=1;v.preload="auto";}catch(e){}
   player.live=(it.type==="live");
   osd(cleanName(it.name)+(player.live?(items.length>1?"   (Up/Down: channel, Info: audio and subtitles)":"   (Info: audio and subtitles)"):"   (Up: audio and subtitles)"));
@@ -5532,8 +5774,9 @@ function startVodWatch(v){
     still=0;vodReload(ct,I18N.t("Reconnecting to the stream..."));
   },2000);
 }
-(function(){
+function wireVideoA(){
   var v=document.getElementById("video");if(!v)return;
+  v.addEventListener("webkitendfullscreen",function(){setTimeout(function(){try{rearmPageScroll();}catch(e){}},60);});
   v.addEventListener("loadedmetadata",function(){
     if(player.pendingSeek==null){
       /* 0.9.74: a new item with no saved progress of its own starts at 00:00. The
@@ -5557,7 +5800,8 @@ function startVodWatch(v){
     if(!v.error&&v.readyState>=2)return;
     vodReload(v.currentTime||player.lastPos||0,I18N.t("Reconnecting to the stream..."));
   });
-})();
+}
+wireVideoA();
 /* 0.9.167: leaving the player used to blank the picture first and build the page
    afterwards, so the screen was black for as long as the page behind it took to
    exist - a flash on a movie, the whole provider round trip on a series. The
@@ -5573,8 +5817,184 @@ function freezeForReturn(){
   try{saveProgress();}catch(e){}
   try{$("video").pause();}catch(e){}
 }
-function releaseMedia(){setTimeout(function(){try{stopMedia();}catch(e){}},40);}
+
+function releaseMedia(){setTimeout(function(){try{stopMedia();}catch(e){}try{rearmPageScroll();}catch(e){}},40);}
+/* 0.9.205: a phone has no Back key. The picture used to sit under the app bar and
+   the browser's own back gesture walked out of the app instead of closing the
+   channel. While a title is open the page carries a playing class, which the
+   phone stylesheet uses to take the bar and the status line out of the layout,
+   and it holds one history entry, so the back gesture closes the channel and
+   lands back on the list it was opened from. The on-picture arrow closes the
+   same way and pops that entry, so the history does not grow while he hops
+   between channels. */
+function phoneUI(){return document.documentElement.classList.contains("phone");}
+/* 0.9.216: the phone bar is as tall as the tabs it holds, and the tabs now wrap.
+   The content area starts under the bar whatever height that is, so a wrapped row
+   never covers the page and a single row never leaves a gap. */
+/* 0.9.246: a home screen bookmark opens in Safari with the toolbar collapsed, and the
+   viewport unit resolves taller there than the area that is actually visible, so
+   anything sized with 100dvh ran past the bottom and was cut. The visible height is
+   published once as --vhh and the phone layout sizes itself from that instead. */
+function phoneVisibleHeight(){
+  try{
+    var h=(window.visualViewport&&window.visualViewport.height)||window.innerHeight||0;
+    if(h>0)document.documentElement.style.setProperty("--vhh",Math.round(h)+"px");
+  }catch(e){}
+}
+window.__vhh=phoneVisibleHeight;
+phoneVisibleHeight();
+try{
+  if(window.visualViewport){visualViewport.addEventListener("resize",phoneVisibleHeight);visualViewport.addEventListener("scroll",phoneVisibleHeight);}
+  window.addEventListener("resize",phoneVisibleHeight);
+  window.addEventListener("orientationchange",phoneVisibleHeight);
+}catch(e){}
+function phoneHeaderFit(){
+  if(!phoneUI())return;
+  /* 0.9.232: the page must start at the top, or a sticky header is already shifted
+     up before anything is touched. 0.9.234: never while a title is open. The bar is
+     measured again on every resize, and a resize is exactly what iOS sends when the
+     system player or a picture in picture window opens, so this was moving the page
+     under a playing video. */
+  if(!document.body.classList.contains("playing")){
+    try{if(window.scrollY)window.scrollTo(0,0);}catch(e){}
+  }
+  var t=$("top");if(!t)return;
+  var h=Math.round(t.getBoundingClientRect().height);
+  if(h>0)document.documentElement.style.setProperty("--hh",h+"px");
+}
+/* 0.9.238: a home screen bookmark opens in Safari with the toolbar collapsed, and
+   the page sat too high there while a normal tab and the app icon were fine. That is
+   a third viewport mode, and the numbers that decide the header's place differ in it:
+   the visual viewport height and offset, the safe area inset, and how far the page has
+   scrolled under the toolbar. Rather than guess at which one moves, ?vvdebug=1 puts
+   those numbers on one line at the top of the screen. Nothing changes without it. */
+function vvDebugOn(){try{return /[?&]vvdebug=1(&|$)/.test(String(location.search||""));}catch(e){return false;}}
+function vvDebugStrip(){
+  if(!vvDebugOn())return;
+  var d=document.createElement("div");
+  d.id="vvdbg";
+  d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:99999;background:#000;color:#5f5;font:11px/1.35 monospace;padding:4px 6px;white-space:pre-wrap;direction:ltr;text-align:left";
+  function upd(){
+    var vv=window.visualViewport,inset=0;
+    try{
+      var pr=document.createElement("div");
+      pr.style.cssText="position:absolute;top:0;left:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden";
+      document.body.appendChild(pr);inset=pr.getBoundingClientRect().height;
+      if(pr.parentNode)pr.parentNode.removeChild(pr);
+    }catch(e){}
+    var hh="";try{hh=getComputedStyle(document.documentElement).getPropertyValue("--hh");}catch(e){}
+    d.textContent="innerH "+window.innerHeight+"  vvH "+(vv?Math.round(vv.height):"none")+"  vvTop "+(vv?Math.round(vv.offsetTop):"none")+
+      "  insetTop "+Math.round(inset)+"  scrollY "+Math.round(window.scrollY)+"  standalone "+(window.navigator.standalone?"yes":"no")+
+      "  screen "+screen.width+"x"+screen.height+"  hh "+String(hh||"?").replace(/\s/g,"");
+  }
+  try{
+    upd();document.body.appendChild(d);
+    if(window.visualViewport){visualViewport.addEventListener("resize",upd);visualViewport.addEventListener("scroll",upd);}
+    window.addEventListener("resize",upd);
+    window.addEventListener("orientationchange",upd);
+  }catch(e){}
+}
+window.__vvDebug=vvDebugStrip;
+vvDebugStrip();
+if(phoneUI()){
+  window.addEventListener("resize",phoneHeaderFit);
+  window.addEventListener("orientationchange",phoneHeaderFit);
+  setTimeout(phoneHeaderFit,0);
+  try{new MutationObserver(phoneHeaderFit).observe($("tabs"),{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});}catch(e){}
+}
+/* 0.9.215: on iOS the system player only takes the picture the first time a video
+   element plays. The second channel opened on the same element stayed in the page,
+   with no full screen and no picture in picture, which is what he saw after closing
+   a channel and picking another one. Every open asks the system player again, in
+   the same tap that starts the stream. */
+/* 0.9.215: coming back from the system player left the list locked. The element
+   the list scrolls in is the same one the player covers, and the system player
+   hands it back with its scrolling stopped. The container is re-armed after every
+   close, so the grid scrolls again on the first tap after a channel. */
+/* 0.9.218: after the system player exits, the page comes back frozen: the list
+   does not move and the next tap is not a gesture from a live page, which is why
+   iOS never hands the second channel over. The scroll container is checked, not
+   assumed: a probe scrolls it by two pixels and reads the value back. If it did
+   not move, the node is rebuilt, and if that fails the page around it is. */
+function scrollAlive(c){
+  if(!c)return true;
+  if(c.scrollHeight<=c.clientHeight+2)return true;
+  var y=c.scrollTop;
+  try{c.scrollTop=y+2;}catch(e){return false;}
+  var ok=c.scrollTop!==y;
+  try{c.scrollTop=y;}catch(e){}
+  return ok;
+}
+function rearmPageScroll(){
+  document.body.classList.remove("playing");
+  try{
+    document.documentElement.style.overflow="";
+    document.body.style.overflow="";
+    document.body.style.position="";
+    document.documentElement.style.position="";
+  }catch(e){}
+  var c=$("content");
+  if(!c){player.scrollAlive=null;return null;}
+  var y=c.scrollTop||0;
+  try{c.style.webkitOverflowScrolling="touch";}catch(e){}
+  if(scrollAlive(c)){player.scrollAlive=true;return true;}
+  /* the scroll node is dead: rebuild it */
+  try{
+    c.style.display="none";void c.offsetHeight;
+    c.style.display="";void c.offsetHeight;
+    c.style.webkitOverflowScrolling="auto";void c.offsetHeight;
+    c.style.webkitOverflowScrolling="touch";
+    c.scrollTop=y;
+  }catch(e){}
+  if(scrollAlive(c)){player.scrollAlive=true;return true;}
+  /* still dead: take the page apart for one frame */
+  try{
+    ["app","main"].forEach(function(id){
+      var e=$(id);if(!e)return;
+      var d=e.style.display;
+      e.style.display="none";void e.offsetHeight;
+      e.style.display=d||"";
+    });
+    c.scrollTop=y;
+    void c.offsetHeight;
+  }catch(e){}
+  player.scrollAlive=scrollAlive(c);
+  return player.scrollAlive;
+}
+/* the page has been through a fullscreen or visibility cycle: every way back in
+   re-arms it, whether the player is closed by our arrow, by Safari's X, or by the
+   app being brought back to the front */
+function wakePage(){
+  var pl=$("player");
+  if(pl&&!pl.classList.contains("hidden"))return;
+  try{rearmPageScroll();}catch(e){}
+}
+window.addEventListener("pageshow",function(){setTimeout(wakePage,0);});
+window.addEventListener("focus",function(){setTimeout(wakePage,0);});
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(wakePage,60);});
+document.addEventListener("fullscreenchange",function(){setTimeout(wakePage,60);});
+document.addEventListener("webkitfullscreenchange",function(){setTimeout(wakePage,60);});
+
+
+function markPlaying(){
+  document.body.classList.add("playing");
+  if(!phoneUI())return;
+  try{if(!(history.state&&history.state.mimoPlayer)){player.histOn=true;history.pushState({mimoPlayer:1},"",location.href);}}catch(e){}
+}
+function unmarkPlaying(){
+  document.body.classList.remove("playing");
+  if(!player.histOn)return;
+  player.histOn=false;
+  try{if(history.state&&history.state.mimoPlayer)history.back();}catch(e){}
+}
+/* the system player tells the page when it has finished with the screen */
+window.addEventListener("popstate",function(){
+  if(!player.histOn)return;
+  player.histOn=false;
+  if(!$("player").classList.contains("hidden"))closePlayer();
+});
 function closePlayer(){
+  unmarkPlaying();
   clearTimeout(player.sleepT);player.sleepAt=0;player.sleepM=0;hideCtl();freezeForReturn();
   /* 0.9.123: Back goes straight back to the screen the title came from. Home
      used to be redrawn first (refreshProgress) and the player was hidden at
@@ -5853,10 +6273,11 @@ function applyAspect(){
   v.style.left=(Math.round((W-w)/2)-2)+"px";v.style.top=(Math.round((H-h)/2)-2)+"px";
   /* 0.9.117: the diagnostic line has done its job; it is out of the build. */
 }
-(function(){var v=document.getElementById("video");if(v){
+function wireVideoB(){var v=document.getElementById("video");if(v){
   v.addEventListener("loadedmetadata",function(){applyAspect();repaintAspect();});
   v.addEventListener("resize",function(){applyAspect();repaintAspect();});
-}})();
+}}
+wireVideoB();
 /* 0.9.164: a different stream makes a different set of options identical, so the
    open picture menu is redrawn when the stream's shape changes. */
 function repaintAspect(){
@@ -5895,7 +6316,7 @@ function qualPaint(){
   if(a){if(a.textContent!==t)a.textContent=t;a.style.display=t?"":"none";}
   if(b){if(b.textContent!==t)b.textContent=t;b.style.display=t?"":"none";}
 }
-(function(){
+function wireVideoC(){
   var v=document.getElementById("video");
   if(v){
     v.addEventListener("loadedmetadata",qualPaint);
@@ -5905,7 +6326,8 @@ function qualPaint(){
   setInterval(function(){
     try{if(!document.getElementById("player").classList.contains("hidden"))qualPaint();}catch(e){}
   },2000);
-})();
+}
+wireVideoC();
 function stopPhonePoll(){clearInterval(player.phoneT);player.phoneT=0;try{if(svcOK())luna("phoneStop",{},3000).catch(function(){});}catch(e){}}
 /* 0.9.156: the picture quality of an hls.js stream, chosen by hand from the
    same menu that holds audio and subtitles. Auto is the default and what the
@@ -6101,6 +6523,10 @@ function renderPage(t,keep){
     var sm=sleepLeft();
     cyc("Sleep timer",SLEEPS.map(function(x){return [x,x==="ep"?"End of episode":(x?x+" minutes":"Off")];}),player.sleepM||0,function(x){setSleep(x==="ep"?"ep":+x);});
     if(sm)note("Playback stops in about "+sm+" min.");
+    /* 0.9.251: one plain sentence, where he asked for it: the picture-in-picture
+       limit is the browser's, not a fault, and he wants it said before someone
+       reports it as one. */
+    note("Picture in picture is not available when Mimo is opened from the home screen; open it in Safari for that.");
     opt("Stream information",go("info"));
   } else if(tpage==="sleep"){
     head("Sleep timer",CLOCK_SVG);
@@ -6375,8 +6801,8 @@ function scrubShow(){
   var head=fmt(scrub.t),tail,sep="   \u00B7   ";
   /* 0.9.95: the preview speaks the reader's language, and the delta is isolated
      so Arabic cannot move its sign to the other end. */
-  if(scrub.typed)tail=I18N.t("typed {v}").replace("{v}",scrub.typed)+sep+I18N.t("OK to jump");
-  else tail="\u200E"+(delta>=0?"+":"-")+fmt(Math.abs(delta))+"\u200E"+sep+(scrub.step>=60?I18N.t("step {n} min").replace("{n}",scrub.step/60):I18N.t("step {n} s").replace("{n}",scrub.step))+sep+I18N.t("OK to jump");
+  if(scrub.typed)tail=I18N.t("typed {v}").replace("{v}",scrub.typed)+sep+hintText("OK to jump");
+  else tail="\u200E"+(delta>=0?"+":"-")+fmt(Math.abs(delta))+"\u200E"+sep+(scrub.step>=60?I18N.t("step {n} min").replace("{n}",scrub.step/60):I18N.t("step {n} s").replace("{n}",scrub.step))+sep+hintText("OK to jump");
   cs.innerHTML='<span class="cs1">'+head+'</span><span class="cs2">'+tail+'</span>';
 }
 function scrubStep(dir){
@@ -6476,6 +6902,22 @@ function firstChip(){
   for(var i=0;i<ids.length;i++){var e=$(ids[i]);if(e&&getComputedStyle(e).display!=="none")return e;}
   return null;
 }
+/* 0.9.208: a hint that names a remote key has to read as touch on a phone. The
+   translation is looked up by its English key first, so the wording change runs
+   on the translated line and the Arabic moves with it (its "press" reads as tap
+   once the OK is gone). Television builds are untouched. */
+function hintText(s){
+  var t=I18N.t(s);
+  if(!document.documentElement.classList.contains("phone"))return t;
+  t=t.replace(/\u0627\u0636\u063a\u0637 OK/g,"\u0627\u0636\u063a\u0637").replace(/ OK /g," ").replace(/OK to /g,"tap to ");
+  t=t.replace(/Press OK/g,"Tap").replace(/press OK/g,"tap");
+  t=t.replace(/Press /g,"Tap ").replace(/press /g,"tap ");
+  /* a phone is not a television, and it has no Back key */
+  t=t.replace(/your TV/g,"this phone").replace(/Your TV/g,"This phone");
+  t=t.replace(/ or Back/g," or close").replace(/or Back /g,"or close ");
+  return t;
+}
+try{window.hintText=hintText;}catch(e){}
 function updateCtl(){
   var v=$("video"),it=player.items[player.idx]||{};
   var ct=cleanName(it.name||"");
@@ -7033,6 +7475,16 @@ document.addEventListener("keyup",function(e){
   if(can&&!tv){fb.style.display="";}else{fb.parentNode&&fb.parentNode.removeChild(fb);}
 })();
 function toggleFullscreen(){
+  /* 0.9.220: on a phone the element is the thing that can go full screen, not the
+     document, and the button reflects what the element is actually doing */
+  var vv=$("video");
+  if(phoneUI()&&vv&&typeof vv.webkitEnterFullscreen==="function"){
+    try{
+      if(vv.webkitDisplayingFullscreen)vv.webkitExitFullscreen();
+      else vv.webkitEnterFullscreen();
+    }catch(e){}
+    return;
+  }
   try{
     if(document.fullscreenElement||document.webkitFullscreenElement){
       (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document);
@@ -7147,6 +7599,7 @@ var chs=$("ch_subs");if(chs)chs.onclick=function(){openTracks("cc");};
 var chn=$("ch_next");if(chn)chn.onclick=function(){playNextItem();};
 var cas=$("c_as");if(cas)cas.onclick=function(){openTracks("aspect");};$("c_st").onclick=function(){openTracks("menu");};
 var csl=$("c_sl");if(csl)csl.onclick=function(){openTracks("sleep");};
+
 /* 0.9.93: the bar takes remote focus. Focus alone never seeks; the cursor starts on the first Left/Right and only OK jumps. */
 (function(){var s=$("c_seek");if(!s)return;
   s.addEventListener("focus",function(){scrub.typed="";scrub.streak=0;scrub.dir=0;scrub.step=10;});

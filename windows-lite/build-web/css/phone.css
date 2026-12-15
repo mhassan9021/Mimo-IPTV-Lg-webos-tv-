@@ -18,9 +18,24 @@ html.phone #brand{position:absolute!important;left:40px!important;top:9px!import
 html.phone #who{display:none}
 html.phone #clock{position:absolute;right:8px;top:6px;font-size:10px;line-height:1.25;text-align:right;max-width:44%;color:#c7cddd;white-space:normal}
 html.phone #clock .big,html.phone #clock b{font-size:13px}
-html.phone #tabs{position:static;display:flex;width:100%;gap:6px;margin:40px 0 0;padding:2px 8px 6px;box-sizing:border-box;
-  overflow-x:auto;overflow-y:hidden;background:none;border:0;box-shadow:none;border-radius:0;
-  -webkit-overflow-scrolling:touch;scrollbar-width:none}
+/* 0.9.232: in the standalone app the status bar lies over the page, so the first
+   row of tabs sat under it and Home and Live TV could not be tapped. The bar keeps
+   the safe-area inset at the top, which also feeds --hh so the content starts under
+   the real height. */
+html.phone{--sa:env(safe-area-inset-top,0px)}
+html.phone #top{padding-top:env(safe-area-inset-top,0px)}
+/* 0.9.233: the logo, the name and the clock are absolutely placed, so the bar's new
+   padding did not move them: they stayed at the very top, behind the status bar, and
+   the page looked like it started at the tab row. They take the same inset, and so
+   does the back button that sits level with the first row of tabs. */
+html.phone #blogo{top:calc(9px + var(--sa,0px))}
+html.phone #brand{top:calc(9px + var(--sa,0px))!important}
+
+/* 0.9.216: the row was a 974 px scroller, so picking the last tab pushed Home
+   off the left edge and it could not be reached. The tabs wrap into as many rows
+   as they need, and #main starts under whatever height the bar ends up with. */
+html.phone #tabs{position:static;display:flex;flex-wrap:wrap;width:100%;gap:5px 5px;margin:40px 0 0;padding:2px 8px 6px;box-sizing:border-box;
+  overflow:visible;background:none;border:0;box-shadow:none;border-radius:0}
 html.phone #tabs::-webkit-scrollbar{display:none}
 html.phone .tab{flex:0 0 auto;min-height:40px;padding:9px 13px;font-size:13px;border-radius:20px;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:#e7eaf3}
@@ -28,19 +43,24 @@ html.phone .tab{flex:0 0 auto;min-height:40px;padding:9px 13px;font-size:13px;bo
    has the same fixed height and the row centres them, so a selected one can never
    grow, shift up, or paint an outline over the bar above it. */
 html.phone #tabs{align-items:center}
-html.phone .tab{height:40px;min-height:40px;max-height:40px;box-sizing:border-box;line-height:18px;
+html.phone .tab{height:32px;min-height:32px;max-height:32px;box-sizing:border-box;line-height:16px;padding:6px 10px;font-size:12px;
   display:inline-flex;align-items:center;justify-content:center}
 html.phone .tab.on,html.phone .tab:focus{background:#8d6bff;border-color:#8d6bff;color:#fff;outline:none;
-  transform:none;box-shadow:none;border-width:1px;height:40px;min-height:40px;max-height:40px}
-html.phone .tab.ic{min-width:42px;display:flex;align-items:center;justify-content:center;padding:9px}
-html.phone .tab.ic svg{width:19px;height:19px}
-html.phone #navback{position:absolute;left:8px;top:44px;min-height:36px;padding:6px 12px;font-size:12px;border-radius:18px;background:rgba(255,255,255,.08)}
+  transform:none;box-shadow:none;border-width:1px;height:32px;min-height:32px;max-height:32px}
+html.phone .tab.ic{min-width:34px;display:flex;align-items:center;justify-content:center;padding:6px}
+html.phone .tab.ic svg{width:17px;height:17px}
+html.phone #navback{position:absolute;left:8px;top:calc(44px + var(--sa,0px));min-height:36px;padding:6px 12px;font-size:12px;border-radius:18px;background:rgba(255,255,255,.08)}
 html.phone #navbacklab{display:none}
 
 /* ---------- the page area ---------- */
-html.phone #main{position:absolute;left:0;right:0;top:92px;bottom:0;width:auto;height:auto;margin:0}
+html.phone #main{position:absolute;left:0;right:0;top:var(--hh,92px);bottom:0;width:auto;height:auto;margin:0}
 html.phone #content{position:relative;width:100%;height:100%;overflow-y:auto;overflow-x:hidden;
-  padding:0 0 24px;-webkit-overflow-scrolling:touch}
+  padding:0 0 24px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+/* 0.9.205: the Live TV page adds .nofx to the page container, which locks it with
+   overflow:hidden !important because on a TV the columns scroll themselves. On a
+   phone the columns are laid out inline and the page is the only scroller, so that
+   lock left the channel list cut off and impossible to move by touch. */
+html.phone #content.nofx{overflow-y:auto!important;overflow-x:hidden!important}
 html.phone #content{padding-bottom:40px}
 html.phone #status{position:fixed;left:0;right:0;bottom:0;height:32px;padding:7px 10px;box-sizing:border-box;
   font-size:11px;line-height:18px;background:#0c0d12;z-index:35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -80,7 +100,17 @@ html.phone .srail h2{display:none}
 html.phone .ritem{flex:0 0 auto;width:auto;min-height:26px;padding:3px 9px;font-size:11px;line-height:18px;border-radius:13px;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);white-space:nowrap}
 html.phone .ritem.on,html.phone .ritem:focus{background:#8d6bff;border-color:#8d6bff;color:#fff}
-html.phone .ssub{display:none}
+/* 0.9.230: a settings pane scrolls under the bar, so the first row of chips was cut
+   by the header edge. The scroll container keeps a small top inset and asks the
+   browser to leave it when it scrolls something into view. */
+html.phone #content{padding-top:8px;scroll-padding-top:12px}
+html.phone .srail .ritem{scroll-margin-top:14px}
+
+/* 0.9.216: only the Home hero hides its subtitle. Every settings pane explains
+   itself in a .ssub line, and hiding those left the Phone remote pane, the
+   Maintenance card and the rest blank on a phone with nothing to press. */
+html.phone .hero .ssub{display:none}
+html.phone .spane .ssub,html.phone .scard .ssub{display:block}
 html.phone .spane{width:100%;max-height:none;overflow:visible;padding:0 12px 24px;box-sizing:border-box}
 
 /* ---------- quran: header, one column of surahs ---------- */
@@ -111,7 +141,19 @@ html.phone .mshctl>*{min-height:40px;min-width:40px}
 
 /* ---------- player: full width, controls that a thumb can hit ---------- */
 html.phone #player{position:fixed;left:0;right:0;top:0;bottom:0}
-html.phone #video{width:100%!important;height:100%!important;object-fit:contain;background:#000}
+/* 0.9.205: a channel has to take the whole screen again. The app bar above is
+   fixed at z-index 40 and the player is z-index 30, so from the phone layout on
+   the bar and its tab row painted over the picture and the channel played in
+   the strip underneath it. While a title is open the bar and the status line
+   leave the layout, and the player fills what is left. */
+html.phone body.playing #top{display:none!important}
+html.phone body.playing #status{display:none!important}
+/* 0.9.206: the picture keeps its shape on a phone. applyAspect() sizes the
+   video box for the 1920x1080 canvas and sets object-fit inline, and an
+   inline style beats a plain stylesheet rule, so the phone got a stretched
+   picture in a box offset by the canvas geometry. The phone rule takes the
+   box, the position and the fit, all !important, so the inline values lose. */
+html.phone #video{width:100%!important;height:100%!important;left:0!important;top:0!important;object-fit:contain!important;background:#000}
 html.phone .pbar{position:absolute;left:0;right:0;bottom:0;height:auto;padding:8px 6px 12px;
   display:flex;flex-wrap:wrap;gap:4px;justify-content:center;background:linear-gradient(transparent,rgba(0,0,0,.85))}
 html.phone .pbar .btn,html.phone .pbar button{min-width:44px;min-height:44px;font-size:13px;padding:8px}
@@ -124,7 +166,7 @@ html.phone .qrecrow{min-height:44px;font-size:14px}
 
 /* ---------- fixes from the first phone pass ---------- */
 html.phone #clock,html.phone #clock *{font-size:10px!important;line-height:1.25!important}
-html.phone #clock{max-width:112px;top:8px}
+html.phone #clock{max-width:112px;top:calc(8px + var(--sa,0px))}
 html.phone .row h2,html.phone .row2 h2,html.phone .row .rt,html.phone .strip h2{font-size:15px!important;line-height:1.3!important;margin:8px 0 6px!important;padding:0 14px!important;white-space:normal}
 html.phone .strip .arrow,html.phone .strip .sarrow,html.phone .strip .navarrow{display:none!important}
 /* 0.9.196: the reading page on a phone keeps one slim row above the page, and
@@ -134,7 +176,7 @@ html.phone body.msh-on #top{display:block;height:44px;z-index:70}
 html.phone body.msh-on #blogo,html.phone body.msh-on #brand,html.phone body.msh-on #who,
 html.phone body.msh-on #tabs,html.phone body.msh-on #clock,html.phone body.msh-on #navfs{display:none!important}
 /* the Quran chain's back on a phone: same corner, in the bar, never on the page */
-html.phone body.qnav #navback:not(.hidden){display:inline-flex;left:8px;right:auto;top:6px;width:auto;height:auto;min-height:34px;padding:6px 12px;font-size:13px;border-radius:17px;gap:8px}
+html.phone body.qnav #navback:not(.hidden){display:inline-flex;left:8px;right:auto;top:calc(6px + var(--sa,0px) + var(--mshg,0px));width:auto;height:auto;min-height:34px;padding:6px 12px;font-size:13px;border-radius:17px;gap:8px}
 html.phone body.qnav #navback #navbacklab{display:inline;font-size:13px}
 html.phone body.qnav #blogo,html.phone body.qnav #brand{display:none}
 html.phone body.msh-on #main{top:44px}
@@ -341,12 +383,43 @@ html.phone #multi .msv{position:relative;width:100%;height:180px}
 html.phone #multi .msmsg{top:70px;font-size:14px}
 html.phone #multi .msname{font-size:11px;left:8px;top:6px;padding:2px 6px}
 html.phone #multi .msbar{position:relative;height:auto;padding:6px;white-space:normal}
+/* 0.9.250: Multi Screen is gone from the phone. Four live pictures at once is a
+   television idea; on a phone it was one tall tile per row, two and a half of the
+   four visible, and nothing worth watching. The entry is the grid icon in the bar
+   and it is the only way in, so hiding it hides the page. Every television build
+   keeps Multi Screen exactly as it was. */
+html.phone .tab[data-tab="multi"]{display:none!important}
+
+/* 0.9.215: the stadium sheet on a phone. The preview was a 200 px window onto an
+   element with a 1036 px minimum height, so it showed only empty sky. The five
+   option cards are 250 px wide on a television, which is wider than the screen, so
+   they wrap into two columns here instead of running off the right edge. */
+html.phone .stprev{height:130px;margin:4px 0 12px}
+html.phone .stprev .mtstage{min-height:0!important;height:100%!important;left:0!important;top:0!important;right:0!important;bottom:0!important;background-size:cover!important}
+html.phone .strow{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+html.phone .stsw{width:calc(50% - 5px);height:96px;flex:0 0 auto;margin:0;border-radius:12px}
+html.phone .stswlab{font-size:12.5px;left:8px;top:6px;right:8px;line-height:1.2;white-space:normal}
+
+/* 0.9.210: the search bar is a fixed 1920 px strip on a television, so on a phone
+   the heading, the box and the hint all ran off the right edge. The bar takes the
+   width it has, in the flow, and the box with it. */
+html.phone .searchpage{padding:0}
+html.phone .sbar{position:relative;left:auto;top:auto;width:100%;height:auto;padding:8px 14px 10px;box-sizing:border-box;background:none}
+html.phone .searchpage h2{font-size:22px;padding:0 4px;margin:0 0 8px}
+html.phone .sbar .searchbox{display:block;width:100%;margin:0;box-sizing:border-box;font-size:15px;padding:10px 12px;border-radius:10px}
+html.phone .sbar .shint{padding:8px 4px 0;font-size:12.5px;line-height:1.45}
+html.phone .snew{margin:8px 0 0}
+html.phone .sgap{height:0}
+html.phone .sfbar{padding:8px 4px 0;max-width:100%}
 
 /* the quran cover: 780 px tall on a phone is off the screen */
 html.phone .qbook2{min-height:42px;padding:8px 20px;font-size:15px;border-radius:21px}
-html.phone .qbookwrap{position:relative!important;top:auto!important;padding:10px 0 20px;gap:8px}
-html.phone .qbook{height:auto!important;max-height:62vh;width:auto;max-width:88vw}
-html.phone .qbook .qbk-cover{height:auto!important;max-height:62vh;max-width:88vw;width:auto}
+/* 0.9.208: the cover sat at the top of the page with all the empty space under
+   it. On a phone the wrap takes the height under the bar and centres what is
+   in it, so the space above and below the cover is the same. */
+html.phone .qbookwrap{position:relative!important;top:auto!important;min-height:calc(var(--vhh,100dvh) - var(--hh,92px));justify-content:center;padding:10px 0 20px;gap:8px}
+html.phone .qbook{height:auto!important;max-height:calc(var(--vhh,100dvh)*0.62);width:auto;max-width:88vw}
+html.phone .qbook .qbk-cover{height:auto!important;max-height:calc(var(--vhh,100dvh)*0.62);max-width:88vw;width:auto}
 html.phone .qbk-title{font-size:28px;line-height:1.35}
 html.phone .qbk-eye{font-size:11px;letter-spacing:2px}
 html.phone .qbk-line{font-size:12px}
@@ -386,6 +459,64 @@ html.phone .det .txt>.btn{display:block;width:100%;font-size:14px;line-height:1.
   padding:12px 14px;margin:0 0 8px!important;min-height:44px;text-align:center;box-sizing:border-box}
 
 /* ---------- sixth pass: the three panes that still ran wide ---------- */
+/* 0.9.222: the Live TV search box and its clear button take the width they have,
+   so a narrower phone (display zoom, larger text) cannot push the X off the edge */
+html.phone .lsearch{width:100%;max-width:100%;box-sizing:border-box}
+html.phone .lsearch .lq{min-width:0;flex:1 1 auto;width:auto}
+html.phone .lsearch .lqclear{flex:0 0 auto}
+
+/* 0.9.220: the picture in picture button joins the row. The group wraps and
+   centres, so a fourth control cannot run off the right edge. */
+/* 0.9.226: Safari's bottom bar sits over the layout viewport, so a row anchored to
+   bottom:0 is behind it and the button line disappears under the edge. The player
+   box follows the dynamic viewport height, and the row is anchored to the visible
+   bottom with the safe-area inset. */
+/* 0.9.234: 0.9.232 made the page cover the status bar (viewport-fit=cover), so
+   100dvh became the whole screen and the player box grew upward under the status
+   bar. The picture in picture handover on iOS refuses an element that is not fully
+   on screen, so the player keeps the box it had before that change: it starts under
+   the status bar and its height stops there. On a screen with no inset both values
+   are 0 and the box is the one every earlier build had. */
+html.phone #player{top:env(safe-area-inset-top,0px);bottom:auto;
+  height:calc(var(--vhh,100dvh) - env(safe-area-inset-top,0px))}
+
+/* 0.9.222: the player row is wider than a phone. It is a 1920 row: transport,
+   a 700 px seek bar and up to thirteen buttons in one line, so on his phone it ran
+   off the right edge and everything after LIVE was invisible. The row is now three
+   lines inside the viewport: time and duration, the seek bar full width, then the
+   buttons wrapping. Nothing is dropped and nothing is off screen. */
+html.phone #cbot{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;
+  left:8px;right:8px;height:auto;max-width:calc(100% - 16px);box-sizing:border-box;
+  bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+html.phone #cbot #c_pp{order:1;flex:0 0 auto}
+html.phone #cbot #ctime{order:2;flex:0 0 auto;font-size:12px}
+html.phone #cbot #cdur{order:3;flex:0 0 auto;font-size:12px}
+html.phone #cbot #c_seek{order:4;flex:1 1 100%;width:100%;min-width:0;max-width:100%;margin:2px 0}
+html.phone #cbtns{order:5;flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;
+  gap:4px 8px;margin:0;padding:0;max-width:100%;box-sizing:border-box}
+html.phone #cbtns>*{flex:0 0 auto}
+html.phone #cbtns .cb.ic{width:36px;height:36px;min-width:36px;font-size:13px;line-height:34px;padding:0}
+html.phone #cbtns .cb.ic svg{width:18px;height:18px}
+html.phone #cbtns .epchip{width:auto;min-width:42px;padding:0 8px;font-size:11px}
+html.phone #cbtns .qbadge{font-size:12px;padding:0 6px}
+html.phone #c_pp.cb.ic{width:40px;height:40px;font-size:16px;line-height:38px}
+
+/* 0.9.216: the prayer screen is a 1920 page: the big card is 1180 px wide and the
+   six prayer tiles sit in another 1180 px row, so on a phone the card ran off the
+   right edge and the row showed a tile and a half. Both take the width they have
+   and the tiles wrap two to a row. */
+html.phone .praypage{padding:14px 12px 26px}
+html.phone .ppcard{display:block!important;flex-wrap:wrap;width:100%!important;max-width:100%;padding:14px 12px;margin:0 auto 12px;border-radius:16px}
+html.phone .ppcard>*{width:100%!important;max-width:100%!important;flex:0 0 100%!important;box-sizing:border-box}
+html.phone .pptiles{display:flex;flex-wrap:wrap;width:100%!important;max-width:100%;margin:0 auto 12px;justify-content:center}
+html.phone .pptile{flex:0 0 auto;width:calc(50% - 10px);margin:5px!important;padding:10px 6px!important;border-radius:14px}
+html.phone .pptile .ppg{font-size:22px}
+html.phone .pptile .ppn{font-size:11px}
+html.phone .pphead h1,html.phone .pptitle{font-size:26px}
+html.phone .ppclock{font-size:44px!important;line-height:1.1}
+html.phone .pprow,html.phone .ppdua{width:100%!important;max-width:100%}
+html.phone .ppsun,html.phone .ppbar{max-width:100%}
+
 /* prayer times: three tiles of a 1920 page squeezed into a third of a phone
    screen cut the times off; two to a row with a smaller time */
 html.phone .ptbl{margin:8px 0 0}
@@ -425,15 +556,18 @@ html.phone .livegrid .card .t,html.phone .gridin .card .t{white-space:normal!imp
 html.phone .hints{display:none!important}
 /* 2. a pushed page keeps the bar, and the bar carries the back arrow. The sheet
    starts under the bar instead of over it, so the arrow is reachable. */
-html.phone #dialog{top:92px!important;height:auto;bottom:0}
-html.phone #navback{display:flex!important;position:absolute;top:6px;right:8px;left:auto;
+html.phone #dialog{top:var(--hh,92px)!important;height:auto;bottom:0}
+html.phone #navback{display:flex!important;position:absolute;top:calc(6px + var(--sa,0px));right:8px;left:auto;
   width:34px;height:34px;min-height:0;padding:0;border-radius:17px;z-index:41}
 html.phone body.rtl #navback{right:8px;left:auto}
 html.phone #navback.hidden{display:none!important}
 html.phone body.dlgopen #navback{display:flex!important}
 html.phone #navback svg{width:18px;height:18px}
-/* the clock and the arrow share the top row: the arrow wins while it is there */
-html.phone #navback:not(.hidden)~#clock,html.phone body.dlgopen #clock{display:none!important}
+/* the clock and the arrow share the top row. 0.9.233: the arrow used to hide the
+   clock outright, so the time and the date vanished from Live TV, Series and
+   Settings. The clock now steps left of the arrow and both stay in the row. */
+html.phone #navback:not(.hidden)~#clock{right:48px}
+html.phone body.dlgopen #clock{display:none!important}
 /* 3. the profile card: room between "Watching now" and the first button, so the
    button's focus ring never sits on the text */
 html.phone .prow .pacts{gap:10px}
@@ -475,7 +609,7 @@ html.phone .ddb .ov:after{content:"";}
    phone width: the wordmark ran past the right edge with its last letter cut off,
    the progress line was wider than the glass, and the seven platform chips ran off
    the screen. Everything scales to the viewport now and the chips wrap. */
-html.phone #splash .sp-c{position:absolute;left:0;right:0;top:16vh;padding:0 14px;box-sizing:border-box;text-align:center}
+html.phone #splash .sp-c{position:absolute;left:0;right:0;top:calc(var(--vhh,100dvh)*0.16);padding:0 14px;box-sizing:border-box;text-align:center}
 html.phone #splash .sp-logo{width:92px;height:92px}
 html.phone #splash .sp-name{font-size:36px;line-height:1.15;margin-top:10px;letter-spacing:0}
 html.phone #splash .sp-tag{font-size:14px;line-height:1.35;margin-top:8px;color:#c4c8d8}
@@ -485,3 +619,102 @@ html.phone #splash .sp-plat{display:flex;flex-wrap:wrap;justify-content:center;g
 html.phone #splash .sp-plat .pl{font-size:11px;padding:5px 9px 5px 7px;margin:0;white-space:nowrap}
 html.phone #splash .sp-plat .pl svg{width:14px;height:14px;margin-right:5px}
 html.phone #splash .sp-credit{left:0;right:0;bottom:22px;text-align:center;font-size:11px}
+
+/* 0.9.205: the About card is made of .ssub paragraphs and the phone layout hides
+   .ssub, so the pane showed only the card title. Its own lines are shown again,
+   at a size that fits the phone. */
+html.phone .aboutcard .ssub{display:block;font-size:12px;line-height:1.5;margin:6px 0;color:#b8bed2}
+html.phone .aboutcard .ssub:first-of-type{font-size:15px;color:#fff}
+
+/* ---------- the series page ---------- */
+/* 0.9.239: the series page keeps its 1920 column. On a phone that column is 620 px
+   wide inside a 390 px dialog, so the title started off the left edge, My List was
+   cut off and the Back button floated over the middle of the page. On a phone the
+   column is the page width, the artwork layer is dropped, and the dialog never
+   scrolls sideways. */
+html.phone #dialog.ser,html.phone .serwrap{overflow-x:hidden!important;max-width:100%!important;box-sizing:border-box}
+html.phone .serleft,html.phone body.rtl .serleft{width:auto!important;flex:0 0 auto!important;max-width:100%!important;
+  margin:0!important;padding:12px 14px 16px!important;box-sizing:border-box}
+html.phone .serart{display:none!important}
+html.phone .serlogo{font-size:22px!important;line-height:1.2!important}
+html.phone .sermeta{font-size:12px!important}
+html.phone .serep{font-size:15px!important;margin-top:10px!important}
+html.phone .serplot{font-size:12px!important;max-width:100%!important;-webkit-line-clamp:4}
+html.phone .serbtns{flex-direction:row!important;flex-wrap:wrap;gap:8px;margin-top:12px!important}
+html.phone .seracts{flex-wrap:wrap!important}
+html.phone .serback{position:static!important;height:auto!important;min-height:34px;margin:0 0 10px!important;padding:6px 12px!important;font-size:13px!important;align-self:flex-start}
+
+/* 0.9.250: the series page at 390. 0.9.239 sized the columns but left the box they
+   sit in alone: the text column still carried the television layout's left:60px and
+   right:60px, and once it was position:relative those two became an offset, so the
+   whole page sat 60 px off the left edge. The title lost its first letters, the meta
+   line started mid-word and My List was cut in half. The block that holds the name
+   and the buttons is a card that bleeds 30 px past the column on a television, which
+   cut the first letter off again. On a phone the column is static and full width, the
+   two columns stack, that card loses its bleed, and the empty poster box that took
+   the top of the screen is gone. The Back control was placed for a 1920 screen and
+   landed over the title; it is now the first thing on the page, in a header row. */
+html.phone .serpage .txt{position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+  width:auto!important;max-width:100%!important;padding:0!important;display:block!important;box-sizing:border-box}
+html.phone .serpage .serleft{width:auto!important;flex:0 0 auto!important;max-width:100%!important;margin:0!important;
+  padding:0 0 10px!important;box-sizing:border-box;overflow:visible!important}
+html.phone .serpage .serright{width:auto!important;flex:0 0 auto!important;min-width:0!important;max-width:100%!important}
+html.phone .serpage .serposter{display:none!important}
+html.phone .serpage .sertx{height:auto!important;overflow:visible!important;flex:0 0 auto!important;max-width:100%!important}
+html.phone .serpage .serleft:not(.wide) .serpanel{margin:0!important;padding:12px 0 0!important;background:transparent!important;
+  border-radius:0!important;box-shadow:none!important;max-height:none!important;overflow:visible!important}
+html.phone .serpage .serbacktop{position:absolute!important;top:6px!important;left:12px!important;right:auto!important;
+  height:38px!important;min-height:0!important;padding:0 14px!important;font-size:14px!important;border-radius:10px!important;z-index:7}
+html.phone .serpage .serbacktop .bchev{font-size:16px!important;margin:0 6px 0 0!important}
+html.phone .serpage .txt{padding-top:50px!important}
+/* the season rail is a fixed column beside the episode list on a television */
+html.phone .serpage .seprail{width:auto!important;flex:0 0 auto!important;max-width:100%!important}
+html.phone .serpage .sepbox{width:auto!important;max-width:100%!important}
+html.phone .serpage .seprow{width:auto!important;max-width:100%!important}
+html.phone .serpage .srailwrap{max-width:100%!important}
+
+/* ---------- the settings cards and the mushaf on a phone ---------- */
+/* 0.9.241: the settings cards sit in a wrapping row of fixed 520 px cards, which at
+   phone width left the Free channels card as a narrow column with the rest of the
+   line empty and its own text wrapped every few words. One column, full width. */
+html.phone .acwrap{display:block!important}
+html.phone .acwrap>*{width:auto!important;max-width:100%!important;margin-right:0!important}
+html.phone .sgrid{display:block!important}
+html.phone .sgrid>.scard,html.phone .sgrid .scard{width:auto!important;max-width:100%!important;margin-right:0!important}
+html.phone .scard{padding:14px 16px}
+html.phone .scard h3{font-size:17px}
+/* 0.9.241: the bar is 44 px plus the status bar inset since 0.9.232, but the page
+   area was still pinned at 44, so the top of every mushaf page was cut off and the
+   control strip was drawn over the Back control. The page now starts under the bar's
+   real height, and the strip of chips joins the bar row instead of sitting on the
+   printed page. A page image has no duration, so its clock and seek row are gone. */
+/* 0.9.244: he wants the row and the page a little lower, clear of the status bar and
+   the notch. One gap, added to the bar, to the chips and to the page together, so the
+   row keeps its own layout and only its distance from the top changes. */
+html.phone body.msh-on{--mshg:14px}
+html.phone body.msh-on #top{height:calc(48px + var(--sa,0px) + var(--mshg,0px))!important;box-sizing:border-box;padding:0}
+html.phone body.msh-on #main{top:calc(48px + var(--sa,0px) + var(--mshg,0px))}
+html.phone body.msh-on .mshwrap{top:calc(48px + var(--sa,0px) + var(--mshg,0px))!important;bottom:0!important}
+html.phone body.msh-on .mshlab{display:block!important}
+html.phone body.msh-on .mshctop{position:fixed;left:auto;right:8px;top:calc(5px + var(--sa,0px) + var(--mshg,0px));
+  height:34px;justify-content:flex-end;gap:6px;z-index:80}
+html.phone body.msh-on .mshctop .mshlab{font-size:12px;margin:0 4px 0 0}
+html.phone body.msh-on .mshchips{gap:6px}
+html.phone body.msh-on .mshctop .cb.ic{width:34px;height:34px}
+html.phone body.msh-on .mshctop .cb.ic svg{width:17px;height:17px}
+html.phone body.msh-on .mshctime,html.phone body.msh-on .mshcseek{display:none!important}
+html.phone body.msh-on .mshcbot{left:8px;right:8px;bottom:8px}
+
+/* ---------- the Matches page ---------- */
+/* 0.9.246: the competition chips are a single nowrap scroller, so on a phone the last
+   chip was cut off at the right edge with no sign that it scrolls. They wrap instead. */
+html.phone .mtchips{flex-wrap:wrap!important;height:auto!important;min-height:0!important;
+  overflow-x:visible!important;white-space:normal!important;gap:6px;padding:8px 10px}
+html.phone .mtchips>*{flex:0 0 auto}
+/* 0.9.246: the stadium photo was an absolutely placed block sized to the viewport but
+   clipped by the page box, so it stopped part way down with plain black under it and
+   the last fixture sat on the edge. It covers the visible page area now, whatever the
+   content does, and never ends inside the screen. */
+html.phone .mtc{min-height:100%}
+html.phone .mtstage{position:fixed!important;left:0!important;right:0!important;
+  top:var(--hh,92px)!important;bottom:0!important;height:auto!important;min-height:0!important}

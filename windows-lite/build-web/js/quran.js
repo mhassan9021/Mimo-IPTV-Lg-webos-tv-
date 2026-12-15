@@ -418,7 +418,11 @@ function renderBook(c){
   bk.appendChild(im);
   bk.onclick=function(){mshOpen(mshSaved());};
   w.appendChild(bk);
-  w.appendChild(el("div","qbk-line",I18N.lang()==="ar"?"\u0661\u0661\u0664 \u0633\u0648\u0631\u0629 \u00b7 \u0627\u0636\u063a\u0637 OK \u0644\u0644\u0641\u062a\u062d":"114 surahs \u00b7 press OK to open"));
+  /* 0.9.208: a phone has no OK key, so the line asks for a tap instead */
+  var ph0=document.documentElement.classList.contains("phone");
+  w.appendChild(el("div","qbk-line",I18N.lang()==="ar"
+    ?(ph0?"\u0661\u0661\u0664 \u0633\u0648\u0631\u0629 \u00b7 \u0627\u0636\u063a\u0637 \u0644\u0644\u0641\u062a\u062d":"\u0661\u0661\u0664 \u0633\u0648\u0631\u0629 \u00b7 \u0627\u0636\u063a\u0637 OK \u0644\u0644\u0641\u062a\u062d")
+    :(ph0?"114 surahs \u00b7 tap to open":"114 surahs \u00b7 press OK to open")));
   /* the surah-by-surah reading page stays reachable from here */
   var mb=el("button","qbook2 f","\u0633\u0648\u0631 \u0627\u0644\u0642\u0631\u0622\u0646");
   mb.onclick=function(){Q.open=1;A().render();};
@@ -973,16 +977,16 @@ function mshFmt(v){v=Math.max(0,Math.round(v||0));return Math.floor(v/60)+":"+("
 /* 0.9.184: while the page is zoomed the strip says what the app thinks it is
    doing, so a photograph of the screen answers whether the zoom happened and
    whether there is room to move on each axis. */
+/* 0.9.249: this used to draw a line of numbers over the page while the mushaf was
+   zoomed. He asked for it out: nothing is drawn, and an element an older render left
+   behind is removed. This is the only change kept from the spread work that broke the
+   two-page view; the rest of that work is withdrawn. */
 function mshDbg(){
-  var w=document.querySelector(".mshwrap");
-  if(!w)return;
-  var d=w.querySelector(".mshdbg");
-  if(!MSH.zoom){if(d&&d.parentNode)d.parentNode.removeChild(d);return;}
-  if(!d){d=el("div","mshdbg");w.appendChild(d);}
-  var b=mshBounds()||{cw:0,ch:0,mx:0,my:0};
-  d.textContent="\u062a\u0643\u0628\u064a\u0631 "+MSH.zoom+" \u00b7 \u0627\u0644\u0635\u0641\u062d\u0629 "+b.cw+"\u00d7"+b.ch+
-    " \u00b7 \u0637\u0648\u0644\u064a "+b.my+" \u00b7 \u0639\u0631\u0636\u064a "+b.mx+
-    " \u00b7 \u0627\u0644\u0645\u0648\u0636\u0639 "+MSH.panx+","+MSH.pan;
+  try{
+    var w=document.querySelector(".mshwrap");if(!w)return;
+    var d=w.querySelector(".mshdbg");
+    if(d&&d.parentNode)d.parentNode.removeChild(d);
+  }catch(e){}
 }
 /* 0.9.184: a held arrow moves the page continuously instead of jumping once per
    press; the clamp is still the rendered edge on each axis. */
@@ -1681,6 +1685,31 @@ function renderMushaf(pane){
   if(Q.recA)mshTplFor(Q.recA,function(){});
   mshChrome(1);
   var w=el("div","mshwrap"+(MSH.spread?" sp":"")+(MSH.zoom?" z"+MSH.zoom:""));
+  /* 0.9.224: a zoomed page was trapped on a phone. Panning was keyboard only
+     (mshPanStart on the arrow keys), and a phone has no arrow keys, so dragging
+     did nothing and the page could not be moved at all. Dragging moves it now,
+     with the same bounds the keys use. */
+  if(MSH.zoom){
+    (function(wrap){
+      var drag=null;
+      try{wrap.style.touchAction="none";}catch(e){}
+      wrap.addEventListener("pointerdown",function(ev){
+        if(!MSH.zoom)return;
+        drag={x:ev.clientX,y:ev.clientY,px:MSH.panx||0,py:MSH.pan||0,id:ev.pointerId};
+        try{wrap.setPointerCapture(ev.pointerId);}catch(e){}
+        try{mshCtl();}catch(e){}
+      });
+      wrap.addEventListener("pointermove",function(ev){
+        if(!drag||ev.pointerId!==drag.id)return;
+        if(ev.cancelable)ev.preventDefault();
+        try{mshPanTo(drag.px-(ev.clientX-drag.x),drag.py-(ev.clientY-drag.y));}catch(e){}
+      });
+      var end=function(ev){if(drag&&(!ev||ev.pointerId===drag.id))drag=null;};
+      wrap.addEventListener("pointerup",end);
+      wrap.addEventListener("pointercancel",end);
+      wrap.addEventListener("pointerleave",end);
+    })(w);
+  }
   var stage=el("div","mshstage");
   var col=el("div","mshcol");
   /* a spread reads right to left, so the lower page number belongs on the right.
