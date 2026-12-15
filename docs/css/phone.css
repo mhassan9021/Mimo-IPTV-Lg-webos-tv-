@@ -22,7 +22,8 @@ html.phone #clock .big,html.phone #clock b{font-size:13px}
    row of tabs sat under it and Home and Live TV could not be tapped. The bar keeps
    the safe-area inset at the top, which also feeds --hh so the content starts under
    the real height. */
-html.phone #top{padding-top:env(safe-area-inset-top,0px);--sa:env(safe-area-inset-top,0px)}
+html.phone{--sa:env(safe-area-inset-top,0px)}
+html.phone #top{padding-top:env(safe-area-inset-top,0px)}
 /* 0.9.233: the logo, the name and the clock are absolutely placed, so the bar's new
    padding did not move them: they stayed at the very top, behind the status bar, and
    the page looked like it started at the tab row. They take the same inset, and so
@@ -637,3 +638,31 @@ html.phone .serplot{font-size:12px!important;max-width:100%!important;-webkit-li
 html.phone .serbtns{flex-direction:row!important;flex-wrap:wrap;gap:8px;margin-top:12px!important}
 html.phone .seracts{flex-wrap:wrap!important}
 html.phone .serback{position:static!important;height:auto!important;min-height:34px;margin:0 0 10px!important;padding:6px 12px!important;font-size:13px!important;align-self:flex-start}
+
+/* ---------- the settings cards and the mushaf on a phone ---------- */
+/* 0.9.241: the settings cards sit in a wrapping row of fixed 520 px cards, which at
+   phone width left the Free channels card as a narrow column with the rest of the
+   line empty and its own text wrapped every few words. One column, full width. */
+html.phone .acwrap{display:block!important}
+html.phone .acwrap>*{width:auto!important;max-width:100%!important;margin-right:0!important}
+html.phone .sgrid{display:block!important}
+html.phone .sgrid>.scard,html.phone .sgrid .scard{width:auto!important;max-width:100%!important;margin-right:0!important}
+html.phone .scard{padding:14px 16px}
+html.phone .scard h3{font-size:17px}
+/* 0.9.241: the bar is 44 px plus the status bar inset since 0.9.232, but the page
+   area was still pinned at 44, so the top of every mushaf page was cut off and the
+   control strip was drawn over the Back control. The page now starts under the bar's
+   real height, and the strip of chips joins the bar row instead of sitting on the
+   printed page. A page image has no duration, so its clock and seek row are gone. */
+html.phone body.msh-on #top{height:calc(48px + var(--sa,0px))!important;box-sizing:border-box;padding:0}
+html.phone body.msh-on #main{top:calc(48px + var(--sa,0px))}
+html.phone body.msh-on .mshwrap{top:calc(48px + var(--sa,0px))!important;bottom:0!important}
+html.phone body.msh-on .mshlab{display:block!important}
+html.phone body.msh-on .mshctop{position:fixed;left:auto;right:8px;top:calc(5px + var(--sa,0px));
+  height:34px;justify-content:flex-end;gap:6px;z-index:80}
+html.phone body.msh-on .mshctop .mshlab{font-size:12px;margin:0 4px 0 0}
+html.phone body.msh-on .mshchips{gap:6px}
+html.phone body.msh-on .mshctop .cb.ic{width:34px;height:34px}
+html.phone body.msh-on .mshctop .cb.ic svg{width:17px;height:17px}
+html.phone body.msh-on .mshctime,html.phone body.msh-on .mshcseek{display:none!important}
+html.phone body.msh-on .mshcbot{left:8px;right:8px;bottom:8px}
