@@ -718,6 +718,14 @@ function mshLabel(n){
    the page was wider than a phone screen and both edges were cut off; sized by
    CSS alone the wrap and the image could differ, which would put the ayah
    marker in the wrong place. The wrap is kept exactly the size of the image. */
+/* 0.9.245: on a phone a two-page spread was fitted to the width, so each page got
+   half of 390 px and the pair used 279 of the 631 px of height available: a lot of
+   black above and below. A spread now opens sized to the height of the area, which
+   makes it wider than the screen, and it is dragged sideways. The single page keeps
+   the width fit it always had, and the zoom chip still takes over from here. */
+function mshBigSpread(){
+  try{return !!(MSH.spread&&!MSH.zoom&&document.documentElement.classList.contains("phone"));}catch(e){return false;}
+}
 function mshFit(iw,im){
   if(!iw||!im||MSH.zoom)return;
   var nw=im.naturalWidth||+(im.getAttribute&&im.getAttribute("data-w"))||0;
@@ -730,7 +738,9 @@ function mshFit(iw,im){
   if(MSH.spread)bw=Math.floor(bw/2);
   if(!bw||!bh)return;
   var ar=nw/nh;
-  var w=Math.min(bw,bh*ar),h=w/ar;
+  var w,h;
+  if(mshBigSpread()){h=bh;w=Math.round(h*ar);}
+  else{w=Math.min(bw,bh*ar);h=w/ar;}
   im.style.maxWidth="none";im.style.maxHeight="none";
   iw.style.maxWidth="none";iw.style.maxHeight="none";
   im.style.width=w+"px";im.style.height=h+"px";
@@ -1689,18 +1699,23 @@ function renderMushaf(pane){
      (mshPanStart on the arrow keys), and a phone has no arrow keys, so dragging
      did nothing and the page could not be moved at all. Dragging moves it now,
      with the same bounds the keys use. */
-  if(MSH.zoom){
+  if(MSH.zoom||mshBigSpread()){
     (function(wrap){
       var drag=null;
-      try{wrap.style.touchAction="none";}catch(e){}
+      /* a zoomed page owns the whole gesture, as before. A big spread keeps the
+         browser's pinch and vertical scrolling and only claims a sideways drag. */
+      try{wrap.style.touchAction=MSH.zoom?"none":"pan-y pinch-zoom";}catch(e){}
       wrap.addEventListener("pointerdown",function(ev){
-        if(!MSH.zoom)return;
+        if(!MSH.zoom&&!mshBigSpread())return;
         drag={x:ev.clientX,y:ev.clientY,px:MSH.panx||0,py:MSH.pan||0,id:ev.pointerId};
         try{wrap.setPointerCapture(ev.pointerId);}catch(e){}
         try{mshCtl();}catch(e){}
       });
       wrap.addEventListener("pointermove",function(ev){
         if(!drag||ev.pointerId!==drag.id)return;
+        /* in a big spread only a sideways drag is ours; a pinch or a vertical
+           scroll is left to the browser */
+        if(!MSH.zoom&&Math.abs(ev.clientX-drag.x)<6)return;
         if(ev.cancelable)ev.preventDefault();
         try{mshPanTo(drag.px-(ev.clientX-drag.x),drag.py-(ev.clientY-drag.y));}catch(e){}
       });
@@ -1809,6 +1824,16 @@ function renderMushaf(pane){
   mshLabelRefresh();
   if(Date.now()-(MSH.ctlT||0)<1500)mshCtl();
   if(MSH.zoom)setTimeout(function(){mshPanTo(MSH.panx||0,MSH.pan||0);mshDbg();},0);
+  /* the big spread is wider than the phone, so it opens on its middle rather than
+     at one end; mshFit has run by the time the image has a size, hence the retry */
+  if(mshBigSpread()){
+    var centre=function(){
+      var b=mshBounds();
+      if(!b||!b.mx){setTimeout(centre,120);return;}
+      mshPanTo(Math.round(b.mx/2),0);
+    };
+    setTimeout(centre,0);
+  }
   /* a turn rebuilds this markup, so a bar that was up comes back up */
   if(MSH_CTL.vis)setTimeout(mshCtlShow,0);
 }
