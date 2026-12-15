@@ -1743,7 +1743,7 @@ function appendRows(){
   rowState.n=end;
 }
 /* ---------- settings ---------- */
-var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["apifoot","API-Football key"],["clock","Clock and weather"],["prayer","Prayer times"],["library","Library and sorting"],["profiles","Profiles"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["audit","Maintenance"],["about","About"],["exit","Exit"]].filter(function(s){return !(STORE_BUILD&&s[0]==="free");}).filter(function(s){
+var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["apifoot","API-Football key"],["clock","Clock and weather"],["prayer","Prayer times"],["library","Library and sorting"],["profiles","Profiles"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["audit","Maintenance"],["backup","Backup"],["about","About"],["exit","Exit"]].filter(function(s){return !(STORE_BUILD&&s[0]==="free");}).filter(function(s){
   /* 0.9.230: on a phone there is no helper service for the phone remote to talk to,
      and a web page cannot close itself, so neither entry is offered there. Both stay
      on the television, the PC and everywhere else. */
@@ -2346,7 +2346,185 @@ function profilePane(pane){
     });
   }
 }
-var KIDSLOCK=["accounts","add","parental","tmdb","phone","performance","library","free","speed","exit"];
+/* ---------- backup: accounts, playlists and settings in one file ----------
+   Everything the app remembers lives in a handful of localStorage keys, except the
+   playlist files it was handed, which live in IndexedDB because they are large. A
+   backup copies those keys as they are, plus the text of every imported file, so a
+   restore puts the device back exactly as it was. Values are copied raw, not through
+   Store, so nothing is re-encoded or lost on the way. */
+var BK_KEYS=["sources","active","prefs","favs","history","watched"];
+function bkStamp(){var d=new Date(),p=function(n){return (n<10?"0":"")+n;};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());}
+function backupCollect(withFiles,cb){
+  var d={},i,k;
+  for(i=0;i<BK_KEYS.length;i++){
+    k=BK_KEYS[i];
+    try{var v=localStorage.getItem(k);if(v!=null)d[k]=v;}catch(e){}
+  }
+  var files={},ids=[];
+  if(withFiles){
+    try{(Store.sources()||[]).forEach(function(s){if(s&&s.kind==="file"&&s.id)ids.push(s.id);});}catch(e){}
+  }
+  var done=function(){
+    cb({app:"Mimo IPTV",kind:"mimo-backup",version:(window.APP_CONFIG&&APP_CONFIG.version)||"",exportedAt:new Date().toISOString(),files:files,data:d});
+  };
+  if(!ids.length)return done();
+  var left=ids.length;
+  ids.forEach(function(id){
+    FileStore.get(id,function(text){
+      if(text!=null)files[id]=text;
+      if(--left===0)done();
+    });
+  });
+}
+function backupValid(d){
+  var i,k,v;
+  for(i=0;i<BK_KEYS.length;i++){
+    k=BK_KEYS[i];v=d[k];
+    if(v==null)continue;
+    if(typeof v!=="string")return false;
+    if(v.indexOf("e1:")===0)continue;         /* an encrypted value from a store build */
+    try{JSON.parse(v);}catch(e){return false;}
+  }
+  return true;
+}
+function backupCheck(obj){
+  if(!obj||typeof obj!=="object"||obj.kind!=="mimo-backup"||!obj.data||typeof obj.data!=="object")return "That is not a Mimo backup.";
+  if(!backupValid(obj.data))return "The backup is damaged. Its settings could not be read.";
+  return null;
+}
+function backupApply(obj,cb){
+  if(!obj||typeof obj!=="object"||obj.kind!=="mimo-backup"||!obj.data||typeof obj.data!=="object")return cb("That is not a Mimo backup file.");
+  if(!backupValid(obj.data))return cb("The backup is damaged. Its settings could not be read.");
+  var i,k;
+  for(i=0;i<BK_KEYS.length;i++){
+    k=BK_KEYS[i];
+    if(typeof obj.data[k]!=="string")continue;
+    try{localStorage.setItem(k,obj.data[k]);}catch(e){return cb("This device has no room to keep the backup.");}
+  }
+  var files=obj.files||{},ids=[];
+  try{ids=Object.keys(files);}catch(e){ids=[];}
+  if(!ids.length)return cb(null);
+  var left=ids.length;
+  ids.forEach(function(id){
+    FileStore.put(id,String(files[id]),function(){if(--left===0)cb(null);});
+  });
+}
+function backupSave(obj){
+  try{
+    var blob=new Blob([JSON.stringify(obj)],{type:"application/json"});
+    var url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="mimo-backup-"+bkStamp()+".json";
+    a.style.display="none";document.body.appendChild(a);a.click();
+    setTimeout(function(){try{URL.revokeObjectURL(url);}catch(e){}if(a.parentNode)a.parentNode.removeChild(a);},5000);
+    return true;
+  }catch(e){return false;}
+}
+function backupCopy(text,cb){
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){cb(true);},function(){cb(bkCopyOld(text));});
+      return;
+    }
+  }catch(e){}
+  cb(bkCopyOld(text));
+}
+function bkCopyOld(text){
+  try{
+    var t=document.createElement("textarea");
+    t.value=text;t.style.position="fixed";t.style.left="-9999px";
+    document.body.appendChild(t);t.focus();t.select();
+    var ok=false;try{ok=document.execCommand("copy");}catch(e){}
+    if(t.parentNode)t.parentNode.removeChild(t);
+    return ok;
+  }catch(e){return false;}
+}
+function backupReadFile(f,cb){
+  try{
+    var fr=new FileReader();
+    fr.onerror=function(){cb("That file could not be read.");};
+    fr.onload=function(){backupParse(String(fr.result||""),cb);};
+    fr.readAsText(f,"UTF-8");
+  }catch(e){cb("That file could not be read.");}
+}
+function backupParse(text,cb){
+  var o=null;
+  try{o=JSON.parse(String(text||""));}catch(e){return cb("That is not a Mimo backup.");}
+  cb(null,o);
+}
+function backupPane(pane){
+  pane.appendChild(el("h2","","Backup"));
+  var note=el("p","ssub","");
+  var c=setCard(pane,"Save a copy","Your accounts, playlists, settings, favourites and what you have watched, in one file. The playlist files you imported are kept inside it too.");
+  var b1=sbtn(c,"Save a backup file",function(){
+    note.textContent=I18N.t("Preparing the backup...");
+    backupCollect(true,function(obj){
+      var ok=backupSave(obj);
+      note.textContent=ok?I18N.t("Saved. If no file appeared, use the copy button below and paste it into a note or a message to yourself."):I18N.t("This device would not save a file. Use the copy button below.");
+    });
+  },"primary");
+  var b2=sbtn(c,"Copy settings and links",function(){
+    note.textContent=I18N.t("Preparing the backup...");
+    backupCollect(false,function(obj){
+      backupCopy(JSON.stringify(obj),function(ok){
+        note.textContent=ok?I18N.t("Copied. Paste it somewhere safe. Imported playlist files are not in this copy, only the links."):I18N.t("This device would not copy. Use the save button above.");
+      });
+    });
+  });
+  c.appendChild(note);
+  var r=setCard(pane,"Restore a copy","This replaces the accounts, playlists and settings on this device with the ones in the file.");
+  var fin=document.createElement("input");fin.type="file";fin.accept=".json,application/json";fin.className="f sinput";
+  r.appendChild(fin);
+  var rn=el("p","ssub","");
+  sbtn(r,"Restore from that file",function(){
+    var f=fin.files&&fin.files[0];
+    if(!f){rn.textContent=I18N.t("Choose a backup file first.");return;}
+    backupReadFile(f,function(err,obj){
+      if(err){rn.textContent=err;return;}
+      var bad=backupCheck(obj);
+      if(bad){rn.textContent=bad;return;}
+      backupConfirm(obj,rn);
+    });
+  },"primary");
+  var ta=document.createElement("textarea");ta.className="f sinput";ta.rows=3;ta.placeholder=I18N.t("Or paste the copied backup here");
+  r.appendChild(ta);
+  sbtn(r,"Restore from the pasted text",function(){
+    if(!ta.value){rn.textContent=I18N.t("Paste a backup first.");return;}
+    backupParse(ta.value,function(err,obj){
+      if(err){rn.textContent=err;return;}
+      var bad=backupCheck(obj);
+      if(bad){rn.textContent=bad;return;}
+      backupConfirm(obj,rn);
+    });
+  });
+  r.appendChild(rn);
+  r.appendChild(el("p","ssub","A backup made by a store build of the app only restores on the same device."));
+}
+function backupConfirm(obj,note){
+  var n=0,files=0;
+  try{var src=JSON.parse((obj.data||{}).sources||"[]");n=(src&&src.length)||0;}catch(e){n=0;}
+  try{files=Object.keys(obj.files||{}).length;}catch(e){files=0;}
+  var what=n?(n+(n===1?" account":" accounts")):I18N.t("no accounts");
+  if(files)what+=", "+files+" imported playlist "+(files===1?"file":"files");
+  showDialog(function(d){
+    d.classList.add("confirm");
+    var box=el("div","cbox");d.appendChild(box);
+    box.appendChild(el("h2","","Restore this backup?"));
+    box.appendChild(el("p","","It holds "+what+", and it replaces what is on this device now. The app restarts when it is done."));
+    var row=el("div","crow");box.appendChild(row);
+    var go=el("button","btn f danger","Restore");row.appendChild(go);
+    var no=el("button","btn f","Cancel");no.onclick=closeDialog;row.appendChild(no);
+    go.onclick=function(){
+      go.disabled=true;
+      backupApply(obj,function(err){
+        if(err){closeDialog();if(note)note.textContent=err;return;}
+        try{setStatus(I18N.t("Restored. Restarting..."));}catch(e){}
+        setTimeout(function(){try{location.reload();}catch(e){}},400);
+      });
+    };
+    setTimeout(function(){no.focus({preventScroll:true});},30);
+  });
+}
+var KIDSLOCK=["accounts","add","parental","tmdb","phone","performance","library","free","speed","exit","backup"];
 function settingsPane(sec,pane){
   settingsPane0(sec,pane);
   try{var h=pane.querySelector("h2");if(h&&window.Icons&&Icons.has(sec))Icons.prepend(h,sec);}catch(e){}
@@ -2606,6 +2784,8 @@ function settingsPane0(sec,pane){
     },"primary");
     c.appendChild(out);
     c.appendChild(el("p","ssub","This measures your internet, not your provider. Provider servers can be slower or faster."));
+  } else if(sec==="backup"){
+    backupPane(pane);
   } else {
     pane.appendChild(el("h2","","About"));
     var c=setCard(pane,APP_CONFIG.name,"Bring your own playlist. This app includes no channels.");
