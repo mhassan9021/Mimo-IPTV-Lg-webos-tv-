@@ -5829,6 +5829,23 @@ function phoneUI(){return document.documentElement.classList.contains("phone");}
 /* 0.9.216: the phone bar is as tall as the tabs it holds, and the tabs now wrap.
    The content area starts under the bar whatever height that is, so a wrapped row
    never covers the page and a single row never leaves a gap. */
+/* 0.9.246: a home screen bookmark opens in Safari with the toolbar collapsed, and the
+   viewport unit resolves taller there than the area that is actually visible, so
+   anything sized with 100dvh ran past the bottom and was cut. The visible height is
+   published once as --vhh and the phone layout sizes itself from that instead. */
+function phoneVisibleHeight(){
+  try{
+    var h=(window.visualViewport&&window.visualViewport.height)||window.innerHeight||0;
+    if(h>0)document.documentElement.style.setProperty("--vhh",Math.round(h)+"px");
+  }catch(e){}
+}
+window.__vhh=phoneVisibleHeight;
+phoneVisibleHeight();
+try{
+  if(window.visualViewport){visualViewport.addEventListener("resize",phoneVisibleHeight);visualViewport.addEventListener("scroll",phoneVisibleHeight);}
+  window.addEventListener("resize",phoneVisibleHeight);
+  window.addEventListener("orientationchange",phoneVisibleHeight);
+}catch(e){}
 function phoneHeaderFit(){
   if(!phoneUI())return;
   /* 0.9.232: the page must start at the top, or a sticky header is already shifted

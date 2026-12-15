@@ -411,9 +411,9 @@ html.phone .qbook2{min-height:42px;padding:8px 20px;font-size:15px;border-radius
 /* 0.9.208: the cover sat at the top of the page with all the empty space under
    it. On a phone the wrap takes the height under the bar and centres what is
    in it, so the space above and below the cover is the same. */
-html.phone .qbookwrap{position:relative!important;top:auto!important;min-height:calc(100vh - 92px);min-height:calc(100dvh - 92px);justify-content:center;padding:10px 0 20px;gap:8px}
-html.phone .qbook{height:auto!important;max-height:62vh;width:auto;max-width:88vw}
-html.phone .qbook .qbk-cover{height:auto!important;max-height:62vh;max-width:88vw;width:auto}
+html.phone .qbookwrap{position:relative!important;top:auto!important;min-height:calc(var(--vhh,100dvh) - var(--hh,92px));justify-content:center;padding:10px 0 20px;gap:8px}
+html.phone .qbook{height:auto!important;max-height:calc(var(--vhh,100dvh)*0.62);width:auto;max-width:88vw}
+html.phone .qbook .qbk-cover{height:auto!important;max-height:calc(var(--vhh,100dvh)*0.62);max-width:88vw;width:auto}
 html.phone .qbk-title{font-size:28px;line-height:1.35}
 html.phone .qbk-eye{font-size:11px;letter-spacing:2px}
 html.phone .qbk-line{font-size:12px}
@@ -472,8 +472,7 @@ html.phone .lsearch .lqclear{flex:0 0 auto}
    the status bar and its height stops there. On a screen with no inset both values
    are 0 and the box is the one every earlier build had. */
 html.phone #player{top:env(safe-area-inset-top,0px);bottom:auto;
-  height:calc(100vh - env(safe-area-inset-top,0px));
-  height:calc(100dvh - env(safe-area-inset-top,0px))}
+  height:calc(var(--vhh,100dvh) - env(safe-area-inset-top,0px))}
 
 /* 0.9.222: the player row is wider than a phone. It is a 1920 row: transport,
    a 700 px seek bar and up to thirteen buttons in one line, so on his phone it ran
@@ -604,7 +603,7 @@ html.phone .ddb .ov:after{content:"";}
    phone width: the wordmark ran past the right edge with its last letter cut off,
    the progress line was wider than the glass, and the seven platform chips ran off
    the screen. Everything scales to the viewport now and the chips wrap. */
-html.phone #splash .sp-c{position:absolute;left:0;right:0;top:16vh;padding:0 14px;box-sizing:border-box;text-align:center}
+html.phone #splash .sp-c{position:absolute;left:0;right:0;top:calc(var(--vhh,100dvh)*0.16);padding:0 14px;box-sizing:border-box;text-align:center}
 html.phone #splash .sp-logo{width:92px;height:92px}
 html.phone #splash .sp-name{font-size:36px;line-height:1.15;margin-top:10px;letter-spacing:0}
 html.phone #splash .sp-tag{font-size:14px;line-height:1.35;margin-top:8px;color:#c4c8d8}
@@ -670,3 +669,17 @@ html.phone body.msh-on .mshctop .cb.ic{width:34px;height:34px}
 html.phone body.msh-on .mshctop .cb.ic svg{width:17px;height:17px}
 html.phone body.msh-on .mshctime,html.phone body.msh-on .mshcseek{display:none!important}
 html.phone body.msh-on .mshcbot{left:8px;right:8px;bottom:8px}
+
+/* ---------- the Matches page ---------- */
+/* 0.9.246: the competition chips are a single nowrap scroller, so on a phone the last
+   chip was cut off at the right edge with no sign that it scrolls. They wrap instead. */
+html.phone .mtchips{flex-wrap:wrap!important;height:auto!important;min-height:0!important;
+  overflow-x:visible!important;white-space:normal!important;gap:6px;padding:8px 10px}
+html.phone .mtchips>*{flex:0 0 auto}
+/* 0.9.246: the stadium photo was an absolutely placed block sized to the viewport but
+   clipped by the page box, so it stopped part way down with plain black under it and
+   the last fixture sat on the edge. It covers the visible page area now, whatever the
+   content does, and never ends inside the screen. */
+html.phone .mtc{min-height:100%}
+html.phone .mtstage{position:fixed!important;left:0!important;right:0!important;
+  top:var(--hh,92px)!important;bottom:0!important;height:auto!important;min-height:0!important}
