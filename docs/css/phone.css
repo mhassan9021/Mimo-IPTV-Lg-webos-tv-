@@ -123,7 +123,12 @@ html.phone #player{position:fixed;left:0;right:0;top:0;bottom:0}
    leave the layout, and the player fills what is left. */
 html.phone body.playing #top{display:none!important}
 html.phone body.playing #status{display:none!important}
-html.phone #video{width:100%!important;height:100%!important;object-fit:contain;background:#000}
+/* 0.9.206: the picture keeps its shape on a phone. applyAspect() sizes the
+   video box for the 1920x1080 canvas and sets object-fit inline, and an
+   inline style beats a plain stylesheet rule, so the phone got a stretched
+   picture in a box offset by the canvas geometry. The phone rule takes the
+   box, the position and the fit, all !important, so the inline values lose. */
+html.phone #video{width:100%!important;height:100%!important;left:0!important;top:0!important;object-fit:contain!important;background:#000}
 html.phone .pbar{position:absolute;left:0;right:0;bottom:0;height:auto;padding:8px 6px 12px;
   display:flex;flex-wrap:wrap;gap:4px;justify-content:center;background:linear-gradient(transparent,rgba(0,0,0,.85))}
 html.phone .pbar .btn,html.phone .pbar button{min-width:44px;min-height:44px;font-size:13px;padding:8px}
