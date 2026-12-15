@@ -36,11 +36,13 @@ A bring-your-own-playlist IPTV player for LG webOS TVs with a poster-driven stre
 1. On a PC, make a free LG developer account at https://webostv.developer.lge.com and install the webOS CLI: `npm i -g @webos-tools/cli`.
 2. On the TV, open the LG Content Store, install the **Developer Mode** app, sign in with that account, turn Dev Mode **on**, and note the TV's IP address and the passphrase shown (the TV restarts once).
 3. TV and PC must be on the same Wi-Fi. Register the TV: `ares-setup-device --add mytv -i "host=TV_IP" -i "port=9922" -i "username=prisoner"`, then `ares-novacom --device mytv --getkey` and type the passphrase.
-4. Install the package: `ares-install --device mytv dist/io.byoplayer.tv_0.9.178_all.ipk`
+4. Install the package: `ares-install --device mytv dist/io.byoplayer.tv_0.9.195_all.ipk`
 5. Launch: `ares-launch --device mytv io.byoplayer.tv`, or open **Mimo IPTV** from the TV's app list.
 6. The Dev Mode session runs for 1000 hours. Open the Developer Mode app now and then and press **Extend**, or installed dev apps are removed.
 
 To rebuild the package after changes: `ares-package . -o dist --exclude test --exclude node_modules` (or `npm run package`).
+
+Packaging rule, learned the hard way in 0.9.195: `packageinfo.json` may declare a service in `services` **only** when that service is actually inside the package. A declaration with no `usr/palm/services/...` behind it makes the set refuse the whole ipk on a fresh install. `ares-package` writes the key by itself when it packages a service, so let it: never hand-write that key.
 
 ## Test without a TV
 `sh test/make-media.sh` (needs ffmpeg), then `npm i`, then `npm run mock` and `npm run serve` in two terminals, then `npm test`. The test drives the UI with a real browser against a local mock server that serves synthetic placeholder items.
