@@ -216,7 +216,14 @@ var AR={
 "show summaries":"ملخصات مسلسلات",
 "Key saved on this TV (":"تم حفظ المفتاح على هذا التلفاز (",
 "No login reply. User \"":"لا رد على تسجيل الدخول. المستخدم \"",
-"The page could not be drawn on this device.":"تعذّر رسم الصفحة على هذا الجهاز.",};
+"The page could not be drawn on this device.":"تعذّر رسم الصفحة على هذا الجهاز.",
+"This channel does not open at {c}.  Kept {p}.":"هذه القناة لا تفتح عند {c}.  أبقينا {p}.",
+"Could not switch to {c}.  Back to {p}.":"لم نتمكن من التبديل إلى {c}.  رجعنا إلى {p}.",
+"same as {n} for this stream":"مثل {n} في هذا البث",
+"typed {v}":"مكتوب {v}",
+"step {n} min":"خطوة {n} دقيقة",
+"step {n} s":"خطوة {n} ثانية",
+"{n} min":"{n} دقيقة",};
 /* Added for 0.9.14: the strings that were still falling back to English. */
 var AR2={
 /* add-source form */
@@ -1314,8 +1321,14 @@ var FR={
 "Your plan allows ":"Votre abonnement permet ",
 "Show":"Afficher",
 "Hide":"Masquer",
-"Hide password":"Masquer le mot de passe"
-};
+"Hide password":"Masquer le mot de passe",
+"This channel does not open at {c}.  Kept {p}.":"Cette chaîne ne s'ouvre pas sur {c}.  {p} conservée.",
+"Could not switch to {c}.  Back to {p}.":"Impossible de passer à {c}.  Retour à {p}.",
+"same as {n} for this stream":"identique à {n} pour ce flux",
+"typed {v}":"saisi {v}",
+"step {n} min":"pas de {n} min",
+"step {n} s":"pas de {n} s",
+"{n} min":"{n} min",};
 /* 0.9.142: the phone sign-in card */
 AR["This TV"]="\u0647\u0630\u0627 \u0627\u0644\u062a\u0644\u0641\u0627\u0632";
 FR["This TV"]="Ce t\u00e9l\u00e9viseur";
