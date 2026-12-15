@@ -324,7 +324,7 @@ ares-install -d tv mimo-iptv-lg-webos.ipk</code></pre>
 <h2 id="downloads"><span class="lang-ar">التنزيل</span><span class="lang-en">Download</span></h2>
 <div class="dgrid">
 <div class="dcard"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="12" rx="2"/><path d="M2 20h20"/></svg><h3><span class="lang-ar inl">ماك</span><span class="lang-en inl">macOS</span></h3><p><span class="lang-ar inl">ملف DMG · Intel وApple silicon · 0.9.195</span><span class="lang-en inl">DMG · Intel and Apple silicon · 0.9.195</span></p><span class="gap"></span><a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/download/v0.9.195/mimo-iptv-macos.dmg">&#11015; <span class="lang-ar inl">تنزيل</span><span class="lang-en inl">Download</span></a></div>
-<div class="dcard"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><h3><span class="lang-ar inl">تطبيق الويب</span><span class="lang-en inl">Web app</span></h3><p><span class="lang-ar inl">يعمل في المتصفح بلا تثبيت. أضفه إلى الشاشة الرئيسية في هاتفك ليفتح كتطبيق.</span><span class="lang-en inl">Runs in the browser, nothing to install. Add it to your phone's home screen and it opens like an app.</span></p><p><span class="lang-ar inl">دائماً أحدث إصدار</span><span class="lang-en inl">Always the current version</span></p><span class="gap"></span><a class="dl" href="./">&#9654; <span class="lang-ar inl">افتح Mimo</span><span class="lang-en inl">Open Mimo</span></a></div>
+<div class="dcard" id="webcard"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><h3><span class="lang-ar inl">ثبّت تطبيق الويب</span><span class="lang-en inl">Install the web app</span></h3><p><span class="lang-ar inl">يُثبَّت مرة واحدة ويفتح من الشاشة الرئيسية كتطبيق، بلا متصفح حوله.</span><span class="lang-en inl">Install it once and it opens from your home screen like an app, with no browser around it.</span></p><p><span class="lang-ar inl">دائماً أحدث إصدار</span><span class="lang-en inl">Always the current version</span></p><p class="metasmall" id="ioshow" hidden><span class="lang-ar inl">على آيفون: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</span><span class="lang-en inl">On iPhone: Share, then Add to Home Screen.</span></p><span class="gap"></span><button class="dl" id="webinstall" type="button" hidden>&#11015; <span class="lang-ar inl">تثبيت</span><span class="lang-en inl">Install</span></button><a class="dl" id="webopen" href="./">&#9654; <span class="lang-ar inl">افتح Mimo</span><span class="lang-en inl">Open Mimo</span></a></div>
 </div>
 <p class="meta"><span class="lang-ar">كل الروابط تشير إلى آخر إصدار منشور على GitHub.</span><span class="lang-en">All links point to the latest release on GitHub.</span> <a href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases">Releases</a></p>
 
@@ -431,31 +431,51 @@ ares-install -d tv mimo-iptv-lg-webos.ipk</code></pre>
     if(ar)ar.textContent=ar.textContent.replace(/[0-9]+\.[0-9]+\.[0-9]+/,v);
     if(en)en.textContent=en.textContent.replace(/[0-9]+\.[0-9]+\.[0-9]+/,v);
   }
-  function fromConfig(){
+  /* 0.9.207: the pill names the build this page is served with, which is what
+     js/config.js says. It used to read the newest release tag instead, so between
+     a web push and the release the header named the previous build. The release
+     tag is only the fallback, for when the fetch fails. */
+  function fromRelease(){
     try{
-      fetch('js/config.js',{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
-        var m=/version:\s*"([0-9][0-9.]*)"/.exec(t);if(m)paint(m[1]);
-      }).catch(function(){});
+      fetch('https://api.github.com/repos/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases?per_page=10',{cache:'no-store'})
+        .then(function(r){return r.json();})
+        .then(function(list){
+          var pick='',i,j;
+          for(i=0;i<(list||[]).length;i++){
+            j=list[i];
+            if(j&&!j.draft&&/^v?[0-9]+\.[0-9]+\.[0-9]+$/.test(String(j.tag_name||''))){pick=j.tag_name;break;}
+          }
+          var m=/v?([0-9]+\.[0-9]+\.[0-9]+)/.exec(pick);
+          if(m)paint(m[1]);
+        }).catch(function(){});
     }catch(e){}
   }
-  /* the newest published build wins, prerelease or not: the Android download
-     now points at a specific release, and /releases/latest only moves when a
-     full release is published, so reading latest alone showed an older version
-     than the page was serving. The app's own version is the fallback. */
   try{
-    fetch('https://api.github.com/repos/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases?per_page=10',{cache:'no-store'})
-      .then(function(r){return r.json();})
-      .then(function(list){
-        var pick='',i,j;
-        for(i=0;i<(list||[]).length;i++){
-          j=list[i];
-          if(j&&!j.draft&&/^v?[0-9]+\.[0-9]+\.[0-9]+$/.test(String(j.tag_name||''))){pick=j.tag_name;break;}
-        }
-        var m=/v?([0-9]+\.[0-9]+\.[0-9]+)/.exec(pick);
-        if(m)paint(m[1]);else fromConfig();
-      })
-      .catch(fromConfig);
-  }catch(e){fromConfig();}
+    fetch('js/config.js',{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
+      var m=/version:\s*"([0-9][0-9.]*)"/.exec(t);
+      if(m)paint(m[1]);else fromRelease();
+    }).catch(fromRelease);
+  }catch(e){fromRelease();}
+})();
+</script>
+<script>
+/* 0.9.207: the web card installs. Chrome and Edge fire beforeinstallprompt when
+   the app is installable; the card shows Install and hands that event back. iOS
+   has no such event, so the card shows the Share then Add to Home Screen line
+   instead. */
+(function(){
+  var dp=null,btn=document.getElementById("webinstall"),how=document.getElementById("ioshow");
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent||"");
+  if(ios&&how)how.hidden=false;
+  window.addEventListener("beforeinstallprompt",function(e){
+    e.preventDefault();dp=e;
+    if(btn){btn.hidden=false;var o=document.getElementById("webopen");if(o)o.hidden=true;}
+  });
+  if(btn)btn.onclick=function(){
+    if(!dp)return;
+    dp.prompt();
+    dp.userChoice.then(function(){dp=null;btn.hidden=true;var o=document.getElementById("webopen");if(o)o.hidden=false;});
+  };
 })();
 </script>
 </body></html>

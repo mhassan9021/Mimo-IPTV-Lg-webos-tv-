@@ -7,6 +7,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Mimo IPTV">
 <link rel="icon" href="assets/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="assets/logo256.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mimo IPTV">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <script id="phoneboot">
@@ -127,5 +131,15 @@
   if(document.readyState!=="loading")fit();else document.addEventListener("DOMContentLoaded",fit);
   window.__stageFit=fit;
 })();
+</script>
+<script>
+/* 0.9.207: a reload always gets the current build. The worker is network-first
+   with a cache fallback, so only a device that is genuinely offline reads the
+   copy it kept. Without it a tab could run the previous bundle for ten minutes
+   after a push, because the host serves HTML and scripts with max-age=600. */
+/* a television package is not a secure browser context for this, and it does
+   not ship the worker, so the registration is for the hosted app only */
+var swOK="serviceWorker" in navigator&&/^https?:$/.test(location.protocol)&&!window.luna&&!window.tizen&&!/web0s|webos|tizen|smart-tv|smarttv/i.test(navigator.userAgent||"");
+if(swOK){window.addEventListener("load",function(){try{navigator.serviceWorker.register("sw.js");}catch(e){}});}
 </script>
 </body></html>
