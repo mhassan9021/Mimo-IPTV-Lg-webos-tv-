@@ -1820,12 +1820,20 @@ document.addEventListener("keydown",function(e){
       mshChipFocus(ix+step);return;
     }
     if(k===Nav.KEY.DOWN||k===Nav.KEY.UP){e.stopPropagation();e.preventDefault();try{fa.blur();}catch(err){}MSH.rowI=ix;return;}
-    if(k===Nav.KEY.OK||k===13)return;
+    /* 0.9.199: OK is delivered to the chip itself, for every code a set may send
+       for it, because the browser's own Enter activation only fires for key 13
+       and a remote does not always send 13. */
+    if(k===Nav.KEY.OK||k===Nav.KEY.ENTER||k===13){
+      e.stopPropagation();e.preventDefault();
+      if(!e.repeat){try{fa.click();}catch(err){}}
+      return;
+    }
     return;
   }
-  if(k===Nav.KEY.OK||k===13){
-    e.stopPropagation();e.preventDefault();mshSet("zoom",MSH.zoom+1);return;
-  }
+  /* 0.9.199: OK used to zoom the page here, before any highlighted control could
+     see it, so the row's buttons could never be pressed on a remote. The zoom
+     chip is the only zoom now, and OK is left to whatever has the highlight. */
+
   if(k===Nav.KEY.PLAY){e.stopPropagation();e.preventDefault();mshPlayToggle();return;}
   if(k===Nav.KEY.FF){e.stopPropagation();e.preventDefault();mshJump(1);return;}
   if(k===Nav.KEY.RW){e.stopPropagation();e.preventDefault();mshJump(-1);return;}
