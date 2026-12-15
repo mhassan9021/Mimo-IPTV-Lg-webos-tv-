@@ -64,6 +64,8 @@ function pageEl(p){
   };
   im.src=url;
   timer=setTimeout(function(){
+    /* the watchdog only speaks if the page has not already said why it is blank */
+    if(done||msg.style.display==="block")return;
     say("\u0635\u0641\u062d\u0629 "+p+": \u0644\u0645 \u062a\u0635\u0644 \u0627\u0644\u0635\u0648\u0631\u0629 \u0628\u0639\u062f (7 \u062b)\n"+url);
   },7000);
   inner.appendChild(im);
