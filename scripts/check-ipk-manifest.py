@@ -53,6 +53,36 @@ for pid in sorted(os.listdir(pkg)) if os.path.isdir(pkg) else []:
                 if not os.path.isfile(os.path.join(app_dir, need)):
                     problems.append("%s is missing from the app folder" % need)
 
+
+# ---- the container itself -----------------------------------------------------
+# An ar header is 60 fixed bytes: name 16, mtime 12, uid 6, gid 6, mode 8, size 10,
+# magic 2. A member name longer than 16 shifts every field and the archive unpacks
+# as nothing on the TV while looking fine to a byte comparison of the payload.
+def check_container(ipk):
+    d = open(ipk, "rb").read()
+    if d[:8] != b"!<arch>\n":
+        return ["ipk does not start with the ar magic"]
+    out, off = [], 8
+    while off + 60 <= len(d):
+        h = d[off:off + 60]
+        if h[58:60] != b"`\n":
+            return ["ar member at %d has a broken header: %r" % (off, h[:40])]
+        try:
+            name = h[0:16].decode("ascii").strip()
+            size = int(h[48:58].decode().strip())
+        except Exception:
+            return ["ar member at %d has unreadable fields: %r" % (off, h[:40])]
+        if "/" in name or len(name) > 16:
+            out.append("ar member name %r is not a bare name" % name)
+        out.append(name)
+        off += 60 + size + (size % 2)
+    if not out or out[0] != "debian-binary":
+        out.append("first ar member is %r, expected debian-binary" % (out[0] if out else None))
+    return out
+
+if len(sys.argv) > 2:
+    problems.extend(p for p in check_container(sys.argv[2]) if p.startswith(("ar member", "ipk does", "first ar")))
+
 if problems:
     for p in problems:
         print("MANIFEST CHECK FAILED: " + p, file=sys.stderr)

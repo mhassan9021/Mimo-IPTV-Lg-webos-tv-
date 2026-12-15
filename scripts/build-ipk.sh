@@ -24,6 +24,9 @@ printf 'Package: io.byoplayer.tv\nVersion: %s\nSection: misc\nPriority: optional
 printf '2.0\n' > "$K/debian-binary"
 (cd "$C" && tar czf "$K/control.tar.gz" --owner=0 --group=0 --numeric-owner control)
 (cd "$B" && tar czf "$K/data.tar.gz" --owner=0 --group=0 --numeric-owner usr)
-python3 "$ROOT/scripts/mkipk.py" "$OUT/io.byoplayer.tv_${V}_all.ipk" "$K/debian-binary" "$K/control.tar.gz" "$K/data.tar.gz"
+# the ar header holds 16-character names, so the members are passed bare from
+# inside their folder; an absolute path there silently produces a package the TV
+# cannot unpack (0.9.196 and 0.9.197 both failed that way).
+(cd "$K" && python3 "$ROOT/scripts/mkipk.py" "$OUT/io.byoplayer.tv_${V}_all.ipk" debian-binary control.tar.gz data.tar.gz)
 rm -rf "$B" "$C" "$K"
 echo "ipk: $OUT/io.byoplayer.tv_${V}_all.ipk"
