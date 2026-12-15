@@ -930,7 +930,8 @@ function mshJump(d){
   mshTurn(d>0?1:-1);
 }
 function mshProg(){
-  var box=document.querySelector(".mshprog"),fill=box?box.querySelector("i"):null;
+  /* 0.9.189: the line is the movie player's seek bar now, not the old strip's */
+  var fill=document.querySelector(".mshcfill"),box=fill?fill.parentNode:null;
   if(!fill)return;
   var a=MSH.audio,d=0,t=0;
   if(a&&!MSH.paused){t=a.duration||0;d=a.currentTime||0;}
@@ -942,11 +943,11 @@ function mshProg(){
     if(tot>0){
       var within=t>0?Math.max(0,Math.min(1,d/t)):0;
       pc=Math.max(0,Math.min(100,((an-1)+within)/tot*100));
-      box.setAttribute("data-ayah",an+"/"+tot);
+      if(box)box.setAttribute("data-ayah",an+"/"+tot);
     }
   }
   fill.style.width=pc.toFixed(1)+"%";
-  box.setAttribute("data-pc",Math.round(pc));
+  if(box)box.setAttribute("data-pc",Math.round(pc));
   var cur=document.querySelector(".mshctime .cur"),dur=document.querySelector(".mshctime .dur");
   if(cur)cur.textContent=mshFmt(a?a.currentTime:0);
   if(dur)dur.textContent=mshFmt(a&&isFinite(a.duration)?a.duration:0);
