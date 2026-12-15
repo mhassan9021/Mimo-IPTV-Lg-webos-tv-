@@ -361,7 +361,10 @@ html.phone #multi .msbar{position:relative;height:auto;padding:6px;white-space:n
 
 /* the quran cover: 780 px tall on a phone is off the screen */
 html.phone .qbook2{min-height:42px;padding:8px 20px;font-size:15px;border-radius:21px}
-html.phone .qbookwrap{position:relative!important;top:auto!important;padding:10px 0 20px;gap:8px}
+/* 0.9.208: the cover sat at the top of the page with all the empty space under
+   it. On a phone the wrap takes the height under the bar and centres what is
+   in it, so the space above and below the cover is the same. */
+html.phone .qbookwrap{position:relative!important;top:auto!important;min-height:calc(100vh - 92px);min-height:calc(100dvh - 92px);justify-content:center;padding:10px 0 20px;gap:8px}
 html.phone .qbook{height:auto!important;max-height:62vh;width:auto;max-width:88vw}
 html.phone .qbook .qbk-cover{height:auto!important;max-height:62vh;max-width:88vw;width:auto}
 html.phone .qbk-title{font-size:28px;line-height:1.35}

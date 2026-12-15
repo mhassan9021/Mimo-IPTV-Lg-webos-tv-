@@ -418,7 +418,11 @@ function renderBook(c){
   bk.appendChild(im);
   bk.onclick=function(){mshOpen(mshSaved());};
   w.appendChild(bk);
-  w.appendChild(el("div","qbk-line",I18N.lang()==="ar"?"\u0661\u0661\u0664 \u0633\u0648\u0631\u0629 \u00b7 \u0627\u0636\u063a\u0637 OK \u0644\u0644\u0641\u062a\u062d":"114 surahs \u00b7 press OK to open"));
+  /* 0.9.208: a phone has no OK key, so the line asks for a tap instead */
+  var ph0=document.documentElement.classList.contains("phone");
+  w.appendChild(el("div","qbk-line",I18N.lang()==="ar"
+    ?(ph0?"\u0661\u0661\u0664 \u0633\u0648\u0631\u0629 \u00b7 \u0627\u0636\u063a\u0637 \u0644\u0644\u0641\u062a\u062d":"\u0661\u0661\u0664 \u0633\u0648\u0631\u0629 \u00b7 \u0627\u0636\u063a\u0637 OK \u0644\u0644\u0641\u062a\u062d")
+    :(ph0?"114 surahs \u00b7 tap to open":"114 surahs \u00b7 press OK to open")));
   /* the surah-by-surah reading page stays reachable from here */
   var mb=el("button","qbook2 f","\u0633\u0648\u0631 \u0627\u0644\u0642\u0631\u0622\u0646");
   mb.onclick=function(){Q.open=1;A().render();};
