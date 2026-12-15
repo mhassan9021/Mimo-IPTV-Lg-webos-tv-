@@ -2422,6 +2422,11 @@ body.rtl .septick{right:auto;left:8px}
 .qbook{position:relative;height:780px;width:auto;padding:0;border:0;background:transparent;box-shadow:none;border-radius:0;display:block}
 .qbook .qbk-cover{height:100%;width:auto;display:block;background:#000}
 .qbook:focus{outline:4px solid #8d6bff;outline-offset:10px}
+/* 0.9.196: the surah list is the second door on the cover, so it is drawn as a
+   real control under the hint, not as a browser button left on the picture. */
+.qbook2{min-height:58px;padding:12px 34px;border-radius:32px;border:1px solid rgba(255,255,255,.20);background:rgba(24,27,38,.92);color:#e3e7f2;font-size:21px;font-weight:600;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.qbook2:hover{background:#2a2f42;color:#fff}
+.qbook2:focus,.qbook2.focus{outline:none;background:#fff;color:#0c0d12;box-shadow:0 0 0 4px rgba(141,107,255,.85)}
 .qbk-eye{font-size:15px;letter-spacing:3px;color:#8d6bff;font-weight:700}
 .qbk-title{font-family:"Mimo Calli","Mimo Arabic",serif;font-size:64px;line-height:1.5;color:#e8c872;padding:0 6px}
 .qbk-rule{width:190px;height:1px;background:linear-gradient(90deg,transparent,rgba(232,200,114,.7),transparent)}

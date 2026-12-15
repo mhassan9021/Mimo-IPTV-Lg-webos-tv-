@@ -325,6 +325,7 @@ html.phone #multi .msname{font-size:11px;left:8px;top:6px;padding:2px 6px}
 html.phone #multi .msbar{position:relative;height:auto;padding:6px;white-space:normal}
 
 /* the quran cover: 780 px tall on a phone is off the screen */
+html.phone .qbook2{min-height:42px;padding:8px 20px;font-size:15px;border-radius:21px}
 html.phone .qbookwrap{position:relative!important;top:auto!important;padding:10px 0 20px;gap:8px}
 html.phone .qbook{height:auto!important;max-height:62vh;width:auto;max-width:88vw}
 html.phone .qbook .qbk-cover{height:auto!important;max-height:62vh;max-width:88vw;width:auto}
