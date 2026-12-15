@@ -53,7 +53,7 @@ Packaging rule, learned the hard way in 0.9.195: `packageinfo.json` may declare 
 - Only tracks that the stream contains are offered. Embedded tracks in HLS (.m3u8) streams are switched through the bundled hls.js. For MP4/MKV files the app can only use what the TV's own player exposes to web apps, which varies by webOS version; the panel says so when nothing is reported.
 - If hls.js cannot play a stream the app falls back once to the TV's built-in player. The panel has an Engine switch to choose manually.
 
-## Known limits (version 0.9.178)
+## Known limits
 - Not yet tested on a real LG TV. Remote focus feel, stream codecs (HEVC, AC3) and whether the TV allows requests to your provider's server must be confirmed on the TV.
 - No EPG/TV guide, no parental lock.
 - Matches data is ESPN's public soccer feed. It covers the main competitions (England, Spain, Italy, Germany, France, Netherlands, Portugal, Turkey, Saudi Pro League, CAF Champions League and Confederation Cup, the UEFA competitions, MLS and more) but not the Egyptian Premier League. Competitions outside the named list appear under "All competitions" with the name ESPN gives them. A day's list is cached on the TV for 10 minutes; press Refresh to pull the latest scores.
