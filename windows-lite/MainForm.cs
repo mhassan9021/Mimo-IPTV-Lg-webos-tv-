@@ -80,7 +80,7 @@ namespace MimoLite
             catch (WebView2RuntimeNotFoundException)
             {
                 MessageBox.Show(
-                    "Mimo needs the Microsoft Edge WebView2 Runtime.\r\n\r\nIt is already on Windows 11 and on almost every Windows 10 machine. If this one does not have it, install it once from Microsoft, then open Mimo again:\r\n\r\nhttps://go.microsoft.com/fwlink/p/?LinkId=2124703",
+                    "Mimo needs the Microsoft Edge WebView2 Runtime.\r\n\r\nIt is already on Windows 11 and on almost every Windows 10 machine. If this one does not have it, you have two ways in:\r\n\r\n1. Install it once from Microsoft, then open Mimo again:\r\nhttps://go.microsoft.com/fwlink/p/?LinkId=2124703\r\n\r\n2. Or download mimo-iptv-windows-64bit.exe from the same release page. It carries everything inside and needs nothing installed.",
                     AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 Close();
             }

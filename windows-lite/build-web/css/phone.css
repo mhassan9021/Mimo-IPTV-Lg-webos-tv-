@@ -1,0 +1,444 @@
+/* 0.9.196: the phone layout. Every rule is prefixed with html.phone, and that
+   class is only added by the boot script in index.html when the device reports
+   touch and a screen of 820 px or less. A TV, a desktop window and the hosted
+   page on a laptop never match, so nothing here can touch them.
+   The app is drawn on a 1920x1080 canvas; on a phone the canvas becomes a
+   normal fluid page: a fixed top bar with a scrolling tab strip, one column of
+   content, and touch-sized controls. */
+
+html.phone,html.phone body{width:100%;height:100%;overflow:hidden;background:#0c0d12}
+html.phone body{position:static;transform:none!important;left:auto;top:auto;height:100%}
+html.phone #app{position:relative;width:100%;height:100%}
+
+/* ---------- top bar: logo and clock on one row, tabs scrolling under it ---------- */
+html.phone #top{position:fixed;left:0;right:0;top:0;height:auto;padding:0;display:block;
+  background:rgba(10,11,17,.97);border-bottom:1px solid rgba(255,255,255,.07);z-index:40;text-shadow:none;overflow:visible}
+html.phone #blogo{position:absolute;left:8px;top:9px;width:26px;height:26px}
+html.phone #brand{position:absolute!important;left:40px!important;top:9px!important;margin:0;font-size:15px;line-height:26px;white-space:nowrap}
+html.phone #who{display:none}
+html.phone #clock{position:absolute;right:8px;top:6px;font-size:10px;line-height:1.25;text-align:right;max-width:44%;color:#c7cddd;white-space:normal}
+html.phone #clock .big,html.phone #clock b{font-size:13px}
+html.phone #tabs{position:static;display:flex;width:100%;gap:6px;margin:40px 0 0;padding:2px 8px 6px;box-sizing:border-box;
+  overflow-x:auto;overflow-y:hidden;background:none;border:0;box-shadow:none;border-radius:0;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none}
+html.phone #tabs::-webkit-scrollbar{display:none}
+html.phone .tab{flex:0 0 auto;min-height:40px;padding:9px 13px;font-size:13px;border-radius:20px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:#e7eaf3}
+html.phone .tab.on,html.phone .tab:focus{background:#8d6bff;border-color:#8d6bff;color:#fff;outline:none;transform:none}
+html.phone .tab.ic{min-width:42px;display:flex;align-items:center;justify-content:center;padding:9px}
+html.phone .tab.ic svg{width:19px;height:19px}
+html.phone #navback{position:absolute;left:8px;top:44px;min-height:36px;padding:6px 12px;font-size:12px;border-radius:18px;background:rgba(255,255,255,.08)}
+html.phone #navbacklab{display:none}
+
+/* ---------- the page area ---------- */
+html.phone #main{position:absolute;left:0;right:0;top:92px;bottom:0;width:auto;height:auto;margin:0}
+html.phone #content{position:relative;width:100%;height:100%;overflow-y:auto;overflow-x:hidden;
+  padding:0 0 24px;-webkit-overflow-scrolling:touch}
+html.phone #content{padding-bottom:40px}
+html.phone #status{position:fixed;left:0;right:0;bottom:0;height:32px;padding:7px 10px;box-sizing:border-box;
+  font-size:11px;line-height:18px;background:#0c0d12;z-index:35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.phone #credit{display:none}
+
+/* ---------- hero ---------- */
+html.phone .hero{height:auto;min-height:210px;padding:16px 14px 14px;box-sizing:border-box}
+html.phone .hero .info{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:auto;padding:0}
+html.phone .hero h1{font-size:22px;line-height:1.25;margin:6px 0 8px;white-space:normal}
+html.phone .hero .tag{font-size:11px;letter-spacing:1.4px}
+html.phone .hero .meta{font-size:12px;line-height:1.45;white-space:normal;max-height:none;overflow:visible}
+html.phone .hero .btn{font-size:14px;min-height:44px;padding:10px 16px;margin:8px 6px 0 0}
+
+/* ---------- rows and cards ---------- */
+html.phone .row,html.phone .row2{position:relative;margin:0 0 10px}
+html.phone .rt,html.phone .row .rt,html.phone .row2 .rt{font-size:15px;padding:0 14px;margin:6px 0 6px}
+html.phone .strip{display:flex;gap:10px;padding:2px 12px 12px;overflow-x:auto;overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none}
+html.phone .strip::-webkit-scrollbar{display:none}
+html.phone .card{width:112px;height:168px;flex:0 0 112px;border-radius:8px}
+html.phone .card .nm{font-size:11px;line-height:1.25;padding:6px 6px 0;white-space:normal;max-height:30px;overflow:hidden}
+html.phone .card .sub,html.phone .card .tag{font-size:10px}
+html.phone .card .num,html.phone .card .badge{font-size:10px}
+
+/* ---------- settings: rail becomes a chip strip ---------- */
+html.phone .settings{position:relative;display:block;width:100%;height:auto;padding:8px 0 0;box-sizing:border-box}
+html.phone .srail{width:100%;max-height:none;overflow-x:auto;overflow-y:hidden;display:flex;gap:6px;
+  padding:4px 12px 8px;margin:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+html.phone .srail::-webkit-scrollbar{display:none}
+html.phone .srail h2{display:none}
+html.phone .ritem{flex:0 0 auto;min-height:42px;padding:10px 14px;font-size:13px;border-radius:20px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);white-space:nowrap}
+html.phone .ritem.on,html.phone .ritem:focus{background:#8d6bff;border-color:#8d6bff;color:#fff}
+html.phone .ssub{display:none}
+html.phone .spane{width:100%;max-height:none;overflow:visible;padding:0 12px 24px;box-sizing:border-box}
+
+/* ---------- quran: header, one column of surahs ---------- */
+html.phone .qwrap{position:relative;padding:8px 10px 80px;box-sizing:border-box}
+html.phone .qhead2,html.phone .qhead-g{display:block;text-align:center;margin:0 0 6px}
+html.phone .qhead-g .qh-t{max-width:none;min-width:0}
+html.phone .qeye{font-size:10px;letter-spacing:1.6px}
+html.phone .qtitle{font-size:26px;line-height:1.4}
+html.phone .qsub2{font-size:12px;margin-top:6px;white-space:normal}
+html.phone .qctrls{justify-content:center;margin:10px 0 0}
+html.phone .qfindbox{width:100%}
+html.phone .qfindrow{display:flex;gap:6px;align-items:center}
+html.phone .qfindrow .qsearch{flex:1 1 auto;width:auto;min-width:0;height:44px;font-size:15px}
+html.phone .qfindrow .qrec{flex:0 0 auto;min-height:44px;font-size:13px;padding:8px 12px;max-width:120px}
+html.phone .qsearchmsg{font-size:12px}
+html.phone .qcont,html.phone .qgo2{margin:10px 0 0;padding:10px 12px;min-height:44px}
+html.phone .qgrid2{display:block;overflow:visible;margin-top:8px;padding:0;direction:rtl}
+html.phone .qsc{width:100%;height:auto;min-height:62px;margin:0 0 8px;padding:10px 12px;box-sizing:border-box}
+html.phone .qsc .t b{font-size:16px}
+html.phone .qsc .t i{font-size:11px}
+html.phone .qsc .num{width:36px;height:36px;font-size:13px}
+
+/* ---------- mushaf: the page fills the width ---------- */
+html.phone .mshwrap{position:fixed;left:0;right:0;top:0;bottom:0;width:auto;height:auto}
+html.phone .mshimgwrap{max-width:100%}
+html.phone .mshctl{flex-wrap:wrap;gap:6px;bottom:8px}
+html.phone .mshctl>*{min-height:40px;min-width:40px}
+
+/* ---------- player: full width, controls that a thumb can hit ---------- */
+html.phone #player{position:fixed;left:0;right:0;top:0;bottom:0}
+html.phone #video{width:100%!important;height:100%!important;object-fit:contain;background:#000}
+html.phone .pbar{position:absolute;left:0;right:0;bottom:0;height:auto;padding:8px 6px 12px;
+  display:flex;flex-wrap:wrap;gap:4px;justify-content:center;background:linear-gradient(transparent,rgba(0,0,0,.85))}
+html.phone .pbar .btn,html.phone .pbar button{min-width:44px;min-height:44px;font-size:13px;padding:8px}
+html.phone .pbar svg{width:22px;height:22px}
+
+/* ---------- sheets and dialogs ---------- */
+html.phone .qrecwrap,html.phone #dialog,html.phone .dlgwrap{position:fixed;left:0;right:0;top:0;bottom:0;width:auto;height:auto;padding:8px;box-sizing:border-box}
+html.phone .qrecbox,html.phone .dlg{width:100%!important;max-width:100%;max-height:88%;overflow-y:auto;box-sizing:border-box}
+html.phone .qrecrow{min-height:44px;font-size:14px}
+
+/* ---------- fixes from the first phone pass ---------- */
+html.phone #clock,html.phone #clock *{font-size:10px!important;line-height:1.25!important}
+html.phone #clock{max-width:112px;top:8px}
+html.phone .row h2,html.phone .row2 h2,html.phone .row .rt,html.phone .strip h2{font-size:15px!important;line-height:1.3!important;margin:8px 0 6px!important;padding:0 14px!important;white-space:normal}
+html.phone .strip .arrow,html.phone .strip .sarrow,html.phone .strip .navarrow{display:none!important}
+/* 0.9.196: the reading page on a phone keeps one slim row above the page, and
+   that row carries the only back. It is in the bar, never on the page. */
+html.phone body.msh-on #status{display:none}
+html.phone body.msh-on #top{display:block;height:44px;z-index:70}
+html.phone body.msh-on #blogo,html.phone body.msh-on #brand,html.phone body.msh-on #who,
+html.phone body.msh-on #tabs,html.phone body.msh-on #clock,html.phone body.msh-on #navfs{display:none!important}
+/* the Quran chain's back on a phone: same corner, in the bar, never on the page */
+html.phone body.qnav #navback:not(.hidden){display:inline-flex;left:8px;right:auto;top:6px;width:auto;height:auto;min-height:34px;padding:6px 12px;font-size:13px;border-radius:17px;gap:8px}
+html.phone body.qnav #navback #navbacklab{display:inline;font-size:13px}
+html.phone body.qnav #blogo,html.phone body.qnav #brand{display:none}
+html.phone body.msh-on #main{top:44px}
+html.phone .mshwrap{top:0!important;bottom:0!important}
+html.phone body.msh-on .mshwrap{top:44px!important;bottom:0!important}
+html.phone body.msh-on .mshctop{left:8px;right:8px;top:6px}
+
+/* the mushaf and the sheets sit above the bar on a phone */
+html.phone .mshwrap{z-index:60}
+html.phone .qrecwrap{z-index:60}
+html.phone #dialog{z-index:60}
+/* the row's next arrow is a mouse affordance; a thumb swipes */
+html.phone .strip>div.ar,html.phone .strip>.arnav{display:none!important}
+html.phone .strip .chev{display:none!important}
+
+/* ---------- second pass: the quran header on a phone ---------- */
+html.phone .qhead2,html.phone .qhead-g{height:auto;min-height:0;padding:0;margin:0 0 6px;align-items:stretch}
+html.phone .qwrap{padding:6px 10px 70px}
+html.phone .qctrls{display:block;margin:0 0 4px}
+html.phone .qfindbox{width:100%}
+html.phone .qfindrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-start}
+html.phone .qfindrow .qrec{order:1;flex:0 1 auto;max-width:46%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.phone .qfindrow .qsearch{order:3;flex:1 1 100%;width:100%;min-width:0;height:44px;font-size:15px}
+html.phone .qfindrow .qrec+.qrec{order:2}
+html.phone #navback{display:none}
+html.phone .qeye{margin:8px 0 2px}
+html.phone .qtitle{font-size:24px}
+
+/* ---------- third pass: title above the controls, no dead space ---------- */
+html.phone .qhead2,html.phone .qhead-g{display:flex!important;flex-direction:column;align-items:stretch;gap:6px;height:auto!important;min-height:0!important;margin:0 0 8px!important}
+html.phone .qhead-g .qh-t{order:1;min-height:0}
+html.phone .qhead-g .qctrls{order:2;min-height:0}
+html.phone .qhead-g .qh-sp{display:none}
+html.phone .qhead2>*{min-height:0}
+html.phone .qfindbox,html.phone .qfindrow{min-height:0}
+
+/* ---------- third pass: the four faults in the first set, and Settings ---------- */
+/* 1. the poster keeps the TV's 360 px height inside a 315 px card, so on a
+   112x168 phone card the image was drawn more than twice the card's height and
+   the card clipped it. The image follows the card now. */
+html.phone .card>img,html.phone .card>.ph,
+html.phone .row .card>img,html.phone .row .card>.ph,
+html.phone .row.cwrow .card>img,html.phone .row.cwrow .card>.ph{height:100%!important;border-radius:8px}
+/* 2. the edge arrows are a mouse affordance and the right one sat on the third
+   card; a thumb swipes the row instead */
+html.phone .sedge,html.phone .row>.sedge,html.phone .row .sedge{display:none!important}
+/* 3. the quran page was pushed 88 px down by the canvas rule, which left the
+   back button alone in empty space. The page starts at the top and the button
+   sits right above the title. */
+html.phone .qwrap{position:relative!important;top:auto!important;bottom:auto!important;
+  left:auto!important;right:auto!important;padding:0 10px 70px}
+/* a tighter header on the two screens he uses on a phone: the title comes down,
+   and the search and the reciter share one row instead of two */
+html.phone .qhead-g .qtitle{font-size:22px;line-height:1.35;margin:0 0 2px}
+html.phone .qhead-g .qeye{margin:0 0 4px}
+html.phone .qhead-g .qsub2{font-size:11px;margin-top:2px}
+html.phone .qctrls{margin:6px 0 2px}
+html.phone .qfindrow{flex-wrap:nowrap;gap:6px}
+html.phone .qfindrow .qsearch{order:0;flex:1 1 auto;width:auto;min-width:0;height:40px;font-size:14px}
+html.phone .qfindrow .qrec{order:1;flex:0 0 auto;max-width:42%;min-width:0;min-height:40px;
+  font-size:12px;padding:6px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.phone .qfindrow .qrec+.qrec{order:2}
+/* 4. the mushaf: the printed page is width-limited on a phone, so the black
+   under it is where the controls belong. The page is centred in the space above
+   them instead of hanging from the top edge. */
+html.phone .mshstage{bottom:104px}
+html.phone .mshcol{align-items:center}
+html.phone .mshctop{left:10px;right:10px;top:10px}
+html.phone .mshctop .mshlab{display:none}
+html.phone .mshcbot{left:10px;right:10px;bottom:12px}
+html.phone .mshctop .cb.ic{width:44px;height:44px}
+html.phone .mshctop .cb.ic svg{width:22px;height:22px}
+html.phone .mshcbot .cb.ic{width:48px;height:48px;margin:0 6px 0 0}
+html.phone .mshcbot .cb.ic svg{width:24px;height:24px}
+html.phone .mshctime{font-size:12px}
+html.phone .mshcgrad{height:180px}
+
+/* ---------- settings: the pane was a 520 px card on a 390 px screen ---------- */
+html.phone .settings{padding:0}
+html.phone .spane{padding:4px 12px 90px}
+html.phone .spane h2{font-size:20px;margin:6px 0 10px}
+html.phone .sgrid{display:block}
+html.phone .sgrid .scard,html.phone .scard{width:100%!important;max-width:100%;
+  padding:14px 14px 16px;border-radius:14px;margin:0 0 12px}
+html.phone .scard h3{font-size:16px;margin-bottom:4px}
+html.phone .ssub{font-size:12px;line-height:1.45;margin:4px 0 10px}
+html.phone .sinput{width:100%!important;font-size:14px;padding:10px 12px;box-sizing:border-box;margin:8px 0}
+html.phone .sbr .btn,html.phone .scard .btn,html.phone .spane .btn{min-height:40px;font-size:13px;padding:8px 14px;margin:4px 6px 4px 0}
+html.phone .acard{padding:14px;border-radius:14px;margin:0 0 12px}
+html.phone .acard p{font-size:12px;line-height:1.5;word-break:break-word}
+html.phone .speedout{font-size:22px;margin:8px 0}
+html.phone .stab{font-size:13px;padding:8px 14px;margin-right:8px}
+html.phone .accol{width:100%!important;margin-right:0}
+/* a last net: nothing in a settings pane may be wider than the pane */
+html.phone .spane,html.phone .spane *{max-width:100%!important}
+html.phone .achead{flex-wrap:wrap;gap:8px}
+html.phone .acexp{display:block;width:100%;font-size:13px;line-height:1.4;white-space:normal;min-width:0}
+html.phone .acexp2{font-size:12px}
+
+/* ---------- fourth pass: the grid views, the detail page, live, matches, multi ---------- */
+/* live TV in list mode: the category column becomes a wrapped chip block, the
+   search sits on its own row, the channel rows are full width and the preview
+   pane (a background video) is off, because it costs battery and shows nothing
+   a phone user asked for */
+html.phone .lcw{position:relative;height:auto;padding:0}
+html.phone .lcw .pvv,html.phone .lcshade,html.phone .lcP{display:none!important}
+html.phone .ltabs{display:flex;gap:6px;overflow-x:auto;height:auto;padding:6px 10px 8px;white-space:nowrap;scrollbar-width:none}
+html.phone .ltabs::-webkit-scrollbar{display:none}
+html.phone .ltab{flex:0 0 auto;min-height:38px;font-size:13px;padding:8px 13px;border-radius:19px}
+html.phone .lcA{position:relative!important;left:auto!important;top:auto!important;width:100%!important;
+  height:auto!important;max-height:none!important;overflow:visible!important;padding:0 10px;display:flex;flex-wrap:wrap;gap:6px;box-sizing:border-box}
+html.phone .lcB{position:relative!important;left:auto!important;top:auto!important;width:100%!important;
+  height:auto!important;max-height:none!important;overflow:visible!important;padding:4px 10px 80px;box-sizing:border-box}
+html.phone .lsearch{flex:0 0 100%;display:flex;gap:6px;align-items:center}
+html.phone .lq{flex:1 1 auto;width:auto!important;min-width:0;height:42px!important;font-size:14px!important;box-sizing:border-box}
+html.phone .lcs{flex:0 0 100%;width:auto;font-size:12px;margin:0;padding:6px 10px;text-align:left}
+html.phone .lcat{flex:0 0 auto;width:auto!important;height:auto!important;min-height:38px;margin:0!important;
+  padding:8px 12px!important;font-size:13px!important;border-radius:19px;white-space:nowrap}
+html.phone .lcn{width:auto!important;max-width:190px}
+html.phone .lcc{width:auto!important;min-width:26px;font-size:11px!important;padding-left:8px}
+html.phone .lclist{height:auto!important;max-height:none!important;overflow:visible!important}
+html.phone .lrow2{display:block;width:100%!important;height:62px!important;min-height:62px;margin:0 0 6px!important;font-size:13px}
+html.phone .lrow2.lmore{width:100%!important;height:44px!important;line-height:44px!important;font-size:13px}
+html.phone .lnum{width:30px;height:62px;line-height:62px;font-size:11px}
+html.phone .lg2{left:34px;top:9px;width:44px;height:44px;line-height:44px;font-size:13px;border-radius:9px}
+html.phone .lg2 img{width:44px;height:44px}
+html.phone .lt2{left:86px;right:34px;top:10px}
+html.phone .ln2{font-size:14px;line-height:18px}
+html.phone .lc2{font-size:11px;line-height:15px}
+html.phone .lh2{right:8px;top:18px;font-size:14px}
+html.phone .lbars{right:8px;top:20px;height:20px}
+html.phone .lfav{width:44px;height:44px;line-height:44px;font-size:20px;margin:0 0 6px 6px}
+html.phone .lctitle{height:auto;font-size:14px;line-height:1.4;padding:2px 4px}
+
+/* a grid of posters: three to a row at phone width */
+html.phone .gridwrap{padding:6px 10px 80px}
+html.phone .gridwrap h2{font-size:18px;margin-bottom:8px}
+html.phone .gridwrap h2 span{font-size:12px;margin-left:8px}
+html.phone .gridin{padding:0;gap:0}
+html.phone .gridin>.card,html.phone .gridin>.card.land{width:104px!important;height:156px!important;
+  margin:0 8px 10px 0!important;flex:0 0 104px}
+html.phone .gridin>.card>img,html.phone .gridin>.card>.ph{height:100%!important}
+
+/* the detail page: the poster is a thumb beside the title instead of a 570 px
+   column on the right, and everything under it stacks */
+html.phone .det{position:relative!important;height:auto;min-height:100%;overflow:visible;padding:8px 12px 90px;box-sizing:border-box}
+html.phone .det .bg{position:fixed!important;top:-20px;right:-20px;bottom:-20px;left:-20px}
+html.phone .det .shade{position:fixed!important;background:linear-gradient(180deg,rgba(12,13,18,.72),rgba(12,13,18,.94) 46%,#0c0d12 78%)}
+html.phone .det .art{position:relative!important;left:auto!important;top:auto!important;float:left;
+  width:104px!important;height:156px!important;margin:2px 12px 8px 0;border-radius:10px;box-shadow:none}
+html.phone .det .txt{position:relative!important;left:auto!important;top:auto!important;width:auto!important;padding:0}
+html.phone .det h1{font-size:21px;line-height:1.25;margin:0 0 6px;white-space:normal}
+html.phone .det .meta{font-size:12px;margin-bottom:10px;white-space:normal}
+html.phone .det .plot{font-size:13px;line-height:1.5;max-height:none;margin-bottom:12px;clear:both}
+html.phone .det .crow{display:flex;flex-wrap:wrap}
+html.phone .det .crow .btn{margin:4px 6px 4px 0!important;min-width:0;font-size:13px;padding:10px 14px}
+html.phone .det .casth{font-size:13px;margin-bottom:8px}
+html.phone .det .castwrap{margin-top:12px}
+html.phone .det .cast{height:auto;overflow-x:auto;padding-bottom:4px}
+html.phone .det .castm{width:74px;height:auto;margin-right:10px}
+html.phone .det .cav{width:62px;height:62px;font-size:16px}
+html.phone .det .cn{font-size:11px;line-height:1.25;height:auto}
+html.phone .det .cr{font-size:10px;height:auto}
+html.phone .det .more{position:relative!important;left:auto!important;top:auto!important;width:auto!important;display:block;margin-top:10px}
+html.phone .det .more h3{font-size:15px;margin:0 0 6px}
+html.phone .det .mstrip{height:auto!important;padding:0!important;overflow-x:auto;white-space:nowrap}
+html.phone .det .mstrip .card{width:92px!important;height:138px!important;margin-right:8px}
+
+/* matches: the header and its buttons stack, the filters wrap, the rows fit */
+html.phone .mtc{padding:6px 10px 80px}
+html.phone .mthead{display:block;margin-bottom:8px}
+html.phone .mthead h1{font-size:22px;line-height:1.2;margin:0 0 4px}
+html.phone .mthead .ssub{font-size:12px}
+html.phone .mtacts{flex-wrap:wrap;gap:6px;margin-top:8px}
+html.phone .mtacts .btn{font-size:12px;padding:8px 12px;margin:0!important;border-radius:19px}
+html.phone .mtf{flex-wrap:wrap;gap:6px;margin:2px 0 8px}
+html.phone .mtf .btn{font-size:12px;padding:8px 12px;margin:0 6px 0 0;border-radius:19px}
+html.phone .mtchips{height:auto;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
+html.phone .mtchip{font-size:12px;padding:6px 11px;max-width:200px;margin-right:6px}
+html.phone .mtrow{height:auto;min-height:54px;padding:8px 10px;margin-bottom:6px;gap:6px}
+html.phone .mtrow .mtname{font-size:13px}
+html.phone .mtrow .mtlogo{width:26px;height:26px;margin:0 6px}
+html.phone .mtrow .mtmid{flex:0 0 84px}
+html.phone .mtrow .mttime{font-size:13px}
+html.phone .mtrow .mtlg{font-size:10px}
+html.phone .mtrow .mtdt{font-size:9px}
+html.phone .mtcredit{font-size:10px;max-width:100%}
+html.phone .mtstage{min-height:100%!important;left:-10px!important;right:-10px!important;top:-6px!important}
+
+/* the multi-screen wall: tiles one under another at phone width */
+html.phone #multi{position:fixed;left:0!important;top:0!important;width:100%!important;height:100%!important;overflow-y:auto}
+html.phone #multi .mshd{display:flex;flex-wrap:wrap;gap:6px;height:auto;padding:8px 10px;align-items:center}
+html.phone #multi .mst{font-size:16px;margin:0 8px 0 0}
+html.phone #multi .msn{font-size:11px;margin:0}
+html.phone #multi .mshd .btn{font-size:12px;padding:8px 12px;min-height:36px}
+html.phone #multi .msgrid{padding:0 10px;height:auto}
+html.phone #multi .mstile{display:block;width:100%!important;height:auto!important;margin:0 0 8px!important;border-radius:10px}
+html.phone #multi .msv{position:relative;width:100%;height:180px}
+html.phone #multi .msmsg{top:70px;font-size:14px}
+html.phone #multi .msname{font-size:11px;left:8px;top:6px;padding:2px 6px}
+html.phone #multi .msbar{position:relative;height:auto;padding:6px;white-space:normal}
+
+/* the quran cover: 780 px tall on a phone is off the screen */
+html.phone .qbook2{min-height:42px;padding:8px 20px;font-size:15px;border-radius:21px}
+html.phone .qbookwrap{position:relative!important;top:auto!important;padding:10px 0 20px;gap:8px}
+html.phone .qbook{height:auto!important;max-height:62vh;width:auto;max-width:88vw}
+html.phone .qbook .qbk-cover{height:auto!important;max-height:62vh;max-width:88vw;width:auto}
+html.phone .qbk-title{font-size:28px;line-height:1.35}
+html.phone .qbk-eye{font-size:11px;letter-spacing:2px}
+html.phone .qbk-line{font-size:12px}
+html.phone .qbk-rule{width:120px}
+
+/* the three settings panes that still ran past the right edge */
+html.phone .tmqr{flex:1 1 100%;min-width:0}
+html.phone .tmqr .qr{width:180px;height:180px;margin:0 0 8px}
+html.phone .tmqr .ssub{font-size:12px}
+html.phone .tmqr .qrtext p{font-size:12px;line-height:1.45}
+html.phone .tmqr .qrurl{font-size:11px!important}
+html.phone .pacts{flex-wrap:wrap;gap:6px}
+html.phone .pacts .btn{font-size:12px;padding:6px 10px;margin:0 6px 6px 0}
+
+/* ---------- fifth pass: what the second sweep found ---------- */
+/* the live tabs strip is a 700 px pill pinned 490 px from the left */
+html.phone .ltabs{position:relative!important;left:auto!important;top:auto!important;
+  width:100%!important;height:auto!important;box-sizing:border-box;padding:4px;border-radius:22px}
+/* the favourite heart sat on its own line under every channel; it goes beside it */
+html.phone .lrow2{display:inline-block!important;width:calc(100% - 50px)!important;vertical-align:top}
+html.phone .lfav{display:inline-block;vertical-align:top;width:42px;height:62px;line-height:62px;font-size:18px;margin:0 0 6px 6px}
+/* the page-overflow chevron lands at the edge of a phone screen */
+html.phone .vmchev{display:none!important}
+/* live TV in grid mode: its own toolbar and poster grid */
+html.phone .livewrap{padding:6px 10px 80px}
+html.phone .livebar{display:flex;flex-wrap:wrap;gap:6px}
+html.phone .lbtn{font-size:13px;padding:8px 12px;margin:0;border-radius:10px;width:auto!important}
+html.phone .lbtn.lq{flex:1 1 100%;width:100%!important;height:40px!important;font-size:14px!important;box-sizing:border-box}
+html.phone .liveleft{width:100%!important}
+html.phone .livepv{display:none!important}
+html.phone .lh{font-size:14px;margin:10px 0 6px}
+html.phone .livegrid{display:flex;flex-wrap:wrap;gap:8px}
+html.phone .livegrid .card,html.phone .livegrid .card.ltile{width:104px!important;height:156px!important;margin:0!important;flex:0 0 104px}
+html.phone .livegrid .card.lmore{width:100%!important;height:44px!important;font-size:13px}
+/* the detail page's buttons are children of the text column, not a row */
+html.phone .det .txt>.btn{display:block;width:100%;font-size:14px;line-height:1.3;
+  padding:12px 14px;margin:0 0 8px!important;min-height:44px;text-align:center;box-sizing:border-box}
+
+/* ---------- sixth pass: the three panes that still ran wide ---------- */
+/* prayer times: three tiles of a 1920 page squeezed into a third of a phone
+   screen cut the times off; two to a row with a smaller time */
+html.phone .ptbl{margin:8px 0 0}
+html.phone .ptile{width:calc(50% - 12px)!important;margin:6px!important;padding:12px 8px 10px!important;border-radius:14px}
+html.phone .pic{width:34px;height:34px;line-height:34px;margin-bottom:6px}
+html.phone .ptile .pname{font-size:12px}
+html.phone .ptile .ptime{font-size:20px!important;line-height:1.25!important;white-space:nowrap}
+html.phone .ptile .pleft{font-size:11px}
+/* the TMDB pane put the key box in a 420 px right column */
+html.phone .tmwrap{display:block!important}
+html.phone .tml{width:100%!important;max-width:100%}
+/* the profile row: the name and the buttons stacked, not side by side */
+html.phone .prow{flex-wrap:wrap;padding:10px;gap:6px}
+html.phone .pav{width:38px;height:38px;font-size:18px;margin-right:10px}
+html.phone .pinfo{flex:1 1 auto;min-width:0}
+html.phone .pname{font-size:15px}
+html.phone .psub{font-size:11px}
+html.phone .prow .pacts{flex:1 1 100%;flex-wrap:wrap;justify-content:flex-start;gap:6px;margin-top:4px}
+html.phone .prow .pacts .btn{font-size:12px;padding:8px 12px;min-height:38px;margin:0}
+html.phone .pnow{font-size:11px;margin-right:6px}
+/* live grid tiles: the poster label was set at TV size and clipped */
+html.phone .livegrid .card .t{font-size:11px;line-height:1.25;padding:18px 6px 6px;max-height:46px}
+html.phone .livegrid .card .ph{font-size:13px;padding:6px}
+html.phone .livegrid .card .bar{height:4px}
+/* the multi-screen wall starts under the app bar instead of behind it */
+html.phone #multi{top:92px!important;height:calc(100% - 92px)!important}
+/* the matches backdrop is a bleed, not content: keep it inside the page */
+html.phone .mtstage{left:0!important;right:0!important;top:0!important}
+
+/* ---------- seventh pass: three posters to a row, and their labels ---------- */
+html.phone .gridin>.card,html.phone .gridin>.card.land{width:118px!important;height:177px!important;flex:0 0 118px;margin:0 8px 10px 0!important}
+html.phone .livegrid .card,html.phone .livegrid .card.ltile{width:118px!important;height:177px!important;flex:0 0 118px}
+html.phone .livegrid .card .t,html.phone .gridin .card .t{white-space:normal!important;text-overflow:clip!important;font-size:11px;line-height:1.25}
+
+/* ---------- eighth pass: what he saw on the second set ---------- */
+/* 1. the remote legend ("OK . Play . Back") is for a remote, not a thumb */
+html.phone .hints{display:none!important}
+/* 2. a pushed page keeps the bar, and the bar carries the back arrow. The sheet
+   starts under the bar instead of over it, so the arrow is reachable. */
+html.phone #dialog{top:92px!important;height:auto;bottom:0}
+html.phone #navback{display:flex!important;position:absolute;top:6px;right:8px;left:auto;
+  width:34px;height:34px;min-height:0;padding:0;border-radius:17px;z-index:41}
+html.phone body.rtl #navback{right:8px;left:auto}
+html.phone #navback.hidden{display:none!important}
+html.phone body.dlgopen #navback{display:flex!important}
+html.phone #navback svg{width:18px;height:18px}
+/* the clock and the arrow share the top row: the arrow wins while it is there */
+html.phone #navback:not(.hidden)~#clock,html.phone body.dlgopen #clock{display:none!important}
+/* 3. the profile card: room between "Watching now" and the first button, so the
+   button's focus ring never sits on the text */
+html.phone .prow .pacts{gap:10px}
+html.phone .pnow{flex:0 0 auto;font-size:10px;padding:0 2px 0 0;white-space:nowrap}
+/* 4. the search clear button sits inside the field instead of beside it at the edge */
+html.phone .lsearch{position:relative;display:block}
+html.phone .lsearch .lq{padding-right:44px!important}
+html.phone .lsearch .lqclear{position:absolute;right:4px;top:5px;width:32px;height:32px;min-width:0;
+  padding:0;margin:0;border-radius:16px;background:rgba(255,255,255,.14);font-size:14px;line-height:32px;text-align:center}
+/* 5. the hero's poster card is 345 px tall inside a 210 px hero, so it was cut
+   off at the hero's edge. The backdrop already carries the artwork. */
+html.phone .hero .art{display:none!important}
+/* the app hides the whole bar while a dialog is open; on a phone the bar is the
+   only place a back arrow can live, so it stays */
+html.phone body.dlgopen #top{display:block}
+/* the search field keeps its full width now that the clear button sits inside it */
+html.phone .lsearch .lq{width:100%!important;box-sizing:border-box}
+/* the detail page's backdrop and shade were fixed to the whole screen, which
+   painted over the bar and hid the back arrow. They belong to the page box. */
+html.phone .det .bg,html.phone .det .shade{position:absolute!important;top:0;right:0;bottom:0;left:0}
+/* the clear button sits on a white field: it needs a dark mark, not a white one */
+html.phone .lsearch .lqclear{background:rgba(0,0,0,.10);color:#0c0d12}
+html.phone .lsearch .lqclear svg{stroke:#0c0d12;fill:none}
+/* the bar carries the back arrow on a pushed page, so the detail page does not
+   need a second one at the bottom of the button stack */
+html.phone .det .txt>.btn:last-of-type{display:none!important}

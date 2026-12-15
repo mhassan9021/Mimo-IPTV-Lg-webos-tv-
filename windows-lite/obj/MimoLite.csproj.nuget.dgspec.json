@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "restore": {
+    "/tmp/mimo-fetch/windows-lite/MimoLite.csproj": {}
+  },
+  "projects": {
+    "/tmp/mimo-fetch/windows-lite/MimoLite.csproj": {
+      "version": "0.9.196",
+      "restore": {
+        "projectUniqueName": "/tmp/mimo-fetch/windows-lite/MimoLite.csproj",
+        "projectName": "mimo-iptv-windows-lite",
+        "projectPath": "/tmp/mimo-fetch/windows-lite/MimoLite.csproj",
+        "packagesPath": "/home/sandbox/.nuget/packages/",
+        "outputPath": "/tmp/mimo-fetch/windows-lite/obj/",
+        "projectStyle": "PackageReference",
+        "configFilePaths": [
+          "/home/sandbox/.nuget/NuGet/NuGet.Config"
+        ],
+        "originalTargetFrameworks": [
+          "net472"
+        ],
+        "sources": {
+          "https://api.nuget.org/v3/index.json": {}
+        },
+        "frameworks": {
+          "net472": {
+            "targetAlias": "net472",
+            "projectReferences": {}
+          }
+        },
+        "warningProperties": {
+          "warnAsError": [
+            "NU1605"
+          ]
+        },
+        "restoreAuditProperties": {
+          "enableAudit": "true",
+          "auditLevel": "low",
+          "auditMode": "direct"
+        }
+      },
+      "frameworks": {
+        "net472": {
+          "targetAlias": "net472",
+          "dependencies": {
+            "Microsoft.NETFramework.ReferenceAssemblies": {
+              "suppressParent": "All",
+              "target": "Package",
+              "version": "[1.0.3, )"
+            },
+            "Microsoft.Web.WebView2": {
+              "target": "Package",
+              "version": "[1.0.2592.51, )"
+            }
+          },
+          "runtimeIdentifierGraphPath": "/tmp/dotnet/sdk/8.0.428/RuntimeIdentifierGraph.json"
+        }
+      }
+    }
+  }
+}
