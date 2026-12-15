@@ -5395,6 +5395,7 @@ function play(items,idx){
      no next episode. The series is fetched in the background and attached. */
   if(items.length===1&&items[idx].type==="episode"&&items[idx].seriesId)seriesCtx(items[idx]);
   var it=items[idx],v=$("video");
+  clearMediaSession();
   /* 0.9.154: a channel or title started from a list (Live TV, a category, search
      results, favourites, a Home row) used to leave no record of where it was
      started, so Back fell through to Home. The page he is on is remembered here
@@ -5541,6 +5542,7 @@ function startVodWatch(v){
 }
 function wireVideoA(){
   var v=document.getElementById("video");if(!v)return;
+  v.addEventListener("webkitendfullscreen",function(){setTimeout(function(){try{rearmPageScroll();}catch(e){}},60);});
   v.addEventListener("loadedmetadata",function(){
     if(player.pendingSeek==null){
       /* 0.9.74: a new item with no saved progress of its own starts at 00:00. The
@@ -5592,6 +5594,10 @@ function rebuildVideo(){
   var v=document.createElement("video");
   v.id="video";
   v.setAttribute("autoplay","");v.setAttribute("preload","auto");
+  /* 0.9.218: playsinline is back. Picture in picture lives in the inline player;
+     an element without it is handed to the fullscreen player, which does not
+     offer it. Full screen is asked for by hand in the tap instead. */
+  v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");
   try{v.className=old.className||"";v.style.cssText=old.style.cssText||"";}catch(e){}
   v.setAttribute("data-gen",String((+old.getAttribute("data-gen")||0)+1));
   old.parentNode.replaceChild(v,old);
@@ -5631,27 +5637,99 @@ function askSystemPlayer(v){
   if(!phoneUI()||player.audio||!v)return;
   if(typeof v.webkitEnterFullscreen!=="function")return;
   if(v.webkitDisplayingFullscreen)return;
+  /* asked from the tap handler itself, which is what iOS requires */
   try{v.webkitEnterFullscreen();}catch(e){}
+  /* some iOS versions ignore the ask until the media session has started; one
+     more attempt shortly after, and only if the picture is still inline */
+  clearTimeout(player.fsT);
+  player.fsT=setTimeout(function(){
+    try{
+      if(!v.webkitDisplayingFullscreen&&v.readyState>=1&&!v.paused)v.webkitEnterFullscreen();
+    }catch(e){}
+  },900);
 }
 /* 0.9.215: coming back from the system player left the list locked. The element
    the list scrolls in is the same one the player covers, and the system player
    hands it back with its scrolling stopped. The container is re-armed after every
    close, so the grid scrolls again on the first tap after a channel. */
+/* 0.9.218: after the system player exits, the page comes back frozen: the list
+   does not move and the next tap is not a gesture from a live page, which is why
+   iOS never hands the second channel over. The scroll container is checked, not
+   assumed: a probe scrolls it by two pixels and reads the value back. If it did
+   not move, the node is rebuilt, and if that fails the page around it is. */
+function scrollAlive(c){
+  if(!c)return true;
+  if(c.scrollHeight<=c.clientHeight+2)return true;
+  var y=c.scrollTop;
+  try{c.scrollTop=y+2;}catch(e){return false;}
+  var ok=c.scrollTop!==y;
+  try{c.scrollTop=y;}catch(e){}
+  return ok;
+}
 function rearmPageScroll(){
   document.body.classList.remove("playing");
-  try{document.documentElement.style.overflow="";document.body.style.overflow="";}catch(e){}
-  var c=$("content");
-  if(!c)return;
-  var y=c.scrollTop||0;
   try{
-    c.style.webkitOverflowScrolling="auto";
-    c.style.overflowY="hidden";
-    void c.offsetHeight;
-    c.style.overflowY="";
+    document.documentElement.style.overflow="";
+    document.body.style.overflow="";
+    document.body.style.position="";
+    document.documentElement.style.position="";
+  }catch(e){}
+  var c=$("content");
+  if(!c){player.scrollAlive=null;return null;}
+  var y=c.scrollTop||0;
+  try{c.style.webkitOverflowScrolling="touch";}catch(e){}
+  if(scrollAlive(c)){player.scrollAlive=true;return true;}
+  /* the scroll node is dead: rebuild it */
+  try{
+    c.style.display="none";void c.offsetHeight;
+    c.style.display="";void c.offsetHeight;
+    c.style.webkitOverflowScrolling="auto";void c.offsetHeight;
     c.style.webkitOverflowScrolling="touch";
     c.scrollTop=y;
   }catch(e){}
+  if(scrollAlive(c)){player.scrollAlive=true;return true;}
+  /* still dead: take the page apart for one frame */
+  try{
+    ["app","main"].forEach(function(id){
+      var e=$(id);if(!e)return;
+      var d=e.style.display;
+      e.style.display="none";void e.offsetHeight;
+      e.style.display=d||"";
+    });
+    c.scrollTop=y;
+    void c.offsetHeight;
+  }catch(e){}
+  player.scrollAlive=scrollAlive(c);
+  return player.scrollAlive;
 }
+/* the page has been through a fullscreen or visibility cycle: every way back in
+   re-arms it, whether the player is closed by our arrow, by Safari's X, or by the
+   app being brought back to the front */
+function wakePage(){
+  var pl=$("player");
+  if(pl&&!pl.classList.contains("hidden"))return;
+  try{rearmPageScroll();}catch(e){}
+}
+window.addEventListener("pageshow",function(){setTimeout(wakePage,0);});
+window.addEventListener("focus",function(){setTimeout(wakePage,0);});
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(wakePage,60);});
+document.addEventListener("fullscreenchange",function(){setTimeout(wakePage,60);});
+document.addEventListener("webkitfullscreenchange",function(){setTimeout(wakePage,60);});
+/* 0.9.218: a stale media session from the channel just closed stops iOS handing
+   the next element over. A throwaway element, played and paused silently before
+   the real one, clears it. */
+var TINY_MP4="data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMzbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAAZAAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAl10cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAAZAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAIAAAACAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAGQAAAAAAABAAAAAAHVbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAAAoAAAAEABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABgG1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAUBzdGJsAAAAwHN0c2QAAAAAAAAAAQAAALBhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAIAAgBIAAAASAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGP//AAAANmF2Y0MBZAAK/+EAGWdkAAqs2V+IiMBEAAADAAQAAAMAKDxIllgBAAZo6+PLIsD9+PgAAAAAEHBhc3AAAAABAAAAAQAAABRidHJ0AAAAAAAAOEAAADhAAAAAGHN0dHMAAAAAAAAAAQAAAAIAAAgAAAAAFHN0c3MAAAAAAAAAAQAAAAEAAAAcc3RzYwAAAAAAAAABAAAAAQAAAAIAAAABAAAAHHN0c3oAAAAAAAAAAAAAAAIAAALEAAAADAAAABRzdGNvAAAAAAAAAAEAAANjAAAAYnVkdGEAAABabWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAbWRpcmFwcGwAAAAAAAAAAAAAAAAtaWxzdAAAACWpdG9vAAAAHWRhdGEAAAABAAAAAExhdmY1OC43Ni4xMDAAAAAIZnJlZQAAAthtZGF0AAACrQYF//+p3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2MyByMzA2MCA1ZGI2YWE2IC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlsZWZ0IDIwMDMtMjAyMSAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTEgcmVmPTMgZGVibG9jaz0xOjA6MCBhbmFseXNlPTB4MzoweDExMyBtZT1oZXggc3VibWU9NyBwc3k9MSBwc3lfcmQ9MS4wMDowLjAwIG1peGVkX3JlZj0xIG1lX3JhbmdlPTE2IGNocm9tYV9tZT0xIHRyZWxsaXM9MSA4eDhkY3Q9MSBjcW09MCBkZWFkem9uZT0yMSwxMSBmYXN0X3Bza2lwPTEgY2hyb21hX3FwX29mZnNldD0tMiB0aHJlYWRzPTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIGNvbnN0cmFpbmVkX2ludHJhPTAgYmZyYW1lcz0zIGJfcHlyYW1pZD0yIGJfYWRhcHQ9MSBiX2JpYXM9MCBkaXJlY3Q9MSB3ZWlnaHRiPTEgb3Blbl9nb3A9MCB3ZWlnaHRwPTIga2V5aW50PTI1MCBrZXlpbnRfbWluPTUgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAPZYiEABD//veBvzLLZD+5AAAACEGaIWxD//7g";
+function clearMediaSession(){
+  try{
+    var t=document.createElement("video");
+    t.muted=true;t.setAttribute("playsinline","");t.setAttribute("preload","auto");
+    t.src=TINY_MP4;
+    var pr=t.play();
+    var done=function(){try{t.pause();}catch(e){}};
+    if(pr&&pr.then)pr.then(done,done);else setTimeout(done,120);
+  }catch(e){}
+}
+
 function markPlaying(){
   document.body.classList.add("playing");
   if(!phoneUI())return;
@@ -5664,9 +5742,6 @@ function unmarkPlaying(){
   try{if(history.state&&history.state.mimoPlayer)history.back();}catch(e){}
 }
 /* the system player tells the page when it has finished with the screen */
-(function(){var v=$("video");if(!v)return;
-  v.addEventListener("webkitendfullscreen",function(){setTimeout(function(){try{rearmPageScroll();}catch(e){}},60);});
-})();
 window.addEventListener("popstate",function(){
   if(!player.histOn)return;
   player.histOn=false;
