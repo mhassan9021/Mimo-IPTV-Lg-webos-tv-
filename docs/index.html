@@ -9,6 +9,27 @@
 <link rel="icon" href="assets/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="assets/logo256.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<script id="phoneboot">
+/* 0.9.196: a phone gets a phone layout. The canvas is 1920x1080 by design, and a
+   phone that keeps that viewport only ever sees the canvas shrunk to a strip, so
+   on a touch device with a small screen the viewport is switched to the device
+   width before anything lays out, and html gets the class the phone stylesheet
+   keys on. A TV never matches: it reports no touch points and a large screen. */
+(function(){
+  try{
+    var ua=navigator.userAgent||"";
+    var tv=/web0s|webos|tizen|smart-tv|smarttv|hbbtv|crkey|appletv/i.test(ua);
+    var touch=(navigator.maxTouchPoints||0)>0||("ontouchstart" in window);
+    var sw=Math.min(screen.width||9999,screen.height||9999);
+    if(touch&&!tv&&sw<=820){
+      var m=document.querySelector('meta[name="viewport"]');
+      if(m)m.setAttribute("content","width=device-width, initial-scale=1, viewport-fit=cover");
+      document.documentElement.className+=" phone";
+    }
+  }catch(e){}
+})();
+</script>
+<link rel="stylesheet" href="css/phone.css?v=12">
 <link rel="stylesheet" href="css/app.css?v=154"><link rel="stylesheet" href="css/rtl.css?v=154"></head>
 <body>
 <div id="app">

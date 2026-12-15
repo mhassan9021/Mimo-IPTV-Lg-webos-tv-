@@ -30,7 +30,17 @@ function viewSize(){
   return {w:fitBase.w,h:fitBase.h};
 }
 function fit(){
-  var d=document.documentElement,b=document.body,s=viewSize(),w=s.w,h=s.h;
+  var d=document.documentElement,b=document.body;
+  /* 0.9.196: a phone lays itself out at its own width, so the 1920 canvas is not
+     scaled to fit there. The phone stylesheet owns that layout. */
+  try{
+    if(d.classList&&d.classList.contains("phone")){
+      if(b){b.style.position="";b.style.left="";b.style.top="";b.style.width="";b.style.height="";b.style.transform="";b.style.transformOrigin="";}
+      d.style.width="";d.style.height="";
+      return;
+    }
+  }catch(e){}
+  var s=viewSize(),w=s.w,h=s.h;
   lastW=w;lastH=h;
   /* 0.9.131: a 4K panel gives the app a 3840x2160 viewport, and keeping the
      canvas at 1920x1080 left the app in the middle of the screen with black

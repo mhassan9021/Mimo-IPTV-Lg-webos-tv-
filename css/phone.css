@@ -431,3 +431,6 @@ html.phone .det .bg,html.phone .det .shade{position:absolute!important;top:0;rig
 /* the clear button sits on a white field: it needs a dark mark, not a white one */
 html.phone .lsearch .lqclear{background:rgba(0,0,0,.10);color:#0c0d12}
 html.phone .lsearch .lqclear svg{stroke:#0c0d12;fill:none}
+/* the bar carries the back arrow on a pushed page, so the detail page does not
+   need a second one at the bottom of the button stack */
+html.phone .det .txt>.btn:last-of-type{display:none!important}
