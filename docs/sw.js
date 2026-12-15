@@ -30,6 +30,9 @@ self.addEventListener("fetch", function (e) {
   /* the worker itself is never served from the cache, or a broken build could
      not be replaced */
   if (url.pathname.slice(-6) === "/sw.js") return;
+  /* 0.9.231: the entry shell is never stored. It is the one document that has to be
+     the deployed copy on every launch, and it is small enough to fetch every time. */
+  var isShell = (url.pathname === "/" || /\/index\.html$/.test(url.pathname));
 
   /* 0.9.219: a plain fetch() is answered from the browser's HTTP cache while it
      is fresh, and this host sends max-age=600 for the document itself, so a
@@ -41,7 +44,7 @@ self.addEventListener("fetch", function (e) {
 
   e.respondWith(
     ask.then(function (res) {
-      if (res && res.ok && res.type === "basic") {
+      if (res && res.ok && res.type === "basic" && !isShell) {
         var copy = res.clone();
         caches.open(CACHE).then(function (c) { c.put(req, copy); }).catch(function () {});
       }
