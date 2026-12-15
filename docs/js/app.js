@@ -1130,7 +1130,8 @@ function hintsBox(pairs){
   var d=el("div","hints","");
   pairs.forEach(function(pr,i){
     if(i)d.appendChild(el("span","hsep","\u00B7"));
-    d.appendChild(el("span","hk",pr[0]));
+    var ph=document.documentElement.classList.contains("phone");
+    d.appendChild(el("span","hk",ph?String(pr[0]).replace(/^OK$/,"Tap").replace(/^Hold OK$/,"Hold"):pr[0]));
     if(pr[1]){d.appendChild(el("span","hka","\u00B7"));d.appendChild(el("span","ha",pr[1]));}
   });
   return d;
@@ -3235,7 +3236,7 @@ function livePageC(c){
     }
     var items=liveItems(),to=Math.min(items.length,Math.max(30,live.shown||60));
     title.textContent=(live.mode==="guide"?I18N.t("Guide")+"  \u00B7  ":"")+I18N.t(catLabel())+"  \u00B7  "+items.length+I18N.t(" channels");
-    if(!items.length){list.appendChild(el("div","empty",live.cat==="fav"?"No favourite channels yet. Hold OK on a channel to add one.":live.cat==="hist"?"Nothing watched yet.":"No channels match."));return;}
+    if(!items.length){list.appendChild(el("div","empty",live.cat==="fav"?hintText("No favourite channels yet. Hold OK on a channel to add one."):live.cat==="hist"?"Nothing watched yet.":"No channels match."));return;}
     drawRows(items,0,to);
     syncMore(items);
     if(live.mode==="guide")guideChain(items.slice(0,to));
@@ -3290,7 +3291,7 @@ function livePage(c){
   var items=liveItems();
   if(live.cat==="all"&&!live.q){strip("Favourites",liveFavs());strip("Recently watched",liveHist());}
   var hd=el("h3","lh",catLabel()+"  \u00B7  "+items.length+" channels");left.appendChild(hd);
-  if(!items.length){left.appendChild(el("div","empty",live.cat==="fav"?"No favourite channels yet. Hold OK on a channel to add one.":live.cat==="hist"?"Nothing watched yet.":"No channels match."));}
+  if(!items.length){left.appendChild(el("div","empty",live.cat==="fav"?hintText("No favourite channels yet. Hold OK on a channel to add one."):live.cat==="hist"?"Nothing watched yet.":"No channels match."));}
   var grid=el("div","livegrid");left.appendChild(grid);
   var draw=function(){
     var to=Math.min(items.length,live.shown);
@@ -3576,7 +3577,7 @@ function drawGrid(isSearch){
   var c=$("content");c.textContent="";c.scrollTop=0;c.classList.remove("nofx");
   var w=el("div","gridwrap");w.appendChild(el("h2","",st.gridTitle));
   
-  if(!st.gridList.length){w.appendChild(el("div","empty",st.tab==="favs"?"No favourites yet. Hold OK on a title to add one.":st.tab==="search"?"Nothing to show.":"Nothing here."));c.appendChild(w);return;}
+  if(!st.gridList.length){w.appendChild(el("div","empty",st.tab==="favs"?hintText("No favourites yet. Hold OK on a title to add one."):st.tab==="search"?"Nothing to show.":"Nothing here."));c.appendChild(w);return;}
   var g=el("div","gridin");
   var chunk=st.gridList.slice(0,300);chunk.forEach(function(it){g.appendChild(card(it,chunk));});
   w.appendChild(g);c.appendChild(w);
@@ -5236,7 +5237,7 @@ function runStages(it,v){
     var msg=hintText("This channel did not start. The server may not support this stream, or the account is in use on another device. Press OK to try again, or Back.");
     try{var as=activeSource(),ui=as&&as.kind==="xtream"&&(acctInfo[as.id]||{}).ui;
       if(ui&&ui.max_connections!=null)msg+="  ("+I18N.t("Connections")+": "+(ui.active_cons!=null?ui.active_cons:"?")+" / "+ui.max_connections+")";}catch(e){}
-    msg+="  "+I18N.t("If this is a 4K or HEVC channel, your TV may not be able to play it. Try an HD channel.");
+    msg+="  "+hintText("If this is a 4K or HEVC channel, your TV may not be able to play it. Try an HD channel.");
     osd(msg,true);
   };
   var next=function(){
@@ -6523,6 +6524,9 @@ function hintText(s){
   t=t.replace(/\u0627\u0636\u063a\u0637 OK/g,"\u0627\u0636\u063a\u0637").replace(/ OK /g," ").replace(/OK to /g,"tap to ");
   t=t.replace(/Press OK/g,"Tap").replace(/press OK/g,"tap");
   t=t.replace(/Press /g,"Tap ").replace(/press /g,"tap ");
+  /* a phone is not a television, and it has no Back key */
+  t=t.replace(/your TV/g,"this phone").replace(/Your TV/g,"This phone");
+  t=t.replace(/ or Back/g," or close").replace(/or Back /g,"or close ");
   return t;
 }
 try{window.hintText=hintText;}catch(e){}
