@@ -59,8 +59,15 @@ function fit(){
     b.style.position="absolute";b.style.left="0px";b.style.top="0px";
     b.style.width="1920px";b.style.height="1080px";
     b.style.transformOrigin="0 0";
-    if(Math.abs(k-1)>0.002){
-      var ox=Math.round((w-1920*k)/2),oy=Math.round((h-1080*k)/2);
+    /* 0.9.193: the canvas is placed inside the area that is actually visible,
+       not at the origin of the layout viewport. On a set that gives the app a
+       1920 layout and a smaller visible area, those two are different points,
+       and the canvas was drawn from the layout origin, which in Arabic left
+       the overflow hanging off the left edge of the screen. */
+    var px=0,py=0;
+    try{if(window.visualViewport){px=+window.visualViewport.pageLeft||0;py=+window.visualViewport.pageTop||0;}}catch(e){}
+    var ox=Math.round(px+(w-1920*k)/2),oy=Math.round(py+(h-1080*k)/2);
+    if(Math.abs(k-1)>0.002||ox||oy){
       b.style.transform="translate("+ox+"px,"+oy+"px) scale("+k+")";
     }else{
       b.style.transform="none";
