@@ -1376,18 +1376,13 @@ function mshPlayAt(s,a,cont){
   var src=mshSrc(s,a);
   if(!src){
     mshPlayFail(I18N.t("This reciter has no per-ayah audio, so the page cannot follow the voice."));
-    if(MSH.cur){var iw0=document.querySelector(".mshimgwrap");if(iw0){try{if(mshIsPrint(iw0)){QPrint.mark(iw0,MSH.cur[0]+":"+MSH.cur[1]);}else{mshMark(iw0,MSH.page,MSH.cur[0],MSH.cur[1]);}}catch(e){}}}
+    if(MSH.cur){try{mshHiDraw(MSH.cur[0],MSH.cur[1]);}catch(e){}}
     mshLabelRefresh();
     return;
   }
   MSH.notice="";
   try{au.src=src;au.load();}catch(e){}
-  if(MSH.cur){
-    var iw=document.querySelector(".mshimgwrap");
-    var was=document.querySelector(".mshmark");
-    if(was)was.parentNode.removeChild(was);
-    if(iw){if(mshIsPrint(iw)){QPrint.mark(iw,MSH.cur[0]+":"+MSH.cur[1]);}else{mshMark(iw,MSH.page,MSH.cur[0],MSH.cur[1]);try{mshBand(iw,MSH.page,MSH.cur[0],MSH.cur[1]);}catch(e){}}}
-  }
+  if(MSH.cur){try{mshHiDraw(MSH.cur[0],MSH.cur[1]);}catch(e){}}
   mshPlayLabel();mshProg();
   mshPlayStart(au);
   mshPrefetch(s,a);
@@ -1617,8 +1612,8 @@ function mshHlBands(page,s,a){
   return out;
 }
 function mshBandClear(){var b=document.querySelectorAll(".mshband");for(var i=0;i<b.length;i++)if(b[i].parentNode)b[i].parentNode.removeChild(b[i]);}
-function mshBand(wrap,page,s,a){
-  mshBandClear();
+function mshBand(wrap,page,s,a,keep){
+  if(!keep)mshBandClear();
   var img=wrap.querySelector(".mshim");
   if(!img||!img.naturalWidth)return 0;
   if(!mshHlPrep(img,page))return 0;
@@ -1650,6 +1645,30 @@ function mshMark(wrap,page,s,a){
   d.style.height=(r[5]*fh/H*100)+"%";
   wrap.appendChild(d);
 }
+/* 0.9.202: draw the ayah highlight on whichever page of the spread holds it.
+   Before this every follow-up mark was drawn on the first page wrapper with the
+   single current page number, so in a spread the band was cleared from both
+   pages and drawn on neither; and the render marked page after page, each mark
+   clearing the band the previous one had just drawn. */
+function mshHiDraw(s,a){
+  mshBandClear();
+  var ms=document.querySelectorAll(".mshmark");
+  for(var i=0;i<ms.length;i++)if(ms[i].parentNode)ms[i].parentNode.removeChild(ms[i]);
+  var wraps=document.querySelectorAll(".mshimgwrap");
+  for(var j=0;j<wraps.length;j++){
+    var iw=wraps[j],pg=+iw.getAttribute("data-page")||0;
+    if(!pg)continue;
+    try{
+      if(mshIsPrint(iw)){QPrint.mark(iw,s+":"+a);continue;}
+      /* the rosette goes where the page position table puts it, and the band
+         only where the highlight boxes for that page name this ayah, so a page
+         that does not hold it is not scanned at all */
+      var hb=(window.QURAN_HLBOX&&window.QURAN_HLBOX[String(pg)])||null;
+      if(mshMarkPos(pg,s,a))mshMark(iw,pg,s,a);
+      if(hb?!!hb[s+":"+a]:true)mshBand(iw,pg,s,a,1);
+    }catch(e){}
+  }
+}
 function renderMushaf(pane){
   if(!MSH.page)MSH.page=mshSaved();
   MSH.page=mshPage(MSH.page);
@@ -1672,12 +1691,14 @@ function renderMushaf(pane){
     if(list[i]>604)continue;
     var pg=el("div","mshpage");
     var iw=el("div","mshimgwrap");
+    iw.setAttribute("data-page",list[i]);
     iw.appendChild(mshImg(list[i],"mshim"));
     pg.appendChild(iw);
     (function(w2){requestAnimationFrame(function(){mshFit(w2,w2.querySelector(".mshim"));});})(iw);
-    if(MSH.playing&&MSH.cur){if(mshIsPrint(iw)){QPrint.mark(iw,MSH.cur[0]+":"+MSH.cur[1]);}else{mshMark(iw,list[i],MSH.cur[0],MSH.cur[1]);try{mshBand(iw,list[i],MSH.cur[0],MSH.cur[1]);}catch(e){}}}
+    (function(w3){var im=w3.querySelector(".mshim");if(im&&im.addEventListener)im.addEventListener("load",function(){if(MSH.playing&&MSH.cur)try{mshHiDraw(MSH.cur[0],MSH.cur[1]);}catch(e){}});})(iw);
     col.appendChild(pg);
   }
+  if(MSH.playing&&MSH.cur){try{mshHiDraw(MSH.cur[0],MSH.cur[1]);}catch(e){}}
   stage.appendChild(col);
   w.appendChild(stage);
   /* 0.9.176: one bar, grouped by what he is doing: play, then how the page is
