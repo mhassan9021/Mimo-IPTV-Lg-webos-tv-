@@ -2829,6 +2829,8 @@ function settingsPane0(sec,pane){
       if(j&&j.version)vl.textContent="Version "+j.version+buildTag()+shellNote;
     });}catch(e){}
     c.appendChild(el("p","ssub","Developed by Mohamed A. Hassan"));
+    var pipn=el("p","ssub","Picture in picture is not available when Mimo is opened from the home screen; open it in Safari for that.");
+    pipn.style.fontSize="16px";c.appendChild(pipn);
     var tv=el("p","ssub",I18N.t("Episode titles, plots and stills come from TVmaze (tvmaze.com) when your provider does not send them. TVmaze data is used under CC BY-SA and credited here."));
     tv.style.fontSize="16px";c.appendChild(tv);
     var pc=el("p","ssub",I18N.t("City photos: Wikipedia and Wikimedia Commons, by various photographers, under CC BY-SA or public domain licences. Credits are on each city's Wikipedia page."));pc.style.fontSize="18px";c.appendChild(pc);
@@ -6521,6 +6523,10 @@ function renderPage(t,keep){
     var sm=sleepLeft();
     cyc("Sleep timer",SLEEPS.map(function(x){return [x,x==="ep"?"End of episode":(x?x+" minutes":"Off")];}),player.sleepM||0,function(x){setSleep(x==="ep"?"ep":+x);});
     if(sm)note("Playback stops in about "+sm+" min.");
+    /* 0.9.251: one plain sentence, where he asked for it: the picture-in-picture
+       limit is the browser's, not a fault, and he wants it said before someone
+       reports it as one. */
+    note("Picture in picture is not available when Mimo is opened from the home screen; open it in Safari for that.");
     opt("Stream information",go("info"));
   } else if(tpage==="sleep"){
     head("Sleep timer",CLOCK_SVG);
