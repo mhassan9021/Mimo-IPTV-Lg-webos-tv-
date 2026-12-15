@@ -739,11 +739,15 @@ function mshImg(n,cls){
   i.className=cls;
   i.alt="";
   i.draggable=false;
-  /* a page that cannot be decoded must be visible as a message, never as a
-     blank frame. This is the one failure the mushaf cannot hide. */
-  i.onerror=function(){mshFail(n);};
   i.onload=function(){try{mshFit(i.parentNode,i);}catch(e){}};
-  i.src=((window.APP_CONFIG&&APP_CONFIG.quranBase)||"quran/")+"pages/"+n+".jpg";
+  /* 0.9.196: the package's own scans first (WebP, then JPEG), the data tag
+     only as the fallback, so a page that is bundled opens without the network */
+  var srcs=["quran/pages/"+n+".webp","quran/pages/"+n+".jpg"];
+  var rem=(window.APP_CONFIG&&APP_CONFIG.quranBase)||"";
+  if(rem)srcs.push(rem+"pages/"+n+".jpg");
+  var k=0;
+  i.onerror=function(){if(k<srcs.length){i.src=srcs[k++];return;}mshFail(n);};
+  i.src=srcs[k++];
   return i;
 }
 function mshFail(n){

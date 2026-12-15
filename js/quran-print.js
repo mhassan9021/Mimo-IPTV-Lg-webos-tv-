@@ -11,7 +11,38 @@
    and the HTTP status, instead of leaving a white rectangle. */
 (function(){
 var W=1280,H=1830;
-var D=(window.APP_CONFIG&&APP_CONFIG.quranBase)||"quran/";
+/* 0.9.196: the app's own copy of a page comes first and the data tag is only
+   the fallback, so a build that carries the scans opens them with the network
+   off. The scans inside a package are WebP while the tag serves JPEG, so the
+   local step tries both names before it goes out to the network. */
+var D=(window.APP_CONFIG&&APP_CONFIG.quranBase)||"";
+var LOCAL="quran/";
+function pageSources(p){
+  var out=[LOCAL+"pages/"+p+".webp",LOCAL+"pages/"+p+".jpg"];
+  if(D)out.push(D+"pages/"+p+".jpg");
+  return out;
+}
+function boxSources(p){
+  var out=[LOCAL+"data/boxes/"+p+".json"];
+  if(D)out.push(D+"data/boxes/"+p+".json");
+  return out;
+}
+/* tries each source in turn and only gives up when the last one fails */
+function fetchFirst(list){
+  var i=0;
+  function next(){
+    if(i>=list.length)return Promise.reject(new Error("no source left"));
+    var u=list[i++];
+    return fetch(u).then(function(r){
+      if(!r.ok)throw new Error("HTTP "+r.status+" "+u);
+      return r;
+    }).catch(function(e){
+      if(i<list.length)return next();
+      throw e;
+    });
+  }
+  return next();
+}
 var boxes={},wait={},styleOn=0;
 function style(){
   if(styleOn)return;styleOn=1;
@@ -28,8 +59,7 @@ function loadBoxes(p,cb){
   if(boxes[p])return cb(boxes[p]);
   if(wait[p]){wait[p].push(cb);return;}
   wait[p]=[cb];
-  fetch(D+"data/boxes/"+p+".json").then(function(r){
-    if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
+  fetchFirst(boxSources(p)).then(function(r){return r.json();})
    .then(function(j){boxes[p]=j||[];var q=wait[p];wait[p]=null;for(var i=0;i<q.length;i++)q[i](boxes[p]);})
    .catch(function(){boxes[p]=[];var q=wait[p];wait[p]=null;for(var i=0;i<q.length;i++)q[i]([]);});
 }
@@ -41,7 +71,7 @@ function pageEl(p){
   var inner=document.createElement("div");
   inner.className="mshpg";inner.setAttribute("data-page",p);
   inner.style.width=W+"px";inner.style.height=H+"px";
-  var url=D+"pages/"+p+".jpg";
+  var sources=pageSources(p),si=0,url=sources[0];
   var im=document.createElement("img");
   im.className="mshscan";im.alt="";im.draggable=false;
   /* the message layer: text only, drawn with the device's own default font, so
@@ -52,6 +82,9 @@ function pageEl(p){
   function clear(){done=1;if(timer){clearTimeout(timer);timer=0;}msg.style.display="none";}
   im.onload=function(){clear();inner.setAttribute("data-ready","1");try{window.dispatchEvent(new Event("resize"));}catch(e){}};
   im.onerror=function(){
+    /* 0.9.196: a page missing from the package is not an error yet, the next
+       source is tried; the screen only speaks when every source has failed. */
+    if(si<sources.length){url=sources[si++];im.src=url;return;}
     inner.setAttribute("data-error","1");
     if(tries<1){tries=1;setTimeout(function(){if(!done)im.src=url+"?r="+tries;},1200);return;}
     inner.setAttribute("data-ready","1");
@@ -68,7 +101,7 @@ function pageEl(p){
       say("\u0635\u0641\u062d\u0629 "+p+": \u062a\u0639\u0630\u0651\u0631 \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0635\u0648\u0631\u0629\n"+url+"\n"+((e&&e.message)||"network error"));
     });
   };
-  im.src=url;
+  url=sources[si++];im.src=url;
   timer=setTimeout(function(){
     /* the watchdog only speaks if the page has not already said why it is blank */
     if(done||msg.style.display==="block")return;
