@@ -741,6 +741,11 @@ function mshFit(iw,im){
   var w,h;
   if(mshBigSpread()){h=bh;w=Math.round(h*ar);}
   else{w=Math.min(bw,bh*ar);h=w/ar;}
+  /* 0.9.247: the fit ran while the stage still had no height, which sized both
+     pages to nothing and left the spread black with only the bars drawn. A
+     measurement that small is not a page size, so it is ignored and the page
+     keeps the size it had. */
+  if(!w||!h||w<20||h<20)return;
   im.style.maxWidth="none";im.style.maxHeight="none";
   iw.style.maxWidth="none";iw.style.maxHeight="none";
   im.style.width=w+"px";im.style.height=h+"px";
@@ -987,16 +992,15 @@ function mshFmt(v){v=Math.max(0,Math.round(v||0));return Math.floor(v/60)+":"+("
 /* 0.9.184: while the page is zoomed the strip says what the app thinks it is
    doing, so a photograph of the screen answers whether the zoom happened and
    whether there is room to move on each axis. */
+/* 0.9.247: this used to draw a line of numbers over the bottom of the page while
+   the mushaf was zoomed. He asked for it out: it is gone, and the element it drew
+   into is removed if an older render left one behind. */
 function mshDbg(){
-  var w=document.querySelector(".mshwrap");
-  if(!w)return;
-  var d=w.querySelector(".mshdbg");
-  if(!MSH.zoom){if(d&&d.parentNode)d.parentNode.removeChild(d);return;}
-  if(!d){d=el("div","mshdbg");w.appendChild(d);}
-  var b=mshBounds()||{cw:0,ch:0,mx:0,my:0};
-  d.textContent="\u062a\u0643\u0628\u064a\u0631 "+MSH.zoom+" \u00b7 \u0627\u0644\u0635\u0641\u062d\u0629 "+b.cw+"\u00d7"+b.ch+
-    " \u00b7 \u0637\u0648\u0644\u064a "+b.my+" \u00b7 \u0639\u0631\u0636\u064a "+b.mx+
-    " \u00b7 \u0627\u0644\u0645\u0648\u0636\u0639 "+MSH.panx+","+MSH.pan;
+  try{
+    var w=document.querySelector(".mshwrap");if(!w)return;
+    var d=w.querySelector(".mshdbg");
+    if(d&&d.parentNode)d.parentNode.removeChild(d);
+  }catch(e){}
 }
 /* 0.9.184: a held arrow moves the page continuously instead of jumping once per
    press; the clamp is still the rendered edge on each axis. */
@@ -1827,13 +1831,24 @@ function renderMushaf(pane){
   /* the big spread is wider than the phone, so it opens on its middle rather than
      at one end; mshFit has run by the time the image has a size, hence the retry */
   if(mshBigSpread()){
+    var tries=0;
     var centre=function(){
       var b=mshBounds();
-      if(!b||!b.mx){setTimeout(centre,120);return;}
-      mshPanTo(Math.round(b.mx/2),0);
+      if((!b||!b.mx)&&tries++<20){setTimeout(centre,120);return;}
+      if(b)mshPanTo(Math.round(b.mx/2),0);
     };
     setTimeout(centre,0);
   }
+  /* 0.9.247: the pages are measured again after the first paint, because the first
+     fit can land before the stage has a height and the spread then opens empty. */
+  var refit=function(){
+    Array.prototype.forEach.call(document.querySelectorAll('.mshimgwrap'),function(iw){
+      var im=iw.querySelector('.mshim');
+      if(im)try{mshFit(iw,im);}catch(e){}
+    });
+  };
+  setTimeout(refit,0);
+  setTimeout(refit,300);
   /* a turn rebuilds this markup, so a bar that was up comes back up */
   if(MSH_CTL.vis)setTimeout(mshCtlShow,0);
 }
