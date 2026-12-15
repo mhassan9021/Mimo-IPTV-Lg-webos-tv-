@@ -5,6 +5,7 @@
    screen translated for Arabic and French uses one lookup table per language. */
 (function(){
 var AR={
+"Welcome. Tap Add your source to start.":"أهلاً. اضغط على أضف مصدرك للبدء.",
 "My":"قائمتي","My Mimo":"ميمو","Continue Watching":"متابعة المشاهدة","My List":"قائمتي","Start next episode":"ابدأ الحلقة التالية","Recently watched":"شوهد مؤخراً","Local time":"الوقت المحلي","Open the prayer screen":"افتح شاشة الصلاة","O Allah, grant me guidance, piety, chastity and freedom from need.":"اللهم إني أسألك الهدى والتقى والعفاف والغنى.","More Episodes":"المزيد من الحلقات","More Like This":"مشابه لهذا","Seasons":"مواسم","Season":"موسم","episodes":"حلقة",
 /* 0.9.68 */
 "Start over":"من البداية","Movie categories":"فئات الأفلام","Series categories":"فئات المسلسلات","All movies":"كل الأفلام","All series":"كل المسلسلات",
@@ -356,6 +357,7 @@ for(var k6 in AR6){if(!(k6 in AR))AR[k6]=AR6[k6];}
 
 
 var FR={
+"Welcome. Tap Add your source to start.":"Bienvenue. Appuyez sur Ajouter votre source pour commencer.",
 "My":"Ma liste",
 "My Mimo":"Mon Mimo",
 "Continue Watching":"Continuer à regarder",

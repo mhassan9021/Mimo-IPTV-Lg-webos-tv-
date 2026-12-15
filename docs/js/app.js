@@ -7104,7 +7104,7 @@ function start(){
     if(lp&&lp.then)lp.then(go,go);
     setTimeout(go,6000);
     var t=document.querySelector(".tab.on");if(t)t.focus({preventScroll:true});}
-  else{splashFillEnd();hideSplash();setStatus("Welcome. Press OK on Add your source.");setTimeout(function(){var b=document.querySelector("#content .hero .btn");if(b)b.focus({preventScroll:true});},50);}
+  else{splashFillEnd();hideSplash();setStatus(document.documentElement.classList.contains("phone")?"Welcome. Tap Add your source to start.":"Welcome. Press OK on Add your source.");setTimeout(function(){var b=document.querySelector("#content .hero .btn");if(b)b.focus({preventScroll:true});},50);}
 }
 $("ccbtn").onclick=function(){openTracks();};
 $("c_rw").onclick=function(){seekBy(-10);};$("c_ff").onclick=function(){seekBy(10);};$("c_pp").onclick=togglePlay;
