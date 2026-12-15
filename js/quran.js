@@ -1339,7 +1339,7 @@ function renderMushaf(pane){
   r2.appendChild(gC);
   var gR=el("div","mgroup mend2");
   var sb=el("button","ctl f");
-  sb.appendChild(el("i","mk"+(MSH.spread?" one":" two")));
+  sb.appendChild(el("i","mk"+(MSH.spread?" page":" book")));
   sb.appendChild(el("span","cl",MSH.spread?"\u0635\u0641\u062d\u0629 \u0648\u0627\u062d\u062f\u0629":"\u0635\u0641\u062d\u062a\u0627\u0646"));
   sb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("spread",MSH.spread?0:1);};
   gR.appendChild(sb);

@@ -2504,9 +2504,10 @@ body.rtl .septick{right:auto;left:8px}
 .qplay.playing .mk.bar{display:block}
 .mk.box{width:36px;height:36px;border:6px solid #e7ebf5;border-radius:9px}
 .mk.ring{width:36px;height:36px;border:6px solid #e7ebf5;border-radius:50%}
-.mk.two::before{content:"";position:absolute;left:3px;top:0;width:15px;height:36px;background:#e7ebf5;border-radius:3px}
-.mk.two::after{content:"";position:absolute;left:26px;top:0;width:15px;height:36px;background:#e7ebf5;border-radius:3px}
-.mk.one::before{content:"";position:absolute;left:14px;top:0;width:16px;height:36px;background:#e7ebf5;border-radius:3px}
+/* an open book: two leaves leaning apart, so it cannot be read as the pause bars */
+.mk.book::before{content:"";position:absolute;left:1px;top:7px;width:19px;height:27px;background:#e7ebf5;border-radius:2px;transform:skewY(-14deg)}
+.mk.book::after{content:"";position:absolute;left:24px;top:7px;width:19px;height:27px;background:#e7ebf5;border-radius:2px;transform:skewY(14deg)}
+.mk.page::before{content:"";position:absolute;left:8px;top:3px;width:28px;height:31px;background:#e7ebf5;border-radius:3px}
 .mk.zoom{width:36px;height:36px;border:6px solid #e7ebf5;border-radius:7px}
 .mk.zoom::after{content:"";position:absolute;left:5px;bottom:5px;width:14px;height:14px;background:#e7ebf5;border-radius:2px}
 .mshprog{position:relative;width:auto;height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden;margin:0;flex:1 1 auto;min-width:80px}
