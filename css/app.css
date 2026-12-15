@@ -2591,5 +2591,9 @@ body.msh-on .qback{display:none}
 /* the surah and ayah sit in the player row, beside the chips */
 .mshctop .mshlab{position:static;left:auto;bottom:auto;margin:0 18px 0 0;font-size:22px;color:#e9eaf2;text-shadow:0 2px 6px #000;white-space:nowrap}
 /* 0.9.192: the ayah search field in the surah list */
-.qsearchmsg{font-size:17px;color:#e8c872;max-width:620px;line-height:1.4}
-.qsearch{min-width:300px}
+.qfindbox{display:flex;flex-direction:column;gap:10px}
+.qfindrow{display:flex;gap:12px;align-items:center}
+.qfindrow .qsearch{width:400px;height:60px;font-size:22px}
+.qfindrow .qrec{flex:0 0 auto}
+.qsearch::placeholder{color:#a9b2c6;opacity:1}
+.qsearchmsg{font-size:19px;color:#e8c872;line-height:1.45;max-width:700px;white-space:normal}

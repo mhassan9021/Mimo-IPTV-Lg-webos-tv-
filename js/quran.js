@@ -314,7 +314,9 @@ function renderHome(pane){
   if(!Q.recA)Q.recA=savedRec();
   var rec=el("button","qrec f",(Q.recA&&Q.recA.name)||"\u0627\u062e\u062a\u0627\u0631 \u0642\u0627\u0631\u0626\u0627");
   rec.onclick=function(){openRecMenu(function(r){mshPickReciter(r);A().render();},1);};
-  ctl.appendChild(rec);
+  var fbox=el("div","qfindbox"),frow=el("div","qfindrow");
+  frow.appendChild(rec);
+  ctl.appendChild(fbox);fbox.appendChild(frow);
   /* 0.9.192: the field in this list now works. It takes a surah number, a surah
      name in Arabic, or an ayah reference (16:1, 16 1, 2:255) and opens the book
      at exactly that ayah. Nothing of this exists on the reading page. */
@@ -323,12 +325,13 @@ function renderHome(pane){
   inp.placeholder="\u0633\u0648\u0631\u0629 \u0623\u0648 \u0622\u064a\u0629: \u0661\u0666:\u0661";
   inp.setAttribute("autocomplete","off");inp.setAttribute("autocapitalize","off");
   inp.value=Q.qref||"";
-  ctl.appendChild(inp);
+  frow.appendChild(inp);
   var go=el("button","qrec f","\u0627\u0630\u0647\u0628");
   go.onclick=function(ev){if(ev)ev.stopPropagation();mshSearchGo(inp.value);};
-  ctl.appendChild(go);
+  frow.appendChild(go);
   var msg=el("div","qsearchmsg",Q.qmsg||"");
-  ctl.appendChild(msg);
+  if(!Q.qmsg)msg.style.display="none";
+  fbox.appendChild(msg);
   inp.onkeydown=function(ev){
     var k=ev.keyCode||ev.which;
     if(k===13||k===Nav.KEY.ENTER){ev.stopPropagation();ev.preventDefault();mshSearchGo(inp.value);}
