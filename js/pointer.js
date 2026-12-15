@@ -189,11 +189,16 @@ if(fine){
     if(c&&dy){c.scrollTop+=dy;e.preventDefault();e.stopPropagation();}
   },{capture:true,passive:false});
 
-  var dragging=false,lastX=0,lastY=0,downX=0,downY=0,moved=false,el=null,axis=null;
+  var dragging=false,lastX=0,lastY=0,downX=0,downY=0,moved=false,scrolled=false,el=null,axis=null;
   document.addEventListener("pointerdown",function(e){
     if(e.pointerType==="mouse"&&e.button!==0)return;
     if(closest(e.target,"input,textarea,select,#dialog"))return;
-    dragging=true;moved=false;axis=null;el=e.target;lastX=downX=e.clientX;lastY=downY=e.clientY;
+    /* 0.9.201: a press that starts on a control is a press, not a drag. The
+       magic remote's pointer drifts a few pixels while its wheel is pressed, so
+       every tap on a button used to count as a drag: the click was killed below
+       and the button never fired. */
+    if(closest(e.target,"button,a,.cb"))return;
+    dragging=true;moved=false;scrolled=false;axis=null;el=e.target;lastX=downX=e.clientX;lastY=downY=e.clientY;
   },true);
   document.addEventListener("pointermove",function(e){
     if(!dragging)return;
@@ -203,16 +208,20 @@ if(fine){
       moved=true;axis=ax>ay?"x":"y";
     }
     var dx=e.clientX-lastX,dy=e.clientY-lastY,c=content(),strip=closest(el,".strip");
-    if(axis==="x"&&strip)strip.scrollLeft-=dx;
-    else if(axis==="y"&&scrollBox(el,0,-dy)){}
-    else if(c)c.scrollTop-=dy;
-    else if(strip)strip.scrollLeft-=dx;
+    var didScroll=false;
+    if(axis==="x"&&strip){strip.scrollLeft-=dx;didScroll=true;}
+    else if(axis==="y"&&scrollBox(el,0,-dy)){didScroll=true;}
+    else if(c){c.scrollTop-=dy;didScroll=true;}
+    else if(strip){strip.scrollLeft-=dx;didScroll=true;}
+    if(didScroll)scrolled=true;
     lastX=e.clientX;lastY=e.clientY;
     if(e.cancelable)e.preventDefault();
   },{passive:false});
-  document.addEventListener("pointerup",function(){dragging=false;setTimeout(function(){moved=false;},0);},true);
+  document.addEventListener("pointerup",function(){dragging=false;setTimeout(function(){moved=false;scrolled=false;},0);},true);
   document.addEventListener("pointercancel",function(){dragging=false;moved=false;},true);
-  document.addEventListener("click",function(e){if(moved){e.stopPropagation();e.preventDefault();}},true);
+  /* 0.9.201: only a click that ends a drag which actually scrolled something is
+     swallowed. Before this any pointer drift over 7 px ate the click. */
+  document.addEventListener("click",function(e){if(moved&&scrolled){e.stopPropagation();e.preventDefault();}},true);
   document.addEventListener("mousedown",function(e){if(e.button===3||e.button===4)e.preventDefault();},true);
   document.addEventListener("mouseup",function(e){if(e.button===3||e.button===4){e.preventDefault();backKey();}},true);
   document.addEventListener("auxclick",function(e){if(e.button===3||e.button===4)e.preventDefault();},true);

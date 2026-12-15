@@ -1866,6 +1866,17 @@ document.addEventListener("keydown",function(e){
 window.addEventListener("keyup",function(){mshPanStop();},true);
 document.addEventListener("mousedown",function(){if(MSH.open){mshCtl();mshCtlShow();}},true);
 window.addEventListener("keydown",function(){if(MSH.open)mshCtlShow();},true);
+/* 0.9.201: the magic remote's pointer. A move in the top band brings the row up,
+   and a move over a chip puts the app's own highlight on that chip, so a press of
+   the wheel acts on whatever the pointer is resting on, exactly as the arrows do. */
+document.addEventListener("mousemove",function(e){
+  if(!A().st||A().st.tab!=="quran"||!MSH.open)return;
+  if(e.clientY<240)mshCtlShow();
+  var t=e.target,chip=(t&&t.closest)?t.closest(".mshctop .cb"):null;
+  if(!chip)return;
+  var c=mshChips(),i=c.indexOf(chip);
+  if(i>=0&&MSH.rowI!==i)mshChipFocus(i);
+},true);
 window.addEventListener("resize",function(){
   if(!MSH.open)return;
   var ws=document.querySelectorAll(".mshimgwrap");
