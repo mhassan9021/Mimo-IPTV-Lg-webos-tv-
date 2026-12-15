@@ -18,7 +18,7 @@ function style(){
    ".mshpg .mshln{display:flex;direction:rtl;justify-content:center;align-items:center;white-space:nowrap;line-height:1}"+
    
    ".mshpg .w{unicode-bidi:bidi-override;direction:rtl}"+
-   ".mshpg .w.hl{background:rgba(122,176,58,.28);border-radius:8px}";
+   ".mshpg .w.hl{background:rgba(214,168,60,.30);border-radius:6px}";
   document.head.appendChild(s);
 }
 function faces(){

@@ -2525,3 +2525,8 @@ body.msh-on #top,body.msh-on #credit,body.msh-on #status,body.msh-on #navback{di
   .qhead-g>*:first-child{flex:1}
   .qhead-g>*:last-child{flex:1;text-align:right}
 }
+
+/* 0.9.181: the ayah playing gets a line of its own in the bar, so the progress
+   never covers the page. */
+.mshprog{position:relative;width:120px;height:4px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden;margin:0 8px;flex:0 0 auto}
+.mshprog i{position:absolute;left:0;top:0;bottom:0;width:0;background:#8d6bff;border-radius:2px}

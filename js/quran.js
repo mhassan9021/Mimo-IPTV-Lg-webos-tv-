@@ -792,6 +792,26 @@ function mshAyahSaved(){
     return m?[+m[1],+m[2]]:null;}catch(e){return null;}
 }
 function mshAyahSave(s,a){try{localStorage.setItem("mimo_quran_ayah",s+":"+a);}catch(e){}}
+function mshPlayFail(msg){
+  MSH.playing=0;MSH.paused=0;
+  if(MSH.audio){try{MSH.audio.onended=null;MSH.audio.pause();}catch(e){}MSH.audio=null;}
+  mshSay(msg);mshPlayLabel();mshProg();
+}
+function mshPlayLabel(){
+  var b=document.querySelector(".mshctl .qplay");
+  if(!b)return;
+  b.textContent=!MSH.playing?"\u062a\u0634\u063a\u064a\u0644":(MSH.paused?"\u0645\u062a\u0627\u0628\u0639\u0629":"\u0625\u064a\u0642\u0627\u0641 \u0645\u0624\u0642\u062a");
+}
+function mshProg(){
+  var box=document.querySelector(".mshprog"),fill=box?box.querySelector("i"):null;
+  if(!fill)return;
+  var a=MSH.audio,d=0,t=0;
+  if(a&&!MSH.paused){t=a.duration||0;d=a.currentTime||0;}
+  else if(a){t=a.duration||0;d=a.currentTime||0;}
+  var pc=t>0?Math.max(0,Math.min(100,d/t*100)):0;
+  fill.style.width=pc.toFixed(1)+"%";
+  box.setAttribute("data-pc",Math.round(pc));
+}
 function mshStop(){
   if(window.QPrint)try{QPrint.mark(document.body,null);}catch(e){}
   if(MSH.audio){try{MSH.audio.onended=null;MSH.audio.pause();}catch(e){}MSH.audio=null;}
@@ -806,16 +826,23 @@ function mshPlayAt(s,a){
   mshAyahSave(s,a);
   var au=new Audio(mshUrl(s,a));
   MSH.audio=au;
-  au.onended=function(){mshNext();};
-  au.onerror=function(){mshStop();mshSay("\u062a\u0639\u0630\u0651\u0631 \u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u062a\u0644\u0627\u0648\u0629");};
+  MSH.paused=0;
+  au.onended=function(){MSH.paused=0;mshNext();};
+  au.ontimeupdate=function(){mshProg();};
+  au.onloadedmetadata=function(){mshProg();};
+  /* 0.9.181: if the recitation cannot start, the ayah he pressed stays marked and
+     the screen says why. Before this the mark was cleared the same instant, so a
+     set that cannot reach the reciter looked as if the highlight was broken. */
+  au.onerror=function(){mshPlayFail("\u062a\u0639\u0630\u0651\u0631 \u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u062a\u0644\u0627\u0648\u0629");};
   if(MSH.cur){
     var iw=document.querySelector(".mshimgwrap");
     var was=document.querySelector(".mshmark");
     if(was)was.parentNode.removeChild(was);
     if(iw){if(mshIsPrint(iw)){QPrint.mark(iw,MSH.cur[0]+":"+MSH.cur[1]);}else{mshMark(iw,MSH.page,MSH.cur[0],MSH.cur[1]);try{mshBand(iw,MSH.page,MSH.cur[0],MSH.cur[1]);}catch(e){}}}
   }
+  mshPlayLabel();mshProg();
   var pr=au.play();
-  if(pr&&pr.catch)pr.catch(function(){mshStop();mshSay("\u062a\u0639\u0630\u0651\u0631 \u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u062a\u0644\u0627\u0648\u0629");});
+  if(pr&&pr.catch)pr.catch(function(){mshPlayFail("\u062a\u0639\u0630\u0651\u0631 \u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u062a\u0644\u0627\u0648\u0629");});
   mshLabelRefresh();
 }
 function mshLabelRefresh(){
@@ -839,7 +866,18 @@ function mshNext(){
   }
   mshStop();mshLabelRefresh();
 }
+/* 0.9.181: the button plays, pauses and resumes. Pausing keeps the ayah marked,
+   because the ayah is still the one being read; stopping clears it. */
 function mshPlayToggle(){
+  if(MSH.playing&&MSH.audio){
+    if(MSH.paused){
+      MSH.paused=0;var r2=MSH.audio.play();if(r2&&r2.catch)r2.catch(function(){});
+    }else{
+      MSH.paused=1;try{MSH.audio.pause();}catch(e){}
+    }
+    mshPlayLabel();mshProg();
+    return;
+  }
   if(MSH.playing){mshStop();mshLabelRefresh();return;}
   var list=mshAyahs(MSH.page),start=null,sav=mshAyahSaved();
   if(sav)for(var i=0;i<list.length;i++)if(list[i][0]===sav[0]&&list[i][1]===sav[1]){start=list[i];break;}
@@ -1084,9 +1122,12 @@ function renderMushaf(pane){
      shown, then who is reading, then the way out. Every function that was here
      before is still here. */
   var bar=el("div","mshctl");
-  var pb=el("button","qrec f",MSH.playing?"\u0625\u064a\u0642\u0627\u0641":"\u062a\u0634\u063a\u064a\u0644");
+  var pb=el("button","qrec f qplay",!MSH.playing?"\u062a\u0634\u063a\u064a\u0644":(MSH.paused?"\u0645\u062a\u0627\u0628\u0639\u0629":"\u0625\u064a\u0642\u0627\u0641 \u0645\u0624\u0642\u062a"));
   pb.onclick=function(ev){if(ev)ev.stopPropagation();mshPlayToggle();};
   bar.appendChild(pb);
+  /* 0.9.181: the ayah playing has a line of its own, in the bar, so the page
+     underneath is never covered */
+  var prog=el("div","mshprog");prog.appendChild(el("i",""));bar.appendChild(prog);
   bar.appendChild(el("div","qsep"));
   var sb=el("button","qrec f",MSH.spread?"\u0635\u0641\u062d\u0629 \u0648\u0627\u062d\u062f\u0629":"\u0635\u0641\u062d\u062a\u0627\u0646");
   sb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("spread",MSH.spread?0:1);};
