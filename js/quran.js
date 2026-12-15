@@ -686,7 +686,11 @@ function mshCtl(){
 function mshBounds(){
   var c=document.querySelector(".mshcol"),w=document.querySelector(".mshwrap");
   if(!c||!w)return null;
-  return {c:c,w:w,mx:Math.max(0,c.offsetWidth-w.clientWidth),my:Math.max(0,c.offsetHeight-w.clientHeight)};
+  /* the page is scaled by a transform, so its box is read from the rendered
+     rect as well as the layout size, and the larger wins on each axis */
+  var im=c.querySelector(".mshim")||document.querySelector(".mshim"),r=im?im.getBoundingClientRect():null;
+  var cw=Math.max(c.offsetWidth,r?r.width:0),ch=Math.max(c.offsetHeight,r?r.height:0);
+  return {c:c,w:w,cw:cw,ch:ch,mx:Math.max(0,Math.round(cw-w.clientWidth)),my:Math.max(0,Math.round(ch-w.clientHeight))};
 }
 function mshPanTo(x,y){
   var b=mshBounds();if(!b)return;
@@ -1279,24 +1283,17 @@ document.addEventListener("keydown",function(e){
   if(k===Nav.KEY.FF){e.stopPropagation();e.preventDefault();mshJump(1);return;}
   if(k===Nav.KEY.RW){e.stopPropagation();e.preventDefault();mshJump(-1);return;}
   if(k===Nav.KEY.PAUSE||k===Nav.KEY.STOP){e.stopPropagation();e.preventDefault();mshStop();mshLabelRefresh();return;}
-  var step=MSH.spread?2:1;
-  if(MSH.zoom){
-    var bz=mshBounds(),canX=bz&&bz.mx>0;
-    if(k===Nav.KEY.DOWN){e.stopPropagation();e.preventDefault();mshPanTo(MSH.panx,MSH.pan+340);return;}
-    if(k===Nav.KEY.UP){e.stopPropagation();e.preventDefault();mshPanTo(MSH.panx,MSH.pan-340);return;}
-    if(canX&&k===Nav.KEY.RIGHT){e.stopPropagation();e.preventDefault();mshPanTo(MSH.panx+340,MSH.pan);return;}
-    if(canX&&k===Nav.KEY.LEFT){e.stopPropagation();e.preventDefault();mshPanTo(MSH.panx-340,MSH.pan);return;}
-  }
-  if(k===Nav.KEY.LEFT||(!MSH.zoom&&k===Nav.KEY.DOWN)){
-    e.stopPropagation();e.preventDefault();
-    mshTurn(1);
-    return;
-  }
-  if(k===Nav.KEY.RIGHT||(!MSH.zoom&&k===Nav.KEY.UP)){
-    e.stopPropagation();e.preventDefault();
-    mshTurn(-1);
-    return;
-  }
+  /* 0.9.182: the arrows follow the page, not the zoom button. On each axis, if
+     the page overflows its box that way the arrow pans; if it does not, the
+     arrow turns the page. Both axes are read from the rendered page, so a page
+     that is taller than the screen pans down even at fit. */
+  var bz=mshBounds()||{mx:0,my:0},canX=bz.mx>0,canY=bz.my>0;
+  if(canY&&k===Nav.KEY.DOWN){e.stopPropagation();e.preventDefault();mshPanTo(MSH.panx,MSH.pan+340);return;}
+  if(canY&&k===Nav.KEY.UP){e.stopPropagation();e.preventDefault();mshPanTo(MSH.panx,MSH.pan-340);return;}
+  if(canX&&k===Nav.KEY.RIGHT){e.stopPropagation();e.preventDefault();mshPanTo(MSH.panx+340,MSH.pan);return;}
+  if(canX&&k===Nav.KEY.LEFT){e.stopPropagation();e.preventDefault();mshPanTo(MSH.panx-340,MSH.pan);return;}
+  if(k===Nav.KEY.LEFT||k===Nav.KEY.DOWN){e.stopPropagation();e.preventDefault();mshTurn(1);return;}
+  if(k===Nav.KEY.RIGHT||k===Nav.KEY.UP){e.stopPropagation();e.preventDefault();mshTurn(-1);return;}
 },true);
 document.addEventListener("mousedown",function(){if(MSH.open)mshCtl();},true);
 window.addEventListener("resize",function(){
