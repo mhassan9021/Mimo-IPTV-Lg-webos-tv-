@@ -5211,6 +5211,18 @@ function playAudio(it){
    Order: hls.js on the .m3u8, the TV's own player on the .m3u8, then the same Xtream channel as .ts.
    The way that worked is remembered per server. A silent black screen is never the end state. */
 function hostOf(u){var m=/^https?:\/\/([^\/]+)/i.exec(u||"");return m?m[1].toLowerCase():"";}
+/* 0.9.225: iOS Safari will not float a video it is not playing itself, and it will
+   not hand over an element fed through Media Source Extensions either. hls.js is
+   MSE, so on an iPhone or iPad the stream goes to Safari's own HLS stack and
+   hls.js is never tried there. Desktop, Android and the television builds keep
+   hls.js exactly as before. */
+function iosNativeOnly(){
+  try{
+    var ua=navigator.userAgent||"";
+    if(/iPad|iPhone|iPod/.test(ua))return true;
+    return navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1;
+  }catch(e){return false;}
+}
 function liveStages(url,eng){
   var st2=[],isH=/\.m3u8(\?|$)/i.test(url),hlsOK=window.Hls&&Hls.isSupported()&&eng!=="native";
   var nat=(player.pin&&player.pin.base===url&&player.pin.url)?player.pin.url:url;
@@ -5406,7 +5418,7 @@ function play(items,idx){
   applyAspect();try{v.playbackRate=1;v.preload="auto";}catch(e){}
   player.live=(it.type==="live");
   osd(cleanName(it.name)+(player.live?(items.length>1?"   (Up/Down: channel, Info: audio and subtitles)":"   (Info: audio and subtitles)"):"   (Up: audio and subtitles)"));
-  var url=it.url,isHls=/\.m3u8(\?|$)/i.test(url),eng=Store.prefs().engine||"hlsjs";
+  var url=it.url,isHls=/\.m3u8(\?|$)/i.test(url),eng=(iosNativeOnly()?"native":(Store.prefs().engine||"hlsjs"));
   player.isHls=isHls;player.fellBack=false;
   /* 0.9.163: he asked for no quality choice at all: the picture is whatever the
      stream provides, so the app no longer reads or offers qualities here. */
@@ -5510,7 +5522,7 @@ function vodReload(at,why){
   if(player.hls){try{player.hls.destroy();}catch(e){}player.hls=null;}
   try{Tracks.end();}catch(e){}
   try{v.pause();v.removeAttribute("src");v.load();}catch(e){}
-  var url=it.url,isHls=/\.m3u8(\?|$)/i.test(url),eng=Store.prefs().engine||"hlsjs";
+  var url=it.url,isHls=/\.m3u8(\?|$)/i.test(url),eng=(iosNativeOnly()?"native":(Store.prefs().engine||"hlsjs"));
   if(isHls&&eng!=="native"&&window.Hls&&Hls.isSupported()){
     var h=new Hls();player.hls=h;player.qFix=-1;h.loadSource(url);h.attachMedia(v);
     h.on(Hls.Events.ERROR,function(_,d){if(d&&d.fatal&&player.hls===h){player.hls=null;try{v.src=url;var q2=v.play();if(q2&&q2.catch)q2.catch(function(){});}catch(e){}}});
