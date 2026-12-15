@@ -9,7 +9,7 @@
     "start": "electron .",
     "dist": "electron-builder --win --publish never",
     "dist:win": "electron-builder --win portable --x64 --ia32 --publish never",
-    "dist:mac": "electron-builder --mac --publish never",
+    "dist:mac": "electron-builder --mac --publish never && bash ../macos-lite/build.sh",
     "dist:portable": "electron-builder --win portable --x64 --ia32 --publish never",
     "postinstall": "node copy-app.js"
   },
