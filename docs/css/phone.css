@@ -176,7 +176,7 @@ html.phone body.msh-on #top{display:block;height:44px;z-index:70}
 html.phone body.msh-on #blogo,html.phone body.msh-on #brand,html.phone body.msh-on #who,
 html.phone body.msh-on #tabs,html.phone body.msh-on #clock,html.phone body.msh-on #navfs{display:none!important}
 /* the Quran chain's back on a phone: same corner, in the bar, never on the page */
-html.phone body.qnav #navback:not(.hidden){display:inline-flex;left:8px;right:auto;top:calc(6px + var(--sa,0px));width:auto;height:auto;min-height:34px;padding:6px 12px;font-size:13px;border-radius:17px;gap:8px}
+html.phone body.qnav #navback:not(.hidden){display:inline-flex;left:8px;right:auto;top:calc(6px + var(--sa,0px) + var(--mshg,0px));width:auto;height:auto;min-height:34px;padding:6px 12px;font-size:13px;border-radius:17px;gap:8px}
 html.phone body.qnav #navback #navbacklab{display:inline;font-size:13px}
 html.phone body.qnav #blogo,html.phone body.qnav #brand{display:none}
 html.phone body.msh-on #main{top:44px}
@@ -654,11 +654,15 @@ html.phone .scard h3{font-size:17px}
    control strip was drawn over the Back control. The page now starts under the bar's
    real height, and the strip of chips joins the bar row instead of sitting on the
    printed page. A page image has no duration, so its clock and seek row are gone. */
-html.phone body.msh-on #top{height:calc(48px + var(--sa,0px))!important;box-sizing:border-box;padding:0}
-html.phone body.msh-on #main{top:calc(48px + var(--sa,0px))}
-html.phone body.msh-on .mshwrap{top:calc(48px + var(--sa,0px))!important;bottom:0!important}
+/* 0.9.244: he wants the row and the page a little lower, clear of the status bar and
+   the notch. One gap, added to the bar, to the chips and to the page together, so the
+   row keeps its own layout and only its distance from the top changes. */
+html.phone body.msh-on{--mshg:14px}
+html.phone body.msh-on #top{height:calc(48px + var(--sa,0px) + var(--mshg,0px))!important;box-sizing:border-box;padding:0}
+html.phone body.msh-on #main{top:calc(48px + var(--sa,0px) + var(--mshg,0px))}
+html.phone body.msh-on .mshwrap{top:calc(48px + var(--sa,0px) + var(--mshg,0px))!important;bottom:0!important}
 html.phone body.msh-on .mshlab{display:block!important}
-html.phone body.msh-on .mshctop{position:fixed;left:auto;right:8px;top:calc(5px + var(--sa,0px));
+html.phone body.msh-on .mshctop{position:fixed;left:auto;right:8px;top:calc(5px + var(--sa,0px) + var(--mshg,0px));
   height:34px;justify-content:flex-end;gap:6px;z-index:80}
 html.phone body.msh-on .mshctop .mshlab{font-size:12px;margin:0 4px 0 0}
 html.phone body.msh-on .mshchips{gap:6px}
