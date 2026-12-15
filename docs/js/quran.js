@@ -718,14 +718,6 @@ function mshLabel(n){
    the page was wider than a phone screen and both edges were cut off; sized by
    CSS alone the wrap and the image could differ, which would put the ayah
    marker in the wrong place. The wrap is kept exactly the size of the image. */
-/* 0.9.245: on a phone a two-page spread was fitted to the width, so each page got
-   half of 390 px and the pair used 279 of the 631 px of height available: a lot of
-   black above and below. A spread now opens sized to the height of the area, which
-   makes it wider than the screen, and it is dragged sideways. The single page keeps
-   the width fit it always had, and the zoom chip still takes over from here. */
-function mshBigSpread(){
-  try{return !!(MSH.spread&&!MSH.zoom&&document.documentElement.classList.contains("phone"));}catch(e){return false;}
-}
 function mshFit(iw,im){
   if(!iw||!im||MSH.zoom)return;
   var nw=im.naturalWidth||+(im.getAttribute&&im.getAttribute("data-w"))||0;
@@ -738,14 +730,7 @@ function mshFit(iw,im){
   if(MSH.spread)bw=Math.floor(bw/2);
   if(!bw||!bh)return;
   var ar=nw/nh;
-  var w,h;
-  if(mshBigSpread()){h=bh;w=Math.round(h*ar);}
-  else{w=Math.min(bw,bh*ar);h=w/ar;}
-  /* 0.9.247: the fit ran while the stage still had no height, which sized both
-     pages to nothing and left the spread black with only the bars drawn. A
-     measurement that small is not a page size, so it is ignored and the page
-     keeps the size it had. */
-  if(!w||!h||w<20||h<20)return;
+  var w=Math.min(bw,bh*ar),h=w/ar;
   im.style.maxWidth="none";im.style.maxHeight="none";
   iw.style.maxWidth="none";iw.style.maxHeight="none";
   im.style.width=w+"px";im.style.height=h+"px";
@@ -992,9 +977,10 @@ function mshFmt(v){v=Math.max(0,Math.round(v||0));return Math.floor(v/60)+":"+("
 /* 0.9.184: while the page is zoomed the strip says what the app thinks it is
    doing, so a photograph of the screen answers whether the zoom happened and
    whether there is room to move on each axis. */
-/* 0.9.247: this used to draw a line of numbers over the bottom of the page while
-   the mushaf was zoomed. He asked for it out: it is gone, and the element it drew
-   into is removed if an older render left one behind. */
+/* 0.9.249: this used to draw a line of numbers over the page while the mushaf was
+   zoomed. He asked for it out: nothing is drawn, and an element an older render left
+   behind is removed. This is the only change kept from the spread work that broke the
+   two-page view; the rest of that work is withdrawn. */
 function mshDbg(){
   try{
     var w=document.querySelector(".mshwrap");if(!w)return;
@@ -1698,28 +1684,23 @@ function renderMushaf(pane){
   if(Q.recA&&!recSource(Q.recA)){MSH_TPL="";MSH_TPLFOR=String((Q.recA.id!=null)?("i"+Q.recA.id):("n"+mshNorm(Q.recA.name)));}
   if(Q.recA)mshTplFor(Q.recA,function(){});
   mshChrome(1);
-  var w=el("div","mshwrap"+(MSH.spread?" sp":"")+(MSH.zoom?" z"+MSH.zoom:"")+(mshBigSpread()?" bigsp":""));
+  var w=el("div","mshwrap"+(MSH.spread?" sp":"")+(MSH.zoom?" z"+MSH.zoom:""));
   /* 0.9.224: a zoomed page was trapped on a phone. Panning was keyboard only
      (mshPanStart on the arrow keys), and a phone has no arrow keys, so dragging
      did nothing and the page could not be moved at all. Dragging moves it now,
      with the same bounds the keys use. */
-  if(MSH.zoom||mshBigSpread()){
+  if(MSH.zoom){
     (function(wrap){
       var drag=null;
-      /* a zoomed page owns the whole gesture, as before. A big spread keeps the
-         browser's pinch and vertical scrolling and only claims a sideways drag. */
-      try{wrap.style.touchAction=MSH.zoom?"none":"pan-y pinch-zoom";}catch(e){}
+      try{wrap.style.touchAction="none";}catch(e){}
       wrap.addEventListener("pointerdown",function(ev){
-        if(!MSH.zoom&&!mshBigSpread())return;
+        if(!MSH.zoom)return;
         drag={x:ev.clientX,y:ev.clientY,px:MSH.panx||0,py:MSH.pan||0,id:ev.pointerId};
         try{wrap.setPointerCapture(ev.pointerId);}catch(e){}
         try{mshCtl();}catch(e){}
       });
       wrap.addEventListener("pointermove",function(ev){
         if(!drag||ev.pointerId!==drag.id)return;
-        /* in a big spread only a sideways drag is ours; a pinch or a vertical
-           scroll is left to the browser */
-        if(!MSH.zoom&&Math.abs(ev.clientX-drag.x)<6)return;
         if(ev.cancelable)ev.preventDefault();
         try{mshPanTo(drag.px-(ev.clientX-drag.x),drag.py-(ev.clientY-drag.y));}catch(e){}
       });
@@ -1828,27 +1809,6 @@ function renderMushaf(pane){
   mshLabelRefresh();
   if(Date.now()-(MSH.ctlT||0)<1500)mshCtl();
   if(MSH.zoom)setTimeout(function(){mshPanTo(MSH.panx||0,MSH.pan||0);mshDbg();},0);
-  /* the big spread is wider than the phone, so it opens on its middle rather than
-     at one end; mshFit has run by the time the image has a size, hence the retry */
-  if(mshBigSpread()){
-    var tries=0;
-    var centre=function(){
-      var b=mshBounds();
-      if((!b||!b.mx)&&tries++<20){setTimeout(centre,120);return;}
-      if(b)mshPanTo(Math.round(b.mx/2),0);
-    };
-    setTimeout(centre,0);
-  }
-  /* 0.9.247: the pages are measured again after the first paint, because the first
-     fit can land before the stage has a height and the spread then opens empty. */
-  var refit=function(){
-    Array.prototype.forEach.call(document.querySelectorAll('.mshimgwrap'),function(iw){
-      var im=iw.querySelector('.mshim');
-      if(im)try{mshFit(iw,im);}catch(e){}
-    });
-  };
-  setTimeout(refit,0);
-  setTimeout(refit,300);
   /* a turn rebuilds this markup, so a bar that was up comes back up */
   if(MSH_CTL.vis)setTimeout(mshCtlShow,0);
 }
