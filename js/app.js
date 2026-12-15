@@ -5211,18 +5211,6 @@ function playAudio(it){
    Order: hls.js on the .m3u8, the TV's own player on the .m3u8, then the same Xtream channel as .ts.
    The way that worked is remembered per server. A silent black screen is never the end state. */
 function hostOf(u){var m=/^https?:\/\/([^\/]+)/i.exec(u||"");return m?m[1].toLowerCase():"";}
-/* 0.9.225: iOS Safari will not float a video it is not playing itself, and it will
-   not hand over an element fed through Media Source Extensions either. hls.js is
-   MSE, so on an iPhone or iPad the stream goes to Safari's own HLS stack and
-   hls.js is never tried there. Desktop, Android and the television builds keep
-   hls.js exactly as before. */
-function iosNativeOnly(){
-  try{
-    var ua=navigator.userAgent||"";
-    if(/iPad|iPhone|iPod/.test(ua))return true;
-    return navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1;
-  }catch(e){return false;}
-}
 function liveStages(url,eng){
   var st2=[],isH=/\.m3u8(\?|$)/i.test(url),hlsOK=window.Hls&&Hls.isSupported()&&eng!=="native";
   var nat=(player.pin&&player.pin.base===url&&player.pin.url)?player.pin.url:url;
@@ -5407,7 +5395,6 @@ function play(items,idx){
      no next episode. The series is fetched in the background and attached. */
   if(items.length===1&&items[idx].type==="episode"&&items[idx].seriesId)seriesCtx(items[idx]);
   var it=items[idx],v=$("video");
-  clearMediaSession();
   /* 0.9.154: a channel or title started from a list (Live TV, a category, search
      results, favourites, a Home row) used to leave no record of where it was
      started, so Back fell through to Home. The page he is on is remembered here
@@ -5418,7 +5405,7 @@ function play(items,idx){
   applyAspect();try{v.playbackRate=1;v.preload="auto";}catch(e){}
   player.live=(it.type==="live");
   osd(cleanName(it.name)+(player.live?(items.length>1?"   (Up/Down: channel, Info: audio and subtitles)":"   (Info: audio and subtitles)"):"   (Up: audio and subtitles)"));
-  var url=it.url,isHls=/\.m3u8(\?|$)/i.test(url),eng=(iosNativeOnly()?"native":(Store.prefs().engine||"hlsjs"));
+  var url=it.url,isHls=/\.m3u8(\?|$)/i.test(url),eng=Store.prefs().engine||"hlsjs";
   player.isHls=isHls;player.fellBack=false;
   /* 0.9.163: he asked for no quality choice at all: the picture is whatever the
      stream provides, so the app no longer reads or offers qualities here. */
@@ -5459,9 +5446,6 @@ function play(items,idx){
   }
   player.loading=!player.live;
   var p=v.play();if(p&&p.catch)p.catch(function(){});
-  askSystemPlayer(v);
-  addPipButton(v);
-  addFsButton(v);
   showCtl(player.live?"c_pp":"c_seek");
   /* 0.9.31: while a title is opening the screen is black; say what is happening
      and say so again if the stream never starts, instead of leaving it silent. */
@@ -5523,7 +5507,7 @@ function vodReload(at,why){
   if(player.hls){try{player.hls.destroy();}catch(e){}player.hls=null;}
   try{Tracks.end();}catch(e){}
   try{v.pause();v.removeAttribute("src");v.load();}catch(e){}
-  var url=it.url,isHls=/\.m3u8(\?|$)/i.test(url),eng=(iosNativeOnly()?"native":(Store.prefs().engine||"hlsjs"));
+  var url=it.url,isHls=/\.m3u8(\?|$)/i.test(url),eng=Store.prefs().engine||"hlsjs";
   if(isHls&&eng!=="native"&&window.Hls&&Hls.isSupported()){
     var h=new Hls();player.hls=h;player.qFix=-1;h.loadSource(url);h.attachMedia(v);
     h.on(Hls.Events.ERROR,function(_,d){if(d&&d.fatal&&player.hls===h){player.hls=null;try{v.src=url;var q2=v.play();if(q2&&q2.catch)q2.catch(function(){});}catch(e){}}});
@@ -5597,27 +5581,8 @@ function freezeForReturn(){
   try{saveProgress();}catch(e){}
   try{$("video").pause();}catch(e){}
 }
-/* 0.9.217: iOS hands a video element to the system player on its first play and
-   never again, which is why the second channel opened in the page with no full
-   screen and no picture in picture. The element is destroyed when a channel
-   closes and a fresh one is built for the next open, so every open is a first
-   play. The new element is written before it is in the document, carries no
-   playsinline, and the open calls play() from the tap itself. */
-function rebuildVideo(){
-  var old=$("video");if(!old||!old.parentNode)return;
-  var v=document.createElement("video");
-  v.id="video";
-  v.setAttribute("autoplay","");v.setAttribute("preload","auto");
-  /* 0.9.218: playsinline is back. Picture in picture lives in the inline player;
-     an element without it is handed to the fullscreen player, which does not
-     offer it. Full screen is asked for by hand in the tap instead. */
-  v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");
-  try{v.className=old.className||"";v.style.cssText=old.style.cssText||"";}catch(e){}
-  v.setAttribute("data-gen",String((+old.getAttribute("data-gen")||0)+1));
-  old.parentNode.replaceChild(v,old);
-  try{wireVideoA();}catch(e){}try{wireVideoB();}catch(e){}try{wireVideoC();}catch(e){}
-}
-function releaseMedia(){setTimeout(function(){try{stopMedia();}catch(e){}try{rearmPageScroll();}catch(e){}try{rebuildVideo();}catch(e){}},40);}
+
+function releaseMedia(){setTimeout(function(){try{stopMedia();}catch(e){}try{rearmPageScroll();}catch(e){}},40);}
 /* 0.9.205: a phone has no Back key. The picture used to sit under the app bar and
    the browser's own back gesture walked out of the app instead of closing the
    channel. While a title is open the page carries a playing class, which the
@@ -5647,141 +5612,6 @@ if(phoneUI()){
    with no full screen and no picture in picture, which is what he saw after closing
    a channel and picking another one. Every open asks the system player again, in
    the same tap that starts the stream. */
-/* 0.9.220/0.9.221: our own picture in picture button. iOS only offers PiP inside
-   its own player chrome, and this app sets its own controls, so that chrome never
-   appears and there was no PiP affordance at all. The button is always in the row:
-   the support check can be false before the element has metadata, so it decides the
-   icon and the message, never whether the control exists. */
-var PIP_SVG_IN='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="11" width="8" height="7" rx="1.6" fill="currentColor"/></svg>';
-var PIP_SVG_OUT='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="11" width="8" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12.5 11.4l7 6.2M19.5 11.4l-7 6.2" stroke="currentColor" stroke-width="1.4"/></svg>';
-function pipSupported(v){
-  try{return !!(v&&v.webkitSupportsPresentationMode&&v.webkitSupportsPresentationMode("picture-in-picture"));}catch(e){return false;}
-}
-function pipSay(msg){
-  try{
-    osd(msg,true);
-    clearTimeout(player.pipSayT);
-    player.pipSayT=setTimeout(function(){try{fadeOsd();}catch(e){}},1400);
-  }catch(e){}
-}
-function pipPaint(v){
-  var b=$("c_pip");if(!b)return;
-  var on=!!(v&&v.webkitPresentationMode==="picture-in-picture");
-  b.innerHTML=on?PIP_SVG_OUT:PIP_SVG_IN;
-  b.classList.toggle("on",on);
-  var lab=on?I18N.t("Leave picture in picture"):I18N.t("Picture in picture");
-  b.setAttribute("aria-label",lab);b.title=lab;
-}
-function addPipButton(v){
-  /* 0.9.228: the pair lives at the top of the picture, not in the wrapping row */
-  var box=$("ctopr")||$("cbtns")||$("ctl");if(!box||!v)return;
-  var b=$("c_pip");
-  if(!b){
-    b=document.createElement("button");
-    b.id="c_pip";b.className="cb ic";b.type="button";
-    box.appendChild(b);
-  }
-  b.style.display="";
-  b.onclick=function(e){
-    if(e&&e.preventDefault)e.preventDefault();
-    try{
-      if(v.webkitDisplayingFullscreen){pipSay(I18N.t("Picture in picture is off while the picture is full screen"));return;}
-      if(typeof v.webkitSetPresentationMode!=="function"){pipSay(I18N.t("Picture in picture is not available on this device"));return;}
-      var want=(v.webkitPresentationMode==="picture-in-picture")?"inline":"picture-in-picture";
-      v.webkitSetPresentationMode(want);
-      setTimeout(function(){
-        if(v.webkitPresentationMode!==want)pipSay(I18N.t("This video cannot go to picture in picture"));
-      },700);
-    }catch(err){
-      pipSay(I18N.t("This video cannot go to picture in picture"));
-    }
-  };
-  if(b._pipEl!==v){
-    b._pipEl=v;
-    var upd=function(){try{pipPaint(v);}catch(e){}};
-    v.addEventListener("webkitpresentationmodechanged",function(){
-      upd();
-      if(v.webkitPresentationMode!=="picture-in-picture"&&player.wasPip){
-        player.wasPip=false;
-        try{closePlayer();}catch(err){}
-      }
-      if(v.webkitPresentationMode==="picture-in-picture")player.wasPip=true;
-    });
-    v.addEventListener("loadedmetadata",upd);
-    v.addEventListener("canplay",upd);
-    v.addEventListener("playing",upd);
-  }
-  pipPaint(v);
-}
-/* 0.9.228: full screen is a control of ours at the top of the picture, next to
-   picture in picture, so neither depends on what the bottom row can fit. */
-function addFsButton(v){
-  var box=$("ctopr")||$("cbtns")||$("ctl");if(!box||!v)return;
-  var b=$("c_fs");
-  if(!b){
-    b=document.createElement("button");
-    b.id="c_fs";b.className="cb ic";b.type="button";
-    box.appendChild(b);
-  }
-  b.style.display="";
-  b.onclick=function(e){
-    if(e&&e.preventDefault)e.preventDefault();
-    try{
-      if(typeof v.webkitEnterFullscreen!=="function"){pipSay(I18N.t("Full screen is not available on this device"));return;}
-      if(v.webkitDisplayingFullscreen){v.webkitExitFullscreen();}
-      else{v.webkitEnterFullscreen();}
-      setTimeout(function(){
-        try{fsPaint(v);}catch(err){}
-      },300);
-    }catch(err){
-      pipSay("Full screen refused: "+((err&&err.message)||"error"));
-    }
-  };
-  if(b._fsEl!==v){
-    b._fsEl=v;
-    var upd=function(){try{fsPaint(v);}catch(e){}};
-    v.addEventListener("webkitbeginfullscreen",upd);
-    v.addEventListener("webkitendfullscreen",upd);
-  }
-  fsPaint(v);
-}
-function fsPaint(v){
-  var b=$("c_fs");if(!b)return;
-  var on=!!(v&&v.webkitDisplayingFullscreen);
-  b.classList.toggle("on",on);
-  var lab=on?I18N.t("Leave full screen"):I18N.t("Full screen");
-  b.setAttribute("aria-label",lab);b.title=lab;
-  b.innerHTML=on?FS_SVG_OUT:FS_SVG_IN;
-}
-var FS_SVG_IN='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 9V4h5v2.2H6.2V9zM20 9V4h-5v2.2h2.8V9zM4 15v5h5v-2.2H6.2V15zM20 15v5h-5v-2.2h2.8V15z" fill="currentColor"/></svg>';
-var FS_SVG_OUT='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M9 4v5H4v2.2h7.2V4zM15 4v5h5v2.2h-7.2V4zM9 20v-5H4v-2.2h7.2V20zM15 20v-5h5v-2.2h-7.2V20z" fill="currentColor"/></svg>';
-function askSystemPlayer(v){
-  if(!phoneUI()||player.audio||!v)return;
-  if(typeof v.webkitEnterFullscreen!=="function")return;
-  if(v.webkitDisplayingFullscreen)return;
-  /* 0.9.223: it either works or it says why. Asked from the tap handler itself,
-     which is what iOS requires; if it throws, or the element is still not in
-     full screen a moment later, the reason is printed on the picture for a
-     second so it can be read back off the phone instead of guessed at. */
-  try{
-    v.webkitEnterFullscreen();
-  }catch(err){
-    pipSay("Full screen refused: "+((err&&err.message)||"error"));
-    return;
-  }
-  clearTimeout(player.fsT);
-  player.fsT=setTimeout(function(){
-    try{if(v.webkitDisplayingFullscreen)return;}catch(e){return;}
-    try{if(v.readyState>=1&&!v.paused)v.webkitEnterFullscreen();}catch(e){}
-    setTimeout(function(){
-      try{
-        if(v.webkitDisplayingFullscreen)return;
-        pipSay("Full screen did not open (ready "+v.readyState+(typeof v.webkitSupportsFullscreen==="boolean"?", supports "+v.webkitSupportsFullscreen:"")+")");
-      }catch(e){}
-    },900);
-  },900);
-}
-
 /* 0.9.215: coming back from the system player left the list locked. The element
    the list scrolls in is the same one the player covers, and the system player
    hands it back with its scrolling stopped. The container is re-armed after every
@@ -5849,20 +5679,7 @@ window.addEventListener("focus",function(){setTimeout(wakePage,0);});
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(wakePage,60);});
 document.addEventListener("fullscreenchange",function(){setTimeout(wakePage,60);});
 document.addEventListener("webkitfullscreenchange",function(){setTimeout(wakePage,60);});
-/* 0.9.218: a stale media session from the channel just closed stops iOS handing
-   the next element over. A throwaway element, played and paused silently before
-   the real one, clears it. */
-var TINY_MP4="data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMzbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAAZAAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAl10cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAAZAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAIAAAACAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAGQAAAAAAABAAAAAAHVbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAAAoAAAAEABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABgG1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAUBzdGJsAAAAwHN0c2QAAAAAAAAAAQAAALBhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAIAAgBIAAAASAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGP//AAAANmF2Y0MBZAAK/+EAGWdkAAqs2V+IiMBEAAADAAQAAAMAKDxIllgBAAZo6+PLIsD9+PgAAAAAEHBhc3AAAAABAAAAAQAAABRidHJ0AAAAAAAAOEAAADhAAAAAGHN0dHMAAAAAAAAAAQAAAAIAAAgAAAAAFHN0c3MAAAAAAAAAAQAAAAEAAAAcc3RzYwAAAAAAAAABAAAAAQAAAAIAAAABAAAAHHN0c3oAAAAAAAAAAAAAAAIAAALEAAAADAAAABRzdGNvAAAAAAAAAAEAAANjAAAAYnVkdGEAAABabWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAbWRpcmFwcGwAAAAAAAAAAAAAAAAtaWxzdAAAACWpdG9vAAAAHWRhdGEAAAABAAAAAExhdmY1OC43Ni4xMDAAAAAIZnJlZQAAAthtZGF0AAACrQYF//+p3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2MyByMzA2MCA1ZGI2YWE2IC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlsZWZ0IDIwMDMtMjAyMSAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTEgcmVmPTMgZGVibG9jaz0xOjA6MCBhbmFseXNlPTB4MzoweDExMyBtZT1oZXggc3VibWU9NyBwc3k9MSBwc3lfcmQ9MS4wMDowLjAwIG1peGVkX3JlZj0xIG1lX3JhbmdlPTE2IGNocm9tYV9tZT0xIHRyZWxsaXM9MSA4eDhkY3Q9MSBjcW09MCBkZWFkem9uZT0yMSwxMSBmYXN0X3Bza2lwPTEgY2hyb21hX3FwX29mZnNldD0tMiB0aHJlYWRzPTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIGNvbnN0cmFpbmVkX2ludHJhPTAgYmZyYW1lcz0zIGJfcHlyYW1pZD0yIGJfYWRhcHQ9MSBiX2JpYXM9MCBkaXJlY3Q9MSB3ZWlnaHRiPTEgb3Blbl9nb3A9MCB3ZWlnaHRwPTIga2V5aW50PTI1MCBrZXlpbnRfbWluPTUgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAPZYiEABD//veBvzLLZD+5AAAACEGaIWxD//7g";
-function clearMediaSession(){
-  try{
-    var t=document.createElement("video");
-    t.muted=true;t.setAttribute("playsinline","");t.setAttribute("preload","auto");
-    t.src=TINY_MP4;
-    var pr=t.play();
-    var done=function(){try{t.pause();}catch(e){}};
-    if(pr&&pr.then)pr.then(done,done);else setTimeout(done,120);
-  }catch(e){}
-}
+
 
 function markPlaying(){
   document.body.classList.add("playing");
