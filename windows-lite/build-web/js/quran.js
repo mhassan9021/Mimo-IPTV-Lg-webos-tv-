@@ -650,7 +650,7 @@ window.Quran={page:quranPage,load:load,openMushaf:mshOpen,mshafOpen:function(){r
    toggle, and OK zooms to the full width for a closer look. Everything of ours
    (bar, chips, footer) is hidden while the mushaf is open, and the controls
    only appear on a key press, then fade. */
-var MSH={open:0,page:0,spread:0,zoom:0,pan:0,t:0,playing:0,audio:null,el:null,blob:null,adv:0,cur:null,notice:"",prev:0};
+var MSH={open:0,page:0,spread:0,zoom:0,pan:0,t:0,playing:0,audio:null,el:null,blob:null,adv:0,cur:null,notice:"",prev:0,rowI:0};
 /* 0.9.181: the page is built from the print itself. The renderer loads with the
    section; if it is not there yet the printed page image is still shown. */
 (function(){try{var s=document.createElement("script");s.src="js/quran-print.js";document.head.appendChild(s);}catch(e){}})();
@@ -760,6 +760,13 @@ function mshFail(n){
   b.appendChild(el("div","msherrp","Page "+n+" could not be drawn on this device. The page image did not decode, so the screen says so instead of showing a blank page."));
   sp.appendChild(b);
 }
+function mshChips(){return [].slice.call(document.querySelectorAll(".mshctop .cb"));}
+function mshChipFocus(i){
+  var c=mshChips();if(!c.length)return;
+  var x=c[Math.max(0,Math.min(c.length-1,i))];
+  try{x.focus({preventScroll:true});}catch(e){try{x.focus();}catch(e2){}}
+  MSH.rowI=c.indexOf(x);mshCtlShow();
+}
 function mshCtl(){
   MSH.ctlT=Date.now();
   var b=document.querySelector(".mshctl"),w=document.querySelector(".mshwrap");
@@ -797,6 +804,10 @@ function mshCtlHide(){
   /* the bar stays only while the seek cursor has focus, as in the movie player */
   var onSeek=document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains("mshcseek");
   if(MSH_CTL.scrub&&onSeek)return;
+  /* 0.9.198: and it stays while the focus is in the row of controls, or the ring
+     would fade out from under the finger that just put it there */
+  var fa=document.activeElement;
+  if(fa&&fa.closest&&fa.closest(".mshctop"))return;
   MSH_CTL.scrub=0;
   MSH_CTL.vis=0;
   var g=document.querySelector(".mshcgrad"),t=document.querySelector(".mshctop"),b=document.querySelector(".mshcbot");
@@ -1365,18 +1376,13 @@ function mshPlayAt(s,a,cont){
   var src=mshSrc(s,a);
   if(!src){
     mshPlayFail(I18N.t("This reciter has no per-ayah audio, so the page cannot follow the voice."));
-    if(MSH.cur){var iw0=document.querySelector(".mshimgwrap");if(iw0){try{if(mshIsPrint(iw0)){QPrint.mark(iw0,MSH.cur[0]+":"+MSH.cur[1]);}else{mshMark(iw0,MSH.page,MSH.cur[0],MSH.cur[1]);}}catch(e){}}}
+    if(MSH.cur){try{mshHiDraw(MSH.cur[0],MSH.cur[1]);}catch(e){}}
     mshLabelRefresh();
     return;
   }
   MSH.notice="";
   try{au.src=src;au.load();}catch(e){}
-  if(MSH.cur){
-    var iw=document.querySelector(".mshimgwrap");
-    var was=document.querySelector(".mshmark");
-    if(was)was.parentNode.removeChild(was);
-    if(iw){if(mshIsPrint(iw)){QPrint.mark(iw,MSH.cur[0]+":"+MSH.cur[1]);}else{mshMark(iw,MSH.page,MSH.cur[0],MSH.cur[1]);try{mshBand(iw,MSH.page,MSH.cur[0],MSH.cur[1]);}catch(e){}}}
-  }
+  if(MSH.cur){try{mshHiDraw(MSH.cur[0],MSH.cur[1]);}catch(e){}}
   mshPlayLabel();mshProg();
   mshPlayStart(au);
   mshPrefetch(s,a);
@@ -1606,8 +1612,8 @@ function mshHlBands(page,s,a){
   return out;
 }
 function mshBandClear(){var b=document.querySelectorAll(".mshband");for(var i=0;i<b.length;i++)if(b[i].parentNode)b[i].parentNode.removeChild(b[i]);}
-function mshBand(wrap,page,s,a){
-  mshBandClear();
+function mshBand(wrap,page,s,a,keep){
+  if(!keep)mshBandClear();
   var img=wrap.querySelector(".mshim");
   if(!img||!img.naturalWidth)return 0;
   if(!mshHlPrep(img,page))return 0;
@@ -1639,6 +1645,30 @@ function mshMark(wrap,page,s,a){
   d.style.height=(r[5]*fh/H*100)+"%";
   wrap.appendChild(d);
 }
+/* 0.9.202: draw the ayah highlight on whichever page of the spread holds it.
+   Before this every follow-up mark was drawn on the first page wrapper with the
+   single current page number, so in a spread the band was cleared from both
+   pages and drawn on neither; and the render marked page after page, each mark
+   clearing the band the previous one had just drawn. */
+function mshHiDraw(s,a){
+  mshBandClear();
+  var ms=document.querySelectorAll(".mshmark");
+  for(var i=0;i<ms.length;i++)if(ms[i].parentNode)ms[i].parentNode.removeChild(ms[i]);
+  var wraps=document.querySelectorAll(".mshimgwrap");
+  for(var j=0;j<wraps.length;j++){
+    var iw=wraps[j],pg=+iw.getAttribute("data-page")||0;
+    if(!pg)continue;
+    try{
+      if(mshIsPrint(iw)){QPrint.mark(iw,s+":"+a);continue;}
+      /* the rosette goes where the page position table puts it, and the band
+         only where the highlight boxes for that page name this ayah, so a page
+         that does not hold it is not scanned at all */
+      var hb=(window.QURAN_HLBOX&&window.QURAN_HLBOX[String(pg)])||null;
+      if(mshMarkPos(pg,s,a))mshMark(iw,pg,s,a);
+      if(hb?!!hb[s+":"+a]:true)mshBand(iw,pg,s,a,1);
+    }catch(e){}
+  }
+}
 function renderMushaf(pane){
   if(!MSH.page)MSH.page=mshSaved();
   MSH.page=mshPage(MSH.page);
@@ -1661,12 +1691,14 @@ function renderMushaf(pane){
     if(list[i]>604)continue;
     var pg=el("div","mshpage");
     var iw=el("div","mshimgwrap");
+    iw.setAttribute("data-page",list[i]);
     iw.appendChild(mshImg(list[i],"mshim"));
     pg.appendChild(iw);
     (function(w2){requestAnimationFrame(function(){mshFit(w2,w2.querySelector(".mshim"));});})(iw);
-    if(MSH.playing&&MSH.cur){if(mshIsPrint(iw)){QPrint.mark(iw,MSH.cur[0]+":"+MSH.cur[1]);}else{mshMark(iw,list[i],MSH.cur[0],MSH.cur[1]);try{mshBand(iw,list[i],MSH.cur[0],MSH.cur[1]);}catch(e){}}}
+    (function(w3){var im=w3.querySelector(".mshim");if(im&&im.addEventListener)im.addEventListener("load",function(){if(MSH.playing&&MSH.cur)try{mshHiDraw(MSH.cur[0],MSH.cur[1]);}catch(e){}});})(iw);
     col.appendChild(pg);
   }
+  if(MSH.playing&&MSH.cur){try{mshHiDraw(MSH.cur[0],MSH.cur[1]);}catch(e){}}
   stage.appendChild(col);
   w.appendChild(stage);
   /* 0.9.176: one bar, grouped by what he is doing: play, then how the page is
@@ -1689,15 +1721,16 @@ function renderMushaf(pane){
   var chips=el("div","mshchips");
   var sb=el("button","cb ic f");sb.appendChild(mshSvg(MSH.spread?MK.page:MK.book));
   sb.title=MSH.spread?"\u0635\u0641\u062d\u0629 \u0648\u0627\u062d\u062f\u0629":"\u0635\u0641\u062d\u062a\u0627\u0646";
-  sb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("spread",MSH.spread?0:1);mshCtlShow();};
+  /* 0.9.198: the row is rebuilt by the render, so the focus is put back on the same chip; otherwise a remote user has to press Up again after every press */
+  sb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("spread",MSH.spread?0:1);mshChipFocus(0);mshCtlShow();};
   chips.appendChild(sb);
   var zb=el("button","cb ic f");zb.appendChild(mshSvg(MK.zoom));
   zb.title=MSH.zoom===0?"\u062a\u0642\u0631\u064a\u0628":(MSH.zoom===1?"\u0623\u0643\u0628\u0631":"\u0635\u0641\u062d\u0629 \u0643\u0627\u0645\u0644\u0629");
-  zb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("zoom",MSH.zoom+1);mshCtlShow();};
+  zb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("zoom",MSH.zoom+1);mshChipFocus(1);mshCtlShow();};
   chips.appendChild(zb);
   var rb=el("button","cb ic f");rb.appendChild(mshSvg(MK.reciter));
   rb.title=(Q.recA&&Q.recA.name)||"\u0627\u062e\u062a\u0631 \u0642\u0627\u0631\u0626\u0627";
-  rb.onclick=function(ev){if(ev)ev.stopPropagation();openRecMenu(function(r){mshPickReciter(r);},1);};
+  rb.onclick=function(ev){if(ev)ev.stopPropagation();openRecMenu(function(r){mshPickReciter(r);mshChipFocus(2);},1);};
   chips.appendChild(rb);
   var lab=el("div","mshlab",mshLabel(MSH.page));
   top.appendChild(lab);
@@ -1790,9 +1823,41 @@ document.addEventListener("keydown",function(e){
   var k=e.keyCode;
   mshCtl();
   if(k===Nav.KEY.BACK||k===Nav.KEY.ESC||k===Nav.KEY.BKSP)return;
-  if(k===Nav.KEY.OK||k===13){
-    e.stopPropagation();e.preventDefault();mshSet("zoom",MSH.zoom+1);return;
+  /* 0.9.198: a control in the player row owns its own keys. Before this the
+     handler below took OK for zoom and the arrows for panning before any focused
+     chip saw them, so the spread, zoom and reciter buttons did nothing on a TV
+     remote while a mouse click on the same buttons worked. */
+  if(document.querySelector(".qrecwrap"))return;
+  /* 0.9.198: the row of controls has to be reachable with the arrows, because a
+     remote has no pointer. While the focus is in the row the arrows move inside
+     it, DOWN gives the page back, and OK reaches the button itself. */
+  var fa=document.activeElement;
+  var inRow=fa&&fa.closest&&fa.closest(".mshctop");
+  if(inRow){
+    var chips=mshChips(),ix=chips.indexOf(fa);
+    if(k===Nav.KEY.LEFT||k===Nav.KEY.RIGHT){
+      e.stopPropagation();e.preventDefault();
+      var step=(k===Nav.KEY.LEFT)?-1:1;if(I18N.isRTL())step=-step;
+      mshChipFocus(ix+step);return;
+    }
+    if(k===Nav.KEY.DOWN||k===Nav.KEY.UP){e.stopPropagation();e.preventDefault();try{fa.blur();}catch(err){}MSH.rowI=ix;return;}
+    /* 0.9.199: OK is delivered to the chip itself, for every code a set may send
+       for it, because the browser's own Enter activation only fires for key 13
+       and a remote does not always send 13. */
+    /* 0.9.201: Nav.KEY.OK does not exist in js/nav.js (the table has ENTER:13,
+       BACK:461). The old comparison was against undefined and never matched;
+       the branch has always fired on the real constant and on the raw code. */
+    if(k===Nav.KEY.ENTER||k===13){
+      e.stopPropagation();e.preventDefault();
+      if(!e.repeat){try{fa.click();}catch(err){}}
+      return;
+    }
+    return;
   }
+  /* 0.9.199: OK used to zoom the page here, before any highlighted control could
+     see it, so the row's buttons could never be pressed on a remote. The zoom
+     chip is the only zoom now, and OK is left to whatever has the highlight. */
+
   if(k===Nav.KEY.PLAY){e.stopPropagation();e.preventDefault();mshPlayToggle();return;}
   if(k===Nav.KEY.FF){e.stopPropagation();e.preventDefault();mshJump(1);return;}
   if(k===Nav.KEY.RW){e.stopPropagation();e.preventDefault();mshJump(-1);return;}
@@ -1812,12 +1877,27 @@ document.addEventListener("keydown",function(e){
   if(canY&&k===Nav.KEY.UP){e.stopPropagation();e.preventDefault();mshPanStart(0,-900);return;}
   if(canX&&k===Nav.KEY.RIGHT){e.stopPropagation();e.preventDefault();mshPanStart(900,0);return;}
   if(canX&&k===Nav.KEY.LEFT){e.stopPropagation();e.preventDefault();mshPanStart(-900,0);return;}
+  /* 0.9.198: Up with nowhere left to pan opens the row of controls. Before this
+     the arrows only ever panned and turned, so the row could not be reached from
+     a remote at all: the three buttons were pointer-only. */
+  if(k===Nav.KEY.UP&&!canY){e.stopPropagation();e.preventDefault();mshChipFocus(MSH.rowI||0);return;}
   if(k===Nav.KEY.LEFT||k===Nav.KEY.DOWN){e.stopPropagation();e.preventDefault();mshTurn(1);return;}
-  if(k===Nav.KEY.RIGHT||k===Nav.KEY.UP){e.stopPropagation();e.preventDefault();mshTurn(-1);return;}
+  if(k===Nav.KEY.RIGHT){e.stopPropagation();e.preventDefault();mshTurn(-1);return;}
 },true);
 window.addEventListener("keyup",function(){mshPanStop();},true);
 document.addEventListener("mousedown",function(){if(MSH.open){mshCtl();mshCtlShow();}},true);
 window.addEventListener("keydown",function(){if(MSH.open)mshCtlShow();},true);
+/* 0.9.201: the magic remote's pointer. A move in the top band brings the row up,
+   and a move over a chip puts the app's own highlight on that chip, so a press of
+   the wheel acts on whatever the pointer is resting on, exactly as the arrows do. */
+document.addEventListener("mousemove",function(e){
+  if(!A().st||A().st.tab!=="quran"||!MSH.open)return;
+  if(e.clientY<240)mshCtlShow();
+  var t=e.target,chip=(t&&t.closest)?t.closest(".mshctop .cb"):null;
+  if(!chip)return;
+  var c=mshChips(),i=c.indexOf(chip);
+  if(i>=0&&MSH.rowI!==i)mshChipFocus(i);
+},true);
 window.addEventListener("resize",function(){
   if(!MSH.open)return;
   var ws=document.querySelectorAll(".mshimgwrap");

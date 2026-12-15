@@ -2599,12 +2599,18 @@ function settingsPane0(sec,pane){
     var shellNote="";
     if(/shell=windows/.test(q))shellNote=", Windows desktop build, hardware acceleration "+(/gpu=off/.test(q)?"off":"on");
     else if(/Electron/i.test(navigator.userAgent))shellNote=", desktop build";
-    var vl=el("p","ssub","Version "+(APP_CONFIG.version||"")+(APP_CONFIG.build?"  \u00B7  "+APP_CONFIG.build:"")+shellNote);
+    /* 0.9.198: the About line carries the version only. The build tag is support
+     information, not something to put in front of him: it stays in the code and
+     on the body element, and only a deliberate ?diag=1 in the address adds it. */
+    var diag=false;try{diag=/[?&]diag=1/.test(String(location.search||""));}catch(e){}
+    try{document.body.setAttribute("data-build",String(APP_CONFIG.build||""));}catch(e){}
+    var buildTag=function(){return diag&&APP_CONFIG.build?"  \u00B7  "+APP_CONFIG.build:"";};
+    var vl=el("p","ssub","Version "+(APP_CONFIG.version||"")+buildTag()+shellNote);
     vl.style.fontWeight="700";c.appendChild(vl);
     /* the version this package actually is, read from its own appinfo.json, so
        About can never show a stale string baked into the source */
     try{fetch("appinfo.json").then(function(r){return r.json();}).then(function(j){
-      if(j&&j.version)vl.textContent="Version "+j.version+(APP_CONFIG.build?"  \u00B7  "+APP_CONFIG.build:"")+shellNote;
+      if(j&&j.version)vl.textContent="Version "+j.version+buildTag()+shellNote;
     });}catch(e){}
     c.appendChild(el("p","ssub","Developed by Mohamed A. Hassan"));
     var tv=el("p","ssub",I18N.t("Episode titles, plots and stills come from TVmaze (tvmaze.com) when your provider does not send them. TVmaze data is used under CC BY-SA and credited here."));
@@ -5951,7 +5957,7 @@ function qualitySwitch(i){
     try{probe.pause();probe.removeAttribute("src");probe.load();}catch(e){}
     if(probe.parentNode)probe.parentNode.removeChild(probe);
     if(!good){
-      var no=I18N.t("This channel does not open at ")+label+".  "+I18N.t("Kept ")+prevLabel+".";
+      var no=I18N.t("This channel does not open at {c}.  Kept {p}.").replace("{c}",label).replace("{p}",prevLabel);
       setStatus(no,true);osd(no,true);
       return;
     }
@@ -5974,7 +5980,7 @@ function qualitySwitch(i){
         clearInterval(player.qCheck);
         player.pin=prev.pin;player.qFix=prev.qFix;
         try{reopenNow();}catch(e){}
-        var bad=I18N.t("Could not switch to ")+label+".  "+I18N.t("Back to ")+prevLabel+".";
+        var bad=I18N.t("Could not switch to {c}.  Back to {p}.").replace("{c}",label).replace("{p}",prevLabel);
         setStatus(bad,true);osd(bad,true);
       }
     },400);
@@ -6109,7 +6115,7 @@ function renderPage(t,keep){
          broken. The option in use is never greyed, and every row still takes the
          focus, so nothing is skipped or stuck. */
       var same=!on&&aspectSame(r[0]);
-      var label=(on?"\u2713  ":"     ")+r[1]+(same?("   \u2014  "+I18N.t("same as ")+curName+I18N.t(" for this stream")):"");
+      var label=(on?"\u2713  ":"     ")+r[1]+(same?("   \u2014  "+I18N.t("same as {n} for this stream").replace("{n}",curName)):"");
       opt(label,function(){Store.setPref("aspect",aspectPref(r[0]));applyAspect();osd(I18N.t("Aspect ratio")+": "+r[1]);renderTracks(false);},on,same);
     });
     note("Fit keeps the whole picture. Fill and Zoom crop the edges to remove black bars.");
@@ -6362,8 +6368,8 @@ function scrubShow(){
   var head=fmt(scrub.t),tail,sep="   \u00B7   ";
   /* 0.9.95: the preview speaks the reader's language, and the delta is isolated
      so Arabic cannot move its sign to the other end. */
-  if(scrub.typed)tail=I18N.t("typed")+" "+scrub.typed+sep+I18N.t("OK to jump");
-  else tail="\u200E"+(delta>=0?"+":"-")+fmt(Math.abs(delta))+"\u200E"+sep+I18N.t("step")+" "+(scrub.step>=60?(scrub.step/60)+I18N.t(" min"):scrub.step+I18N.t(" s"))+sep+I18N.t("OK to jump");
+  if(scrub.typed)tail=I18N.t("typed {v}").replace("{v}",scrub.typed)+sep+I18N.t("OK to jump");
+  else tail="\u200E"+(delta>=0?"+":"-")+fmt(Math.abs(delta))+"\u200E"+sep+(scrub.step>=60?I18N.t("step {n} min").replace("{n}",scrub.step/60):I18N.t("step {n} s").replace("{n}",scrub.step))+sep+I18N.t("OK to jump");
   cs.innerHTML='<span class="cs1">'+head+'</span><span class="cs2">'+tail+'</span>';
 }
 function scrubStep(dir){
@@ -6739,7 +6745,7 @@ function sleepTxt(){
   if(player.sleepM==="ep")return I18N.t("End of episode");
   if(player.sleepAt){
     var m2=Math.ceil((player.sleepAt-Date.now())/60000);
-    if(m2>0)return m2+" "+I18N.t("min");
+    if(m2>0)return I18N.t("{n} min").replace("{n}",m2);
   }
   return I18N.t("Off");
 }
@@ -6767,7 +6773,7 @@ function renderMore(){
     ASPECTS.forEach(function(r){
       var on=String(r[0])===String(ak);
       var same=!on&&aspectSame(r[0]);
-      var row=mmRow(box,I18N.t(r[1]),same?(I18N.t("same as ")+cn):"",function(){Store.setPref("aspect",aspectPref(r[0]));applyAspect();renderMore();},on);
+      var row=mmRow(box,I18N.t(r[1]),same?(I18N.t("same as {n} for this stream").replace("{n}",cn)):"",function(){Store.setPref("aspect",aspectPref(r[0]));applyAspect();renderMore();},on);
       if(same)row.className+=" dim";
     });
     mmHead(box,I18N.t("More"));
@@ -6793,7 +6799,7 @@ function renderMore(){
     mmHead(box,I18N.t("Sleep timer"));
     mmRow(box,I18N.t("Off"),"",function(){setSleep(0);closeMore();},!player.sleepAt&&player.sleepM!=="ep");
     [15,30,45,60,90,120].forEach(function(v2){
-      mmRow(box,v2+" "+I18N.t("min"),"",function(){setSleep(v2);closeMore();});
+      mmRow(box,I18N.t("{n} min").replace("{n}",v2),"",function(){setSleep(v2);closeMore();});
     });
     mmRow(box,I18N.t("End of episode"),"",function(){setSleep("ep");closeMore();},player.sleepM==="ep");
     mmRow(box,I18N.t("Back"),"",function(){mmP.page="main";renderMore();});
