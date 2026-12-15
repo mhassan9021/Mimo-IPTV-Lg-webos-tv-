@@ -5394,6 +5394,12 @@ function play(items,idx){
      no next episode. The series is fetched in the background and attached. */
   if(items.length===1&&items[idx].type==="episode"&&items[idx].seriesId)seriesCtx(items[idx]);
   var it=items[idx],v=$("video");
+  /* 0.9.211: Safari draws its own control bar over an inline video when the element
+     carries controls, and an element that is re-created or reset in script loses a
+     markup attribute. The property is set and the attribute stripped on every
+     play, so the picture never has Safari's strip under it on a phone. */
+  try{v.playsInline=true;v.setAttribute("playsinline","");v.webkitPlaysInline=true;}catch(e){}
+  try{v.controls=false;v.removeAttribute("controls");}catch(e){}
   /* 0.9.154: a channel or title started from a list (Live TV, a category, search
      results, favourites, a Home row) used to leave no record of where it was
      started, so Back fell through to Home. The page he is on is remembered here
