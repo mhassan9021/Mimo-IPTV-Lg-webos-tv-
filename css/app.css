@@ -2444,7 +2444,7 @@ body.rtl .septick{right:auto;left:8px}
    panel, no card, no shadow. Whatever the page's shape leaves at the sides is
    plain black. */
 .mshwrap{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center}
-.mshstage{position:absolute;top:0;right:0;bottom:152px;left:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.mshstage{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .mshcol{position:relative;display:flex;align-items:flex-start;justify-content:center;gap:0;height:100%;direction:ltr}
 .mshpage{height:100%;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 /* 0.9.177: the page fits inside the screen in BOTH directions. Fitted by height
@@ -2516,3 +2516,27 @@ body.rtl .septick{right:auto;left:8px}
    photograph answers whether the zoom happened and whether there is room */
 .mshdbg{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);z-index:45;font-size:16px;color:#9aa3b5;background:rgba(0,0,0,.62);padding:5px 12px;border-radius:9px;pointer-events:none;white-space:nowrap}
 .mshprog i{position:absolute;left:0;top:0;bottom:0;width:0;background:#8d6bff;border-radius:2px}
+
+/* 0.9.188: the mushaf's controls are the movie player's controls. Same bar, same
+   geometry, same five second fade, so the two players look like one app. */
+.mshcgrad{position:absolute;left:0;right:0;bottom:0;height:330px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.88) 58%);pointer-events:none;z-index:45;opacity:0;transition:opacity .25s ease}
+.mshcgrad.on{opacity:1}
+.mshctop{position:absolute;left:64px;right:64px;top:40px;z-index:47;display:flex;justify-content:space-between;align-items:center;opacity:0;transition:opacity .25s ease;pointer-events:none}
+.mshctop.on{opacity:1;pointer-events:auto}
+.mshchips{display:flex;align-items:center;gap:10px}
+.mshcbot{position:absolute;left:64px;right:64px;bottom:40px;z-index:47;display:flex;align-items:center;opacity:0;transition:opacity .25s ease;direction:ltr}
+.mshcbot .cb{pointer-events:auto}
+.mshctime .dur:before{content:"/ ";opacity:.55}
+.mshctime{font-size:21px;font-weight:700;color:#e9eaf2;text-shadow:0 2px 6px #000;display:flex;gap:12px;margin:0 20px;min-width:140px}
+.mshcseek{flex:1 1 auto;height:26px;padding:10px 0;border:0;background:none;border-radius:0;margin:0}
+.mshcseek:focus{outline:none;background:none;box-shadow:none}
+.mshcbar{position:relative;height:5px;border-radius:3px;background:rgba(255,255,255,.26)}
+.mshcfill{position:absolute;left:0;top:0;height:5px;border-radius:3px;background:linear-gradient(90deg,#8d6bff,#33d6c5);width:0}
+.mshcknob{position:absolute;top:-7px;width:19px;height:19px;margin-left:-9px;border-radius:10px;background:#fff;border:2px solid #8d6bff;left:0;opacity:0;transition:opacity .15s}
+.mshcseek:focus .mshcknob{opacity:1}
+.mshcbtns{display:flex;align-items:center;margin-left:18px;direction:ltr}
+.mshcbot .cb.ic{width:64px;height:64px;border-radius:50%;background:rgba(16,18,26,.55);border:1px solid rgba(255,255,255,.16);font-size:24px;line-height:62px;color:#f2f2f5;padding:0;margin:0 8px 0 0;text-align:center}
+.mshcbot .cb.ic:focus,.mshctop .cb.ic:focus{outline:none;background:#fff;color:#0c0d12;border-color:#fff;box-shadow:0 0 0 4px rgba(141,107,255,.85)}
+/* the play and pause marks are drawn, not typed, so no engine can be missing them */
+.qplay .pmk{display:block;width:0;height:0;border-left:20px solid currentColor;border-top:12px solid transparent;border-bottom:12px solid transparent;margin-left:6px}
+.qplay.playing .pmk{width:7px;height:22px;border:0;background:currentColor;box-shadow:13px 0 0 0 currentColor;margin-left:0}

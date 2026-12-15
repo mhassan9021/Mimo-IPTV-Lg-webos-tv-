@@ -694,6 +694,64 @@ function mshBounds(){
   var cw=Math.max(c.offsetWidth,r?r.width:0),ch=Math.max(c.offsetHeight,r?r.height:0);
   return {c:c,w:w,cw:cw,ch:ch,mx:Math.max(0,Math.round(cw-w.clientWidth)),my:Math.max(0,Math.round(ch-w.clientHeight))};
 }
+/* 0.9.188: the bar behaves like the movie player's: it comes up on input, takes
+   focus on play, and goes away five seconds later while the recitation runs. */
+var MSH_CTL={t:0,vis:0,scrub:0,frac:0};
+window.MSH_CTL=MSH_CTL;
+function mshCtlShow(){
+  var g=document.querySelector(".mshcgrad"),t=document.querySelector(".mshctop"),b=document.querySelector(".mshcbot");
+  if(!g)return;
+  MSH_CTL.vis=1;g.classList.add("on");if(t)t.classList.add("on");if(b)b.style.opacity="1";
+  clearTimeout(MSH_CTL.t);
+  MSH_CTL.t=setTimeout(mshCtlHide,5000);
+}
+function mshCtlHide(){
+  /* the bar stays only while the seek cursor has focus, as in the movie player */
+  var onSeek=document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains("mshcseek");
+  if(MSH_CTL.scrub&&onSeek)return;
+  MSH_CTL.scrub=0;
+  MSH_CTL.vis=0;
+  var g=document.querySelector(".mshcgrad"),t=document.querySelector(".mshctop"),b=document.querySelector(".mshcbot");
+  if(g)g.classList.remove("on");if(t)t.classList.remove("on");if(b)b.style.opacity="0";
+}
+function mshSeekBy(sec){
+  var a=MSH.audio;if(!a)return;
+  try{a.currentTime=Math.max(0,Math.min((a.duration||0)-0.3,(a.currentTime||0)+sec));}catch(e){}
+  mshProg();
+}
+/* the seek bar walks the surah: a fraction of the surah picks the ayah and the
+   offset inside it, exactly what the progress line already shows */
+function mshSeekCommit(){
+  var a=MSH.audio;
+  if(!MSH.cur)return;
+  var s=MSH.cur[0],tot=mshSuraCount(s);
+  if(!tot)return;
+  var target=MSH_CTL.frac*tot;
+  var an=Math.min(tot,Math.max(1,Math.floor(target)+1));
+  var off=(target-Math.floor(target));
+  var page=mshPageOfAyah(s,an);
+  if(!page)return;
+  var go=function(){mshPlayAt(s,an,1);setTimeout(function(){
+      var au=MSH.audio;if(au&&au.duration&&isFinite(au.duration)){try{au.currentTime=Math.max(0,Math.min(au.duration-0.3,off*au.duration));}catch(e){}}
+      mshProg();},260);};
+  if(page!==MSH.page){MSH.page=page;A().render();mshAfterPage(go);}else go();
+}
+function mshSeekStep(dir){
+  MSH_CTL.scrub=1;
+  MSH_CTL.frac=Math.max(0,Math.min(1,(MSH_CTL.frac||0)+dir*0.02));
+  var fl=document.querySelector(".mshcfill"),kn=document.querySelector(".mshcknob");
+  if(fl)fl.style.width=(MSH_CTL.frac*100).toFixed(1)+"%";
+  if(kn)kn.style.left=(MSH_CTL.frac*100).toFixed(1)+"%";
+  mshCtlShow();
+}
+function mshPageOfAyah(s,a){
+  var A2=window.QURAN_AYAHS||{};
+  for(var p=1;p<=604;p++){
+    var segs=A2[String(p)]||[];
+    for(var i=0;i<segs.length;i++)if(+segs[i][0]===+s&&+a>=+segs[i][1]&&+a<=+segs[i][2])return p;
+  }
+  return 0;
+}
 function mshFmt(v){v=Math.max(0,Math.round(v||0));return Math.floor(v/60)+":"+("0"+(v%60)).slice(-2);}
 /* 0.9.184: while the page is zoomed the strip says what the app thinks it is
    doing, so a photograph of the screen answers whether the zoom happened and
@@ -845,12 +903,10 @@ function mshPlayFail(msg){
   mshSay(msg);mshPlayLabel();mshProg();
 }
 function mshPlayLabel(){
-  var b=document.querySelector(".mshctl .qplay");
+  var b=document.querySelector(".mshcbot .qplay");
   if(!b)return;
-  /* the mark is a triangle while stopped or paused, two bars while it plays */
-  b.className="ctl qplay f"+(MSH.playing&&!MSH.paused?" playing":"");
-  var cap=b.querySelector(".cl");
-  if(cap)cap.textContent=!MSH.playing?"تشغيل":(MSH.paused?"متابعة":"إيقاف");
+  /* the player's own two marks: a triangle while stopped or paused, two bars while it plays */
+  b.className="cb ic f qplay"+(MSH.playing&&!MSH.paused?" playing":"");
   b.setAttribute("aria-label",!MSH.playing?"\u062a\u0634\u063a\u064a\u0644":(MSH.paused?"\u0645\u062a\u0627\u0628\u0639\u0629":"\u0625\u064a\u0642\u0627\u0641 \u0645\u0624\u0642\u062a"));
 }
 /* 0.9.182: how far into the surah the recitation is. The count comes from the
@@ -891,8 +947,11 @@ function mshProg(){
   }
   fill.style.width=pc.toFixed(1)+"%";
   box.setAttribute("data-pc",Math.round(pc));
-  var clk=document.querySelector(".mshclock");
-  if(clk)clk.textContent=mshFmt(a?a.currentTime:0)+" / "+mshFmt(a&&isFinite(a.duration)?a.duration:0);
+  var cur=document.querySelector(".mshctime .cur"),dur=document.querySelector(".mshctime .dur");
+  if(cur)cur.textContent=mshFmt(a?a.currentTime:0);
+  if(dur)dur.textContent=mshFmt(a&&isFinite(a.duration)?a.duration:0);
+  var fl=document.querySelector(".mshcfill");if(fl)fl.style.width=pc.toFixed(1)+"%";
+  var kn=document.querySelector(".mshcknob");if(kn)kn.style.left=pc.toFixed(1)+"%";
 }
 function mshStop(){
   if(window.QPrint)try{QPrint.mark(document.body,null);}catch(e){}
@@ -1299,58 +1358,64 @@ function renderMushaf(pane){
      filling the whole width between them. The transport is spread out, and the
      arrows and the play mark are drawn with borders, so nothing in the strip
      depends on a glyph. The page area stops where the strip starts. */
-  var bar=el("div","mshctl on");
-  var r1=el("div","mrow mrow1");
-  var clock=el("span","mshclock","0:00 / 0:00");
-  r1.appendChild(clock);
-  var prog=el("div","mshprog");prog.appendChild(el("i",""));r1.appendChild(prog);
-  var lab=el("div","mshlab",mshLabel(MSH.page));
-  r1.appendChild(lab);
-  bar.appendChild(r1);
-  var r2=el("div","mrow mrow2");
-  var gL=el("div","mgroup");
-  var bb=el("button","ctl f");
-  bb.appendChild(el("i","mk box"));
-  bb.appendChild(el("span","cl","\u0631\u062c\u0648\u0639"));
+  /* 0.9.188: the mushaf is driven by the app's own movie player controls: the
+     same classes, the same layout, the same five second fade and the same keys.
+     The marks are the player's own glyphs, the ones that already draw on his set
+     in Movies. */
+  var grad=el("div","mshcgrad");
+  w.appendChild(grad);
+  var top=el("div","mshctop");
+  var bb=el("button","cb ic f","\u2190");
   bb.onclick=function(ev){if(ev)ev.stopPropagation();quranBack();};
-  gL.appendChild(bb);
-  var rb=el("button","ctl f");
-  rb.appendChild(el("i","mk ring"));
-  rb.appendChild(el("span","cl",(Q.recA&&Q.recA.name)||"\u0627\u062e\u062a\u0631 \u0642\u0627\u0631\u0626\u0627"));
+  top.appendChild(bb);
+  var chips=el("div","mshchips");
+  var sb=el("button","cb ic f",MSH.spread?"\u25AE":"\u25AF");
+  sb.title=MSH.spread?"\u0635\u0641\u062d\u0629 \u0648\u0627\u062d\u062f\u0629":"\u0635\u0641\u062d\u062a\u0627\u0646";
+  sb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("spread",MSH.spread?0:1);mshCtlShow();};
+  chips.appendChild(sb);
+  var zb=el("button","cb ic f","\u2317");
+  zb.title=MSH.zoom===0?"\u062a\u0642\u0631\u064a\u0628":(MSH.zoom===1?"\u0623\u0643\u0628\u0631":"\u0635\u0641\u062d\u0629 \u0643\u0627\u0645\u0644\u0629");
+  zb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("zoom",MSH.zoom+1);mshCtlShow();};
+  chips.appendChild(zb);
+  var rb=el("button","cb ic f","\u266B");
+  rb.title=(Q.recA&&Q.recA.name)||"\u0627\u062e\u062a\u0631 \u0642\u0627\u0631\u0626\u0627";
   rb.onclick=function(ev){if(ev)ev.stopPropagation();openRecMenu(function(r){mshPickReciter(r);},1);};
-  gL.appendChild(rb);
-  var cr=el("span","mshcred",((Q.recA&&Q.recA.name)||"\u0645\u0634\u0627\u0631\u064a \u0631\u0627\u0634\u062f \u0627\u0644\u0639\u0641\u0627\u0633\u064a")+" \u00b7 Quran Foundation");
-  gL.appendChild(cr);
-  r2.appendChild(gL);
-  var gC=el("div","mgroup mtrans");
-  var tb2=el("button","ctl f");tb2.appendChild(el("i","mk next"));tb2.appendChild(el("span","cl","\u0627\u0644\u062a\u0627\u0644\u064a\u0629"));
-  tb2.onclick=function(ev){if(ev)ev.stopPropagation();mshTurn(1);};
-  gC.appendChild(tb2);
-  var pb=el("button","ctl qplay f");
-  pb.appendChild(el("i","mk tri"));
-  pb.appendChild(el("i","mk bar b1"));
-  pb.appendChild(el("i","mk bar b2"));
-  pb.appendChild(el("span","cl","\u062a\u0634\u063a\u064a\u0644"));
-  pb.onclick=function(ev){if(ev)ev.stopPropagation();mshPlayToggle();};
-  gC.appendChild(pb);
-  var tb1=el("button","ctl f");tb1.appendChild(el("i","mk prev"));tb1.appendChild(el("span","cl","\u0627\u0644\u0633\u0627\u0628\u0642\u0629"));
-  tb1.onclick=function(ev){if(ev)ev.stopPropagation();mshTurn(-1);};
-  gC.appendChild(tb1);
-  r2.appendChild(gC);
-  var gR=el("div","mgroup mend2");
-  var sb=el("button","ctl f");
-  sb.appendChild(el("i","mk"+(MSH.spread?" page":" book")));
-  sb.appendChild(el("span","cl",MSH.spread?"\u0635\u0641\u062d\u0629 \u0648\u0627\u062d\u062f\u0629":"\u0635\u0641\u062d\u062a\u0627\u0646"));
-  sb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("spread",MSH.spread?0:1);};
-  gR.appendChild(sb);
-  var zl=MSH.zoom===0?"\u062a\u0642\u0631\u064a\u0628":(MSH.zoom===1?"\u0623\u0643\u0628\u0631":"\u0635\u0641\u062d\u0629 \u0643\u0627\u0645\u0644\u0629");
-  var zb=el("button","ctl f");
-  zb.appendChild(el("i","mk zoom"));
-  zb.appendChild(el("span","cl",zl));
-  zb.onclick=function(ev){if(ev)ev.stopPropagation();mshSet("zoom",MSH.zoom+1);};
-  gR.appendChild(zb);
-  r2.appendChild(gR);
-  bar.appendChild(r2);
+  chips.appendChild(rb);
+  top.appendChild(chips);
+  w.appendChild(top);
+  var bar=el("div","mshcbot");
+  var pb=el("button","cb ic f qplay");
+  pb.appendChild(el("i","pmk"));
+  pb.onclick=function(ev){if(ev)ev.stopPropagation();mshPlayToggle();mshCtlShow();};
+  bar.appendChild(pb);
+  var tm=el("div","mshctime");
+  tm.appendChild(el("span","cur","0:00"));
+  tm.appendChild(el("span","dur","0:00"));
+  bar.appendChild(tm);
+  var seek=el("button","cb mshcseek f");
+  var sbar=el("div","mshcbar");
+  sbar.appendChild(el("div","mshcfill"));sbar.appendChild(el("div","mshcknob"));
+  seek.appendChild(sbar);
+  seek.onclick=function(ev){if(ev)ev.stopPropagation();mshSeekCommit();};
+  bar.appendChild(seek);
+  var btns=el("div","mshcbtns");
+  var qpv=el("button","cb ic f","\u23EE");
+  qpv.title="\u0627\u0644\u0622\u064a\u0629 \u0627\u0644\u0633\u0627\u0628\u0642\u0629";
+  qpv.onclick=function(ev){if(ev)ev.stopPropagation();mshJump(-1);mshCtlShow();};
+  btns.appendChild(qpv);
+  var qrw=el("button","cb ic f","\u21BA");
+  qrw.title="\u0661\u0660 \u062b\u0648\u0627\u0646";
+  qrw.onclick=function(ev){if(ev)ev.stopPropagation();mshSeekBy(-10);mshCtlShow();};
+  btns.appendChild(qrw);
+  var qff=el("button","cb ic f","\u21BB");
+  qff.title="\u0661\u0660 \u062b\u0648\u0627\u0646";
+  qff.onclick=function(ev){if(ev)ev.stopPropagation();mshSeekBy(10);mshCtlShow();};
+  btns.appendChild(qff);
+  var qnx=el("button","cb ic f","\u23ED");
+  qnx.title="\u0627\u0644\u0622\u064a\u0629 \u0627\u0644\u062a\u0627\u0644\u064a\u0629";
+  qnx.onclick=function(ev){if(ev)ev.stopPropagation();mshJump(1);mshCtlShow();};
+  btns.appendChild(qnx);
+  bar.appendChild(btns);
   w.appendChild(bar);
   if(MSH.zoom){
     var ind=el("div","mshind on");ind.appendChild(el("i"));w.appendChild(ind);
@@ -1362,6 +1427,8 @@ function renderMushaf(pane){
   mshLabelRefresh();
   if(Date.now()-(MSH.ctlT||0)<1500)mshCtl();
   if(MSH.zoom)setTimeout(function(){mshPanTo(MSH.panx||0,MSH.pan||0);mshDbg();},0);
+  /* a turn rebuilds this markup, so a bar that was up comes back up */
+  if(MSH_CTL.vis)setTimeout(mshCtlShow,0);
 }
 /* 0.9.182: turn the page from inside the page. The recitation is not stopped:
    the new page picks up at its first ayah and the band follows the audio that
@@ -1414,6 +1481,12 @@ document.addEventListener("keydown",function(e){
      the page overflows its box that way the arrow pans; if it does not, the
      arrow turns the page. Both axes are read from the rendered page, so a page
      that is taller than the screen pans down even at fit. */
+  /* 0.9.188: the seek bar takes the arrows while it has focus, exactly as the
+     movie player's bar does, and OK jumps there */
+  var onSeek=document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains("mshcseek");
+  if(onSeek&&k===Nav.KEY.LEFT){e.stopPropagation();e.preventDefault();mshSeekStep(-1);return;}
+  if(onSeek&&k===Nav.KEY.RIGHT){e.stopPropagation();e.preventDefault();mshSeekStep(1);return;}
+  if(onSeek&&(k===Nav.KEY.ENTER||k===13)){e.stopPropagation();e.preventDefault();MSH_CTL.scrub=0;mshSeekCommit();return;}
   var bz=mshBounds()||{mx:0,my:0},canX=bz.mx>0,canY=bz.my>0;
   if(canY&&k===Nav.KEY.DOWN){e.stopPropagation();e.preventDefault();mshPanStart(0,900);return;}
   if(canY&&k===Nav.KEY.UP){e.stopPropagation();e.preventDefault();mshPanStart(0,-900);return;}
@@ -1423,7 +1496,8 @@ document.addEventListener("keydown",function(e){
   if(k===Nav.KEY.RIGHT||k===Nav.KEY.UP){e.stopPropagation();e.preventDefault();mshTurn(-1);return;}
 },true);
 window.addEventListener("keyup",function(){mshPanStop();},true);
-document.addEventListener("mousedown",function(){if(MSH.open)mshCtl();},true);
+document.addEventListener("mousedown",function(){if(MSH.open){mshCtl();mshCtlShow();}},true);
+window.addEventListener("keydown",function(){if(MSH.open)mshCtlShow();},true);
 window.addEventListener("resize",function(){
   if(!MSH.open)return;
   var ws=document.querySelectorAll(".mshimgwrap");
