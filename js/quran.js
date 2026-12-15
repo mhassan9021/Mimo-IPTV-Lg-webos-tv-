@@ -1304,12 +1304,8 @@ function renderMushaf(pane){
   var clock=el("span","mshclock","0:00 / 0:00");
   r1.appendChild(clock);
   var prog=el("div","mshprog");prog.appendChild(el("i",""));r1.appendChild(prog);
-  var endbox=el("div","mend");
   var lab=el("div","mshlab",mshLabel(MSH.page));
-  endbox.appendChild(lab);
-  var cr=el("span","mshcred",((Q.recA&&Q.recA.name)||"\u0645\u0634\u0627\u0631\u064a \u0631\u0627\u0634\u062f \u0627\u0644\u0639\u0641\u0627\u0633\u064a")+" \u00b7 Quran Foundation");
-  endbox.appendChild(cr);
-  r1.appendChild(endbox);
+  r1.appendChild(lab);
   bar.appendChild(r1);
   var r2=el("div","mrow mrow2");
   var gL=el("div","mgroup");
@@ -1323,6 +1319,8 @@ function renderMushaf(pane){
   rb.appendChild(el("span","cl",(Q.recA&&Q.recA.name)||"\u0627\u062e\u062a\u0631 \u0642\u0627\u0631\u0626\u0627"));
   rb.onclick=function(ev){if(ev)ev.stopPropagation();openRecMenu(function(r){mshPickReciter(r);},1);};
   gL.appendChild(rb);
+  var cr=el("span","mshcred",((Q.recA&&Q.recA.name)||"\u0645\u0634\u0627\u0631\u064a \u0631\u0627\u0634\u062f \u0627\u0644\u0639\u0641\u0627\u0633\u064a")+" \u00b7 Quran Foundation");
+  gL.appendChild(cr);
   r2.appendChild(gL);
   var gC=el("div","mgroup mtrans");
   var tb2=el("button","ctl f");tb2.appendChild(el("i","mk next"));tb2.appendChild(el("span","cl","\u0627\u0644\u062a\u0627\u0644\u064a\u0629"));
