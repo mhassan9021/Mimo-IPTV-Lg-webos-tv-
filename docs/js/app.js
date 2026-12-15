@@ -7206,32 +7206,7 @@ var chs=$("ch_subs");if(chs)chs.onclick=function(){openTracks("cc");};
 var chn=$("ch_next");if(chn)chn.onclick=function(){playNextItem();};
 var cas=$("c_as");if(cas)cas.onclick=function(){openTracks("aspect");};$("c_st").onclick=function(){openTracks("menu");};
 var csl=$("c_sl");if(csl)csl.onclick=function(){openTracks("sleep");};
-/* 0.9.212: our own picture in picture. iOS draws no browser control on an inline
-   video, and Safari's own strip is what was removed from the picture, so the
-   button lives in our row and asks the platform directly. It is only drawn where
-   the platform offers it; Chrome and Edge answer requestPictureInPicture, iOS
-   answers webkitSetPresentationMode. */
-(function(){
-  var row=$("ctl");if(!row||$("c_pip"))return;
-  var v0=$("video");
-  var can=!!v0&&(typeof v0.webkitSetPresentationMode==="function"||(document.pictureInPictureEnabled&&typeof v0.requestPictureInPicture==="function"));
-  if(!can)return;
-  var b=document.createElement("button");
-  b.id="c_pip";b.className="cb ic";b.title=I18N.t("Picture in picture");b.setAttribute("aria-label",b.title);
-  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><rect x="12" y="11.5" width="7.5" height="6" rx="1" fill="currentColor" stroke="none"/></svg>';
-  b.onclick=function(){
-    var v=$("video");if(!v)return;
-    try{
-      if(typeof v.webkitSetPresentationMode==="function"){
-        v.webkitSetPresentationMode(v.webkitPresentationMode==="picture-in-picture"?"inline":"picture-in-picture");
-        return;
-      }
-      if(document.pictureInPictureElement){document.exitPictureInPicture();return;}
-      if(v.requestPictureInPicture)v.requestPictureInPicture();
-    }catch(e){}
-  };
-  row.appendChild(b);
-})();
+
 /* 0.9.93: the bar takes remote focus. Focus alone never seeks; the cursor starts on the first Left/Right and only OK jumps. */
 (function(){var s=$("c_seek");if(!s)return;
   s.addEventListener("focus",function(){scrub.typed="";scrub.streak=0;scrub.dir=0;scrub.step=10;});
