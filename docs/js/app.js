@@ -5825,6 +5825,40 @@ function phoneHeaderFit(){
   var h=Math.round(t.getBoundingClientRect().height);
   if(h>0)document.documentElement.style.setProperty("--hh",h+"px");
 }
+/* 0.9.238: a home screen bookmark opens in Safari with the toolbar collapsed, and
+   the page sat too high there while a normal tab and the app icon were fine. That is
+   a third viewport mode, and the numbers that decide the header's place differ in it:
+   the visual viewport height and offset, the safe area inset, and how far the page has
+   scrolled under the toolbar. Rather than guess at which one moves, ?vvdebug=1 puts
+   those numbers on one line at the top of the screen. Nothing changes without it. */
+function vvDebugOn(){try{return /[?&]vvdebug=1(&|$)/.test(String(location.search||""));}catch(e){return false;}}
+function vvDebugStrip(){
+  if(!vvDebugOn())return;
+  var d=document.createElement("div");
+  d.id="vvdbg";
+  d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:99999;background:#000;color:#5f5;font:11px/1.35 monospace;padding:4px 6px;white-space:pre-wrap;direction:ltr;text-align:left";
+  function upd(){
+    var vv=window.visualViewport,inset=0;
+    try{
+      var pr=document.createElement("div");
+      pr.style.cssText="position:absolute;top:0;left:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden";
+      document.body.appendChild(pr);inset=pr.getBoundingClientRect().height;
+      if(pr.parentNode)pr.parentNode.removeChild(pr);
+    }catch(e){}
+    var hh="";try{hh=getComputedStyle(document.documentElement).getPropertyValue("--hh");}catch(e){}
+    d.textContent="innerH "+window.innerHeight+"  vvH "+(vv?Math.round(vv.height):"none")+"  vvTop "+(vv?Math.round(vv.offsetTop):"none")+
+      "  insetTop "+Math.round(inset)+"  scrollY "+Math.round(window.scrollY)+"  standalone "+(window.navigator.standalone?"yes":"no")+
+      "  screen "+screen.width+"x"+screen.height+"  hh "+String(hh||"?").replace(/\s/g,"");
+  }
+  try{
+    upd();document.body.appendChild(d);
+    if(window.visualViewport){visualViewport.addEventListener("resize",upd);visualViewport.addEventListener("scroll",upd);}
+    window.addEventListener("resize",upd);
+    window.addEventListener("orientationchange",upd);
+  }catch(e){}
+}
+window.__vvDebug=vvDebugStrip;
+vvDebugStrip();
 if(phoneUI()){
   window.addEventListener("resize",phoneHeaderFit);
   window.addEventListener("orientationchange",phoneHeaderFit);
