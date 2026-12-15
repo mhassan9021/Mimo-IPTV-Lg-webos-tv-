@@ -17,6 +17,7 @@ for x in $WEB; do cp -R "$ROOT/$x" "$D/"; done
 # the TV fetches the page scans and the print data from the quran-data tag
 rm -rf "$D/quran/assets/qcf2" "$D/quran/data" "$D/quran/assets/print" "$D/quran/pages"
 python3 -c "import json;json.dump({'id':'io.byoplayer.tv','version':'$V','app':'io.byoplayer.tv'},open('$P/packageinfo.json','w'),indent=2)"
+python3 "$ROOT/scripts/check-cache-query.py" "$ROOT/index.html" "$V"
 python3 "$ROOT/scripts/check-ipk-manifest.py" "$B"
 SZ=$(du -sk "$D" | cut -f1)
 C=$(mktemp -d); K=$(mktemp -d)

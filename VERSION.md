@@ -22,3 +22,9 @@ Bumping only the tag, or only `appinfo.json`, is how 0.9.179 stayed in
 `windows/package.json` and `tizen/config.xml` while the web app was at 0.9.195:
 the macOS DMG shipped named `Mimo-IPTV-0.9.179-macOS.dmg` while the app inside
 reported 0.9.195. Check every row above before a release.
+
+Every `?v=` on a script or stylesheet in `index.html` must be the version itself.
+The host serves those files with `max-age=600`, so a fixed number there lets a
+browser keep running the previous build for ten minutes after a push, and a
+reload lands on the old version. `scripts/check-cache-query.py` fails the ipk
+build when they do not match.
