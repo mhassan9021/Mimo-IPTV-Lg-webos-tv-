@@ -3,3 +3,8 @@ test/media/
 test/*.png
 dist/
 windows/app/
+
+# electron-builder output and its unpacked app: build artefacts, never source
+windows/out/
+windows/node_modules/
+windows/app/
