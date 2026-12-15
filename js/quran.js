@@ -315,8 +315,24 @@ function renderHome(pane){
   var rec=el("button","qrec f",(Q.recA&&Q.recA.name)||"\u0627\u062e\u062a\u0627\u0631 \u0642\u0627\u0631\u0626\u0627");
   rec.onclick=function(){openRecMenu(function(r){mshPickReciter(r);A().render();},1);};
   ctl.appendChild(rec);
-  var inp=document.createElement("input");inp.className="qsearch";inp.placeholder="Search a surah";inp.setAttribute("autocomplete","off");
+  /* 0.9.192: the field in this list now works. It takes a surah number, a surah
+     name in Arabic, or an ayah reference (16:1, 16 1, 2:255) and opens the book
+     at exactly that ayah. Nothing of this exists on the reading page. */
+  var inp=document.createElement("input");
+  inp.className="qsearch";inp.type="text";inp.id="q_ayah";
+  inp.placeholder="\u0633\u0648\u0631\u0629 \u0623\u0648 \u0622\u064a\u0629: \u0661\u0666:\u0661";
+  inp.setAttribute("autocomplete","off");inp.setAttribute("autocapitalize","off");
+  inp.value=Q.qref||"";
   ctl.appendChild(inp);
+  var go=el("button","qrec f","\u0627\u0630\u0647\u0628");
+  go.onclick=function(ev){if(ev)ev.stopPropagation();mshSearchGo(inp.value);};
+  ctl.appendChild(go);
+  var msg=el("div","qsearchmsg",Q.qmsg||"");
+  ctl.appendChild(msg);
+  inp.onkeydown=function(ev){
+    var k=ev.keyCode||ev.which;
+    if(k===13||k===Nav.KEY.ENTER){ev.stopPropagation();ev.preventDefault();mshSearchGo(inp.value);}
+  };
   head.appendChild(ctl);
   var mid=el("div","qh-t");
   mid.appendChild(el("div","qeye","QURAN"));
@@ -609,14 +625,18 @@ var MSH={open:0,page:0,spread:0,zoom:0,pan:0,t:0,playing:0,audio:null,el:null,bl
 /* 0.9.181: the page is built from the print itself. The renderer loads with the
    section; if it is not there yet the printed page image is still shown. */
 (function(){try{var s=document.createElement("script");s.src="js/quran-print.js";document.head.appendChild(s);}catch(e){}})();
-function mshOpen(p,s){
+function mshOpen(p,s,a){
   MSH.open=1;MSH.page=mshPage(p||mshSaved());MSH.pan=0;MSH.panx=0;Q.open=0;
   /* 0.9.190: a surah that starts partway down a page starts there, not at the
      page's first ayah, which belongs to the surah before it. */
   MSH.start=null;
   if(s){
-    var list=mshAyahs(MSH.page);
-    for(var i=0;i<list.length;i++)if(+list[i][0]===+s){MSH.start=[list[i][0],list[i][1]];break;}
+    var list=mshAyahs(MSH.page),want=+a||0,found=null;
+    for(var i=0;i<list.length;i++)if(+list[i][0]===+s){
+      if(!found)found=[list[i][0],list[i][1]];
+      if(want&&+list[i][1]===want){found=[list[i][0],list[i][1]];break;}
+    }
+    MSH.start=found;
   }
   A().render();
   if(MSH.start)setTimeout(function(){
@@ -786,6 +806,55 @@ var MK={
   rw:'<path d="M12 5.2V2.4L7.2 6.6 12 10.8V8a6 6 0 11-6 6H3.8A8.2 8.2 0 1012 5.2z"/>',
   ff:'<path d="M12 5.2V2.4l4.8 4.2L12 10.8V8a6 6 0 106 6h2.2A8.2 8.2 0 1112 5.2z"/>'
 };
+/* 0.9.192: one field, four accepted shapes: 16:1, 16 1, 2:255, a bare surah
+   number, or a surah name typed in Arabic. Anything else is refused by name. */
+function mshDigits(t){
+  return String(t||"").replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-0x0660);})
+                       .replace(/[\u06F0-\u06F9]/g,function(c){return String(c.charCodeAt(0)-0x06F0);});
+}
+function mshBare(t){
+  return mshDigits(t).replace(/[\u064B-\u0652\u0670\u06D6-\u06ED]/g,"")
+    .replace(/[\u0623\u0625\u0622\u0671]/g,"\u0627")
+    .replace(/\u0649/g,"\u064A").replace(/\u0629/g,"\u0647")
+    .replace(/[\u0621\u0651]/g,"").replace(/\s+/g,"").trim();
+}
+function mshSuraByName(t){
+  var want=mshBare(t);if(!want)return 0;
+  var L=window.SURAHS||[];
+  for(var i=0;i<L.length;i++){
+    var nm=mshBare(L[i][1]||""),en=mshBare(L[i][2]||"");
+    if(nm===want||en===want||(nm&&nm.indexOf(want)===0&&want.length>=3))return +L[i][0];
+  }
+  return 0;
+}
+function mshSuraAyahCount(s){
+  var A2=window.QURAN_AYAHS||{},mx=0;
+  for(var p=1;p<=604;p++){
+    var segs=A2[String(p)]||[];
+    for(var i=0;i<segs.length;i++)if(+segs[i][0]===+s&&+segs[i][2]>mx)mx=+segs[i][2];
+  }
+  return mx;
+}
+function mshSearchGo(raw){
+  var t=mshDigits(String(raw||"")).trim();
+  var say=function(m){Q.qref=String(raw||"");Q.qmsg=m;A().render();};
+  if(!t){say("\u0627\u0643\u062a\u0628 \u0631\u0642\u0645 \u0627\u0644\u0633\u0648\u0631\u0629 \u0623\u0648 \u0627\u0644\u0622\u064a\u0629\u060c \u0645\u062b\u0644 \u0661\u0666:\u0661");return;}
+  var m=/^(\d{1,3})\s*[:\s\-\u060C\u061B]\s*(\d{1,3})$/.exec(t);
+  var s=0,a=0;
+  if(m){s=+m[1];a=+m[2];}
+  else if(/^\d{1,3}$/.test(t)){s=+t;}
+  else {s=mshSuraByName(t);}
+  if(!s){say("\u0644\u0645 \u0623\u062c\u062f \u0633\u0648\u0631\u0629 \u0628\u0647\u0630\u0627 \u0627\u0644\u0627\u0633\u0645: "+String(raw||""));return;}
+  if(s<1||s>114){say("\u0627\u0644\u0633\u0648\u0631\u0629 "+mshAr(s)+" \u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f\u0629\u061b \u0627\u0644\u0642\u0631\u0622\u0646 \u0661\u0661\u0664 \u0633\u0648\u0631\u0629");return;}
+  var cnt=mshSuraAyahCount(s);
+  if(a&&(a<1||a>cnt)){
+    var nm=mshSuraName(s);
+    say("\u0627\u0644\u0622\u064a\u0629 "+mshAr(a)+" \u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f\u0629 \u0641\u064a "+(nm||"\u0627\u0644\u0633\u0648\u0631\u0629 "+mshAr(s))+"\u061b \u0639\u062f\u062f \u0622\u064a\u0627\u062a\u0647\u0627 "+mshAr(cnt));return;}
+  var page=a?mshPageOfAyah(s,a):mshPageOfSurah(s);
+  if(!page){say("\u0644\u0645 \u0623\u062c\u062f \u0635\u0641\u062d\u0629 \u0644\u0647\u0630\u0647 \u0627\u0644\u0622\u064a\u0629");return;}
+  Q.qref="";Q.qmsg="";
+  mshOpen(page,s,a||1);
+}
 function mshFmt(v){v=Math.max(0,Math.round(v||0));return Math.floor(v/60)+":"+("0"+(v%60)).slice(-2);}
 /* 0.9.184: while the page is zoomed the strip says what the app thinks it is
    doing, so a photograph of the screen answers whether the zoom happened and
