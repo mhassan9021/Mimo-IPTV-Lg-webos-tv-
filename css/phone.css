@@ -393,3 +393,41 @@ html.phone .mtstage{left:0!important;right:0!important;top:0!important}
 html.phone .gridin>.card,html.phone .gridin>.card.land{width:118px!important;height:177px!important;flex:0 0 118px;margin:0 8px 10px 0!important}
 html.phone .livegrid .card,html.phone .livegrid .card.ltile{width:118px!important;height:177px!important;flex:0 0 118px}
 html.phone .livegrid .card .t,html.phone .gridin .card .t{white-space:normal!important;text-overflow:clip!important;font-size:11px;line-height:1.25}
+
+/* ---------- eighth pass: what he saw on the second set ---------- */
+/* 1. the remote legend ("OK . Play . Back") is for a remote, not a thumb */
+html.phone .hints{display:none!important}
+/* 2. a pushed page keeps the bar, and the bar carries the back arrow. The sheet
+   starts under the bar instead of over it, so the arrow is reachable. */
+html.phone #dialog{top:92px!important;height:auto;bottom:0}
+html.phone #navback{display:flex!important;position:absolute;top:6px;right:8px;left:auto;
+  width:34px;height:34px;min-height:0;padding:0;border-radius:17px;z-index:41}
+html.phone body.rtl #navback{right:8px;left:auto}
+html.phone #navback.hidden{display:none!important}
+html.phone body.dlgopen #navback{display:flex!important}
+html.phone #navback svg{width:18px;height:18px}
+/* the clock and the arrow share the top row: the arrow wins while it is there */
+html.phone #navback:not(.hidden)~#clock,html.phone body.dlgopen #clock{display:none!important}
+/* 3. the profile card: room between "Watching now" and the first button, so the
+   button's focus ring never sits on the text */
+html.phone .prow .pacts{gap:10px}
+html.phone .pnow{flex:0 0 auto;font-size:10px;padding:0 2px 0 0;white-space:nowrap}
+/* 4. the search clear button sits inside the field instead of beside it at the edge */
+html.phone .lsearch{position:relative;display:block}
+html.phone .lsearch .lq{padding-right:44px!important}
+html.phone .lsearch .lqclear{position:absolute;right:4px;top:5px;width:32px;height:32px;min-width:0;
+  padding:0;margin:0;border-radius:16px;background:rgba(255,255,255,.14);font-size:14px;line-height:32px;text-align:center}
+/* 5. the hero's poster card is 345 px tall inside a 210 px hero, so it was cut
+   off at the hero's edge. The backdrop already carries the artwork. */
+html.phone .hero .art{display:none!important}
+/* the app hides the whole bar while a dialog is open; on a phone the bar is the
+   only place a back arrow can live, so it stays */
+html.phone body.dlgopen #top{display:block}
+/* the search field keeps its full width now that the clear button sits inside it */
+html.phone .lsearch .lq{width:100%!important;box-sizing:border-box}
+/* the detail page's backdrop and shade were fixed to the whole screen, which
+   painted over the bar and hid the back arrow. They belong to the page box. */
+html.phone .det .bg,html.phone .det .shade{position:absolute!important;top:0;right:0;bottom:0;left:0}
+/* the clear button sits on a white field: it needs a dark mark, not a white one */
+html.phone .lsearch .lqclear{background:rgba(0,0,0,.10);color:#0c0d12}
+html.phone .lsearch .lqclear svg{stroke:#0c0d12;fill:none}
