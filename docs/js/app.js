@@ -5634,20 +5634,26 @@ if(phoneUI()){
    with no full screen and no picture in picture, which is what he saw after closing
    a channel and picking another one. Every open asks the system player again, in
    the same tap that starts the stream. */
-/* 0.9.220: our own picture in picture button. iOS only offers PiP inside its own
-   player chrome, and this app sets its own controls, so that chrome never appears
-   and there was no PiP affordance at all. The button asks the element directly and
-   reflects the mode it is in. */
+/* 0.9.220/0.9.221: our own picture in picture button. iOS only offers PiP inside
+   its own player chrome, and this app sets its own controls, so that chrome never
+   appears and there was no PiP affordance at all. The button is always in the row:
+   the support check can be false before the element has metadata, so it decides the
+   icon and the message, never whether the control exists. */
 var PIP_SVG_IN='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="11" width="8" height="7" rx="1.6" fill="currentColor"/></svg>';
-var PIP_SVG_OUT='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="11" width="8" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11l8 7M20 11l-8 7" stroke="currentColor" stroke-width="1.6"/></svg>';
+var PIP_SVG_OUT='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="11" width="8" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12.5 11.4l7 6.2M19.5 11.4l-7 6.2" stroke="currentColor" stroke-width="1.4"/></svg>';
 function pipSupported(v){
   try{return !!(v&&v.webkitSupportsPresentationMode&&v.webkitSupportsPresentationMode("picture-in-picture"));}catch(e){return false;}
 }
+function pipSay(msg){
+  try{
+    osd(msg,true);
+    clearTimeout(player.pipSayT);
+    player.pipSayT=setTimeout(function(){try{fadeOsd();}catch(e){}},1400);
+  }catch(e){}
+}
 function pipPaint(v){
   var b=$("c_pip");if(!b)return;
-  if(!pipSupported(v)){b.style.display="none";return;}
-  var on=(v.webkitPresentationMode==="picture-in-picture");
-  b.style.display="";
+  var on=!!(v&&v.webkitPresentationMode==="picture-in-picture");
   b.innerHTML=on?PIP_SVG_OUT:PIP_SVG_IN;
   b.classList.toggle("on",on);
   var lab=on?I18N.t("Leave picture in picture"):I18N.t("Picture in picture");
@@ -5661,26 +5667,35 @@ function addPipButton(v){
     b.id="c_pip";b.className="cb ic";b.type="button";
     box.appendChild(b);
   }
+  b.style.display="";
   b.onclick=function(e){
     if(e&&e.preventDefault)e.preventDefault();
     try{
-      /* on iOS fullscreen and picture in picture are exclusive */
-      if(v.webkitDisplayingFullscreen)return;
-      if(typeof v.webkitSetPresentationMode!=="function")return;
-      v.webkitSetPresentationMode(v.webkitPresentationMode==="picture-in-picture"?"inline":"picture-in-picture");
-    }catch(err){}
+      if(v.webkitDisplayingFullscreen){pipSay(I18N.t("Picture in picture is off while the picture is full screen"));return;}
+      if(typeof v.webkitSetPresentationMode!=="function"){pipSay(I18N.t("Picture in picture is not available on this device"));return;}
+      var want=(v.webkitPresentationMode==="picture-in-picture")?"inline":"picture-in-picture";
+      v.webkitSetPresentationMode(want);
+      setTimeout(function(){
+        if(v.webkitPresentationMode!==want)pipSay(I18N.t("This video cannot go to picture in picture"));
+      },700);
+    }catch(err){
+      pipSay(I18N.t("This video cannot go to picture in picture"));
+    }
   };
-  if(!b._pipWired){
-    b._pipWired=true;
+  if(b._pipEl!==v){
+    b._pipEl=v;
+    var upd=function(){try{pipPaint(v);}catch(e){}};
     v.addEventListener("webkitpresentationmodechanged",function(){
-      pipPaint(v);
-      /* leaving picture in picture is leaving the player */
+      upd();
       if(v.webkitPresentationMode!=="picture-in-picture"&&player.wasPip){
         player.wasPip=false;
         try{closePlayer();}catch(err){}
       }
       if(v.webkitPresentationMode==="picture-in-picture")player.wasPip=true;
     });
+    v.addEventListener("loadedmetadata",upd);
+    v.addEventListener("canplay",upd);
+    v.addEventListener("playing",upd);
   }
   pipPaint(v);
 }

@@ -436,7 +436,8 @@ html.phone .det .txt>.btn{display:block;width:100%;font-size:14px;line-height:1.
 /* ---------- sixth pass: the three panes that still ran wide ---------- */
 /* 0.9.220: the picture in picture button joins the row. The group wraps and
    centres, so a fourth control cannot run off the right edge. */
-html.phone #cbtns{flex-wrap:wrap;justify-content:center;gap:4px 10px;max-width:100%}
+html.phone #cbot{left:10px;right:10px}
+html.phone #cbtns{flex-wrap:wrap;justify-content:center;gap:4px 10px;max-width:100%;padding:0 4px;box-sizing:border-box}
 
 /* 0.9.216: the prayer screen is a 1920 page: the big card is 1180 px wide and the
    six prayer tiles sit in another 1180 px row, so on a phone the card ran off the
