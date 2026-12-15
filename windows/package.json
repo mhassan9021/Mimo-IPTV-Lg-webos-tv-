@@ -1,6 +1,6 @@
 {
   "name": "mimo-iptv-desktop",
-  "version": "0.9.223",
+  "version": "0.9.224",
   "description": "Mimo IPTV desktop wrapper",
   "main": "main.js",
   "author": "mhassan9021",

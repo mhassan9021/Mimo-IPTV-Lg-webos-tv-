@@ -1685,6 +1685,31 @@ function renderMushaf(pane){
   if(Q.recA)mshTplFor(Q.recA,function(){});
   mshChrome(1);
   var w=el("div","mshwrap"+(MSH.spread?" sp":"")+(MSH.zoom?" z"+MSH.zoom:""));
+  /* 0.9.224: a zoomed page was trapped on a phone. Panning was keyboard only
+     (mshPanStart on the arrow keys), and a phone has no arrow keys, so dragging
+     did nothing and the page could not be moved at all. Dragging moves it now,
+     with the same bounds the keys use. */
+  if(MSH.zoom){
+    (function(wrap){
+      var drag=null;
+      try{wrap.style.touchAction="none";}catch(e){}
+      wrap.addEventListener("pointerdown",function(ev){
+        if(!MSH.zoom)return;
+        drag={x:ev.clientX,y:ev.clientY,px:MSH.panx||0,py:MSH.pan||0,id:ev.pointerId};
+        try{wrap.setPointerCapture(ev.pointerId);}catch(e){}
+        try{mshCtl();}catch(e){}
+      });
+      wrap.addEventListener("pointermove",function(ev){
+        if(!drag||ev.pointerId!==drag.id)return;
+        if(ev.cancelable)ev.preventDefault();
+        try{mshPanTo(drag.px-(ev.clientX-drag.x),drag.py-(ev.clientY-drag.y));}catch(e){}
+      });
+      var end=function(ev){if(drag&&(!ev||ev.pointerId===drag.id))drag=null;};
+      wrap.addEventListener("pointerup",end);
+      wrap.addEventListener("pointercancel",end);
+      wrap.addEventListener("pointerleave",end);
+    })(w);
+  }
   var stage=el("div","mshstage");
   var col=el("div","mshcol");
   /* a spread reads right to left, so the lower page number belongs on the right.
