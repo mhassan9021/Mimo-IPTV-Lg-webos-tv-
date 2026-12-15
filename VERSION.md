@@ -11,6 +11,7 @@ the release version; these are the copies inside the files.
 | 3 | `tizen/config.xml` | `version="..."` on the `<widget>` | the Samsung wgt package version |
 | 4 | `windows/package.json` | `version` | the Windows and macOS installers: the file name (`Mimo-IPTV-<version>-macOS.dmg`) and the bundle version |
 | 5 | `docs/appinfo.json` | `version` | the hosted copy on GitHub Pages, which is the iPhone home-screen app |
+| 6 | `docs/version.json` and `version.json` | `version` | the document asks for this file with a unique URL; a stale page reloads itself once when it does not match the build it is running |
 
 Two more are written at packaging time by the build scripts, which live outside
 this repo, so they are bumped in the script when the release is built:
