@@ -2599,12 +2599,18 @@ function settingsPane0(sec,pane){
     var shellNote="";
     if(/shell=windows/.test(q))shellNote=", Windows desktop build, hardware acceleration "+(/gpu=off/.test(q)?"off":"on");
     else if(/Electron/i.test(navigator.userAgent))shellNote=", desktop build";
-    var vl=el("p","ssub","Version "+(APP_CONFIG.version||"")+(APP_CONFIG.build?"  \u00B7  "+APP_CONFIG.build:"")+shellNote);
+    /* 0.9.198: the About line carries the version only. The build tag is support
+     information, not something to put in front of him: it stays in the code and
+     on the body element, and only a deliberate ?diag=1 in the address adds it. */
+    var diag=false;try{diag=/[?&]diag=1/.test(String(location.search||""));}catch(e){}
+    try{document.body.setAttribute("data-build",String(APP_CONFIG.build||""));}catch(e){}
+    var buildTag=function(){return diag&&APP_CONFIG.build?"  \u00B7  "+APP_CONFIG.build:"";};
+    var vl=el("p","ssub","Version "+(APP_CONFIG.version||"")+buildTag()+shellNote);
     vl.style.fontWeight="700";c.appendChild(vl);
     /* the version this package actually is, read from its own appinfo.json, so
        About can never show a stale string baked into the source */
     try{fetch("appinfo.json").then(function(r){return r.json();}).then(function(j){
-      if(j&&j.version)vl.textContent="Version "+j.version+(APP_CONFIG.build?"  \u00B7  "+APP_CONFIG.build:"")+shellNote;
+      if(j&&j.version)vl.textContent="Version "+j.version+buildTag()+shellNote;
     });}catch(e){}
     c.appendChild(el("p","ssub","Developed by Mohamed A. Hassan"));
     var tv=el("p","ssub",I18N.t("Episode titles, plots and stills come from TVmaze (tvmaze.com) when your provider does not send them. TVmaze data is used under CC BY-SA and credited here."));
