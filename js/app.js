@@ -2601,6 +2601,11 @@ function settingsPane0(sec,pane){
     else if(/Electron/i.test(navigator.userAgent))shellNote=", desktop build";
     var vl=el("p","ssub","Version "+(APP_CONFIG.version||"")+(APP_CONFIG.build?"  \u00B7  "+APP_CONFIG.build:"")+shellNote);
     vl.style.fontWeight="700";c.appendChild(vl);
+    /* the version this package actually is, read from its own appinfo.json, so
+       About can never show a stale string baked into the source */
+    try{fetch("appinfo.json").then(function(r){return r.json();}).then(function(j){
+      if(j&&j.version)vl.textContent="Version "+j.version+(APP_CONFIG.build?"  \u00B7  "+APP_CONFIG.build:"")+shellNote;
+    });}catch(e){}
     c.appendChild(el("p","ssub","Developed by Mohamed A. Hassan"));
     var tv=el("p","ssub",I18N.t("Episode titles, plots and stills come from TVmaze (tvmaze.com) when your provider does not send them. TVmaze data is used under CC BY-SA and credited here."));
     tv.style.fontSize="16px";c.appendChild(tv);

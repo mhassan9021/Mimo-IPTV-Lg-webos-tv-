@@ -657,7 +657,7 @@ function mshImg(n,cls){
      blank frame. This is the one failure the mushaf cannot hide. */
   i.onerror=function(){mshFail(n);};
   i.onload=function(){try{mshFit(i.parentNode,i);}catch(e){}};
-  i.src="quran/pages/"+n+".jpg";
+  i.src=((window.APP_CONFIG&&APP_CONFIG.quranBase)||"quran/")+"pages/"+n+".jpg";
   return i;
 }
 function mshFail(n){
