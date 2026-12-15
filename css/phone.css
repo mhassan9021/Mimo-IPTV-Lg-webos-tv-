@@ -87,6 +87,12 @@ html.phone .srail h2{display:none}
 html.phone .ritem{flex:0 0 auto;width:auto;min-height:26px;padding:3px 9px;font-size:11px;line-height:18px;border-radius:13px;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);white-space:nowrap}
 html.phone .ritem.on,html.phone .ritem:focus{background:#8d6bff;border-color:#8d6bff;color:#fff}
+/* 0.9.230: a settings pane scrolls under the bar, so the first row of chips was cut
+   by the header edge. The scroll container keeps a small top inset and asks the
+   browser to leave it when it scrolls something into view. */
+html.phone #content{padding-top:8px;scroll-padding-top:12px}
+html.phone .srail .ritem{scroll-margin-top:14px}
+
 /* 0.9.216: only the Home hero hides its subtitle. Every settings pane explains
    itself in a .ssub line, and hiding those left the Phone remote pane, the
    Maintenance card and the rest blank on a phone with nothing to press. */

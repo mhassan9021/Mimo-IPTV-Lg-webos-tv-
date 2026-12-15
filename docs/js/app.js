@@ -1743,7 +1743,13 @@ function appendRows(){
   rowState.n=end;
 }
 /* ---------- settings ---------- */
-var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["apifoot","API-Football key"],["clock","Clock and weather"],["prayer","Prayer times"],["library","Library and sorting"],["profiles","Profiles"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["audit","Maintenance"],["about","About"],["exit","Exit"]].filter(function(s){return !(STORE_BUILD&&s[0]==="free");}).filter(function(s){return !(s[0]==="phone"&&document.documentElement.classList.contains("phone"));});
+var SEC=[["accounts","Accounts"],["language","Language"],["add","Add account"],["performance","Performance"],["playback","Playback"],["phone","Phone remote"],["tmdb","TMDB API key"],["apifoot","API-Football key"],["clock","Clock and weather"],["prayer","Prayer times"],["library","Library and sorting"],["profiles","Profiles"],["parental","Parental control"],["free","Free channels"],["speed","Speed test"],["audit","Maintenance"],["about","About"],["exit","Exit"]].filter(function(s){return !(STORE_BUILD&&s[0]==="free");}).filter(function(s){
+  /* 0.9.230: on a phone there is no helper service for the phone remote to talk to,
+     and a web page cannot close itself, so neither entry is offered there. Both stay
+     on the television, the PC and everywhere else. */
+  if(!document.documentElement.classList.contains("phone"))return true;
+  return !(s[0]==="phone"||s[0]==="exit");
+});
 var LANGS=[["","Automatic"],["ar","Arabic"],["en","English"],["fr","French"],["es","Spanish"],["tr","Turkish"],["de","German"],["it","Italian"]];
 var SORTS=[["provider","Provider order"],["added","Recently added"],["rating","Top rated"],["year","Year (newest first)"],["az","A to Z"]];
 var acctInfo={};
