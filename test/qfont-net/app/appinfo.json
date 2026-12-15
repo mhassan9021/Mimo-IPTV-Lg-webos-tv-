@@ -1,0 +1,15 @@
+{
+  "id": "com.mimo.qfonttest",
+  "version": "0.0.1",
+  "vendor": "Mimo",
+  "type": "web",
+  "main": "index.html",
+  "title": "Mimo Font Test",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "iconColor": "#101012",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "transparent": false,
+  "requiredPermissions": []
+}
