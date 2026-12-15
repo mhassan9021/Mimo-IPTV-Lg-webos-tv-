@@ -359,6 +359,16 @@ html.phone #multi .msmsg{top:70px;font-size:14px}
 html.phone #multi .msname{font-size:11px;left:8px;top:6px;padding:2px 6px}
 html.phone #multi .msbar{position:relative;height:auto;padding:6px;white-space:normal}
 
+/* 0.9.215: the stadium sheet on a phone. The preview was a 200 px window onto an
+   element with a 1036 px minimum height, so it showed only empty sky. The five
+   option cards are 250 px wide on a television, which is wider than the screen, so
+   they wrap into two columns here instead of running off the right edge. */
+html.phone .stprev{height:130px;margin:4px 0 12px}
+html.phone .stprev .mtstage{min-height:0!important;height:100%!important;left:0!important;top:0!important;right:0!important;bottom:0!important;background-size:cover!important}
+html.phone .strow{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+html.phone .stsw{width:calc(50% - 5px);height:96px;flex:0 0 auto;margin:0;border-radius:12px}
+html.phone .stswlab{font-size:12.5px;left:8px;top:6px;right:8px;line-height:1.2;white-space:normal}
+
 /* 0.9.210: the search bar is a fixed 1920 px strip on a television, so on a phone
    the heading, the box and the hint all ran off the right edge. The bar takes the
    width it has, in the flow, and the box with it. */

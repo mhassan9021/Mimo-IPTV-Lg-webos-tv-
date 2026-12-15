@@ -5395,12 +5395,6 @@ function play(items,idx){
      no next episode. The series is fetched in the background and attached. */
   if(items.length===1&&items[idx].type==="episode"&&items[idx].seriesId)seriesCtx(items[idx]);
   var it=items[idx],v=$("video");
-  /* 0.9.211: Safari draws its own control bar over an inline video when the element
-     carries controls, and an element that is re-created or reset in script loses a
-     markup attribute. The property is set and the attribute stripped on every
-     play, so the picture never has Safari's strip under it on a phone. */
-  try{v.playsInline=true;v.setAttribute("playsinline","");v.webkitPlaysInline=true;}catch(e){}
-  try{v.controls=false;v.removeAttribute("controls");}catch(e){}
   /* 0.9.154: a channel or title started from a list (Live TV, a category, search
      results, favourites, a Home row) used to leave no record of where it was
      started, so Back fell through to Home. The page he is on is remembered here
@@ -5452,6 +5446,7 @@ function play(items,idx){
   }
   player.loading=!player.live;
   var p=v.play();if(p&&p.catch)p.catch(function(){});
+  askSystemPlayer(v);
   showCtl(player.live?"c_pp":"c_seek");
   /* 0.9.31: while a title is opening the screen is black; say what is happening
      and say so again if the stream never starts, instead of leaving it silent. */
@@ -5585,7 +5580,7 @@ function freezeForReturn(){
   try{saveProgress();}catch(e){}
   try{$("video").pause();}catch(e){}
 }
-function releaseMedia(){setTimeout(function(){try{stopMedia();}catch(e){}},40);}
+function releaseMedia(){setTimeout(function(){try{stopMedia();}catch(e){}try{rearmPageScroll();}catch(e){}},40);}
 /* 0.9.205: a phone has no Back key. The picture used to sit under the app bar and
    the browser's own back gesture walked out of the app instead of closing the
    channel. While a title is open the page carries a playing class, which the
@@ -5595,6 +5590,36 @@ function releaseMedia(){setTimeout(function(){try{stopMedia();}catch(e){}},40);}
    same way and pops that entry, so the history does not grow while he hops
    between channels. */
 function phoneUI(){return document.documentElement.classList.contains("phone");}
+/* 0.9.215: on iOS the system player only takes the picture the first time a video
+   element plays. The second channel opened on the same element stayed in the page,
+   with no full screen and no picture in picture, which is what he saw after closing
+   a channel and picking another one. Every open asks the system player again, in
+   the same tap that starts the stream. */
+function askSystemPlayer(v){
+  if(!phoneUI()||player.audio||!v)return;
+  if(typeof v.webkitEnterFullscreen!=="function")return;
+  if(v.webkitDisplayingFullscreen)return;
+  try{v.webkitEnterFullscreen();}catch(e){}
+}
+/* 0.9.215: coming back from the system player left the list locked. The element
+   the list scrolls in is the same one the player covers, and the system player
+   hands it back with its scrolling stopped. The container is re-armed after every
+   close, so the grid scrolls again on the first tap after a channel. */
+function rearmPageScroll(){
+  document.body.classList.remove("playing");
+  try{document.documentElement.style.overflow="";document.body.style.overflow="";}catch(e){}
+  var c=$("content");
+  if(!c)return;
+  var y=c.scrollTop||0;
+  try{
+    c.style.webkitOverflowScrolling="auto";
+    c.style.overflowY="hidden";
+    void c.offsetHeight;
+    c.style.overflowY="";
+    c.style.webkitOverflowScrolling="touch";
+    c.scrollTop=y;
+  }catch(e){}
+}
 function markPlaying(){
   document.body.classList.add("playing");
   if(!phoneUI())return;
@@ -5606,6 +5631,10 @@ function unmarkPlaying(){
   player.histOn=false;
   try{if(history.state&&history.state.mimoPlayer)history.back();}catch(e){}
 }
+/* the system player tells the page when it has finished with the screen */
+(function(){var v=$("video");if(!v)return;
+  v.addEventListener("webkitendfullscreen",function(){setTimeout(function(){try{rearmPageScroll();}catch(e){}},60);});
+})();
 window.addEventListener("popstate",function(){
   if(!player.histOn)return;
   player.histOn=false;
@@ -7087,11 +7116,6 @@ document.addEventListener("keyup",function(e){
   if(can&&!tv){fb.style.display="";}else{fb.parentNode&&fb.parentNode.removeChild(fb);}
 })();
 function toggleFullscreen(){
-  /* 0.9.209: on a phone the app already draws its own full screen. Asking the
-     browser for fullscreen hands the video to the system player, which brings its
-     own scrubber and its own LIVE label, changes the view, and leaves the page
-     scroll-locked when it comes back. A phone never asks. */
-  if(document.documentElement.classList.contains("phone"))return;
   try{
     if(document.fullscreenElement||document.webkitFullscreenElement){
       (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document);
@@ -7225,7 +7249,7 @@ document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==
   pl.addEventListener("click",function(e){
     var t=e.target;if(t!==pl&&t!==$("video")&&t.id!=="osd"&&t.id!=="ptitle"&&t.id!=="audioscr")return;
     if(player.audio)return;
-    if(e.detail>=2){clearTimeout(ct);ct=0;if(document.documentElement.classList.contains("phone"))return;var fs=$("m_fs");if(fs)fs.click();return;}
+    if(e.detail>=2){clearTimeout(ct);ct=0;var fs=$("m_fs");if(fs)fs.click();return;}
     clearTimeout(ct);ct=setTimeout(function(){ct=0;togglePlay();showCtl(player.live?"c_pp":"c_seek");},230);
   });})();
 /* 0.9.94: pages that scroll further down say so, with a fade and a chevron at the

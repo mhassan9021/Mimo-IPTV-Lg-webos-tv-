@@ -33,8 +33,8 @@
   }catch(e){}
 })();
 </script>
-<link rel="stylesheet" href="css/phone.css?v=0.9.214">
-<link rel="stylesheet" href="css/app.css?v=0.9.214"><link rel="stylesheet" href="css/rtl.css?v=0.9.214"></head>
+<link rel="stylesheet" href="css/phone.css?v=0.9.215">
+<link rel="stylesheet" href="css/app.css?v=0.9.215"><link rel="stylesheet" href="css/rtl.css?v=0.9.215"></head>
 <body>
 <div id="app">
   <header id="top">
@@ -72,7 +72,7 @@
 <div class="sp-plat"><span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="4.5" width="19" height="12.5" rx="2.2"/><path d="M8 20.5h8"/></svg>LG webOS</span><span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="4.5" width="19" height="12.5" rx="2.2"/><path d="M8 20.5h8"/></svg>Samsung Tizen</span><span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="4.5" width="19" height="12.5" rx="2.2"/><path d="M8 20.5h8"/></svg>Android TV</span><span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M10.5 18.4h3"/></svg>Android</span><span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M10.5 18.4h3"/></svg>iPhone</span><span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="3" width="7.6" height="7.6" rx="1.4"/><rect x="13.4" y="3" width="7.6" height="7.6" rx="1.4"/><rect x="3" y="13.4" width="7.6" height="7.6" rx="1.4"/><rect x="13.4" y="13.4" width="7.6" height="7.6" rx="1.4"/></svg>Windows</span><span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="4.5" width="19" height="12" rx="2.2"/><path d="M2 20h20"/></svg>macOS</span></div>
 </div><div class="sp-credit">Developed by Mohamed A. Hassan</div></div>
 <div id="dialog" class="hidden"></div>
-<div id="player" class="hidden"><video id="video" autoplay playsinline webkit-playsinline></video><audio id="audio" preload="none"></audio><div id="audioscr" class="hidden"><div class="aname"></div><div class="asub">Live recitation</div><div class="ahint">Press Back to stop</div></div><div id="osd"></div><div id="ptitle"></div><div id="psleep"></div><div id="sleepwarn" class="hidden"><div class="nlabel"></div><div class="nacts"><button class="f" id="sw_keep">Snooze 1 hour</button><button class="f" id="sw_15">15 more minutes</button></div></div><div id="nextup" class="hidden"><div class="nlabel"></div><div class="nacts"><button class="f" id="n_go">Play now</button><button class="f" id="n_no">Cancel</button></div></div><button id="ccbtn" class="f">Audio &amp; subtitles</button><div id="subtxt"><span id="subin" dir="auto"></span></div><div id="tracks" class="hidden"></div><div id="eppanel" class="hidden"></div><div id="moremenu" class="hidden"></div><div id="pdiag" style="display:none"></div><div id="psig">Mimo IPTV · Developed by Mohamed A. Hassan</div>
+<div id="player" class="hidden"><video id="video" autoplay></video><audio id="audio" preload="none"></audio><div id="audioscr" class="hidden"><div class="aname"></div><div class="asub">Live recitation</div><div class="ahint">Press Back to stop</div></div><div id="osd"></div><div id="ptitle"></div><div id="psleep"></div><div id="sleepwarn" class="hidden"><div class="nlabel"></div><div class="nacts"><button class="f" id="sw_keep">Snooze 1 hour</button><button class="f" id="sw_15">15 more minutes</button></div></div><div id="nextup" class="hidden"><div class="nlabel"></div><div class="nacts"><button class="f" id="n_go">Play now</button><button class="f" id="n_no">Cancel</button></div></div><button id="ccbtn" class="f">Audio &amp; subtitles</button><div id="subtxt"><span id="subin" dir="auto"></span></div><div id="tracks" class="hidden"></div><div id="eppanel" class="hidden"></div><div id="moremenu" class="hidden"></div><div id="pdiag" style="display:none"></div><div id="psig">Mimo IPTV · Developed by Mohamed A. Hassan</div>
 <div id="ctl" class="hidden">
 <button id="c_back" class="cback" aria-label="Back"><svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true" focusable="false"><path d="M15 4.6L7.6 12 15 19.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div id="ctop"><div id="ctitle"></div><div id="cmeta"></div></div>
@@ -90,23 +90,23 @@
 <div id="cbtns"><button id="c_pv" class="cb ic" aria-label="Previous"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M7 5v14M19 5.6L9.5 12 19 18.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="c_rw" class="cb ic" aria-label="Back 10 seconds">&#8634;10</button><button id="c_ff" class="cb ic" aria-label="Forward 10 seconds">&#8635;10</button><button id="c_rs" class="cb ic" aria-label="Start over">&#10226;</button><button id="c_nx" class="cb ic" aria-label="Next"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M17 5v14M5 5.6L14.5 12 5 18.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="c_ep" class="cb ic epchip" aria-label="Episodes" title="Episodes">Episodes</button><button id="c_cc" class="cb ic" aria-label="Audio and subtitles">CC</button><button id="c_st" class="cb ic" aria-label="Settings">&#9881;</button><button id="c_as" class="cb ic" aria-label="Aspect ratio">&#9974;</button><button id="c_sl" class="cb ic" aria-label="Sleep timer">&#9201;&#65038;</button><span id="qbadge" class="qbadge" dir="ltr" aria-label="Quality"></span><button id="c_more" class="cb ic epchip" aria-label="More" title="More">More</button></div>
 </div>
 </div>
-<script defer src="js/config.js?v=0.9.214"></script>
-<script defer src="js/qr.js?v=0.9.214"></script>
-<script defer src="js/freech.js?v=0.9.214"></script>
-<script defer src="js/parse.js?v=0.9.214"></script>
-<script defer src="js/zip.js?v=0.9.214"></script>
-<script defer src="js/tracks.js?v=0.9.214"></script>
-<script defer src="js/subs.js?v=0.9.214"></script>
-<script defer src="js/filestore.js?v=0.9.214"></script>
-<script defer src="js/stalker.js?v=0.9.214"></script>
-<script defer src="js/store.js?v=0.9.214"></script>
-<script defer src="js/i18n.js?v=0.9.214"></script>
-<script defer src="js/icons.js?v=0.9.214"></script>
-<script defer src="js/nav.js?v=0.9.214"></script>
-<script defer src="js/app.js?v=0.9.214"></script>
-<script defer src="js/audit.js?v=0.9.214"></script>
-<script defer src="js/pointer.js?v=0.9.214"></script>
-<script defer src="js/mousebar.js?v=0.9.214"></script>
+<script defer src="js/config.js?v=0.9.215"></script>
+<script defer src="js/qr.js?v=0.9.215"></script>
+<script defer src="js/freech.js?v=0.9.215"></script>
+<script defer src="js/parse.js?v=0.9.215"></script>
+<script defer src="js/zip.js?v=0.9.215"></script>
+<script defer src="js/tracks.js?v=0.9.215"></script>
+<script defer src="js/subs.js?v=0.9.215"></script>
+<script defer src="js/filestore.js?v=0.9.215"></script>
+<script defer src="js/stalker.js?v=0.9.215"></script>
+<script defer src="js/store.js?v=0.9.215"></script>
+<script defer src="js/i18n.js?v=0.9.215"></script>
+<script defer src="js/icons.js?v=0.9.215"></script>
+<script defer src="js/nav.js?v=0.9.215"></script>
+<script defer src="js/app.js?v=0.9.215"></script>
+<script defer src="js/audit.js?v=0.9.215"></script>
+<script defer src="js/pointer.js?v=0.9.215"></script>
+<script defer src="js/mousebar.js?v=0.9.215"></script>
 <script>
 /* 0.9.76: the app is a fixed 1920x1080 stage. On a window that is smaller (a
    laptop at 125% scaling, a resized window) the stage used to be clipped at the
