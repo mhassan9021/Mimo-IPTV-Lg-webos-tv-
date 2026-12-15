@@ -351,7 +351,12 @@ function serverVariants(raw){
   var hm=/^(.*?)(?::(\d+))?$/.exec(hostport),host=hm[1],port=hm[2]||"";
   var out=[],seen={};
   var add=function(sc,h,pt,pa){var u=sc+"://"+h+(pt?":"+pt:"")+pa;if(!seen[u]){seen[u]=1;out.push(u);}};
-  var schemes=scheme?[scheme,scheme==="http"?"https":"http"]:["http","https"];
+  /* 0.9.252: on an https page the browser refuses every http address before the
+     request leaves, so those variants are dropped instead of being tried and
+     reported as a connection failure. The https ones are tried first because
+     they are the only ones that can answer here. */
+  var httpsPage=(typeof location!=="undefined"&&location.protocol==="https:");
+  var schemes=httpsPage?["https"]:(scheme?[scheme,scheme==="http"?"https":"http"]:["http","https"]);
   schemes.forEach(function(sc){add(sc,host,port,path);});
   if(path)schemes.forEach(function(sc){add(sc,host,port,"");});
   if(port)schemes.forEach(function(sc){add(sc,host,"",path);if(path)add(sc,host,"","");});
@@ -376,10 +381,15 @@ function loadXtream0(src,probe){
   G.last=now;G.sig=sig;
   var bases=serverVariants(src.server),tried=[],proven=null,limited=false;
   var who="User \""+src.user+"\" ("+String(src.user||"").length+" chars, upper/lower case matters), password "+String(src.pass||"").length+" chars.";
+  /* 0.9.252: an https page cannot fetch an http provider. That is a refusal by
+     the browser, not a provider that stayed silent, and the message says so. */
+  var mixedPage=(typeof location!=="undefined"&&location.protocol==="https:"&&/^http:\/\//i.test(String(src.server||"")));
   var statusOf=function(m){var x=/HTTP (\d+)/.exec(m||"");return x?+x[1]:0;};
   var note=function(url,e){
     var m=(e&&e.message)||"failed";
-    if(e&&e.name==="AbortError")m="timed out";
+    if(typeof location!=="undefined"&&location.protocol==="https:"&&/^http:\/\//i.test(String(url||"")))
+      m=I18N.t("refused by the browser: an https page cannot load an http address");
+    else if(e&&e.name==="AbortError")m="timed out";
     else if(/^(Failed to fetch|NetworkError|Load failed|TypeError)/i.test(m))m="no connection (wrong address or port, or blocked)";
     tried.push(maskUrl(url)+"  ->  "+m.replace(/ \(wrong login[^)]*\)\.?/,""));
     return m;
@@ -448,7 +458,7 @@ function loadXtream0(src,probe){
         if(limited){try{localStorage.setItem("mimo.cool",String(Date.now()+10*60000));}catch(e){}}
         if(!proven&&!limited){G.last=0;}
         if(limited)throw {final:"The provider is rate limiting this TV (HTTP 429). The app now waits 10 minutes before trying again.\n"+who+"\n"+tried.join("\n")};
-        throw {final:"Could not log in. "+who+"\nTried:\n"+tried.join("\n")+"\n"+(proven?"The server answered but not with a login reply. Check the host, port and spelling of the username and password, and compare with the address in your other app.":"No address answered: no connection to the provider. Check that the TV is online (Wi-Fi or cable) and the host and port are right. The app will try again by itself.")};
+        throw {final:"Could not log in. "+who+"\nTried:\n"+tried.join("\n")+"\n"+(proven?"The server answered but not with a login reply. Check the host, port and spelling of the username and password, and compare with the address in your other app.":(mixedPage?I18N.t("This page is served over https and the address you entered is http, so the browser refuses it before it leaves. It is not a wrong address and not a rejected login: the same rule also blocks the player and the channel logos. Use the TV, Windows or Android app, or open a copy of this page over http."):"No address answered: no connection to the provider. Check that the TV is online (Wi-Fi or cable) and the host and port are right. The app will try again by itself."))};
       });
     }
     if(r.base!==src.server&&!probe){
@@ -4150,6 +4160,14 @@ function addDialog(kind,edit){
       btn(row,"Test connection",function(){
         var g=function(i){return ($(i)&&$(i).value||"").trim();},t={server:joinServer(g("f_server"),g("f_port")),user:g("f_user"),pass:g("f_pass")};
         if(!t.server||!t.user||!t.pass){tmsg.textContent=I18N.t("Fill in server, username and password first.");return;}
+        /* 0.9.252: on an https page an http address is refused by the browser
+           before it leaves. Say that instead of waiting for a reply that cannot
+           come, and say it for the whole app, because the same rule blocks the
+           player and the provider's logos. */
+        if(location.protocol==="https:"&&/^http:\/\//i.test(t.server)){
+          tmsg.textContent=I18N.t("This page is served over https and your provider answers only over http, so the browser refuses the request before it leaves. It is not a wrong address and not a rejected login: the same rule also blocks the player and the channel logos. Use the TV, Windows or Android app, or open a copy of this page over http.");
+          return;
+        }
         tmsg.textContent=I18N.t("Testing... (about 10 to 30 seconds)");
         loadXtream(t,true).then(function(r){
           if(r&&r.info){var ui=r.info.user_info,x="Login OK at "+r.base+".  Status "+(ui.status||"?")+(ui.exp_date&&+ui.exp_date>0?", expires "+fmtDate(ui.exp_date):"")+", connections "+(ui.active_cons!=null?ui.active_cons:"?")+"/"+(ui.max_connections!=null?ui.max_connections:"?")+".";tmsg.textContent=x;}
