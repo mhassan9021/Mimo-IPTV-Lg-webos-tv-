@@ -464,7 +464,15 @@ html.phone .lsearch .lqclear{flex:0 0 auto}
    bottom:0 is behind it and the button line disappears under the edge. The player
    box follows the dynamic viewport height, and the row is anchored to the visible
    bottom with the safe-area inset. */
-html.phone #player{bottom:auto;height:100vh;height:100dvh}
+/* 0.9.234: 0.9.232 made the page cover the status bar (viewport-fit=cover), so
+   100dvh became the whole screen and the player box grew upward under the status
+   bar. The picture in picture handover on iOS refuses an element that is not fully
+   on screen, so the player keeps the box it had before that change: it starts under
+   the status bar and its height stops there. On a screen with no inset both values
+   are 0 and the box is the one every earlier build had. */
+html.phone #player{top:env(safe-area-inset-top,0px);bottom:auto;
+  height:calc(100vh - env(safe-area-inset-top,0px));
+  height:calc(100dvh - env(safe-area-inset-top,0px))}
 
 /* 0.9.222: the player row is wider than a phone. It is a 1920 row: transport,
    a 700 px seek bar and up to thirteen buttons in one line, so on his phone it ran

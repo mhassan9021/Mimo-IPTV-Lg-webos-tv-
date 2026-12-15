@@ -5604,8 +5604,13 @@ function phoneUI(){return document.documentElement.classList.contains("phone");}
 function phoneHeaderFit(){
   if(!phoneUI())return;
   /* 0.9.232: the page must start at the top, or a sticky header is already shifted
-     up before anything is touched */
-  try{if(window.scrollY)window.scrollTo(0,0);}catch(e){}
+     up before anything is touched. 0.9.234: never while a title is open. The bar is
+     measured again on every resize, and a resize is exactly what iOS sends when the
+     system player or a picture in picture window opens, so this was moving the page
+     under a playing video. */
+  if(!document.body.classList.contains("playing")){
+    try{if(window.scrollY)window.scrollTo(0,0);}catch(e){}
+  }
   var t=$("top");if(!t)return;
   var h=Math.round(t.getBoundingClientRect().height);
   if(h>0)document.documentElement.style.setProperty("--hh",h+"px");
