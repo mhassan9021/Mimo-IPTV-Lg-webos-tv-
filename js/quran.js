@@ -892,9 +892,9 @@ function mshSearchGo(raw){
   if(!t){say("\u0627\u0643\u062a\u0628 \u0631\u0642\u0645 \u0627\u0644\u0633\u0648\u0631\u0629 \u0623\u0648 \u0627\u0644\u0622\u064a\u0629\u060c \u0645\u062b\u0644 \u0661\u0666:\u0661","empty");return;}
   if(!(window.QURAN_AYAHS&&window.SURAHS)){say("\u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u0642\u0631\u0622\u0646 \u0644\u0645 \u062a\u062d\u0645\u0644 \u0628\u0639\u062f\u061b \u0623\u0639\u062f \u0641\u062a\u062d \u0627\u0644\u0642\u0631\u0622\u0646","nodata");return;}
   /* the separator between surah and ayah, whatever the keyboard sent */
-  var SEP="[:\\uFF1A\\u2236\\u061B\\u060C\\u066C,\\/\\u2013\\u2014]";
+  var SEP="[:\\uFF1A\\u2236\\u061B\\u060C\\u066C\\uFF0C\\uFF0E.\\/\\u2013\\u2014]";
   var s=0,a=0;
-  var SEPN="[\\s:\\uFF1A\\u2236\\u061B\\u060C\\u066C,\\/\\u2013\\u2014]";
+  var SEPN="[\\s:\\uFF1A\\u2236\\u061B\\u060C\\u066C\\uFF0C\\uFF0E.\\/\\u2013\\u2014]";
   var m=new RegExp("^(\\d{1,3})\\s*"+SEPN+"\\s*(\\d{1,3})$").exec(t);
   if(m){s=+m[1];a=+m[2];}
   else if(/^\d{1,3}$/.test(t)){s=+t;}
