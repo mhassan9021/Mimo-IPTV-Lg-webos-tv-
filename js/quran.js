@@ -332,9 +332,15 @@ function renderHome(pane){
   var msg=el("div","qsearchmsg",Q.qmsg||"");
   if(!Q.qmsg)msg.style.display="none";
   fbox.appendChild(msg);
+  /* 0.9.193: the text is taken from the field as it is typed, not read back at
+     submit, so a set whose keyboard commits late can never hand over a stale
+     or empty string. The commit event submits on its own, and the field's own
+     Enter still works. */
+  inp.oninput=function(){Q.qref=inp.value;};
+  inp.onchange=function(){var v=String(inp.value||"");if(v.trim()&&v!==Q.qdone)mshSearchGo(v);};
   inp.onkeydown=function(ev){
     var k=ev.keyCode||ev.which;
-    if(k===13||k===Nav.KEY.ENTER){ev.stopPropagation();ev.preventDefault();mshSearchGo(inp.value);}
+    if(k===13||k===461||k===Nav.KEY.ENTER){ev.stopPropagation();ev.preventDefault();mshSearchGo(inp.value);}
   };
   head.appendChild(ctl);
   var mid=el("div","qh-t");
@@ -472,6 +478,24 @@ function qNarrow(){
      owns pin themselves to the window. */
   try{var d=document.documentElement;return document.body.getBoundingClientRect().width>(d.clientWidth||window.innerWidth)+1;}catch(e){return false;}
 }
+/* 0.9.193: on a set the Enter that closes the keyboard can land on the page
+   instead of in the field. While the surah list is on screen and the field
+   holds text that has not been searched yet, that Enter runs the search and
+   goes no further, so it can never activate a surah card instead. */
+(function(){
+  if(window.__qSearchEnter)return;window.__qSearchEnter=1;
+  document.addEventListener("keydown",function(e){
+    var k=e.keyCode||e.which;
+    if(k!==13&&k!==461)return;
+    var i=document.getElementById("q_ayah");
+    if(!i)return;
+    var v=String(i.value||"");
+    if(!v.trim()||v===Q.qdone)return;
+    e.preventDefault();e.stopPropagation();
+    if(e.stopImmediatePropagation)e.stopImmediatePropagation();
+    mshSearchGo(v);
+  },true);
+})();
 function openRecMenu(cb,perAyah){
   var w=el("div","qrecwrap");
   var box=el("div","qrecbox");
@@ -809,26 +833,39 @@ var MK={
   rw:'<path d="M12 5.2V2.4L7.2 6.6 12 10.8V8a6 6 0 11-6 6H3.8A8.2 8.2 0 1012 5.2z"/>',
   ff:'<path d="M12 5.2V2.4l4.8 4.2L12 10.8V8a6 6 0 106 6h2.2A8.2 8.2 0 1112 5.2z"/>'
 };
-/* 0.9.192: one field, four accepted shapes: 16:1, 16 1, 2:255, a bare surah
-   number, or a surah name typed in Arabic. Anything else is refused by name. */
-function mshDigits(t){
-  return String(t||"").replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-0x0660);})
-                       .replace(/[\u06F0-\u06F9]/g,function(c){return String(c.charCodeAt(0)-0x06F0);});
+/* 0.9.193: one field, and it refuses anything it cannot read exactly. Every
+   silent fallback is gone: a name that matches two surahs is refused and both
+   are named, a page that does not hold the ayah is refused, and nothing ever
+   opens the last-read page as a guess. The raw string, what it became, and the
+   page chosen go to the console as one line, so a wrong landing can be traced
+   from a set that is not in front of me. */
+function mshClean(t){
+  return String(t==null?"":t)
+    /* bidi and zero-width marks a TV keyboard can leave inside the string */
+    .replace(/[\u200B-\u200F\u061C\u202A-\u202E\u2066-\u2069\uFEFF]/g,"")
+    /* every kind of space, including the non-breaking one */
+    .replace(/[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g," ")
+    .replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-0x0660);})
+    .replace(/[\u06F0-\u06F9]/g,function(c){return String(c.charCodeAt(0)-0x06F0);})
+    .replace(/\s+/g," ").trim();
 }
 function mshBare(t){
-  return mshDigits(t).replace(/[\u064B-\u0652\u0670\u06D6-\u06ED]/g,"")
+  return mshClean(t).replace(/[\u064B-\u0652\u0670\u06D6-\u06ED]/g,"")
     .replace(/[\u0623\u0625\u0622\u0671]/g,"\u0627")
     .replace(/\u0649/g,"\u064A").replace(/\u0629/g,"\u0647")
-    .replace(/[\u0621\u0651]/g,"").replace(/\s+/g,"").trim();
+    .replace(/[\u0621\u0651]/g,"").replace(/[^\u0600-\u06FFA-Za-z0-9]/g,"");
 }
-function mshSuraByName(t){
-  var want=mshBare(t);if(!want)return 0;
+/* every surah whose Arabic or English name is this text, or begins with it */
+function mshSuraMatches(t){
+  var want=mshBare(t),out={exact:[],pre:[]};
+  if(!want)return out;
   var L=window.SURAHS||[];
   for(var i=0;i<L.length;i++){
     var nm=mshBare(L[i][1]||""),en=mshBare(L[i][2]||"");
-    if(nm===want||en===want||(nm&&nm.indexOf(want)===0&&want.length>=3))return +L[i][0];
+    if(nm===want||en===want){out.exact.push(+L[i][0]);continue;}
+    if(want.length>=3&&((nm&&nm.indexOf(want)===0)||(en&&en.indexOf(want)===0)))out.pre.push(+L[i][0]);
   }
-  return 0;
+  return out;
 }
 function mshSuraAyahCount(s){
   var A2=window.QURAN_AYAHS||{},mx=0;
@@ -838,24 +875,60 @@ function mshSuraAyahCount(s){
   }
   return mx;
 }
+function mshPageHas(p,s,a){
+  var segs=((window.QURAN_AYAHS||{})[String(p)]||[]);
+  for(var i=0;i<segs.length;i++)if(+segs[i][0]===+s&&+a>=+segs[i][1]&&+a<=+segs[i][2])return true;
+  return false;
+}
+function mshTrace(o){try{console.log("[quran-search] "+JSON.stringify(o));}catch(e){}}
 function mshSearchGo(raw){
-  var t=mshDigits(String(raw||"")).trim();
-  var say=function(m){Q.qref=String(raw||"");Q.qmsg=m;A().render();};
-  if(!t){say("\u0627\u0643\u062a\u0628 \u0631\u0642\u0645 \u0627\u0644\u0633\u0648\u0631\u0629 \u0623\u0648 \u0627\u0644\u0622\u064a\u0629\u060c \u0645\u062b\u0644 \u0661\u0666:\u0661");return;}
-  var m=/^(\d{1,3})\s*[:\s\-\u060C\u061B]\s*(\d{1,3})$/.exec(t);
+  var orig=String(raw==null?"":raw);
+  var t=mshClean(orig);
+  var tr={raw:orig,norm:t,s:0,a:0,page:0,act:""};
+  var say=function(m,act){
+    tr.act=act||"refuse";mshTrace(tr);
+    Q.qref=orig;Q.qmsg=m;A().render();
+  };
+  if(!t){say("\u0627\u0643\u062a\u0628 \u0631\u0642\u0645 \u0627\u0644\u0633\u0648\u0631\u0629 \u0623\u0648 \u0627\u0644\u0622\u064a\u0629\u060c \u0645\u062b\u0644 \u0661\u0666:\u0661","empty");return;}
+  if(!(window.QURAN_AYAHS&&window.SURAHS)){say("\u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u0642\u0631\u0622\u0646 \u0644\u0645 \u062a\u062d\u0645\u0644 \u0628\u0639\u062f\u061b \u0623\u0639\u062f \u0641\u062a\u062d \u0627\u0644\u0642\u0631\u0622\u0646","nodata");return;}
+  /* the separator between surah and ayah, whatever the keyboard sent */
+  var SEP="[:\\uFF1A\\u2236\\u061B\\u060C\\u066C,\\/\\u2013\\u2014]";
   var s=0,a=0;
+  var SEPN="[\\s:\\uFF1A\\u2236\\u061B\\u060C\\u066C,\\/\\u2013\\u2014]";
+  var m=new RegExp("^(\\d{1,3})\\s*"+SEPN+"\\s*(\\d{1,3})$").exec(t);
   if(m){s=+m[1];a=+m[2];}
   else if(/^\d{1,3}$/.test(t)){s=+t;}
-  else {s=mshSuraByName(t);}
-  if(!s){say("\u0644\u0645 \u0623\u062c\u062f \u0633\u0648\u0631\u0629 \u0628\u0647\u0630\u0627 \u0627\u0644\u0627\u0633\u0645: "+String(raw||""));return;}
-  if(s<1||s>114){say("\u0627\u0644\u0633\u0648\u0631\u0629 "+mshAr(s)+" \u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f\u0629\u061b \u0627\u0644\u0642\u0631\u0622\u0646 \u0661\u0661\u0664 \u0633\u0648\u0631\u0629");return;}
+  else {
+    /* a name, or a name followed by an ayah: "\u0627\u0644\u062d\u062c" or "\u0627\u0644\u062d\u062c:5" */
+    var nm=t,ay=0;
+    var m2=new RegExp("^(.*\\S)\\s*"+SEP+"\\s*(\\d{1,3})$").exec(t);
+    if(m2){nm=m2[1];ay=+m2[2];}
+    var hit=mshSuraMatches(nm);
+    if(hit.exact.length===1){s=hit.exact[0];a=ay;}
+    else if(!hit.exact.length&&hit.pre.length===1){s=hit.pre[0];a=ay;}
+    else if(hit.exact.length>1||hit.pre.length>1){
+      var many=(hit.exact.length>1?hit.exact:hit.pre);
+      var names=many.slice(0,3).map(function(n){return mshSuraName(n)+" ("+mshAr(n)+")";}).join("\u060C ");
+      say("\u0627\u0644\u0627\u0633\u0645 "+nm+" \u064a\u0637\u0627\u0628\u0642 \u0623\u0643\u062b\u0631 \u0645\u0646 \u0633\u0648\u0631\u0629: "+names,"ambiguous");
+      return;
+    }
+    else {say("\u0644\u0645 \u0623\u062c\u062f \u0633\u0648\u0631\u0629 \u0628\u0647\u0630\u0627 \u0627\u0644\u0627\u0633\u0645: "+orig,"noname");return;}
+  }
+  tr.s=s;tr.a=a;
+  if(s<1||s>114){say("\u0627\u0644\u0633\u0648\u0631\u0629 "+mshAr(s)+" \u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f\u0629\u061b \u0627\u0644\u0642\u0631\u0622\u0646 \u0661\u0661\u0664 \u0633\u0648\u0631\u0629","bad-surah");return;}
   var cnt=mshSuraAyahCount(s);
   if(a&&(a<1||a>cnt)){
-    var nm=mshSuraName(s);
-    say("\u0627\u0644\u0622\u064a\u0629 "+mshAr(a)+" \u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f\u0629 \u0641\u064a "+(nm||"\u0627\u0644\u0633\u0648\u0631\u0629 "+mshAr(s))+"\u061b \u0639\u062f\u062f \u0622\u064a\u0627\u062a\u0647\u0627 "+mshAr(cnt));return;}
+    say("\u0627\u0644\u0622\u064a\u0629 "+mshAr(a)+" \u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f\u0629 \u0641\u064a "+mshSuraName(s)+"\u061b \u0639\u062f\u062f \u0622\u064a\u0627\u062a\u0647\u0627 "+mshAr(cnt),"bad-ayah");
+    return;
+  }
   var page=a?mshPageOfAyah(s,a):mshPageOfSurah(s);
-  if(!page){say("\u0644\u0645 \u0623\u062c\u062f \u0635\u0641\u062d\u0629 \u0644\u0647\u0630\u0647 \u0627\u0644\u0622\u064a\u0629");return;}
-  Q.qref="";Q.qmsg="";
+  tr.page=page;
+  /* the page must hold this ayah, or the search refuses instead of opening
+     something that happens to be nearby */
+  var ok=page&&(a?mshPageHas(page,s,a):mshPageHas(page,s,1));
+  if(!ok){say("\u0644\u0645 \u0623\u062c\u062f \u0635\u0641\u062d\u0629 \u062a\u062d\u0645\u0644 \u0647\u0630\u0647 \u0627\u0644\u0622\u064a\u0629","no-page");return;}
+  tr.act="open";mshTrace(tr);
+  Q.qref="";Q.qmsg="";Q.qdone=t;
   mshOpen(page,s,a||1);
 }
 function mshFmt(v){v=Math.max(0,Math.round(v||0));return Math.floor(v/60)+":"+("0"+(v%60)).slice(-2);}
