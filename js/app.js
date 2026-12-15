@@ -4324,6 +4324,25 @@ function epDurTxt(e){
    and again for the episode list - so a slow provider made him wait for the same
    answer twice. One request per series is shared, and kept for two minutes. */
 var SINFO={};
+/* 0.9.236: a support line for a series page that comes back with nothing. It says
+   what the panel actually sent, in structure only, never the values: which keys the
+   answer has, whether episodes is missing, an array or an object and how many
+   seasons it claims. Behind ?epsdebug=1, so nothing shows on a normal screen. */
+function epsDebugOn(){try{return /[?&]epsdebug=1(&|$)/.test(String(location.search||""));}catch(e){return false;}}
+function epsDebugText(info,err){
+  try{
+    if(err)return "epsdebug: request failed: "+String(err.message||err).slice(0,120);
+    var keys=[];if(info&&typeof info==="object")keys=Object.keys(info);
+    var e=info&&info.episodes,es="missing";
+    if(e)es=Object.prototype.toString.call(e)==="[object Array]"?("array["+e.length+"]"):("object{"+Object.keys(e).join(",")+"}");
+    var sc="missing";
+    if(info&&info.seasons)sc=Object.prototype.toString.call(info.seasons)==="[object Array]"?("array["+info.seasons.length+"]"):"object";
+    var auth="";
+    if(info&&info.user_info&&info.user_info.auth!==undefined)auth=" auth="+info.user_info.auth;
+    return "epsdebug: keys="+(keys.join(",")||"none")+"  episodes="+es+"  seasons="+sc+auth;
+  }catch(e){return "epsdebug: the answer could not be read";}
+}
+window.__epsDebug=epsDebugText;window.__epsDebugOn=epsDebugOn;
 function seriesInfoP(src,sid){
   var k=String(sid),e=SINFO[k],now=Date.now();
   if(e&&(e.p||now-e.t<120000))return e.p||Promise.resolve(e.v);
@@ -4373,6 +4392,7 @@ function seriesPage(it,restore){
         /* a panel can return a series with no episodes at all: say so instead of
            leaving an empty black column under the season chips */
         listBox.appendChild(el("div","sepdur",I18N.t("This series has no episodes on this provider.")));
+        if(epsDebugOn())listBox.appendChild(el("div","sepdur",epsDebugText(info)));
         return;
       }
       var cntSeason=0;eps.forEach(function(e){if(e.season===season)cntSeason++;});
@@ -4652,7 +4672,8 @@ function seriesPage(it,restore){
         dlg._fill(map);
       });
     }
-  }).catch(function(e){try{console.error("epsfail",(e&&e.stack)||String(e));}catch(_){ }setStatus("Could not load episodes.");});
+  }).catch(function(e){try{console.error("epsfail",(e&&e.stack)||String(e));}catch(_){ }setStatus("Could not load episodes.");
+    if(epsDebugOn()){try{var db=$("content");if(db)db.insertBefore(el("div","sepdur",epsDebugText(null,e)),db.firstChild);}catch(_){}}});
 }
 function episodesDialog(it,focusEp,fromDetail,season,restoreTop){
   hydrate(it);
