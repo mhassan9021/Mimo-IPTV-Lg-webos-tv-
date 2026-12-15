@@ -5,7 +5,7 @@
    goes to the network, the answer is stored, and the stored copy is read only
    when the network fails. Nothing is precached, so a new push is what the next
    reload runs, and a device that is genuinely offline still opens. */
-var CACHE = "mimo-net-first-v2";
+var CACHE = "mimo-net-first-v3";
 
 self.addEventListener("install", function () {
   self.skipWaiting();
@@ -35,7 +35,9 @@ self.addEventListener("fetch", function (e) {
      is fresh, and this host sends max-age=600 for the document itself, so a
      reload could still open the previous build. A navigation asks the network
      with the cache bypassed. */
-  var ask = (req.mode === "navigate") ? fetch(req, { cache: "no-store" }) : fetch(req);
+  /* 0.9.227: a navigation asks the network with both caches bypassed and is never
+     answered from the store unless the network is gone */
+  var ask = (req.mode === "navigate") ? fetch(req, { cache: "reload" }) : fetch(req);
 
   e.respondWith(
     ask.then(function (res) {
