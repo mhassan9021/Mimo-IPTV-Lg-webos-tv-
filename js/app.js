@@ -7077,6 +7077,11 @@ document.addEventListener("keyup",function(e){
   if(can&&!tv){fb.style.display="";}else{fb.parentNode&&fb.parentNode.removeChild(fb);}
 })();
 function toggleFullscreen(){
+  /* 0.9.209: on a phone the app already draws its own full screen. Asking the
+     browser for fullscreen hands the video to the system player, which brings its
+     own scrubber and its own LIVE label, changes the view, and leaves the page
+     scroll-locked when it comes back. A phone never asks. */
+  if(document.documentElement.classList.contains("phone"))return;
   try{
     if(document.fullscreenElement||document.webkitFullscreenElement){
       (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document);
@@ -7209,7 +7214,7 @@ document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==
   pl.addEventListener("click",function(e){
     var t=e.target;if(t!==pl&&t!==$("video")&&t.id!=="osd"&&t.id!=="ptitle"&&t.id!=="audioscr")return;
     if(player.audio)return;
-    if(e.detail>=2){clearTimeout(ct);ct=0;var fs=$("m_fs");if(fs)fs.click();return;}
+    if(e.detail>=2){clearTimeout(ct);ct=0;if(document.documentElement.classList.contains("phone"))return;var fs=$("m_fs");if(fs)fs.click();return;}
     clearTimeout(ct);ct=setTimeout(function(){ct=0;togglePlay();showCtl(player.live?"c_pp":"c_seek");},230);
   });})();
 /* 0.9.94: pages that scroll further down say so, with a fade and a chevron at the
