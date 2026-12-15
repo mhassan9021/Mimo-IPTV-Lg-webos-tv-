@@ -2552,3 +2552,29 @@ body.rtl .septick{right:auto;left:8px}
 .tk.zoom::after{content:"";position:absolute;left:3px;bottom:3px;width:9px;height:9px;background:currentColor;border-radius:1px}
 .tk.ring{border:4px solid currentColor;border-radius:50%;width:22px;height:22px;margin:2px auto 0}
 .tk.ring::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:currentColor}
+.msherr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:40px;color:#a9b0c6}
+.msherrh{font-size:26px;color:#e8c872}
+.msherrp{font-size:17px;line-height:1.5;max-width:560px}
+.qaud{font-size:13px;color:#8f96ac;align-self:center;white-space:nowrap}
+
+/* 0.9.179: webOS TV 3.x is Chromium 38, which has no gap in flex and no grid at
+   all. Nothing above changes; these rules apply only where the browser says it
+   has no gap, so every set that has them renders exactly as it did. */
+@supports not (gap:1px){
+  .msbar>*{margin:0 5px}
+  .qhead2>*{margin:0 10px}
+  .qctrls>*{margin:0 6px}
+  .qcont>*{margin:0 8px}
+  .qsc>*{margin:0 6px}
+  .mshctl>*{margin:0 4px}
+  .qmobile .qctrls>*{margin:0 4px 8px 4px}
+  .msherr>*+*{margin-top:12px}
+  .qbookwrap>*+*{margin-top:14px}
+  .qgrid2{display:flex;flex-wrap:wrap;align-content:flex-start}
+  .qgrid2>*{width:19%;margin:0 .5% 14px .5%}
+  .pinpad{display:flex;flex-wrap:wrap}
+  .pinpad>*{width:31.5%;margin:0 .75% 14px .75%}
+  .qhead-g{display:flex;align-items:center;justify-content:space-between}
+  .qhead-g>*:first-child{flex:1}
+  .qhead-g>*:last-child{flex:1;text-align:right}
+}
