@@ -434,7 +434,13 @@ body.rtl .sp-plat .pl svg{margin-right:0;margin-left:9px}
 .pvcat{font-size:22px;color:#868ca1;margin-top:4px}
 .pvnow{font-size:23px;color:#33d6c5;margin-top:14px;min-height:30px;line-height:30px}
 .pvnext{font-size:21px;color:#868ca1;margin-top:6px;min-height:28px}
-.pvhint{font-size:19px;color:#868ca1;margin-top:16px}
+/* 0.9.252: the hint row on the live preview panel carried the generic .hints class,
+   which is position:absolute with left:70px and bottom:18px for the dialogs that use
+   it. Inside this panel that put the row on top of the favourite button underneath it,
+   so "Add to favourites" and "Hold OK - Options" drew through each other at 1920.
+   In this panel the row is part of the column, under the button, wherever it is. */
+.pvhint{position:static;left:auto;right:auto;top:auto;bottom:auto;display:flex;justify-content:flex-start;
+  font-size:19px;color:#868ca1;margin-top:14px}
 #dialog.compact .catlist{height:640px;overflow:hidden;position:relative}
 #dialog.compact .catlist .opt{margin:6px 0}
 #tracks{overflow-y:auto;overflow-x:hidden}

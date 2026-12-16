@@ -43,3 +43,28 @@ Checked before upload: `FileVersion` reads 0.9.203.0 and the embedded
   extracted `wineserver64` (the shipped script hardcodes `/usr/lib/wine`).
   electron-builder needs it only to run `rcedit`.
 - .NET 8 SDK at `/tmp/dotnet` for the lite shell.
+
+## 0.9.252: why the two portables and the lite shell would not start
+
+Two separate faults, both in packaging, not in the app.
+
+**The portables.** They were a hand-assembled self-extractor: 118,636 bytes of an
+NSIS stub cut from an older `--win portable` output, with a fresh 7z archive
+appended. An NSIS stub is compiled against the archive it was built with, so it
+cannot unpack a different one. It failed with no message at all, and the same
+stub was used for both bitnesses, which is why both files were dead. They are now
+built by electron-builder itself:
+
+    npx electron-builder --win portable --x64 --publish never -c.compression=store
+
+`compression=store` is what makes it fit in a build window; the default LZMA pass
+on a 557 MB app takes longer than the command is given. The files are bigger for
+it (584 MB and 554 MB instead of 398 MB and 392 MB) and they work.
+
+**The lite shell.** `windows-lite/app.manifest` ended with `</Project>` instead of
+`</assembly>`, so the embedded manifest was invalid XML and Windows refused to
+start the process with "The application has failed to start because its
+side-by-side configuration is incorrect". Nothing about assemblies or runtimes was
+missing. The manifest parses now; check it before a build with:
+
+    python3 -c "import xml.dom.minidom as m; m.parse('windows-lite/app.manifest')"
