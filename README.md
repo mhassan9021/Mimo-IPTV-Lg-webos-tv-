@@ -11,6 +11,20 @@ A bring-your-own-playlist IPTV player for LG webOS TVs with a poster-driven stre
 
 **It ships with no channels, playlists or provider links.** You add your own M3U link or Xtream login, and only ones you have the right to use.
 
+## See it running
+
+**Open the web app in your browser, nothing to download:** https://mhassan9021.github.io/Mimo-IPTV-Lg-webos-tv-/
+
+It runs on a phone, a laptop or a TV browser. Add a playlist or an Xtream login and it plays.
+
+| Home | Live TV |
+|---|---|
+| ![Home: featured film, top rated movies row](screenshots/home.jpg) | ![Live TV: channel list, categories, preview](screenshots/live-tv.jpg) |
+| **Live match** | **Quran** |
+| ![A live football match playing](screenshots/live-match.jpg) | ![The Quran page, mushaf](screenshots/quran.jpg) |
+
+The four screens above are the real app, on a real TV, playing a real provider's line.
+
 ## Features
 - Add sources: M3U playlist link, or Xtream login (server, username, password). Several sources, switch any time.
 - Tabs: Home, Live TV, Movies, Series (seasons and episodes for Xtream), Favourites, Search.
