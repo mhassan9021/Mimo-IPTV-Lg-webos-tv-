@@ -1052,7 +1052,10 @@ function welcomeHome(c,needSource){
     :(st.slow?"Still loading. A very large provider can take a few minutes. If this never finishes, check that the same login works on your phone, then close and open the app again.":"Fetching channels and artwork from your provider...");
   info.appendChild(el("div","meta",metaTxt));
   if(needSource){var b=el("button","btn f primary",svcOK()?I18N.t("Sign in from your phone (QR)"):"Add your source");b.onclick=function(){if(svcOK())phoneDialog("login");else addDialog("xtream");};info.appendChild(b);
-    if(svcOK()){var bt=el("button","btn f","Type the details on the TV instead");bt.onclick=function(){addDialog("xtream");};info.appendChild(bt);}if(!STORE_BUILD){var fb2=el("button","btn f","Watch free channels");fb2.onclick=function(){Store.setActive("free");loadSource(FREE_SRC);};info.appendChild(fb2);}}
+    if(svcOK()){var bt=el("button","btn f","Type the details on the TV instead");bt.onclick=function(){addDialog("xtream");};info.appendChild(bt);}/* 0.9.253: the free list is off in the Samsung package, so that button opened an
+   empty Home with "0 free official channels" for anyone without an account. It is
+   only offered when there is a catalogue behind it. */
+    if(!STORE_BUILD&&!FREE_OFF){var fb2=el("button","btn f","Watch free channels");fb2.onclick=function(){Store.setActive("free");loadSource(FREE_SRC);};info.appendChild(fb2);}}
   h.appendChild(info);c.appendChild(h);
 }
 function infoReq(it){
