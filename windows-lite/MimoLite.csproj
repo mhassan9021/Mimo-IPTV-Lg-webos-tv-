@@ -9,9 +9,9 @@
     <RootNamespace>MimoLite</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.9.252</Version>
-    <FileVersion>0.9.252.0</FileVersion>
-    <AssemblyVersion>0.9.252.0</AssemblyVersion>
+    <Version>0.9.255</Version>
+    <FileVersion>0.9.255.0</FileVersion>
+    <AssemblyVersion>0.9.255.0</AssemblyVersion>
     <Product>Mimo IPTV</Product>
     <Company>Mimo</Company>
     <Description>Mimo IPTV - the small Windows shell</Description>
