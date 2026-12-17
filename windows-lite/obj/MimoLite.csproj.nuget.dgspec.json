@@ -5,7 +5,7 @@
   },
   "projects": {
     "/tmp/mimo-fetch/windows-lite/MimoLite.csproj": {
-      "version": "0.9.252",
+      "version": "0.9.255",
       "restore": {
         "projectUniqueName": "/tmp/mimo-fetch/windows-lite/MimoLite.csproj",
         "projectName": "mimo-iptv-windows-lite",

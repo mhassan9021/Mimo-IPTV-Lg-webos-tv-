@@ -2631,3 +2631,8 @@ body.msh-on #top #tabs,body.msh-on #top #clock,body.msh-on #top #who,body.msh-on
 .qfindrow .qrec{flex:0 0 auto}
 .qsearch::placeholder{color:#a9b2c6;opacity:1}
 .qsearchmsg{font-size:19px;color:#e8c872;line-height:1.45;max-width:700px;white-space:normal}
+
+/* 0.9.255: Quran radio by region */
+.qchips .qchip.on{background:#fff;color:#0c0d12}
+.qcountry{font-size:22px;font-weight:700;color:#9aa3bd;margin:18px 0 10px;letter-spacing:.02em}
+body.rtl .qcountry{text-align:right}

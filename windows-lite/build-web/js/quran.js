@@ -263,25 +263,134 @@ function renderSurahs(pane){
   pane.appendChild(g);
   var f=pane.querySelector(".f");if(f&&!A().st.noFocus)f.focus({preventScroll:true});
 }
+/* 0.9.255: Quran radio by region. The mp3quran list is reciter streams; what people
+   look for first is their own country's station, so the page opens on a region row and
+   lists the stations of that region by country. The reciter streams are still one chip
+   away, unchanged. */
+/* Quran radio by region: live streams that were reachable and sending audio when this
+   list was built. Each entry is region, country code, country name, station name, stream.
+   Generated from the public radio-browser directory; nothing is re-hosted by Mimo. */
+window.QURAN_RADIOS=[
+  {r:"af",c:"MW",cn:"Malawi",n:"Radio Islam Malawi",u:"https://s5.radio.co/s7b138c0fa/listen"},
+  {r:"af",c:"SD",cn:"Sudan",n:"۞ إذاعة القرآن ۞",u:"https://tijaniyyah.asuscomm.com:8000/stream/2/"},
+  {r:"af",c:"ZA",cn:"South Africa",n:"Al Husnaa Quran Radio",u:"https://stream.zeno.fm/pyc8kax6f2zuv"},
+  {r:"af",c:"ZA",cn:"South Africa",n:"Radio Inspirers",u:"https://a5.asurahosting.com:6760/radio.mp3"},
+  {r:"am",c:"US",cn:"United States",n:"Allahu Akbar Radio",u:"http://66.45.232.132:9996/;"},
+  {r:"am",c:"US",cn:"United States",n:"Quran for the Soul",u:"https://islamicbulletin.site:8102/stream"},
+  {r:"am",c:"US",cn:"United States",n:"Radio Izlam 4 Your Spiritual Thirst",u:"http://66.45.232.133:9998/"},
+  {r:"as",c:"AF",cn:"Afghanistan",n:"Taleemul Islam Radio",u:"https://radio.hewadict.com/proxy/tislamradio?mp=/stream"},
+  {r:"as",c:"BD",cn:"Bangladesh",n:"AL-QURAN BANGLA",u:"http://66.45.232.131:9994/;stream/1/;"},
+  {r:"as",c:"BD",cn:"Bangladesh",n:"AL-QURAN BANGLA",u:"http://66.45.232.131:9994/"},
+  {r:"as",c:"IN",cn:"India",n:"PeaceRadio Quran",u:"http://stream.peaceradio.com:8000/quran/high"},
+  {r:"as",c:"PK",cn:"Pakistan",n:"SOUTUL QURAN PBC FM 93.4 ISLAMABAD",u:"https://whmsonic.radio.gov.pk:7002/stream?type=http&nocache=12"},
+  {r:"as",c:"SG",cn:"Singapore",n:"Bisme Islamic Radio",u:"https://stream.rcs.revma.com/pcr8x50uty8uv"},
+  {r:"as",c:"TR",cn:"Turkey",n:"Radyo Fıtrat",u:"http://radyofitrat.radyotvonline.net/"},
+  {r:"as",c:"TR",cn:"Turkey",n:"Radyo Yakaza",u:"https://a10.asurahosting.com:8180/radio.mp3"},
+  {r:"as",c:"TR",cn:"Turkey",n:"SadaQuran",u:"http://icy.aweradio.app/sadaquran/music"},
+  {r:"eu",c:"BE",cn:"Belgium",n:"Islam en français",u:"http://104.7.66.64:8099/stream/1/"},
+  {r:"eu",c:"GB",cn:"United Kingdom",n:"Masjid Quba London",u:"http://livemasjid.net/masjidequba.mp3"},
+  {r:"me",c:"AE",cn:"United Arab Emirates",n:".Quran Radio",u:"https://n09.radiojar.com/0tpy1h0kxtzuv?rj-ttl=5&rj-tok=AAABjKoABHgAdULpynjQ7EwB6A"},
+  {r:"me",c:"AE",cn:"United Arab Emirates",n:"Quran Radio From Sharjah",u:"https://l3.itworkscdn.net/smcquranlive/quranradiolive/icecast.audio"},
+  {r:"me",c:"IQ",cn:"Iraq",n:"Alseraj Radio Quran",u:"http://192.99.170.8:5550/stream"},
+  {r:"me",c:"JO",cn:"Jordan",n:"Hayat FM",u:"https://dc1.serverse.com/proxy/kjxwtpdt/stream"},
+  {r:"me",c:"KW",cn:"Kuwait",n:"Quran Radio راديو القرآن - Abdulbasit Abdulsamad - عبدالباسط عبدالصمد",u:"https://radio.mp3islam.com/listen/abdulbasit/radio.mp3"},
+  {r:"me",c:"KW",cn:"Kuwait",n:"Quran Radio راديو القرآن - Abdulrahman Alsudais - عبدالرحمن السديس",u:"https://radio.mp3islam.com/listen/sudais/radio.mp3"},
+  {r:"me",c:"KW",cn:"Kuwait",n:"Quran Radio راديو القرآن - Kuwait الكويت",u:"https://radio.mp3islam.com/listen/quran_radio/radio.mp3"},
+  {r:"me",c:"KW",cn:"Kuwait",n:"Quran Radio راديو القرآن - Muhammad Al-Minshawi محمد صديق المنشاوي",u:"https://radio.mp3islam.com/listen/minshawi/radio.mp3"},
+  {r:"me",c:"LB",cn:"Lebanon",n:"Ayat Al Quran Radio",u:"https://stream.zeno.fm/1fatuk10fkhvv"},
+  {r:"me",c:"LB",cn:"Lebanon",n:"Irtiqaa Way Radio - Quran",u:"https://streaming.radio.co/s596b42805/listen"},
+  {r:"me",c:"LB",cn:"Lebanon",n:"Irtiqaa Way Radio 87.5 FM",u:"https://streams.radio.co/s8c9468a81/listen"},
+  {r:"me",c:"LB",cn:"Lebanon",n:"Quran Radio 93.3 FM Lebanon",u:"https://audio.osina.cloud:7987/stream"},
+  {r:"me",c:"PS",cn:"Palestine",n:"Quran Radio Station-Nablus",u:"http://www.quran-radio.org:8002/"},
+  {r:"me",c:"PS",cn:"Palestine",n:"إذاعة القرآن الكريم",u:"https://live.atyaf.co/listen/shabab/stream"},
+  {r:"me",c:"SA",cn:"Saudi Arabia",n:"Saudi Quran1",u:"http://n01.radiojar.com/0tpy1h0kxtzuv?rj-ttl=5&rj-tok=AAABjrUiYUAAxwNU2wDdcOap9w"},
+  {r:"me",c:"SA",cn:"Saudi Arabia",n:"إذاعة القرآن الكريم (مكة المكرمة)",u:"https://n05.radiojar.com/4wqre23fytzuv?rj-ttl=5&rj-tok=AAABlo7vOaoAkavc0CM0frQ6zQ"},
+  {r:"me",c:"SA",cn:"Saudi Arabia",n:"إذاعة ترتيل - ترتيل القرآن الكريم",u:"https://usa3.fastcast4u.com/proxy/trtelalquran/stream"},
+  {r:"me",c:"SA",cn:"Saudi Arabia",n:"ترتيل القرآن الكريم",u:"http://usa3.fastcast4u.com:3826/stream"},
+  {r:"me",c:"YE",cn:"Yemen",n:"إذاعة القرآن الكريم (صنعاء)",u:"https://halo.streamerr.co/listen/quran_kareem/radio.mp3"},
+  {r:"na",c:"DZ",cn:"Algeria",n:"Coran القرآن الكريم",u:"https://webradio1.tda.dz:8001/Coran_64K.mp3"},
+  {r:"na",c:"DZ",cn:"Algeria",n:"اذاعة القرآن الكريم",u:"http://stream.radiojar.com/0tpy1h0kxtzuv"},
+  {r:"na",c:"EG",cn:"Egypt",n:"Radio Quran",u:"https://stream.radiojar.com/8s5u5tpdtwzuv"},
+  {r:"na",c:"EG",cn:"Egypt",n:"إذاعة القرآن الكريم",u:"https://n0a.radiojar.com/0tpy1h0kxtzuv?rj-ttl=5&rj-tok=AAABhdgGORQA-2acfyF3_4WY2g"},
+  {r:"na",c:"EG",cn:"Egypt",n:"إذاعة القرآن الكريم من القاهرة",u:"http://n12.radiojar.com/8s5u5tpdtwzuv?listening-from-radio-garden=1620219571863&rj-tok=AAABeTyl2zYARSWbLVnrEOlqGw&rj-ttl=5"},
+  {r:"na",c:"EG",cn:"Egypt",n:"محمود خليل الحصري - حفص عن عاصم مرتل - mp3quran",u:"https://qurango.net/radio/mahmoud_khalil_alhussary"},
+  {r:"na",c:"LY",cn:"Libya",n:"Almunir Radio – Benghazi",u:"https://live.munir.ly/proxy/almunir/stream"},
+  {r:"na",c:"LY",cn:"Libya",n:"Almunir Radio – Tripoli",u:"https://live.munir.ly/proxy/almunirtip/stream"},
+  {r:"na",c:"MA",cn:"Morocco",n:"Aziz Mustaphi",u:"https://d3ctxlq1ktw2nl.cloudfront.net/production/2022-0-3/240607172-44100-2-afb2485b0c30e.mp3"}
+];
+/* 0.9.255: the country headings in the two translated languages. The station
+   names stay as the station writes them; only the country line is translated. */
+var QCN={AE:["الإمارات العربية المتحدة","Émirats arabes unis"],AF:["أفغانستان","Afghanistan"],
+BD:["بنغلاديش","Bangladesh"],BE:["بلجيكا","Belgique"],DZ:["الجزائر","Algérie"],EG:["مصر","Égypte"],
+GB:["المملكة المتحدة","Royaume-Uni"],IN:["الهند","Inde"],IQ:["العراق","Irak"],JO:["الأردن","Jordanie"],
+KW:["الكويت","Koweït"],LB:["لبنان","Liban"],LY:["ليبيا","Libye"],MA:["المغرب","Maroc"],
+MW:["مالاوي","Malawi"],PK:["باكستان","Pakistan"],PS:["فلسطين","Palestine"],SA:["السعودية","Arabie saoudite"],
+SD:["السودان","Soudan"],SG:["سنغافورة","Singapour"],TR:["تركيا","Turquie"],US:["الولايات المتحدة","États-Unis"],
+YE:["اليمن","Yémen"],ZA:["جنوب أفريقيا","Afrique du Sud"]};
+function qCN(cc,en){
+  var l=I18N.lang(),t=QCN[cc];
+  if(!t)return en;
+  return l==="ar"?t[0]:(l==="fr"?t[1]:en);
+}
+var QREG=[["all","All regions"],["me","Middle East"],["na","North Africa"],["af","Africa"],["as","Asia"],["eu","Europe"],["am","Americas"],["rec","Reciters"]];
+function qRegionStations(){
+  var all=window.QURAN_RADIOS||[],sel=Q.rsel||"all",out=[];
+  for(var i=0;i<all.length;i++)if(sel==="all"||all[i].r===sel)out.push(all[i]);
+  return out;
+}
 function renderRadio(pane){
   pane.textContent="";
-  if(!Q.loaded&&!Q.err){msg(pane,"Loading the Quran lists...");return;}
-  pane.appendChild(el("h2","","Quran radio"));
-  pane.appendChild(el("p","ssub","Live recitation streams from mp3quran.net. Press OK to listen, Back to stop."));
-  var items=radioItems().sort(A().byName||function(){return 0;});
-  if(!items.length){msg(pane,"No radio streams came back from the server.",["Try again",function(){Q.loaded=false;Q.busy=false;A().render();}]);return;}
-  var list=[];
-  for(var i=0;i<items.length;i++){
-    (function(idx){
-      var b=el("button","qcard qradio f",items[idx].name);
-      b.onclick=function(){play(items,idx);};
-      list.push(b);
-    })(i);
+  var chips=el("div","qchips qregions");
+  QREG.forEach(function(rg){
+    var on=(Q.rsel||"all")===rg[0];
+    var b=el("button","qchip f"+(on?" on":""),rg[1]);
+    b.onclick=function(){Q.rsel=rg[0];A().render();};
+    chips.appendChild(b);
+  });
+  pane.appendChild(chips);
+  if((Q.rsel||"all")==="rec"){
+    if(!Q.loaded&&!Q.err){msg(pane,"Loading the Quran lists...");return;}
+    pane.appendChild(el("p","ssub","Live recitation streams from mp3quran.net. Press OK to listen, Back to stop."));
+    var items=radioItems().sort(A().byName||function(){return 0;});
+    if(!items.length){msg(pane,"No radio streams came back from the server.",["Try again",function(){Q.loaded=false;Q.busy=false;A().render();}]);return;}
+    var list=[];
+    for(var i=0;i<items.length;i++){
+      (function(idx){
+        var b=el("button","qcard qradio f",items[idx].name);
+        b.onclick=function(){play(items,idx);};
+        list.push(b);
+      })(i);
+    }
+    var g=el("div","qgrid qradios");
+    for(var k=0;k<list.length;k++)g.appendChild(list[k]);
+    pane.appendChild(g);
+    var f=pane.querySelector(".f");if(f&&!A().st.noFocus)f.focus({preventScroll:true});
+    return;
   }
-  var g=el("div","qgrid qradios");
-  for(var k=0;k<list.length;k++)g.appendChild(list[k]);
-  pane.appendChild(g);
-  var f=pane.querySelector(".f");if(f&&!A().st.noFocus)f.focus({preventScroll:true});
+  var st=qRegionStations();
+  if(!st.length){
+    msg(pane,"No stations in this region yet.",["Show all regions",function(){Q.rsel="all";A().render();}]);
+    return;
+  }
+  var ph0=document.documentElement.classList.contains("phone");
+  pane.appendChild(el("p","ssub",ph0?"Live Quran radio by country. Tap a station to listen.":"Live Quran radio by country. Press OK to listen, Back to stop."));
+  var byCountry={},order=[];
+  st.forEach(function(x){if(!byCountry[x.c]){byCountry[x.c]=[];order.push(x.c);}byCountry[x.c].push(x);});
+  var items2=[],flat=[];
+  order.forEach(function(cc){
+    var arr=byCountry[cc];
+    pane.appendChild(el("h3","qcountry",qCN(arr[0].c,arr[0].cn)));
+    var g2=el("div","qgrid qradios");
+    arr.forEach(function(x){
+      var it={id:"qreg:"+x.c+":"+x.n,name:x.n,url:x.u,type:"live",quran:true};
+      var b=el("button","qcard qradio f",x.n);
+      var idx=flat.length;flat.push(it);
+      b.onclick=function(){play(flat,idx);};
+      g2.appendChild(b);
+    });
+    pane.appendChild(g2);
+  });
+  var f2=pane.querySelector(".f");if(f2&&!A().st.noFocus)f2.focus({preventScroll:true});
 }
 
 /* ---------- 0.9.168: surahs are the page, and a surah opens to read ---------- */
@@ -316,6 +425,11 @@ function renderHome(pane){
   rec.onclick=function(){openRecMenu(function(r){mshPickReciter(r);A().render();},1);};
   var fbox=el("div","qfindbox"),frow=el("div","qfindrow");
   frow.appendChild(rec);
+  /* 0.9.255: the way into the radio section from the list itself. Until now the
+     rail item existed but nothing on this page opened it. */
+  var rad=el("button","qrec f",I18N.t("Quran radio"));
+  rad.onclick=function(){Q.sub="radio";Q.rsel="all";A().render();};
+  frow.appendChild(rad);
   ctl.appendChild(fbox);fbox.appendChild(frow);
   /* 0.9.192: the field in this list now works. It takes a surah number, a surah
      name in Arabic, or an ayah reference (16:1, 16 1, 2:255) and opens the book
@@ -427,6 +541,10 @@ function renderBook(c){
   var mb=el("button","qbook2 f","\u0633\u0648\u0631 \u0627\u0644\u0642\u0631\u0622\u0646");
   mb.onclick=function(){Q.open=1;A().render();};
   w.appendChild(mb);
+  /* 0.9.255: the radio sits beside the list on the first screen too */
+  var rb=el("button","qbook2 qbook3 f","\u0625\u0630\u0627\u0639\u0629 \u0627\u0644\u0642\u0631\u0622\u0646");
+  rb.onclick=function(){Q.sub="radio";Q.rsel="all";A().render();};
+  w.appendChild(rb);
   c.appendChild(w);
   if(!A().st.noFocus)bk.focus({preventScroll:true});
 }

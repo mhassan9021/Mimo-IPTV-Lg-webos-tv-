@@ -318,6 +318,20 @@ window.QURAN_RADIOS=[
   {r:"na",c:"LY",cn:"Libya",n:"Almunir Radio – Tripoli",u:"https://live.munir.ly/proxy/almunirtip/stream"},
   {r:"na",c:"MA",cn:"Morocco",n:"Aziz Mustaphi",u:"https://d3ctxlq1ktw2nl.cloudfront.net/production/2022-0-3/240607172-44100-2-afb2485b0c30e.mp3"}
 ];
+/* 0.9.255: the country headings in the two translated languages. The station
+   names stay as the station writes them; only the country line is translated. */
+var QCN={AE:["الإمارات العربية المتحدة","Émirats arabes unis"],AF:["أفغانستان","Afghanistan"],
+BD:["بنغلاديش","Bangladesh"],BE:["بلجيكا","Belgique"],DZ:["الجزائر","Algérie"],EG:["مصر","Égypte"],
+GB:["المملكة المتحدة","Royaume-Uni"],IN:["الهند","Inde"],IQ:["العراق","Irak"],JO:["الأردن","Jordanie"],
+KW:["الكويت","Koweït"],LB:["لبنان","Liban"],LY:["ليبيا","Libye"],MA:["المغرب","Maroc"],
+MW:["مالاوي","Malawi"],PK:["باكستان","Pakistan"],PS:["فلسطين","Palestine"],SA:["السعودية","Arabie saoudite"],
+SD:["السودان","Soudan"],SG:["سنغافورة","Singapour"],TR:["تركيا","Turquie"],US:["الولايات المتحدة","États-Unis"],
+YE:["اليمن","Yémen"],ZA:["جنوب أفريقيا","Afrique du Sud"]};
+function qCN(cc,en){
+  var l=I18N.lang(),t=QCN[cc];
+  if(!t)return en;
+  return l==="ar"?t[0]:(l==="fr"?t[1]:en);
+}
 var QREG=[["all","All regions"],["me","Middle East"],["na","North Africa"],["af","Africa"],["as","Asia"],["eu","Europe"],["am","Americas"],["rec","Reciters"]];
 function qRegionStations(){
   var all=window.QURAN_RADIOS||[],sel=Q.rsel||"all",out=[];
@@ -365,7 +379,7 @@ function renderRadio(pane){
   var items2=[],flat=[];
   order.forEach(function(cc){
     var arr=byCountry[cc];
-    pane.appendChild(el("h3","qcountry",arr[0].cn));
+    pane.appendChild(el("h3","qcountry",qCN(arr[0].c,arr[0].cn)));
     var g2=el("div","qgrid qradios");
     arr.forEach(function(x){
       var it={id:"qreg:"+x.c+":"+x.n,name:x.n,url:x.u,type:"live",quran:true};
