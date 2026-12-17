@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyDescriptionAttribute("Mimo IPTV - the small Windows shell")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("0.9.252.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("0.9.252+c187e2e589e34d1df4b165789aaaf623e296f301")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("0.9.252+aada3ec857061ba15d64acbe8ef4344e974f4646")]
 [assembly: System.Reflection.AssemblyProductAttribute("Mimo IPTV")]
 [assembly: System.Reflection.AssemblyTitleAttribute("mimo-iptv-windows-lite")]
 [assembly: System.Reflection.AssemblyVersionAttribute("0.9.252.0")]

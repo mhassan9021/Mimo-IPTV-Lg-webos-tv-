@@ -75,6 +75,12 @@ namespace MimoLite
                 _web.CoreWebView2.SetVirtualHostNameToFolderMapping(VirtualHost, web, CoreWebView2HostResourceAccessKind.Allow);
                 _web.CoreWebView2.WebMessageReceived += OnMessage;
                 _web.CoreWebView2.NavigationCompleted += OnNav;
+                /* 0.9.252: the app's Full button and its Fullscreen key go through the
+                   browser's Fullscreen API. WebView2 reports that to the host through
+                   ContainsFullScreenElement, and a host that does not listen leaves the
+                   window exactly as it was, which is what "fullscreen does nothing"
+                   looked like. The shell only reacts; it never blocks the request. */
+                _web.CoreWebView2.ContainsFullScreenElementChanged += OnFullScreenElementChanged;
                 _web.CoreWebView2.Navigate("https://" + VirtualHost + "/index.html?shell=winlite&v=" + Version);
             }
             catch (WebView2RuntimeNotFoundException)
@@ -117,24 +123,40 @@ namespace MimoLite
             else if (m == "escape" && _full) ToggleFull();
         }
 
+        /* 0.9.252: one place that enters full screen and one that leaves it, whether
+           the request came from the page (its Full button, its Fullscreen key) or from
+           F11 in this shell. On the way out the window gets back the border and the
+           exact state and rectangle it had, so leaving full screen is not a resize. */
+        private void OnFullScreenElementChanged(object sender, object e)
+        {
+            bool on;
+            try { on = _web.CoreWebView2.ContainsFullScreenElement; } catch { return; }
+            if (on) EnterFull(); else ExitFull();
+        }
+
+        private void EnterFull()
+        {
+            if (_full) return;
+            _stateBeforeFull = WindowState;
+            _boundsBeforeFull = Bounds;
+            FormBorderStyle = FormBorderStyle.None;
+            WindowState = FormWindowState.Normal;
+            Bounds = Screen.FromControl(this).Bounds;
+            _full = true;
+        }
+
+        private void ExitFull()
+        {
+            if (!_full) return;
+            FormBorderStyle = FormBorderStyle.Sizable;
+            Bounds = _boundsBeforeFull;
+            WindowState = _stateBeforeFull;
+            _full = false;
+        }
+
         private void ToggleFull()
         {
-            if (!_full)
-            {
-                _stateBeforeFull = WindowState;
-                _boundsBeforeFull = Bounds;
-                FormBorderStyle = FormBorderStyle.None;
-                WindowState = FormWindowState.Normal;
-                Bounds = Screen.FromControl(this).Bounds;
-                _full = true;
-            }
-            else
-            {
-                FormBorderStyle = FormBorderStyle.Sizable;
-                Bounds = _boundsBeforeFull;
-                WindowState = _stateBeforeFull;
-                _full = false;
-            }
+            if (_full) ExitFull(); else EnterFull();
         }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
