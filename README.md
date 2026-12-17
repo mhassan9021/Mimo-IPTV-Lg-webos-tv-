@@ -75,3 +75,6 @@ Packaging rule, learned the hard way in 0.9.195: `packageinfo.json` may declare 
 
 ## Branding
 Name and id are set in `appinfo.json` ("title", "id") and `js/config.js`.
+
+## Quran print build
+The Quran pages are rebuilt from the printed Madinah scans. Before touching `scripts/build-print-pages.py`, `scripts/verify-rows.py` or `js/quran-print.js`, read [scripts/QURAN-PRINT-NOTES.md](scripts/QURAN-PRINT-NOTES.md): what each page is (font page, scan page, pages 1-2), that word spacing on a font page is the font's own and never fitted, and the eighteen pages whose rows must not be retried as spacing work.
