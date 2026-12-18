@@ -553,7 +553,7 @@
     "/home/sandbox/.nuget/packages/": {}
   },
   "project": {
-    "version": "0.9.255",
+    "version": "0.9.256",
     "restore": {
       "projectUniqueName": "/tmp/mimo-fetch/windows-lite/MimoLite.csproj",
       "projectName": "mimo-iptv-windows-lite",

@@ -5110,11 +5110,22 @@ function tmdbLookup(it,cb){
         out.cast.push({name:String(c.name),role:String(c.character||""),photo:c.profile_path?"https://image.tmdb.org/t/p/w185"+c.profile_path:""});
       }
       var va=parseFloat(x&&x.vote_average);if(va>0&&va<=10)out.rating=Math.round(va*10)/10;
-      var vids=(x&&x.videos&&x.videos.results)||[];
-      for(var i3=0;i3<vids.length&&!out.trailer;i3++){
+      /* 0.9.256: keep every candidate, not just the first. YouTube refuses to
+         embed some videos and there is no way to ask in advance (the oEmbed
+         check has no CORS headers and TMDB has no embeddable flag), so the app
+         keeps the list and tries the next one when one is refused. */
+      var vids=(x&&x.videos&&x.videos.results)||[],cand=[];
+      for(var i3=0;i3<vids.length;i3++){
         var v=vids[i3];
-        if(v&&v.site==="YouTube"&&/trailer|teaser/i.test(String(v.type||"")))out.trailer=Parse.ytId(v.key);
+        if(!v||v.site!=="YouTube"||!/trailer|teaser/i.test(String(v.type||"")))continue;
+        var vid=Parse.ytId(v.key);if(!vid)continue;
+        var dup=false;for(var i4=0;i4<cand.length;i4++)if(cand[i4].id===vid){dup=true;break;}
+        if(dup)continue;
+        cand.push({id:vid,score:(/trailer/i.test(String(v.type||""))?0:2)+(v.official?0:1)});
       }
+      cand.sort(function(a,b){return a.score-b.score;});
+      out.trailers=cand.map(function(c){return c.id;}).slice(0,4);
+      out.trailer=out.trailers[0]||"";
       tmdbCachePut(ck,out);cb(out);
     });
   }).catch(function(){cb(null);});
@@ -5136,7 +5147,7 @@ function mergeCast(base,tm){
   return out;
 }
 function extrasFor(it,info,cb){
-  var base={cast:Parse.castOf(info),rating:Parse.ratingOf(info),trailer:Parse.trailerOf(info)};
+  var base={cast:Parse.castOf(info),rating:Parse.ratingOf(info),trailer:Parse.trailerOf(info),trailers:[]};
   var noPh=base.cast.some(function(p){return !p.photo;});
   if(!tmdbKey()||(base.cast.length>0&&!noPh&&base.rating>0&&base.trailer)){cb(base);return;}
   tmdbLookup(it,function(t){
@@ -5145,27 +5156,37 @@ function extrasFor(it,info,cb){
       else if(t.cast&&t.cast.length)base.cast=mergeCast(base.cast,t.cast);
       if(!(base.rating>0)&&t.rating>0)base.rating=t.rating;
       if(!base.trailer&&t.trailer)base.trailer=t.trailer;
+      if(t.trailers&&t.trailers.length)base.trailers=t.trailers;
     }
     cb(base);
   });
 }
-function trailerQR(url,it){
-  showDialog(function(d){
-    d.classList.add("confirm");
-    var box=el("div","cbox");d.appendChild(box);
-    box.appendChild(el("h2","","Trailer"));
-    var line=el("p","","Scan this code with your phone to watch the trailer on YouTube.");line.setAttribute("dir","auto");box.appendChild(line);
-    var img=document.createElement("img");img.className="qr";
-    try{var q=qrcode(0,"M");q.addData(url);q.make();img.src=q.createDataURL(8,16);}catch(e){}
-    box.appendChild(img);
-    var ul=el("p","qrurl",url);ul.setAttribute("dir","ltr");box.appendChild(ul);
-    var b=el("button","btn f primary","Back");b.onclick=closeDialog;box.appendChild(b);
-    setTimeout(function(){b.focus({preventScroll:true});},30);
-  },"confirm trailer");
+/* 0.9.256: the phone code is drawn inside the trailer overlay, over the video.
+   It used to be a dialog, and #dialog is z-index 20 while #trailerov is 60, so
+   the code was painted underneath the overlay and only came into view once the
+   overlay was closed: pressing "Watch on phone (QR)" looked like a dead button. */
+function trailerQRLayer(o,url,onBack){
+  var old=o.querySelector(".qrlayer");if(old&&old.parentNode)old.parentNode.removeChild(old);
+  var lay=el("div","qrlayer");
+  lay.appendChild(el("h2","","Trailer"));
+  lay.appendChild(el("p","","Scan this code with your phone to watch the trailer on YouTube."));
+  var img=document.createElement("img");img.className="qr";img.alt="";
+  try{var q=qrcode(0,"M");q.addData(url);q.make();img.src=q.createDataURL(8,16);}catch(e){}
+  lay.appendChild(img);
+  var ul=el("p","qrurl",url);ul.setAttribute("dir","ltr");lay.appendChild(ul);
+  var b=el("button","btn f primary","Back");
+  b.onclick=function(){
+    if(lay.parentNode)lay.parentNode.removeChild(lay);
+    o._qr=null;
+    if(onBack)onBack();
+  };
+  lay.appendChild(b);
+  o.appendChild(lay);o._qr=lay;
+  setTimeout(function(){try{b.focus({preventScroll:true});}catch(e){}},30);
+  return lay;
 }
-/* A trailer is a YouTube video: play it in the TV's own YouTube app where the
-   platform lets an app ask for that, and otherwise show a QR code for the
-   phone. Nothing is embedded or proxied. */
+/* A trailer is a YouTube video, played in an overlay inside the app. Nothing is
+   handed to another app: on webOS and Tizen that can leave no way back. */
 /* 0.9.60: the trailer plays in an overlay inside the app, on top of the detail page, with its own Close button.
    Back, Esc and Backspace (and the Tizen Back key, mapped in the key handler) always close it, so nobody is stranded
    on a YouTube page. Every platform uses it, including LG webOS, because handing the video to another app can leave no way back. */
@@ -5178,41 +5199,71 @@ function closeTrailer(){
   o.parentNode.removeChild(o);
   var tb=document.querySelector("#dialog .btn.trailer");if(tb)tb.focus({preventScroll:true});else restoreFocus();
 }
-function trailerOverlay(it,id){
+/* Back inside the trailer overlay: the phone code first, then the overlay. */
+function trailerBack(){
+  var o=document.getElementById("trailerov");if(!o)return false;
+  var q=o.querySelector(".qrlayer");
+  if(q){var b=q.querySelector(".btn");if(b){b.click();return true;}}
+  closeTrailer();return true;
+}
+function trailerOverlay(it,ids){
   if(document.getElementById("trailerov"))return;
-  var url="https://www.youtube.com/watch?v="+id;
+  if(typeof ids==="string")ids=[ids];
+  ids=(ids||[]).filter(function(x){return !!x;});
+  if(!ids.length)return;
   var o=el("div","");o.id="trailerov";
   var host=$("dialog").parentNode||document.body;host.appendChild(o);
-  var h=el("h2","",(it.name||"")+"  \u00B7  "+I18N.t("Trailer"));h.setAttribute("dir","auto");o.appendChild(h);
+  var h=el("h2","",(it.name||"")+"  \u00b7  "+I18N.t("Trailer"));h.setAttribute("dir","auto");o.appendChild(h);
   var stage=el("div","tstage");o.appendChild(stage);
   var fr=document.createElement("iframe");
   var org="";try{if(/^https?:/.test(location.protocol))org="&origin="+encodeURIComponent(location.origin);}catch(e){}
-  fr.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&rel=0&playsinline=1&enablejsapi=1"+org;
   fr.setAttribute("allow","autoplay; encrypted-media; fullscreen");fr.setAttribute("allowfullscreen","");fr.setAttribute("tabindex","-1");fr.setAttribute("frameborder","0");
   stage.appendChild(fr);
   var msg=el("p","tmsg",I18N.t("Loading the trailer..."));o.appendChild(msg);
   var row=el("div","trow");o.appendChild(row);
   var cl=el("button","btn f primary",I18N.t("Close"));cl.onclick=closeTrailer;row.appendChild(cl);
-  var qb=el("button","btn f",I18N.t("Watch on phone (QR)"));qb.onclick=function(){trailerQR(url,it);};row.appendChild(qb);
+  var qb=el("button","btn f",I18N.t("Watch on phone (QR)"));
+  qb.onclick=function(){trailerQRLayer(o,o._cur||("https://www.youtube.com/watch?v="+ids[0]),function(){try{cl.focus({preventScroll:true});}catch(e){}});};
+  row.appendChild(qb);
   var show=function(t){msg.textContent=t;};
+  var urlOf=function(id){return "https://www.youtube.com/watch?v="+id;};
+  var load=function(n,keepMsg){
+    o._idx=n;o._cur=urlOf(ids[n]);o._started=false;
+    clearTimeout(o._tm);
+    if(!keepMsg)show(I18N.t("Loading the trailer..."));
+    fr.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(ids[n])+"?autoplay=1&rel=0&playsinline=1&enablejsapi=1"+org;
+    o._tm=setTimeout(function(){
+      if(!o._started&&!o._qr)show(I18N.t("If the picture stays black, this device does not let the app play YouTube here. Press Close, or use the QR code to watch on your phone."));
+    },9000);
+  };
+  /* one refusal is not the end: try the next candidate, and only when every one
+     of them is refused fall back to the phone code, which is now on screen. */
+  var fail=function(){
+    var n=o._idx||0;
+    if(n+1<ids.length){show(I18N.t("This trailer cannot be played inside the app. Trying another one..."));load(n+1,true);return;}
+    show(I18N.t("This trailer cannot be played inside the app. Scan the code to watch it on your phone, or press Close."));
+    if(!o._qr)trailerQRLayer(o,urlOf(ids[n]),function(){try{cl.focus({preventScroll:true});}catch(e){}});
+  };
   o._msg=function(e){
     if(!/youtube/.test(String(e.origin||"")))return;
     var d=e.data;try{if(typeof d==="string")d=JSON.parse(d);}catch(x){return;}
     if(!d)return;
-    if(d.event==="onError"||(d.event==="infoDelivery"&&d.info&&d.info.errorCode))show(hintText("This trailer cannot be played inside the app (YouTube blocked it). Use the QR code to watch it on your phone, or press Close."));
-    else if(d.event==="onStateChange"&&d.info===1||(d.event==="infoDelivery"&&d.info&&d.info.playerState===1)){clearTimeout(o._tm);show("");}
+    if(d.event==="onError"||(d.event==="infoDelivery"&&d.info&&d.info.errorCode)){fail();return;}
+    if((d.event==="onStateChange"&&d.info===1)||(d.event==="infoDelivery"&&d.info&&d.info.playerState===1)){clearTimeout(o._tm);o._started=true;show("");}
   };
   window.addEventListener("message",o._msg);
   fr.onload=function(){try{fr.contentWindow.postMessage(JSON.stringify({event:"listening",id:1}),"*");}catch(e){}};
-  o._tm=setTimeout(function(){if(msg.textContent===I18N.t("Loading the trailer..."))show(hintText("If the picture stays black, this device does not let the app play YouTube here. Press Close, or use the QR code to watch on your phone."));},9000);
   /* a click inside the video moves keyboard focus into it; take it back so the remote's Back key keeps working */
-  o._blur=function(){setTimeout(function(){var a=document.activeElement;if(a&&a.tagName==="IFRAME")cl.focus({preventScroll:true});},0);};
+  o._blur=function(){setTimeout(function(){var a=document.activeElement;if(a&&a.tagName==="IFRAME"&&!o._qr)cl.focus({preventScroll:true});},0);};
   window.addEventListener("blur",o._blur);
+  load(0);
   cl.focus({preventScroll:true});
 }
 function openTrailer(it){
-  var id=it._trailer;if(!id)return;
-  trailerOverlay(it,id);
+  var ids=(it._trailers||[]).slice(0);
+  if(it._trailer&&ids.indexOf(it._trailer)<0)ids.unshift(it._trailer);
+  if(!ids.length)return;
+  trailerOverlay(it,ids);
 }
 function showDetail(it){
   hydrate(it);
@@ -5348,7 +5399,7 @@ function showDetail(it){
       if(!x||!tx.parentNode)return;
       if(!(Parse.ratingOf(d._state.info)>0)&&x.rating>0)d._state.tmdbRating=x.rating;
       paintMeta();
-      if(x.trailer){it._trailer=x.trailer;trailerBtn.style.display="";}
+      if(x.trailer){it._trailer=x.trailer;it._trailers=x.trailers||[];trailerBtn.style.display="";}
       if(x.cast&&x.cast.length){
         castBox.textContent="";
         castBox.appendChild(el("div","casth","Cast"));
@@ -7428,7 +7479,7 @@ function histRestore(h){
   if(c)c.scrollTop=h.scroll||0;
 }
 function backNav(){
-  if(document.getElementById("trailerov")){closeTrailer();return true;}
+  if(document.getElementById("trailerov")){return trailerBack();}
   /* 0.9.153: the on-screen Back arrow in the player called this straight away,
      so it walked the page stack while the stream was still open and landed on
      Home. Whatever brings Back here with a stream running now closes the player
@@ -7457,7 +7508,7 @@ document.addEventListener("keydown",function(e){
   if(player.returning&&(k===K.BACK||k===K.ESC||k===K.BKSP)){e.preventDefault();return;}
   if(document.getElementById("trailerov")){
     var tov=document.getElementById("trailerov");
-    if(k===K.BACK||k===K.ESC||k===K.BKSP||k===K.STOP){e.preventDefault();closeTrailer();return;}
+    if(k===K.BACK||k===K.ESC||k===K.BKSP||k===K.STOP){e.preventDefault();trailerBack();return;}
     if(k===K.LEFT||k===K.RIGHT||k===K.UP||k===K.DOWN){e.preventDefault();var bs=[].slice.call(tov.querySelectorAll(".btn")),ix=bs.indexOf(document.activeElement);if(k===K.RIGHT||k===K.DOWN)ix=Math.min(bs.length-1,ix+1);else ix=Math.max(0,ix-1);if(bs[ix])bs[ix].focus({preventScroll:true});return;}
     if(k===K.ENTER){var fa=document.activeElement;if(!fa||fa.tagName==="IFRAME"||!tov.contains(fa)){e.preventDefault();var b0=tov.querySelector(".btn");if(b0)b0.focus({preventScroll:true});}return;}
     return;

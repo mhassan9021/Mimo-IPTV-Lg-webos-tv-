@@ -2636,3 +2636,11 @@ body.msh-on #top #tabs,body.msh-on #top #clock,body.msh-on #top #who,body.msh-on
 .qchips .qchip.on{background:#fff;color:#0c0d12}
 .qcountry{font-size:22px;font-weight:700;color:#9aa3bd;margin:18px 0 10px;letter-spacing:.02em}
 body.rtl .qcountry{text-align:right}
+
+/* 0.9.256: the phone code sits inside the trailer overlay, above the video, so
+   it is visible the moment the button is pressed instead of behind the overlay */
+#trailerov .qrlayer{position:absolute;left:0;top:0;right:0;bottom:0;z-index:2;background:#05060a;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 0}
+#trailerov .qrlayer h2{font-size:34px;margin:0 0 10px}
+#trailerov .qrlayer p{font-size:22px;color:#cfd3e2;margin:0 0 18px;max-width:1100px;text-align:center}
+#trailerov .qrlayer .qr{width:340px;height:340px;background:#fff;padding:12px;border-radius:12px;image-rendering:pixelated;margin:0 0 16px}
+#trailerov .qrlayer .qrurl{font-size:19px;color:#9aa3bd;direction:ltr;margin:0 0 18px;word-break:break-all;max-width:1100px}
