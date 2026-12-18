@@ -32,8 +32,13 @@ for pid in sorted(os.listdir(pkg)) if os.path.isdir(pkg) else []:
     svc_dir = os.path.join(root, "usr", "palm", "services")
     for s in svc:
         name = s.get("name") if isinstance(s, dict) else s
-        expected = os.path.join(svc_dir, "%s.service" % (name or pid))
-        if not (os.path.isdir(expected) or os.path.isfile(expected)):
+        # webOS installs a service as usr/palm/services/<declared name>/. Older
+        # builds of this check appended ".service" to the declared name, which
+        # flagged the correct layout as missing.
+        cands = [os.path.join(svc_dir, name or pid),
+                 os.path.join(svc_dir, "%s.service" % (name or pid))]
+        if not any(os.path.isdir(c) or os.path.isfile(c) for c in cands):
+            expected = cands[0]
             problems.append("packageinfo declares service %r but %s is not shipped"
                             % (name, os.path.relpath(expected, root)))
     # the app folder must exist for every package and carry the same version

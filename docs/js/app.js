@@ -1051,7 +1051,7 @@ function welcomeHome(c,needSource){
   var metaTxt=needSource?"Add your own provider login or playlist to fill this screen with channels, movies and series."
     :(st.slow?"Still loading. A very large provider can take a few minutes. If this never finishes, check that the same login works on your phone, then close and open the app again.":"Fetching channels and artwork from your provider...");
   info.appendChild(el("div","meta",metaTxt));
-  if(needSource){var b=el("button","btn f primary",svcOK()?I18N.t("Sign in from your phone (QR)"):"Add your source");b.onclick=function(){if(svcOK())phoneDialog("login");else addDialog("xtream");};info.appendChild(b);
+  if(needSource){var b=el("button","btn f primary",svcOK()?I18N.t("Sign in from your phone (QR)"):"Add your source");b.onclick=function(){if(svcOK())phoneDialog("pair");else addDialog("xtream");};info.appendChild(b);
     if(svcOK()){var bt=el("button","btn f","Type the details on the TV instead");bt.onclick=function(){addDialog("xtream");};info.appendChild(bt);}/* 0.9.253: the free list is off in the Samsung package, so that button opened an
    empty Home with "0 free official channels" for anyone without an account. It is
    only offered when there is a catalogue behind it. */
@@ -2635,7 +2635,7 @@ function settingsPane0(sec,pane){
     var c=setCard(pane,"Xtream login","Server, port, username and password from your provider.");
     /* 0.9.204: "Type on the TV" is wrong wording in a browser or on a phone */
     sbtn(c,(document.documentElement.classList.contains("phone")||hasFilePicker())?"Enter details":"Type on the TV",function(){addDialog("xtream");},"primary");
-    if(svcOK())sbtn(c,I18N.t("Sign in from your phone (QR)"),function(){phoneDialog("login");},"primary");
+    if(svcOK())sbtn(c,I18N.t("Sign in from your phone (QR)"),function(){phoneDialog("pair");},"primary");
     var c2=setCard(pane,"Playlist link","An M3U link from your provider.");
     sbtn(c2,"Add playlist link",function(){addDialog("m3u");});
     if(svcOK())sbtn(c2,"Fill from phone (QR)",function(){phoneDialog("key",function(u){st.pendingUrl=u.trim();addDialog("m3u");},"Playlist link");});
@@ -4078,10 +4078,37 @@ function pairSignIn(d,pr,state){
     }else finish(false,I18N.t("The provider did not accept that login."));
   },function(e){finish(false,String((e&&e.message)||I18N.t("Login failed")).slice(0,200));});
 }
-function phoneDialog(mode,onkey,label){
+/* 0.9.257: a Stalker portal arrives from the phone the same way a login does.
+   The TV is the only side that can test it, because only the TV reaches the
+   portal, so it tests first and only then saves, and tells the phone what
+   happened either way. */
+function pairStalker(d,pr,state){
+  var mac=String((d&&d.mac)||"").toUpperCase().replace(/[^0-9A-F]/g,"");
+  if(mac.length===12)mac=mac.replace(/(..)(?!$)/g,"$1:");
+  var s={name:(d&&d.name)||"My portal",kind:"stalker",portal:Stalker.withScheme((d&&d.portal)||""),mac:mac};
+  var report=function(ok,detail){
+    luna("phoneReport",{token:pr.token,code:pr.code,ok:ok?1:0,detail:String(detail||"").slice(0,280),channels:""},8000).catch(function(){});
+  };
+  if(!s.portal||!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(s.mac)){
+    var bad=I18N.t("That portal address or MAC is not valid. Check both and send again.");
+    report(false,bad);if(state)state.textContent=bad;return;
+  }
+  if(state)state.textContent=I18N.t("Testing the portal from this TV...");
+  Stalker.load(s).then(function(r){
+    var n=(r&&r.items&&r.items.length)||0;
+    report(true,I18N.t("Portal added")+(n?("  \u00b7  "+n+" "+(n===1?I18N.t("channel"):I18N.t("channels"))):""));
+    Store.addSource(s);closeDialog();loadSource(s);
+  },function(e){
+    var m=String((e&&e.message)||I18N.t("The portal did not answer.")).slice(0,200);
+    report(false,m);if(state)state.textContent=m;
+  });
+}
+function phoneDialog(mode,onkey,label,startTab){
   showDialog(function(d){
     d.classList.add("compact");
-    var login=mode==="login";
+    /* 0.9.257: "pair" is the sign-in and the portal in one page, so one scan
+       can do either; "login" stays for the callers that only sign in. */
+    var login=(mode==="login"||mode==="pair");
     if(login)d.classList.add("pairmode");
     var wrap=d;
     if(login){wrap=el("div","pairwrap","");d.appendChild(wrap);}
@@ -4090,7 +4117,7 @@ function phoneDialog(mode,onkey,label){
     var acts=el("div","pairacts","");
     var cancel=btn(acts,"Cancel",function(){closeDialog();});
     if(!svcOK()){msg.textContent=I18N.t("This needs the Mimo helper service, which is not available in this install. Type the details here instead.");return;}
-    luna("phoneStart",{mode:login?"login":(mode||""),label:login?tvLabel():(label||"")},12000).then(function(r){
+    luna("phoneStart",{mode:mode,label:login?tvLabel():(label||""),start:startTab||""},12000).then(function(r){
       msg.textContent="";
       var box=el("div","phonebox","");wrap.appendChild(box);wrap.appendChild(acts);
       var img=document.createElement("img");img.className="qr";
@@ -4115,13 +4142,26 @@ function phoneDialog(mode,onkey,label){
         right.appendChild(el("p","qrurl",r.url.replace(/\?t=.*/,"")+"  "+I18N.t("(private code in the QR)")));
       }
       selfNote(wrap,r);
+      /* 0.9.257: a phone on another network never reaches this page, and the
+         screen would sit on "Waiting" for ever. After 45 seconds say what to
+         check, without closing anything: the code stays good for 10 minutes. */
+      var idle=setTimeout(function(){
+        if(!st.phoneTimer)return;
+        var l2=document.getElementById("pairidle");
+        if(!l2&&state&&state.parentNode){l2=el("p","note","");l2.id="pairidle";state.parentNode.insertBefore(l2,state.nextSibling);}
+        if(l2)l2.textContent=I18N.t("Nothing has arrived yet. The phone has to be on the same Wi-Fi as this TV, and the code above has to be typed on it.");
+      },45000);
       st.phoneTimer=setInterval(function(){
         luna("phonePoll",{token:r.token},8000).then(function(x){
           if(x.locked){clearInterval(st.phoneTimer);st.phoneTimer=0;if(state)state.textContent=I18N.t("Pairing closed after five wrong codes. Open it again on the TV.");return;}
           if(x.expired){clearInterval(st.phoneTimer);st.phoneTimer=0;msg.textContent=I18N.t("Expired. Close and try again.");return;}
           if(!x.done)return;
-          clearInterval(st.phoneTimer);st.phoneTimer=0;
-          if(login){pairSignIn(x.data,r,state);return;}
+          clearInterval(st.phoneTimer);st.phoneTimer=0;clearTimeout(idle);
+          if(login){
+            if(x.data&&x.data.kind==="stalker")pairStalker(x.data,r,state);
+            else pairSignIn(x.data,r,state);
+            return;
+          }
           if(mode==="key"){var got=(x.data&&x.data.key)||"";if(!got){msg.textContent=I18N.t("The phone sent an empty answer. Close this and try again.");return;}closeDialog();if(onkey)onkey(got);return;}
           var dd=x.data,src={name:dd.name||I18N.t("My provider"),kind:"xtream",server:joinServer(dd.server,dd.port),user:dd.user,pass:dd.pass};
           closeDialog();st.pendingX=src;addDialog("xtream");
@@ -4158,6 +4198,9 @@ function addDialog(kind,edit){
       else Store.addSource(s);
       closeDialog();loadSource(s);
     },true);
+    if(kind==="stalker"&&!edit&&svcOK()){
+      btn(row,"Add from phone (QR)",function(){phoneDialog("pair",null,null,"stalker");});
+    }
     if(kind==="xtream"){
       var pb=btn(row,"Show password",passToggle);pb.setAttribute("data-passtog","long");
       btn(row,"Test connection",function(){
@@ -4177,7 +4220,7 @@ function addDialog(kind,edit){
           else tmsg.textContent=I18N.t("No login reply. User \"")+t.user+"\" (upper/lower case matters), password "+t.pass.length+" chars. Press Save and load for the full list of what was tried.";
         },function(e){tmsg.textContent=String((e&&e.message)||"failed").slice(0,420);});
       });
-      if(svcOK())btn(row,I18N.t("Sign in from your phone (QR)"),function(){phoneDialog("login");});
+      if(svcOK())btn(row,I18N.t("Sign in from your phone (QR)"),function(){phoneDialog("pair");});
     } else if(kind==="m3u"&&svcOK())btn(row,"Type link from phone (QR)",function(){phoneDialog("key",function(u){st.pendingUrl=u.trim();addDialog("m3u",edit);},"Playlist link");});
     btn(row,"Cancel",closeDialog);
     d.appendChild(row);

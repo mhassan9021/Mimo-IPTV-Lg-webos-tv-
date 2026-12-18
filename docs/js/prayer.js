@@ -31,9 +31,25 @@ var HMAR=["محرم","صفر","ربيع الأول","ربيع الآخر","جم�
 var S={day:"",times:null,err:"",busy:false,next:null,left:"",hijri:null,timer:0};
 function city(){
   var c=P().prayerCity;
-  if(!c)return ["Cairo","Egypt","القاهرة"];
+  if(!c)return ["Cairo","Egypt","القاهرة","Africa/Cairo"];
   if(Object.prototype.toString.call(c)==="[object Array]")return c;
-  return [c.city||"Cairo",c.country||"Egypt",c.label||c.city||"Cairo"];
+  return [c.city||"Cairo",c.country||"Egypt",c.label||c.city||"Cairo",c.tz||""];
+}
+/* 0.9.257: the times are the chosen city's own local times, so the screen says
+   which city's clock they are on instead of always saying Cairo. The zone comes
+   from the city search; older saved cities fall back to Egypt's. */
+function cityTZ(){var c=city();return c[3]||(c[1]==="Egypt"?"Africa/Cairo":"");}
+function tzShort(tz){
+  if(!tz)return "";
+  try{
+    var p=new Intl.DateTimeFormat("en-US",{timeZone:tz,timeZoneName:"short"}).formatToParts(new Date());
+    for(var i=0;i<p.length;i++)if(p[i].type==="timeZoneName")return p[i].value;
+  }catch(e){}
+  return tz;
+}
+function cityTimeNote(){
+  var c=city(),tz=tzShort(cityTZ());
+  return I18N.t("Times are for")+" "+cityLabel(c)+(tz?" ("+tz+")":"")+" "+I18N.t("local time")+".";
 }
 function cityLabel(c){return (I18N.lang()==="ar"&&c[2])?c[2]:c[0];}
 function method(){var m=parseInt(P().prayerMethod,10);return m>0?m:5;}
@@ -383,24 +399,70 @@ function paintTable(box){
   });
   box.appendChild(tbl);
 }
+/* 0.9.257: any city in the world, not the fixed 35. Typing a name asks the
+   Open-Meteo geocoder, which is free and needs no key and also returns the
+   city's timezone; the times themselves still come from Aladhan, by city and
+   country, exactly as before. */
+var QUICK=[["Cairo","Egypt","القاهرة"],["Alexandria","Egypt","الإسكندرية"],["Mecca","Saudi Arabia","مكة المكرمة"],["London","United Kingdom","لندن"],["Houston","United States","هيوستن"]];
+function geocode(q,cb){
+  var u="https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&format=json&name="+encodeURIComponent(q);
+  var done=false;
+  var fin=function(list){if(done)return;done=true;cb(list||[]);};
+  try{
+    if(window.svcFetch&&svcOK()){svcFetch(u,"Mimo-IPTV",12000).then(function(r){try{fin((JSON.parse(r.text||"{}").results)||[]);}catch(e){fin([]);}});return;}
+  }catch(e){}
+  fetch(u,{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){fin(j&&j.results);}).catch(function(){fin([]);});
+}
 function cityDialog(pane){
-  var a=A();
-  a.closeDialog&&0;
   var d=$("dialog");d.textContent="";d.className="compact";
   var f=el("div","dform");
   f.appendChild(el("h2","","Choose a city"));
-  f.appendChild(el("p","note","Times are calculated for the city you pick, in Cairo time."));
-  var cur=city()[0];
-  CITIES.forEach(function(c){
-    var b=el("button","row2 f",(c[0]===cur?"\u25CF  ":"")+cityLabel(c));
-    b.onclick=function(){
-      setP("prayerCity",{city:c[0],country:c[1],label:c[2]});
-      S.times=null;S.hijri=null;
-      d.classList.add("hidden");d.textContent="";
-      load(function(){var a2=A();if(a2.st&&a2.st.tab==="settings")a2.render();});
-    };
-    f.appendChild(b);
-  });
+  f.appendChild(el("p","note",cityTimeNote()));
+  var box=el("div","csearch");
+  var inp=document.createElement("input");
+  inp.className="qsearch";inp.type="text";inp.id="cityq";inp.placeholder=I18N.t("Type a city name, for example Houston");
+  inp.setAttribute("autocomplete","off");inp.setAttribute("autocapitalize","off");
+  box.appendChild(inp);
+  var go=el("button","btn f","Search");
+  box.appendChild(go);
+  f.appendChild(box);
+  var list=el("div","clist");
+  f.appendChild(list);
+  var msg=el("p","note","");
+  f.appendChild(msg);
+  var pick=function(c){
+    setP("prayerCity",{city:c.city,country:c.country,label:c.label||c.city,tz:c.tz||""});
+    S.times=null;S.hijri=null;
+    d.classList.add("hidden");d.textContent="";
+    load(function(){var a2=A();if(a2.st&&a2.st.tab==="settings")a2.render();});
+  };
+  var row=function(c){
+    var lab=(I18N.lang()==="ar"&&c.label)?c.label:c.city;
+    var b=el("button","row2 f",(c.city===city()[0]?"\u25CF  ":"")+lab+(c.country?"  \u00b7  "+c.country:""));
+    b.onclick=function(){pick(c);};
+    list.appendChild(b);
+  };
+  list.textContent="";
+  QUICK.forEach(function(c){row({city:c[0],country:c[1],label:c[2],tz:c[1]==="Egypt"?"Africa/Cairo":""});});
+  var search=function(){
+    var q=String(inp.value||"").trim();
+    if(q.length<2){msg.textContent=I18N.t("Type at least two letters.");return;}
+    msg.textContent=I18N.t("Searching...");
+    geocode(q,function(res){
+      list.textContent="";
+      if(!res.length){msg.textContent=I18N.t("No city found. Try another spelling.");var f0=list.querySelector(".f");return;}
+      msg.textContent="";
+      res.forEach(function(r){
+        row({city:r.name,country:r.country||r.country_code||"",label:r.name,tz:r.timezone||""});
+      });
+      var first=list.querySelector(".f");if(first)first.focus({preventScroll:true});
+    });
+  };
+  go.onclick=function(ev){if(ev)ev.stopPropagation();search();};
+  inp.onkeydown=function(ev){
+    var k=ev.keyCode||ev.which;
+    if(k===13||k===461){ev.stopPropagation();ev.preventDefault();search();}
+  };
   var cl=el("button","btn f","Close");
   cl.onclick=function(){d.classList.add("hidden");d.textContent="";};
   f.appendChild(cl);
@@ -411,7 +473,7 @@ function cityDialog(pane){
 function prayerPane(pane){
   pane.textContent="";
   pane.appendChild(el("h2","","Prayer times"));
-  pane.appendChild(el("p","ssub","Times for your city, in Cairo time. From the Aladhan API, free and without a key."));
+  pane.appendChild(el("p","ssub",cityTimeNote()+"  "+I18N.t("From the Aladhan API, free and without a key.")));
   var op=el("button","btn f sm primary","Open the prayer screen");
   op.onclick=function(){A().st.tab="prayer";A().st.view="rows";A().render();};
   pane.appendChild(op);
@@ -591,7 +653,10 @@ function prayerPage(c){
   var tt=el("div","ppttl");
   var por=el("div","ppori");por.innerHTML='<span class="oln">'+ISL.lantern+'</span><span class="odv">'+ISL.divider+'</span><span class="ocr">'+ISL.crescent+'</span><span class="odv">'+ISL.divider+'</span><span class="oln">'+ISL.lantern+'</span>';
   tt.appendChild(el("h1","",I18N.t("Prayer times")));
-  var ci=city();tt.appendChild(el("div","ppcity","\u25C9  "+cityLabel(ci)+(I18N.lang()==="ar"?"":" \u00B7 "+ci[1])));
+  var ci=city();
+  var cty=el("button","ppcity f","\u25C9  "+cityLabel(ci)+(I18N.lang()==="ar"?"":" \u00b7 "+ci[1]));
+  cty.onclick=function(){cityDialog(null);};
+  tt.appendChild(cty);
   head.appendChild(tt);
   /* 0.9.88: no floating back or gear over the header. The remote BACK key returns to Quran. */
   w.appendChild(head);

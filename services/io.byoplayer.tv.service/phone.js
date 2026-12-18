@@ -19,6 +19,9 @@ function lanIp(){
   Object.keys(n).forEach(function(k){(n[k]||[]).forEach(function(a){if(a.family==="IPv4"&&!a.internal&&!best)best=a.address;});});
   return best;
 }
+/* 0.9.257: a paired session is the sign-in and the portal in one page, so the
+   same scan can do either. Both carry the four digit code shown on the TV. */
+function pairMode(){return S.mode==="login"||S.mode==="pair";}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 var CSS='<style>body{font-family:Arial,sans-serif;background:#0c0d12;color:#eceef5;margin:0;padding:18px;-webkit-user-select:none;user-select:none}'+
  'h1{font-size:20px;margin:0 0 4px}p{color:#868ca1;font-size:13px;margin:4px 0 14px}'+
@@ -122,9 +125,75 @@ function loginPage(token){
   'show();'+
   '})();<\/script></body></html>';
 }
+/* 0.9.257: the page behind the TV's code. One scan, two things it can do:
+   sign the TV in with a provider login, or add a Stalker portal by address and
+   MAC. The TV tests whatever arrives and reports back, so the phone ends on a
+   real answer instead of a guess. */
+var PAIR_CSS='<style>body{font-family:Arial,sans-serif;background:#0c0d12;color:#eceef5;margin:0;padding:20px}'+
+ 'h1{font-size:22px;margin:0 0 2px}.tv{color:#33d6c5;font-size:15px;font-weight:700;margin:0 0 16px}'+
+ 'label{display:block;margin:12px 0 4px;color:#b4b9cb;font-size:14px}'+
+ 'input{width:100%;box-sizing:border-box;font-size:17px;padding:12px;border-radius:10px;border:1px solid #444;background:#161824;color:#fff}'+
+ 'button{width:100%;font-size:18px;font-weight:700;padding:14px;border:0;border-radius:12px;background:#8d6bff;color:#fff;margin-top:20px}'+
+ 'button.alt{background:#232838;color:#cfd3e2;margin-top:10px}'+
+ '.tabs{display:flex;gap:8px;margin:6px 0 2px}.tabs button{margin:0;font-size:15px;padding:10px;background:#1a1e2b;color:#aab0c4}'+
+ '.tabs button.on{background:#8d6bff;color:#fff}'+
+ '.code{font-size:34px;letter-spacing:12px;text-align:center;font-weight:700}'+
+ 'p{color:#868ca1;font-size:13px;margin:8px 0}'+
+ '.pv{margin-top:16px;padding:14px;border-radius:12px;font-size:15px;line-height:1.4}'+
+ '.pv.good{background:#12312b;color:#7ff0d8}.pv.bad{background:#3a1b1b;color:#ffb3b3}.pv.wait{background:#1a1e2b;color:#cfd3e2}'+
+ 'input[type=password]{-webkit-text-security:disc}</style>';
+function pairPage(token){
+  return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+  '<title>Mimo IPTV</title>'+PAIR_CSS+'</head><body>'+
+  '<h1>Add your provider to Mimo IPTV</h1><div class="tv">'+esc(S.tv||"your TV")+'</div>'+
+  '<div class="tabs"><button id="t1" class="on">Provider login</button><button id="t2">Portal (Stalker)</button></div>'+
+  '<label>Type the 4 digit code shown on your TV</label><input id="code" class="code" inputmode="numeric" maxlength="4" autocapitalize="off" autocomplete="off">'+
+  '<div id="p1">'+
+    '<label>Name</label><input id="name" value="My provider" autocapitalize="off">'+
+    '<label>Server (host or http://host)</label><input id="server" inputmode="url" autocapitalize="off" autocorrect="off">'+
+    '<label>Port (optional)</label><input id="port" inputmode="numeric">'+
+    '<label>Username</label><input id="user" autocapitalize="off" autocorrect="off">'+
+    '<label>Password</label><input id="pass" type="password" autocapitalize="off" autocorrect="off">'+
+  '</div>'+
+  '<div id="p2" style="display:none">'+
+    '<label>Name</label><input id="pname" value="My portal" autocapitalize="off">'+
+    '<label>Portal address (http://host:port/c)</label><input id="portal" inputmode="url" autocapitalize="off" autocorrect="off">'+
+    '<label>MAC address (as your provider registered it)</label><input id="mac" autocapitalize="off" autocorrect="off" placeholder="00:1A:79:12:34:56">'+
+  '</div>'+
+  '<button id="send">Send to TV</button>'+
+  '<div class="pv wait" id="pv">Nothing is sent until you press Send. This page only exists on your home Wi-Fi.</div>'+
+  '<p>Your TV tests what you send before it saves anything.</p>'+
+  '<script>(function(){var T='+JSON.stringify(token)+',tab="xtream",pv=document.getElementById("pv");'+
+  'var t1=document.getElementById("t1"),t2=document.getElementById("t2"),p1=document.getElementById("p1"),p2=document.getElementById("p2");'+
+  'function pick(x){tab=x;t1.className=x==="xtream"?"on":"";t2.className=x==="stalker"?"on":"";p1.style.display=x==="xtream"?"":"none";p2.style.display=x==="stalker"?"":"none";}'+
+  't1.onclick=function(){pick("xtream");};t2.onclick=function(){pick("stalker");};'+
+  'if('+JSON.stringify(String(S.start||""))+'==="stalker")pick("stalker");'+
+  'function v(id){var e=document.getElementById(id);return e?String(e.value||"").trim():"";}'+
+  'function esc2(s){return String(s).replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c];});}'+
+  'function post(body,cb){var x=new XMLHttpRequest();x.open("POST","/submit");x.setRequestHeader("content-type","application/x-www-form-urlencoded");'+
+  'x.onreadystatechange=function(){if(x.readyState!==4)return;var j={};try{j=JSON.parse(x.responseText||"{}");}catch(e){}cb(x.status,j);};x.send(body);}'+
+  'function watch(code){var n=0;var iv=setInterval(function(){n++;if(n>40){clearInterval(iv);return;}'+
+  'var x=new XMLHttpRequest();x.open("GET","/status?t="+encodeURIComponent(T)+"&c="+encodeURIComponent(code));'+
+  'x.onreadystatechange=function(){if(x.readyState!==4)return;var j={};try{j=JSON.parse(x.responseText||"{}");}catch(e){}'+
+  'if(j.status==="ok"){clearInterval(iv);pv.className="pv good";pv.innerHTML="<b>&#10003; Done.</b><br>"+esc2(j.detail||"The TV saved it.");}'+
+  'else if(j.status==="fail"){clearInterval(iv);pv.className="pv bad";pv.innerHTML="<b>Not added.</b><br>"+esc2(j.detail||"The TV could not use those details.")+"<br>Check them and press Send again.";}'+
+  'else{pv.className="pv wait";pv.textContent="The TV is testing it...";}};x.send();},1500);}'+
+  'document.getElementById("send").onclick=function(){'+
+  'var c=v("code");if(c.length!==4){pv.className="pv bad";pv.textContent="Type the 4 digit code shown on the TV.";return;}'+
+  'var b="t="+encodeURIComponent(T)+"&c="+encodeURIComponent(c)+"&kind="+tab;'+
+  'if(tab==="stalker"){b+="&name="+encodeURIComponent(v("pname"))+"&portal="+encodeURIComponent(v("portal"))+"&mac="+encodeURIComponent(v("mac"));}'+
+  'else{b+="&name="+encodeURIComponent(v("name"))+"&server="+encodeURIComponent(v("server"))+"&port="+encodeURIComponent(v("port"))+"&user="+encodeURIComponent(v("user"))+"&pass="+encodeURIComponent(v("pass"));}'+
+  'pv.className="pv wait";pv.textContent="Sending to the TV...";'+
+  'post(b,function(st,j){if(st===200&&j.ok){pv.textContent="The TV is testing it...";watch(c);return;}'+
+  'if(j.locked){pv.className="pv bad";pv.textContent="Too many wrong codes. Start again on the TV.";return;}'+
+  'if(j.wrongCode){pv.className="pv bad";pv.textContent="That code is not the one on the TV"+(j.left!==undefined?(" ("+j.left+" tries left)"):"")+".";return;}'+
+  'pv.className="pv bad";pv.textContent=j.expired?"The TV stopped this page. Scan the code on the TV again.":"Something was missing. Fill the fields and press Send again.";});};'+
+  '})();<\/script></body></html>';
+}
 function page(token){
   if(S.mode==="remote")return remotePage(token);
   if(S.mode==="login")return loginPage(token);
+  if(S.mode==="pair")return pairPage(token);
   if(S.mode==="key")return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mimo IPTV</title><style>body{font-family:Arial,sans-serif;background:#0c0d12;color:#eceef5;margin:0;padding:22px}h1{font-size:24px}label{display:block;margin:14px 0 4px;color:#b4b9cb}input{width:100%;box-sizing:border-box;font-size:18px;padding:12px;border-radius:10px;border:1px solid #444;background:#161824;color:#fff}button{margin-top:22px;width:100%;font-size:20px;font-weight:700;padding:14px;border:0;border-radius:12px;background:#8d6bff;color:#fff}p{color:#868ca1;font-size:14px}</style></head><body><h1>'+esc(S.label||'Text')+' for Mimo IPTV</h1><form method="post" action="/submit"><input type="hidden" name="t" value="'+esc(token)+'"><label>'+esc(S.label||'Text')+'</label><input name="key" autocapitalize="off" autocorrect="off" required><button type="submit">Send to TV</button></form><p>Works only on your home Wi-Fi until you press Send.</p></body></html>';
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mimo IPTV</title>'+
   '<style>body{font-family:Arial,sans-serif;background:#0c0d12;color:#eceef5;margin:0;padding:22px}h1{font-size:24px}label{display:block;margin:14px 0 4px;color:#b4b9cb}'+
@@ -150,7 +219,7 @@ function handler(q,r){
   /* the phone asks how the sign-in went; the same code is required */
   if(q.method==="GET"&&u.pathname==="/status"){
     if(u.query.t!==S.token)return json(r,403,{status:"expired"});
-    if(S.mode==="login"&&String(u.query.c||"")!==S.code)return json(r,403,{status:"wrong"});
+    if(pairMode()&&String(u.query.c||"")!==S.code)return json(r,403,{status:"wrong"});
     return json(r,200,{status:S.status||"waiting",detail:S.detail||"",channels:S.channels||"",tv:S.tv||""});
   }
   if(q.method==="POST"&&u.pathname==="/cmd"){
@@ -170,14 +239,21 @@ function handler(q,r){
     q.on("end",function(){
       var f=qs.parse(body);
       if(f.t!==S.token)return json(r,403,{ok:false,expired:true});
-      if(S.mode==="login"){
+      if(pairMode()){
         if(String(f.c||"")!==S.code){
           S.tries++;
           if(S.tries>=5){S.status="locked";S.detail="";setTimeout(stop,15000);return json(r,403,{ok:false,locked:true});}
           return json(r,403,{ok:false,wrongCode:true,left:5-S.tries});
         }
         var kind=String(f.kind||"xtream");
-        if(kind==="m3u"){
+        if(kind==="stalker"){
+          var portal=String(f.portal||"").trim().slice(0,300);
+          var mac=String(f.mac||"").toUpperCase().replace(/[^0-9A-F]/g,"").slice(0,12);
+          if(mac.length===12)mac=mac.replace(/(..)(?!$)/g,"$1:");
+          if(!/^https?:\/\//i.test(portal))portal="http://"+portal;
+          if(!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(mac)||portal.length<10)return json(r,400,{ok:false,error:"bad portal or mac"});
+          S.result={kind:"stalker",portal:portal,mac:mac,name:String(f.name||"My portal").slice(0,40)};
+        }else if(kind==="m3u"){
           var url=String(f.url||"").trim().slice(0,2000);
           if(!/^https?:\/\//i.test(url))return json(r,400,{ok:false,error:"bad link"});
           S.result={kind:"m3u",url:url,name:String(f.name||"").slice(0,40)};
@@ -200,11 +276,11 @@ function handler(q,r){
   }
   r.writeHead(404);r.end();
 }
-function start(cb,mode,label){
+function start(cb,mode,label,start){
   stop();S.mode=mode||"";S.label=String(label||"").slice(0,40);S.token=crypto.randomBytes(9).toString("hex");S.result=null;
-  S.tries=0;S.status="";S.detail="";S.channels="";S.paired=false;
-  S.tv=S.mode==="login"?String(label||"your TV").slice(0,40):"";
-  S.code=S.mode==="login"?String(1000+Math.floor(Math.random()*9000)):"";
+  S.start=String(start||"");S.tries=0;S.status="";S.detail="";S.channels="";S.paired=false;
+  S.tv=pairMode()?String(label||"your TV").slice(0,40):"";
+  S.code=pairMode()?String(1000+Math.floor(Math.random()*9000)):"";
   var port=8765,tries=0,ip=lanIp();
   if(!ip)return cb({error:"The TV has no home network address. Check Wi-Fi or cable."});
   var tryListen=function(){
@@ -226,7 +302,7 @@ function start(cb,mode,label){
 function report(o){
   o=o||{};
   if(o.token!==S.token)return{returnValue:false,error:"expired"};
-  if(S.mode==="login"&&String(o.code||"")!==S.code)return{returnValue:false,error:"code"};
+  if(pairMode()&&String(o.code||"")!==S.code)return{returnValue:false,error:"code"};
   S.status=o.ok?("ok"):("fail");
   S.detail=String(o.detail||"").slice(0,300);
   S.channels=String(o.channels||"").slice(0,60);
@@ -238,7 +314,7 @@ function poll(token){
   if(S.status==="locked")return{done:false,expired:true,locked:true};
   var out=S.queue.slice(0);S.queue=[];
   if(S.mode==="remote")return{done:false,cmds:out};
-  if(S.mode==="login")return S.result?{done:true,data:S.result,code:S.code}:{done:false,cmds:out};
+  if(pairMode())return S.result?{done:true,data:S.result,code:S.code}:{done:false,cmds:out};
   return S.result?{done:true,data:S.result}:{done:false,cmds:out};
 }
 module.exports={start:start,poll:poll,stop:stop,report:report};
