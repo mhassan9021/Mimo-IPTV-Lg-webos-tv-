@@ -29,3 +29,12 @@ The host serves those files with `max-age=600`, so a fixed number there lets a
 browser keep running the previous build for ten minutes after a push, and a
 reload lands on the old version. `scripts/check-cache-query.py` fails the ipk
 build when they do not match.
+
+One more copy, outside the table: `docs/js/config.js` is the hosted app's own copy
+of `js/config.js`, so the About screen of the web build reads the version from
+there. 0.9.255 shipped with it left at the previous version and the web app said
+0.9.254 in About while the release said 0.9.255. Copy it with the rest, and check
+every copy at once before a release:
+
+    for f in js/*.js css/*.css app.html appinfo.json version.json manifest.webmanifest; do
+      cmp -s "$f" "docs/$f" || echo "docs differs: $f"; done

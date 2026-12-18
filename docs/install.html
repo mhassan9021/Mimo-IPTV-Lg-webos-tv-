@@ -81,6 +81,8 @@ html[lang="ar"] .lang-ar.inl,html[lang="en"] .lang-en.inl{display:inline}
 .dcard .dl[hidden],.dcard p[hidden]{display:none!important}
 .dlrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
 .dlrow .dl{margin-top:0}
+.dl .av{font-weight:600;font-size:12.5px;opacity:.85;background:rgba(0,0,0,.18);border-radius:7px;padding:2px 7px;direction:ltr;unicode-bidi:isolate}
+.ver{color:var(--tx2);font-size:12.5px;direction:ltr;unicode-bidi:isolate}
 </style>
 <noscript><style>.panel{display:block}</style></noscript>
 </head>
@@ -123,7 +125,7 @@ html[lang="ar"] .lang-ar.inl,html[lang="en"] .lang-en.inl{display:inline}
 <div class="card">
   <h3><span class="lang-ar">تلفاز LG (webOS)</span><span class="lang-en">LG TV (webOS)</span></h3>
   <p class="sub"><span class="lang-ar">ملف IPK · يتطلب وضع المطوّر (مجاني)</span><span class="lang-en">IPK file · requires Developer Mode (free)</span></p>
-  <a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/download/v0.9.205/mimo-iptv-lg-webos.ipk">&#11015; <span class="lang-ar inl">تنزيل ملف IPK</span><span class="lang-en inl">Download IPK</span></a>
+  <a class="dl" data-file=".ipk" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest">&#11015; <span class="lang-ar inl">تنزيل ملف IPK</span><span class="lang-en inl">Download IPK</span></a>
   <div class="lang-ar">
   <ol class="steps">
     <li>من متجر المحتوى (Content Store) على التلفاز، ابحث عن تطبيق <b>Developer Mode</b> وثبّته، ثم افتحه وسجّل الدخول بحساب مطوّر مجاني من LG.</li>
@@ -162,7 +164,7 @@ ares-install -d tv mimo-iptv-lg-webos.ipk</code></pre>
 <div class="card">
   <h3><span class="lang-ar">سامسونج (Tizen)</span><span class="lang-en">Samsung (Tizen)</span></h3>
   <p class="sub"><span class="lang-ar">ملف WGT · للمستخدم المتقدم، يحتاج شهادة مطوّر مجانية</span><span class="lang-en">WGT file · advanced, needs a free developer certificate</span></p>
-  <a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/download/v0.9.205/mimo-iptv-tizen.wgt">&#11015; <span class="lang-ar inl">تنزيل ملف WGT</span><span class="lang-en inl">Download WGT</span></a>
+  <a class="dl" data-file=".wgt" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest">&#11015; <span class="lang-ar inl">تنزيل ملف WGT</span><span class="lang-en inl">Download WGT</span></a>
   <div class="lang-ar">
   <p><b>نفس الملف يعمل على كل تلفازات سامسونج (Tizen 6 وما بعده).</b> الملف غير موقّع عمداً، لذلك ستوقّعه بشهادتك المجانية. الخطوات:</p>
   <ol class="steps">
@@ -201,7 +203,7 @@ ares-install -d tv mimo-iptv-lg-webos.ipk</code></pre>
 <div class="card">
   <h3><span class="lang-ar">أندرويد وأندرويد TV</span><span class="lang-en">Android and Android TV</span></h3>
   <p class="sub"><span class="lang-ar">ملف APK · يعمل على الهاتف والتلفاز وأجهزة الاستقبال</span><span class="lang-en">APK file · works on phones, TVs and TV boxes</span></p>
-  <a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/download/v0.9.195/mimo-iptv-android.apk">&#11015; <span class="lang-ar inl">تنزيل ملف APK</span><span class="lang-en inl">Download APK</span></a>
+  <a class="dl" data-file=".apk" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest">&#11015; <span class="lang-ar inl">تنزيل ملف APK</span><span class="lang-en inl">Download APK</span></a>
   <div class="lang-ar">
   <ol class="steps">
     <li>نزّل ملف APK على الجهاز أو انقله إليه بفلاشة USB.</li>
@@ -230,7 +232,7 @@ ares-install -d tv mimo-iptv-lg-webos.ipk</code></pre>
 <div class="card">
   <h3><span class="lang-ar">فاير TV (Amazon)</span><span class="lang-en">Fire TV (Amazon)</span></h3>
   <p class="sub"><span class="lang-ar">ملف APK عبر Downloader</span><span class="lang-en">APK file through Downloader</span></p>
-  <a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/download/v0.9.195/mimo-iptv-android.apk">&#11015; <span class="lang-ar inl">تنزيل APK</span><span class="lang-en inl">Download APK</span></a>
+  <a class="dl" data-file=".apk" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest">&#11015; <span class="lang-ar inl">تنزيل APK</span><span class="lang-en inl">Download APK</span></a>
   <div class="lang-ar"><ol class="steps">
     <li>من متجر Amazon Appstore ثبّت تطبيق <b>Downloader</b> (أيقونته برتقالية).</li>
     <li>افتح <b>الإعدادات ← My Fire TV ← خيارات المطوّر ← تثبيت تطبيقات غير معروفة</b> وفعّل Downloader.</li>
@@ -279,13 +281,13 @@ ares-install -d tv mimo-iptv-lg-webos.ipk</code></pre>
   <h3><span class="lang-ar">حاسوب: ويندوز أو ماك</span><span class="lang-en">Desktop: Windows or macOS</span></h3>
   <p class="sub"><span class="lang-ar">نسخة مستقلة · ويندوز 64 بت و32 بت (محمولة) والنسخة الصغيرة · ماك (Intel وApple silicon)</span><span class="lang-en">Standalone build · Windows 64-bit and 32-bit (portable) and the small build · macOS (Intel and Apple silicon)</span></p>
   <div class="dlrow">
-    <a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/download/v0.9.204/mimo-iptv-windows-64bit.exe">&#11015; <span class="lang-ar inl">ويندوز 64 بت · نسخة محمولة</span><span class="lang-en inl">Windows 64-bit · portable</span></a>
-    <a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/download/v0.9.204/mimo-iptv-windows-32bit.exe">&#11015; <span class="lang-ar inl">ويندوز 32 بت</span><span class="lang-en inl">Windows 32-bit</span></a>
-    <a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/download/v0.9.204/mimo-iptv-windows-64bit-lite.exe">&#11015; <span class="lang-ar inl">ويندوز · النسخة الصغيرة (WebView2)</span><span class="lang-en inl">Windows · small build (WebView2)</span></a>
-    <a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/download/v0.9.195/mimo-iptv-macos.dmg">&#11015; <span class="lang-ar inl">ماك</span><span class="lang-en inl">macOS</span></a>
+    <a class="dl" data-file="64bit-folder.zip windows-64bit.exe" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest">&#11015; <span class="lang-ar inl">ويندوز 64 بت · مجلد جاهز</span><span class="lang-en inl">Windows 64-bit · ready folder</span></a>
+    <a class="dl" data-file="32bit" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest">&#11015; <span class="lang-ar inl">ويندوز 32 بت</span><span class="lang-en inl">Windows 32-bit</span></a>
+    <a class="dl" data-file="windows-lite" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest">&#11015; <span class="lang-ar inl">ويندوز · النسخة الصغيرة (WebView2)</span><span class="lang-en inl">Windows · small build (WebView2)</span></a>
+    <a class="dl" data-file="mimo-iptv-macos.dmg .dmg" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest">&#11015; <span class="lang-ar inl">ماك</span><span class="lang-en inl">macOS</span></a>
   </div>
   <p class="meta"><span class="lang-ar">الملفات غير موقّعة بشهادة مدفوعة، لذلك يظهر تحذير عند أول تشغيل. الخطوات أدناه.</span><span class="lang-en">The files are not signed with a paid certificate, so the system warns on first run. Steps below.</span></p>
-  <p class="meta"><span class="lang-ar">ملفات التلفاز (LG وTizen) هنا هي 0.9.205، وملفات ويندوز هي 0.9.204، أما ملفا ماك وأندرويد فهما 0.9.195 حتى يُبنيا من جديد. الملفات غير موقّعة بشهادة دفع، لذلك ويندوز سيعرض تحذير SmartScreen وماك سيرفض الفتح أول مرة: الخطوات بالأسفل تشرح الاثنين.</span><span class="lang-en">The TV files here (LG and Tizen) are 0.9.205 and the Windows files are 0.9.204. The Android and macOS files are still 0.9.195 until they are rebuilt. None of them are code-signed, so Windows shows a SmartScreen warning and macOS blocks the first launch: the steps below cover both.</span></p>
+  <p class="meta"><span class="lang-ar">كل زر ينزّل أحدث ملف من نوعه، والإصدار مكتوب على الزر نفسه. الملفات غير موقّعة بشهادة دفع، لذلك ويندوز سيعرض تحذير SmartScreen وماك سيرفض الفتح أول مرة: الخطوات بالأسفل تشرح الاثنين.</span><span class="lang-en">Each button downloads the newest file of its kind, and the version is written on the button. None of the files are code-signed, so Windows shows a SmartScreen warning and macOS blocks the first launch: the steps below cover both.</span></p>
   <div class="lang-ar">
   <ol class="steps">
     <li><b>ويندوز:</b> شغّل الملف من مكانه، ولا يحتاج تثبيتاً. إذا ظهر تحذير SmartScreen اختر <b>More info</b> ثم <b>Run anyway</b>.</li>
@@ -324,7 +326,7 @@ ares-install -d tv mimo-iptv-lg-webos.ipk</code></pre>
 
 <h2 id="downloads"><span class="lang-ar">التنزيل</span><span class="lang-en">Download</span></h2>
 <div class="dgrid">
-<div class="dcard"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="12" rx="2"/><path d="M2 20h20"/></svg><h3><span class="lang-ar inl">ماك</span><span class="lang-en inl">macOS</span></h3><p><span class="lang-ar inl">ملف DMG · Intel وApple silicon · 0.9.195</span><span class="lang-en inl">DMG · Intel and Apple silicon · 0.9.195</span></p><span class="gap"></span><a class="dl" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/download/v0.9.195/mimo-iptv-macos.dmg">&#11015; <span class="lang-ar inl">تنزيل</span><span class="lang-en inl">Download</span></a></div>
+<div class="dcard"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="12" rx="2"/><path d="M2 20h20"/></svg><h3><span class="lang-ar inl">ماك</span><span class="lang-en inl">macOS</span></h3><p><span class="lang-ar inl">ملف DMG · Intel وApple silicon</span><span class="lang-en inl">DMG · Intel and Apple silicon</span> <span class="ver" data-ver-of=".dmg"></span></p><span class="gap"></span><a class="dl" data-file="mimo-iptv-macos.dmg .dmg" href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest">&#11015; <span class="lang-ar inl">تنزيل</span><span class="lang-en inl">Download</span></a></div>
 <div class="dcard" id="webcard"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><h3><span class="lang-ar inl">ثبّت تطبيق الويب</span><span class="lang-en inl">Install the web app</span></h3><p><span class="lang-ar inl">يُثبَّت مرة واحدة ويفتح من الشاشة الرئيسية كتطبيق، بلا متصفح حوله.</span><span class="lang-en inl">Install it once and it opens from your home screen like an app, with no browser around it.</span></p><p><span class="lang-ar inl">دائماً أحدث إصدار</span><span class="lang-en inl">Always the current version</span></p><p class="metasmall" id="ioshow" hidden><span class="lang-ar inl">على آيفون: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</span><span class="lang-en inl">On iPhone: Share, then Add to Home Screen.</span></p><span class="gap"></span><button class="dl" id="webinstall" type="button" hidden>&#11015; <span class="lang-ar inl">تثبيت</span><span class="lang-en inl">Install</span></button><a class="dl" id="webopen" href="./">&#9654; <span class="lang-ar inl">افتح Mimo</span><span class="lang-en inl">Open Mimo</span></a></div>
 </div>
 <p class="meta"><span class="lang-ar">كل الروابط تشير إلى آخر إصدار منشور على GitHub.</span><span class="lang-en">All links point to the latest release on GitHub.</span> <a href="https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases">Releases</a></p>
@@ -477,6 +479,66 @@ ares-install -d tv mimo-iptv-lg-webos.ipk</code></pre>
     dp.prompt();
     dp.userChoice.then(function(){dp=null;btn.hidden=true;var o=document.getElementById("webopen");if(o)o.hidden=false;});
   };
+})();
+</script>
+<script>
+/* The download buttons follow the release page instead of carrying a version in
+   the URL. Each button names the kind of file it wants in data-file, and this
+   looks for the newest release that has one, so a new build is picked up with
+   nothing edited here. Without this script, or if GitHub does not answer, every
+   button still lands on the newest release page, where the same files are
+   listed; the buttons never point at a fixed version again. */
+(function(){
+  var REPO="mhassan9021/Mimo-IPTV-Lg-webos-tv-";
+  var links=[].slice.call(document.querySelectorAll("a.dl[data-file]"));
+  if(!links.length||!window.fetch)return;
+  function verOf(rel){
+    var m=/([0-9]+\.[0-9]+\.[0-9]+)/.exec(String(rel.name||"")+" "+String(rel.tag_name||""));
+    if(m)return m[1];
+    var a=(rel.assets||[])[0]||{};
+    m=/([0-9]+\.[0-9]+\.[0-9]+)/.exec(String(a.name||""));
+    return m?m[1]:"";
+  }
+  function tag(a,v){
+    if(!v||a.querySelector(".av"))return;
+    var sp=document.createElement("span");
+    sp.className="av";sp.textContent=v;
+    a.appendChild(sp);
+  }
+  fetch("https://api.github.com/repos/"+REPO+"/releases?per_page=30",{cache:"no-store"})
+    .then(function(r){return r.ok?r.json():null;})
+    .then(function(list){
+      var rels=(list||[]).filter(function(r){return r&&!r.draft&&!r.prerelease;});
+      if(!rels.length)return;
+      links.forEach(function(a){
+        var pats=(a.getAttribute("data-file")||"").split(/\s+/).filter(Boolean);
+        var hit=null,ver="",i,k,j;
+        for(i=0;i<rels.length&&!hit;i++){
+          var as=rels[i].assets||[];
+          for(k=0;k<pats.length&&!hit;k++){
+            for(j=0;j<as.length;j++){
+              var n=as[j].name||"";
+              if(n.indexOf(pats[k])>=0){hit=as[j];ver=verOf(rels[i]);break;}
+            }
+          }
+        }
+        if(hit){
+          a.href=hit.browser_download_url;
+          a.setAttribute("data-version",ver);
+          tag(a,ver);
+        }else{
+          a.href="https://github.com/"+REPO+"/releases";
+        }
+      });
+      [].forEach.call(document.querySelectorAll("[data-ver-of]"),function(sp){
+        var want=sp.getAttribute("data-ver-of"),found="";
+        links.forEach(function(a){
+          if(!found&&(a.getAttribute("data-file")||"").indexOf(want)>=0)found=a.getAttribute("data-version")||"";
+        });
+        if(found)sp.textContent=found;
+      });
+    })
+    .catch(function(){});
 })();
 </script>
 </body></html>
