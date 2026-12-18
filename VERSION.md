@@ -38,3 +38,32 @@ every copy at once before a release:
 
     for f in js/*.js css/*.css app.html appinfo.json version.json manifest.webmanifest; do
       cmp -s "$f" "docs/$f" || echo "docs differs: $f"; done
+
+## The Fire TV download code breaks with every release
+
+The Downloader code 6761809 on the install page resolves to
+
+    https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest/download/mimo-iptv-android.apk
+
+`latest` is whatever release is newest, and that URL only works while the newest
+release carries an asset named exactly `mimo-iptv-android.apk`. 0.9.255 shipped
+without one, so the code served a 404 to every Fire TV user until the APK was
+built and attached. Any release that becomes Latest without that asset breaks the
+code again, silently.
+
+So, before calling a release done, run `scripts/check-firetv-code.sh` with the APK
+you just built. It fetches that URL, refuses a 404, refuses a package that does not
+report the version in `appinfo.json`, and refuses bytes that are not the APK you
+built. What it does by hand:
+
+    U=https://github.com/mhassan9021/Mimo-IPTV-Lg-webos-tv-/releases/latest/download/mimo-iptv-android.apk
+    curl -sIL "$U" | grep -i "^HTTP"
+    curl -sL "$U" -o /tmp/dl.apk && sha256sum /tmp/dl.apk && ls -l /tmp/dl.apk
+
+Compare the size and the hash with the APK that was just built, and check the
+package itself reports the release version:
+
+    aapt2 dump badging /tmp/dl.apk | head -1     # versionName='<release>'
+
+If the release has no APK, either build one (docs/ANDROID-BUILD.md) or do not let
+that release be the newest one until it has one.
