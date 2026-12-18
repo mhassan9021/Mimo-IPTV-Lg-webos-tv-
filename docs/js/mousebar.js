@@ -199,9 +199,22 @@ function show(){
    only one, and this one never appears. */
 function onTV(){
   try{
-    if(window.webOS||window.tizen)return true;
-    if(window.MimoNative&&window.MimoNative.isTV)return true;
-    if(/web0S|webOS|SMART-TV|Tizen|BRAVIA|Android TV|AFT[A-Z]/i.test(navigator.userAgent||""))return true;
+    /* 0.9.259: the shared television test (app.html, #tvtest) instead of a
+       private copy of the pattern. The copy missed a set that names itself
+       MiTV rather than "Android TV", so an Android television never got this
+       bar. The one switch for that platform is tvbarAndroidTV in js/config.js:
+       set it to false and Android sets go back to how they were. */
+    var tv=(window.__mimoIsTV&&window.__mimoIsTV())||false;
+    if(!tv){
+      try{
+        if(/web0S|webOS|SMART-TV|Tizen|BRAVIA|Android TV|AFT[A-Z]/i.test(navigator.userAgent||""))tv=true;
+      }catch(e2){}
+    }
+    if(tv&&/android/i.test(navigator.userAgent||"")){
+      var cfg=window.APP_CONFIG||{};
+      if(cfg.tvbarAndroidTV===false)return false;
+    }
+    return tv;
   }catch(e){}
   return false;
 }

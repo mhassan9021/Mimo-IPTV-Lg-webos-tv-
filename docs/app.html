@@ -13,6 +13,23 @@
 <meta name="apple-mobile-web-app-title" content="Mimo IPTV">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<script id="tvtest">
+/* 0.9.259: one definition of "this is a television", shared by the phone rule
+   below and by the mouse bar (js/mousebar.js). A Xiaomi set names itself MiTV,
+   not "Android TV", which is why the set used to be treated as an unknown
+   device: the phone rule could match it and the TV mouse bar never appeared. */
+(function(){
+  var ua=/web0s|webos|tizen|smart-tv|smarttv|hbbtv|crkey|appletv|android[ _-]?tv|googletv|google[ _-]tv|fire[ _-]?tv|\baft[a-z0-9]{2,}\b|bravia|mitv|philips|hisense|skyworth|nvidia|shield|amlogic|droidlogic|vestel|arcelik|selevision|dangbei/i;
+  window.__mimoTVUA=ua;
+  window.__mimoIsTV=function(){
+    try{
+      if(window.webOS||window.tizen)return true;
+      if(window.MimoNative&&window.MimoNative.isTV)return true;
+    }catch(e){}
+    return ua.test(navigator.userAgent||"");
+  };
+})();
+</script>
 <script id="phoneboot">
 /* 0.9.196: a phone gets a phone layout. The canvas is 1920x1080 by design, and a
    phone that keeps that viewport only ever sees the canvas shrunk to a strip, so
@@ -27,12 +44,11 @@
        1920 canvas out inside a 960 wide viewport and cut the right half of the
        screen. A set is named in its user agent, says it is one over the Android
        bridge, or has no fine pointer, and none of those is a phone. */
-    var tv=/web0s|webos|tizen|smart-tv|smarttv|hbbtv|crkey|appletv|android[ _-]?tv|googletv|google[ _-]tv|fire[ _-]?tv|\baft[a-z0-9]{2,}\b|bravia|mitv|philips|hisense|skyworth|nvidia|shield|amlogic|droidlogic|vestel|arcelik|selevision|dangbei/i.test(ua);
-    var tvbr=false;try{tvbr=!!(window.MimoNative&&window.MimoNative.isTV);}catch(e){}
+    var tv=!!(window.__mimoIsTV&&window.__mimoIsTV());
     var coarse=false;try{coarse=!!(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches);}catch(e){}
     var touch=(navigator.maxTouchPoints||0)>0||("ontouchstart" in window);
     var sw=Math.min(screen.width||9999,screen.height||9999);
-    if(touch&&coarse&&!tv&&!tvbr&&sw<=820){
+    if(touch&&coarse&&!tv&&sw<=820){
       var m=document.querySelector('meta[name="viewport"]');
       if(m)m.setAttribute("content","width=device-width, initial-scale=1, viewport-fit=cover");
       document.documentElement.className+=" phone";
@@ -40,8 +56,8 @@
   }catch(e){}
 })();
 </script>
-<link rel="stylesheet" href="css/phone.css?v=0.9.258">
-<link rel="stylesheet" href="css/app.css?v=0.9.258"><link rel="stylesheet" href="css/rtl.css?v=0.9.258"></head>
+<link rel="stylesheet" href="css/phone.css?v=0.9.259">
+<link rel="stylesheet" href="css/app.css?v=0.9.259"><link rel="stylesheet" href="css/rtl.css?v=0.9.259"></head>
 <body>
 <div id="app">
   <header id="top">
@@ -97,23 +113,23 @@
 <div id="cbtns"><button id="c_pv" class="cb ic" aria-label="Previous"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M7 5v14M19 5.6L9.5 12 19 18.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="c_rw" class="cb ic" aria-label="Back 10 seconds">&#8634;10</button><button id="c_ff" class="cb ic" aria-label="Forward 10 seconds">&#8635;10</button><button id="c_rs" class="cb ic" aria-label="Start over">&#10226;</button><button id="c_nx" class="cb ic" aria-label="Next"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M17 5v14M5 5.6L14.5 12 5 18.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="c_ep" class="cb ic epchip" aria-label="Episodes" title="Episodes">Episodes</button><button id="c_cc" class="cb ic" aria-label="Audio and subtitles">CC</button><button id="c_st" class="cb ic" aria-label="Settings">&#9881;</button><button id="c_as" class="cb ic" aria-label="Aspect ratio">&#9974;</button><button id="c_sl" class="cb ic" aria-label="Sleep timer">&#9201;&#65038;</button><span id="qbadge" class="qbadge" dir="ltr" aria-label="Quality"></span><button id="c_more" class="cb ic epchip" aria-label="More" title="More">More</button></div>
 </div>
 </div>
-<script defer src="js/config.js?v=0.9.258"></script>
-<script defer src="js/qr.js?v=0.9.258"></script>
-<script defer src="js/freech.js?v=0.9.258"></script>
-<script defer src="js/parse.js?v=0.9.258"></script>
-<script defer src="js/zip.js?v=0.9.258"></script>
-<script defer src="js/tracks.js?v=0.9.258"></script>
-<script defer src="js/subs.js?v=0.9.258"></script>
-<script defer src="js/filestore.js?v=0.9.258"></script>
-<script defer src="js/stalker.js?v=0.9.258"></script>
-<script defer src="js/store.js?v=0.9.258"></script>
-<script defer src="js/i18n.js?v=0.9.258"></script>
-<script defer src="js/icons.js?v=0.9.258"></script>
-<script defer src="js/nav.js?v=0.9.258"></script>
-<script defer src="js/app.js?v=0.9.258"></script>
-<script defer src="js/audit.js?v=0.9.258"></script>
-<script defer src="js/pointer.js?v=0.9.258"></script>
-<script defer src="js/mousebar.js?v=0.9.258"></script>
+<script defer src="js/config.js?v=0.9.259"></script>
+<script defer src="js/qr.js?v=0.9.259"></script>
+<script defer src="js/freech.js?v=0.9.259"></script>
+<script defer src="js/parse.js?v=0.9.259"></script>
+<script defer src="js/zip.js?v=0.9.259"></script>
+<script defer src="js/tracks.js?v=0.9.259"></script>
+<script defer src="js/subs.js?v=0.9.259"></script>
+<script defer src="js/filestore.js?v=0.9.259"></script>
+<script defer src="js/stalker.js?v=0.9.259"></script>
+<script defer src="js/store.js?v=0.9.259"></script>
+<script defer src="js/i18n.js?v=0.9.259"></script>
+<script defer src="js/icons.js?v=0.9.259"></script>
+<script defer src="js/nav.js?v=0.9.259"></script>
+<script defer src="js/app.js?v=0.9.259"></script>
+<script defer src="js/audit.js?v=0.9.259"></script>
+<script defer src="js/pointer.js?v=0.9.259"></script>
+<script defer src="js/mousebar.js?v=0.9.259"></script>
 <script>
 /* 0.9.76: the app is a fixed 1920x1080 stage. On a window that is smaller (a
    laptop at 125% scaling, a resized window) the stage used to be clipped at the
