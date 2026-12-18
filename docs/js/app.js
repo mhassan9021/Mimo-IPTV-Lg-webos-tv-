@@ -237,6 +237,27 @@ function svcOK(){return typeof window.PalmServiceBridge!=="undefined"&&!SVCDEAD;
 /* ---- Android WebView bridge (MimoNative): same role as the luna helper on webOS ---- */
 var andSeq=0;
 function andOK(){return typeof window.MimoNative!=="undefined";}
+/* 0.9.258: on the Android shell the page is scaled twice - the WebView zooms the
+   1920 wide document to the panel, and this app scales the canvas to the visible
+   area - and the hardware video plane does not always follow either. On a 4K set
+   that draws the picture at layout pixels, which is a 1924 pixel box across half
+   a 3840 pixel panel: the picture in one corner and black everywhere else, while
+   the rest of the UI looks right. The video therefore gets its own layer: a child
+   of the body, outside the scaled canvas, pinned to the real viewport and sized
+   in real CSS pixels, so it needs no scaling at all. */
+function andVidLayer(){return typeof window.MimoNative!=="undefined"&&document.documentElement.classList.contains("andvid");}
+function andVidSetup(){
+  if(!andOK())return false;
+  try{
+    var v=document.getElementById("video");
+    if(!v||document.documentElement.classList.contains("andvid"))return false;
+    var a=document.getElementById("app");
+    document.body.insertBefore(v,a||null);
+    document.documentElement.classList.add("andvid");
+    return true;
+  }catch(e){return false;}
+}
+function andVidBox(){return {w:Math.max(320,Math.round(window.innerWidth||1920)),h:Math.max(240,Math.round(window.innerHeight||1080))};}
 function andRead(id,off){return new Promise(function(res,rej){var s;try{s=window.MimoNative.read(id,off);}catch(e){return rej(e);}res(s||"");});}
 function andFetch(url,ua,ms){
   return new Promise(function(res,rej){
@@ -6342,8 +6363,9 @@ function planeDiag(w,h,ps){
 /* 0.9.164: the box a picture option produces, in one place, so the menu can say
    which options would give the same box as the one in use and the sizing itself
    cannot drift from that answer. */
+var stageW=1920,stageH=1080;
 function aspectBox(k){
-  var v=$("video"),W=1920,H=1080;
+  var v=$("video"),W=stageW,H=stageH;
   /* 0.9.115: a stream that reports the same width and height, or none at all,
      is not square: it has not told us its shape yet, and believing it made the
      picture a square box in the middle of the screen. Those reports take the
@@ -6354,13 +6376,18 @@ function aspectBox(k){
   if(k==="fit"){if(r>W/H){h=W/r;}else{w=H*r;}}
   else if(k==="fill"){if(r>W/H){w=H*r;}else{h=W/r;}}
   else if(k==="zoom"){if(r>W/H){h=W/r;}else{w=H*r;}w*=1.25;h*=1.25;}
-  else if(k==="4:3"){w=1440;}
+  else if(k==="4:3"){w=Math.round(H*4/3);}
   return {w:Math.round(w),h:Math.round(h)};
 }
 function applyAspect(){
   var v=$("video"),a=aspectKey(),W=1920,H=1080;
+  /* 0.9.258: in the Android layer the box is the real viewport in CSS pixels,
+     not the 1920x1080 canvas, because nothing scales that layer. */
+  var al=andVidLayer();
+  if(al){var vb=andVidBox();W=vb.w;H=vb.h;}
+  stageW=W;stageH=H;
   var bx=aspectBox(a),w=bx.w,h=bx.h;
-  v.style.objectFit="fill";v.style.position="absolute";
+  v.style.objectFit="fill";v.style.position=al?"fixed":"absolute";
   /* Two pixels of overscan on every side. A hardware video surface whose edge
      lands exactly on the canvas edge can show a sliver of unpainted texture
      (the green strip seen on Windows in fullscreen); overscanning puts the edge
@@ -6393,6 +6420,13 @@ function wireVideoB(){var v=document.getElementById("video");if(v){
   v.addEventListener("resize",function(){applyAspect();repaintAspect();});
 }}
 wireVideoB();
+/* 0.9.258: the Android video layer is set up once, before the first picture, and
+   follows the viewport when the window changes. */
+try{
+  if(andVidSetup())applyAspect();
+  window.addEventListener("resize",function(){if(andVidLayer())applyAspect();});
+  window.addEventListener("orientationchange",function(){if(andVidLayer())setTimeout(applyAspect,60);});
+}catch(e){}
 /* 0.9.164: a different stream makes a different set of options identical, so the
    open picture menu is redrawn when the stream's shape changes. */
 function repaintAspect(){

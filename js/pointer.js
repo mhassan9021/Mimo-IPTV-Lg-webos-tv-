@@ -77,11 +77,18 @@ function fit(){
     var px=0,py=0;
     try{if(window.visualViewport){px=+window.visualViewport.pageLeft||0;py=+window.visualViewport.pageTop||0;}}catch(e){}
     var ox=Math.round(px+(w-1920*k)/2),oy=Math.round(py+(h-1080*k)/2);
+    /* 0.9.258: the scale goes on the canvas (#app), not on the body. A
+       transformed body is the containing block for every fixed child, so the
+       Android video layer could not be pinned to the real viewport while the
+       body carried the scale. */
+    var cv=document.getElementById("app")||b;
+    cv.style.transformOrigin="0 0";
     if(Math.abs(k-1)>0.002||ox||oy){
-      b.style.transform="translate("+ox+"px,"+oy+"px) scale("+k+")";
+      cv.style.transform="translate("+ox+"px,"+oy+"px) scale("+k+")";
     }else{
-      b.style.transform="none";
+      cv.style.transform="none";
     }
+    if(cv!==b)b.style.transform="none";
   }
   /* Arabic content can push the document sideways (focus, RTL overflow), which
      drags the whole canvas off the left edge. The canvas is the only thing on

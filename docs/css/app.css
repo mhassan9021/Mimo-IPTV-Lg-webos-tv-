@@ -2644,3 +2644,11 @@ body.rtl .qcountry{text-align:right}
 #trailerov .qrlayer p{font-size:22px;color:#cfd3e2;margin:0 0 18px;max-width:1100px;text-align:center}
 #trailerov .qrlayer .qr{width:340px;height:340px;background:#fff;padding:12px;border-radius:12px;image-rendering:pixelated;margin:0 0 16px}
 #trailerov .qrlayer .qrurl{font-size:19px;color:#9aa3bd;direction:ltr;margin:0 0 18px;word-break:break-all;max-width:1100px}
+
+/* 0.9.258: the Android video layer. The video is a child of the body, outside
+   the scaled canvas, pinned to the real viewport so the hardware plane never has
+   to follow a scale. The canvas sits above it, so the player's own controls and
+   menus still paint over the picture. */
+html.andvid #video{position:fixed;z-index:1;background:#000}
+html.andvid #app{position:relative;z-index:2;width:1920px;height:1080px}
+html.andvid body:not(.playing) #video{display:none}
