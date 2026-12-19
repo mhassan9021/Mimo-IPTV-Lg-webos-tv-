@@ -56,8 +56,8 @@
   }catch(e){}
 })();
 </script>
-<link rel="stylesheet" href="css/phone.css?v=0.9.259">
-<link rel="stylesheet" href="css/app.css?v=0.9.259"><link rel="stylesheet" href="css/rtl.css?v=0.9.259"></head>
+<link rel="stylesheet" href="css/phone.css?v=0.9.260">
+<link rel="stylesheet" href="css/app.css?v=0.9.260"><link rel="stylesheet" href="css/rtl.css?v=0.9.260"></head>
 <body>
 <div id="app">
   <header id="top">
@@ -113,23 +113,23 @@
 <div id="cbtns"><button id="c_pv" class="cb ic" aria-label="Previous"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M7 5v14M19 5.6L9.5 12 19 18.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="c_rw" class="cb ic" aria-label="Back 10 seconds">&#8634;10</button><button id="c_ff" class="cb ic" aria-label="Forward 10 seconds">&#8635;10</button><button id="c_rs" class="cb ic" aria-label="Start over">&#10226;</button><button id="c_nx" class="cb ic" aria-label="Next"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M17 5v14M5 5.6L14.5 12 5 18.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="c_ep" class="cb ic epchip" aria-label="Episodes" title="Episodes">Episodes</button><button id="c_cc" class="cb ic" aria-label="Audio and subtitles">CC</button><button id="c_st" class="cb ic" aria-label="Settings">&#9881;</button><button id="c_as" class="cb ic" aria-label="Aspect ratio">&#9974;</button><button id="c_sl" class="cb ic" aria-label="Sleep timer">&#9201;&#65038;</button><span id="qbadge" class="qbadge" dir="ltr" aria-label="Quality"></span><button id="c_more" class="cb ic epchip" aria-label="More" title="More">More</button></div>
 </div>
 </div>
-<script defer src="js/config.js?v=0.9.259"></script>
-<script defer src="js/qr.js?v=0.9.259"></script>
-<script defer src="js/freech.js?v=0.9.259"></script>
-<script defer src="js/parse.js?v=0.9.259"></script>
-<script defer src="js/zip.js?v=0.9.259"></script>
-<script defer src="js/tracks.js?v=0.9.259"></script>
-<script defer src="js/subs.js?v=0.9.259"></script>
-<script defer src="js/filestore.js?v=0.9.259"></script>
-<script defer src="js/stalker.js?v=0.9.259"></script>
-<script defer src="js/store.js?v=0.9.259"></script>
-<script defer src="js/i18n.js?v=0.9.259"></script>
-<script defer src="js/icons.js?v=0.9.259"></script>
-<script defer src="js/nav.js?v=0.9.259"></script>
-<script defer src="js/app.js?v=0.9.259"></script>
-<script defer src="js/audit.js?v=0.9.259"></script>
-<script defer src="js/pointer.js?v=0.9.259"></script>
-<script defer src="js/mousebar.js?v=0.9.259"></script>
+<script defer src="js/config.js?v=0.9.260"></script>
+<script defer src="js/qr.js?v=0.9.260"></script>
+<script defer src="js/freech.js?v=0.9.260"></script>
+<script defer src="js/parse.js?v=0.9.260"></script>
+<script defer src="js/zip.js?v=0.9.260"></script>
+<script defer src="js/tracks.js?v=0.9.260"></script>
+<script defer src="js/subs.js?v=0.9.260"></script>
+<script defer src="js/filestore.js?v=0.9.260"></script>
+<script defer src="js/stalker.js?v=0.9.260"></script>
+<script defer src="js/store.js?v=0.9.260"></script>
+<script defer src="js/i18n.js?v=0.9.260"></script>
+<script defer src="js/icons.js?v=0.9.260"></script>
+<script defer src="js/nav.js?v=0.9.260"></script>
+<script defer src="js/app.js?v=0.9.260"></script>
+<script defer src="js/audit.js?v=0.9.260"></script>
+<script defer src="js/pointer.js?v=0.9.260"></script>
+<script defer src="js/mousebar.js?v=0.9.260"></script>
 <script>
 /* 0.9.76: the app is a fixed 1920x1080 stage. On a window that is smaller (a
    laptop at 125% scaling, a resized window) the stage used to be clipped at the
@@ -138,15 +138,31 @@
 (function(){
   var W=1920,H=1080;
   function fit(){
+    /* 0.9.260: a phone lays itself out at the device width (the #phoneboot rule
+       above has already decided), so the canvas is never scaled there. This ran
+       before that decision was read and scaled the phone layout anyway. */
+    if(document.documentElement.classList.contains("phone")){
+      var c=document.getElementById("app");
+      if(c){c.style.transform="";c.style.transformOrigin="";}
+      window.__stageScale=1;
+      return;
+    }
     var vw=document.documentElement.clientWidth||window.innerWidth||W;
     var vh=document.documentElement.clientHeight||window.innerHeight||H;
     var s=Math.min(vw/W,vh/H);if(!(s>0)||s>1)s=1;
     /* 0.9.258: the canvas carries the scale, not the body, so the body stays
-       untransformed and a full-viewport video layer can sit on it. */
-    var st=(document.getElementById("app")||document.body).style;
-    st.transformOrigin="top left";
-    st.transform=(s===1)?"":"scale("+s+")";
+       untransformed and a full-viewport video layer can sit on it.
+       0.9.260: the box stays on the body. Putting position:fixed on the canvas
+       made it the containing block for the header, which has no width of its
+       own, so the header shrank to its content and every item in it landed on
+       top of the next one at every window size. */
+    var cv=(document.getElementById("app")||document.body).style;
+    cv.transformOrigin="top left";
+    cv.transform=(s===1)?"":"scale("+s+")";
+    var st=document.body.style;
     st.position="fixed";
+    st.width=W+"px";
+    st.height=H+"px";
     st.left=Math.round((vw-W*s)/2)+"px";
     st.top=Math.round((vh-H*s)/2)+"px";
     window.__stageScale=s;

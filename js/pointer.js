@@ -36,6 +36,12 @@ function fit(){
   try{
     if(d.classList&&d.classList.contains("phone")){
       if(b){b.style.position="";b.style.left="";b.style.top="";b.style.width="";b.style.height="";b.style.transform="";b.style.transformOrigin="";}
+      /* 0.9.260: the scale lives on the canvas since 0.9.258, and this branch
+         used to clear only the body. The phone layout was therefore laid out at
+         the device width and then scaled by 390/1920, which drew the whole app
+         in the top-left corner at a fifth of the screen. Clear both. */
+      var cv=document.getElementById("app");
+      if(cv){cv.style.transform="";cv.style.transformOrigin="";cv.style.position="";cv.style.left="";cv.style.top="";cv.style.width="";cv.style.height="";}
       d.style.width="";d.style.height="";
       return;
     }
