@@ -3361,6 +3361,11 @@ function livePageC(c){
   sClear.onclick=function(){si.value="";live.q="";live.shown=60;fillList();si.focus({preventScroll:true});};
   var mng=el("button","btn f lcs","Manage / find categories");mng.onclick=function(){rememberFocus();liveCatDialog();};colA.appendChild(mng);
   var catBtns=[];
+  /* 0.9.261: the categories live in their own strip. On a television that is
+     the same vertical list as before; on a phone it is one scrolling row, so
+     forty categories no longer wrap into four rows and push the channel list
+     off the bottom of the screen. */
+  var catStrip=el("div","lcstrip");colA.appendChild(catStrip);
   /* 0.9.163: both columns are ordinary scroll containers again and are drawn
      whole. The moving-window rows of 0.9.160/161 passed in emulation and failed
      on his set, where nothing moved at all, so the list is no longer rebuilt to
@@ -3374,13 +3379,17 @@ function livePageC(c){
     var pad=8;
     if(r.top<b.top+pad)box.scrollTop=Math.max(0,box.scrollTop-(b.top+pad-r.top));
     else if(r.bottom>b.bottom-pad)box.scrollTop=box.scrollTop+(r.bottom-b.bottom+pad);
+    /* 0.9.261: the category strip scrolls sideways on a phone, so a focused chip
+       has to be brought into view on that axis too. */
+    if(r.left<b.left+pad)box.scrollLeft=Math.max(0,box.scrollLeft-(b.left+pad-r.left));
+    else if(r.right>b.right-pad)box.scrollLeft=box.scrollLeft+(r.right-b.right+pad);
   };
   var drawCats=function(){
     catBtns.forEach(function(b){if(b.parentNode)b.parentNode.removeChild(b);});catBtns=[];
     cats.forEach(function(x){
       var b=el("button","lcat f"+(x.k===live.cat?" on":""));b.appendChild(el("span","lcn",x.name));b.appendChild(el("span","lcc",String(x.n)));
       b.onclick=function(){live.cat=x.k;live.mode="ch";live.shown=60;Store.setPref("liveLast_"+Store.active(),x.k);catBtns.forEach(function(y){y.classList.remove("on");});b.classList.add("on");tabBtns.forEach(function(y,i2){y.classList.toggle("on",i2===1);});fillList();var f=colB.querySelector(".lrow2");if(f)f.focus({preventScroll:true});};
-      colA.appendChild(b);catBtns.push(b);
+      catStrip.appendChild(b);catBtns.push(b);
     });
   };
   drawCats();
@@ -3389,7 +3398,7 @@ function livePageC(c){
     var j=Math.max(0,Math.min(catBtns.length-1,i+n));
     if(catBtns[j])catBtns[j].focus({preventScroll:true});
   };
-  colA.addEventListener("focusin",function(e){var t=e.target;if(t&&t.classList&&t.classList.contains("lcat"))scrollInto(colA,t);});
+  colA.addEventListener("focusin",function(e){var t=e.target;if(t&&t.classList&&t.classList.contains("lcat")){scrollInto(catStrip,t);scrollInto(colA,t);}});
   colA.addEventListener("keydown",function(e){
     var k=e.keyCode;
     if(k===33||k===427){e.preventDefault();e.stopPropagation();jump(-8);}else if(k===34||k===428){e.preventDefault();e.stopPropagation();jump(8);}

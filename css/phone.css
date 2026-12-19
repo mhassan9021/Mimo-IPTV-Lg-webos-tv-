@@ -286,13 +286,21 @@ html.phone .lcw .pvv,html.phone .lcshade,html.phone .lcP{display:none!important}
 html.phone .ltabs{display:flex;gap:6px;overflow-x:auto;height:auto;padding:6px 10px 8px;white-space:nowrap;scrollbar-width:none}
 html.phone .ltabs::-webkit-scrollbar{display:none}
 html.phone .ltab{flex:0 0 auto;min-height:38px;font-size:13px;padding:8px 13px;border-radius:19px}
+/* 0.9.261: the category buttons used to wrap inside this column. With a real
+   provider (forty categories, thousands of channels) that is four rows of chips
+   running off the right edge and a channel list squeezed into a sliver. The
+   column holds the search, the manage button and one strip; the strip is the
+   only thing that scrolls sideways, and the list keeps the rest of the screen. */
 html.phone .lcA{position:relative!important;left:auto!important;top:auto!important;width:100%!important;
-  height:auto!important;max-height:none!important;overflow:visible!important;padding:0 10px;display:flex;flex-wrap:wrap;gap:6px;box-sizing:border-box}
+  height:auto!important;max-height:none!important;overflow:visible!important;padding:0 10px;display:block;box-sizing:border-box}
+html.phone .lcstrip{display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;overflow-x:auto;overflow-y:hidden;
+  padding:2px 0 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+html.phone .lcstrip::-webkit-scrollbar{display:none}
 html.phone .lcB{position:relative!important;left:auto!important;top:auto!important;width:100%!important;
   height:auto!important;max-height:none!important;overflow:visible!important;padding:4px 10px 80px;box-sizing:border-box}
-html.phone .lsearch{flex:0 0 100%;display:flex;gap:6px;align-items:center}
+html.phone .lsearch{display:flex;gap:6px;align-items:center;width:100%}
 html.phone .lq{flex:1 1 auto;width:auto!important;min-width:0;height:42px!important;font-size:14px!important;box-sizing:border-box}
-html.phone .lcs{flex:0 0 100%;width:auto;font-size:12px;margin:0;padding:6px 10px;text-align:left}
+html.phone .lcs{width:100%;font-size:12px;margin:0 0 4px;padding:6px 10px;text-align:left}
 html.phone .lcat{flex:0 0 auto;width:auto!important;height:auto!important;min-height:38px;margin:0!important;
   padding:8px 12px!important;font-size:13px!important;border-radius:19px;white-space:nowrap}
 html.phone .lcn{width:auto!important;max-width:190px}
