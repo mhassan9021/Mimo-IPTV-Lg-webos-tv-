@@ -7,6 +7,13 @@
 # which only works while the newest release carries an asset of exactly that
 # name. 0.9.255 shipped without one and every Fire TV user got a 404, silently.
 #
+# The URL is also dead between the moment a release is published and the moment
+# its assets finish uploading, and dead again for anyone holding a pinned
+# releases/download/<old tag>/... link after that release's assets are deleted.
+# Publish with scripts/publish-release.sh, which creates the release as a draft,
+# uploads the assets, then publishes it, and never deletes an old release's
+# assets.
+#
 #   scripts/check-firetv-code.sh [path-to-the-apk-just-built]
 #
 # With no argument it checks that the URL answers and that the package it serves
