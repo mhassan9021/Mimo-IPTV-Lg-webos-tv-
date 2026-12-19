@@ -51,7 +51,7 @@ curl -sS -X PATCH -H "Authorization: token $GH_TOKEN" -H "Accept: application/vn
 # The Fire TV code and the install page both ride on this URL.
 echo "checking the links people already have:"
 for n in mimo-iptv-android.apk mimo-iptv-windows-64bit-folder.zip mimo-iptv-windows-lite.zip io.byoplayer.tv_"$V"_all.ipk; do
-  code=$(curl -sS -o /dev/null -w '%{http_code}' -r 0-0 "https://github.com/$REPO/releases/latest/download/$n")
+  code=$(curl -sS -L -o /dev/null -w '%{http_code}' -r 0-0 "https://github.com/$REPO/releases/latest/download/$n")
   echo "  latest/download/$n -> $code"
   [ "$code" = "206" ] || [ "$code" = "200" ] || exit 1
 done
