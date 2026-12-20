@@ -71,26 +71,52 @@ function mapXtream(src,kind,cats,streams){
   return out;
 }
 function mapEpisodes(src,info,seriesId){
-  var base=normServer(src.server), out=[], raw=(info&&info.episodes);
-  /* 0.9.175: panels do not all send episodes the same way. The standard shape is
+  var base=normServer(src.server), out=[];
+  var isArr=function(x){return Object.prototype.toString.call(x)==="[object Array]";};
+  var isObj=function(x){return !!x&&typeof x==="object"&&!isArr(x);};
+  var empty=function(x){return !x||(isArr(x)&&!x.length)||(isObj(x)&&!Object.keys(x).length);};
+  /* 0.9.263: panels do not all send episodes the same way. The standard shape is
      an object keyed by season, but some send a flat array of episodes that carry
-     their own season number, some nest the whole thing under info.episodes, and
-     some send a single object for a one-episode season. All of those used to
-     come out as an empty series. */
-  if(!raw&&info&&info.info&&info.info.episodes)raw=info.info.episodes;
+     their own season number, some nest the whole thing under info.episodes, some
+     send a `seasons` array of {season_number, episodes}, and some send a season
+     object that is itself a map of episode number to episode. The first three
+     shapes were handled; the last two came out as an empty series, and an empty
+     array in `episodes` with the real data under info.episodes also came out
+     empty because an empty array is truthy and blocked the fallback. All of
+     those are handled here now. */
   var eps={};
-  if(Object.prototype.toString.call(raw)==="[object Array]"){
+  var add=function(sn,v){
+    var n=+String(sn===undefined||sn===null?"":sn).replace(/[^0-9]/g,"")||1;
+    if(!eps[n])eps[n]=[];
+    if(isArr(v)){v.forEach(function(e){if(isObj(e))eps[n].push(e);});}
+    else if(isObj(v))eps[n].push(v);
+  };
+  var raw=(info&&info.episodes);
+  if(empty(raw)&&info&&info.info&&info.info.episodes)raw=info.info.episodes;
+  if(empty(raw)&&info&&isArr(info.seasons))raw=info.seasons;
+  if(empty(raw)&&info&&info.info&&isArr(info.info.seasons))raw=info.info.seasons;
+  if(isArr(raw)){
     raw.forEach(function(e){
-      if(!e||typeof e!=="object")return;
-      var sn=+((e.season!==undefined&&e.season!==null)?e.season:(e.season_num!==undefined&&e.season_num!==null)?e.season_num:(e.s!==undefined?e.s:1))||1;
-      if(!eps[sn])eps[sn]=[];
-      eps[sn].push(e);
+      if(!isObj(e))return;
+      if(isArr(e.episodes)||isObj(e.episodes)){
+        var sn=(e.season_number!==undefined&&e.season_number!==null)?e.season_number
+              :(e.season!==undefined&&e.season!==null)?e.season:e.id;
+        add(sn,e.episodes);return;
+      }
+      add(((e.season!==undefined&&e.season!==null)?e.season:(e.season_num!==undefined&&e.season_num!==null)?e.season_num:(e.s!==undefined?e.s:1)),e);
     });
-  } else if(raw&&typeof raw==="object"){
+  } else if(isObj(raw)){
     for(var k in raw)if(raw.hasOwnProperty(k)){
       var v=raw[k];
-      if(Object.prototype.toString.call(v)==="[object Array]")eps[k]=v;
-      else if(v&&typeof v==="object")eps[k]=[v];
+      if(isArr(v)){add(k,v);}
+      else if(isObj(v)){
+        var keys=Object.keys(v);
+        var mapOfEps=keys.length>0&&keys.every(function(x){
+          return isObj(v[x])&&(v[x].episode_num!==undefined||v[x].id!==undefined||v[x].title!==undefined||v[x].container_extension!==undefined);
+        });
+        if(mapOfEps){keys.forEach(function(x){add(k,v[x]);});}
+        else add(k,v);
+      }
     }
   }
   /* 0.9.88: some panels put the series id in `id` and the real episode stream id
