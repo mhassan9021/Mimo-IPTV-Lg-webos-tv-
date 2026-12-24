@@ -3259,7 +3259,13 @@ function closeMulti(){
 }
 function openMulti(){
   rememberFocus();
-  var m=el("div","");m.id="multi";document.body.appendChild(m);
+  var m=el("div","");m.id="multi";
+  /* 0.9.265: the multi screen goes inside the canvas, not beside it. Since
+     0.9.258 the canvas carries the stage scale and the body does not, so a
+     fixed 1920x1080 layer on the body overflowed any window smaller than that
+     and the bottom row of panes was cut off. Inside the canvas it is scaled
+     with everything else and two rows always fit. */
+  (document.getElementById("app")||document.body).appendChild(m);
   var hd=el("div","mshd");hd.appendChild(el("span","mst","Multi Screen"));
   hd.appendChild(el("span","msn",msNote()));
   var back=el("button","btn f sm","Back");back.onclick=closeMulti;hd.appendChild(back);m.appendChild(hd);
