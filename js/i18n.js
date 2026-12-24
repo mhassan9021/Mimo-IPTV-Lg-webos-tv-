@@ -91,7 +91,7 @@ var AR={
 "Fine for 4K.":"مناسب لـ 4K.","Fine for Full HD.":"مناسب لـ Full HD.","Fine for HD, Full HD may stutter.":"مناسب لـ HD، وقد يتقطع Full HD.","Too slow for HD. Try cable or move closer to the router.":"بطيء جداً لـ HD. جرّب الكابل أو الاقتراب من الراوتر.",
 /* about and exit */
 "Bring your own playlist. This app includes no channels.":"أحضر قائمتك الخاصة. هذا التطبيق لا يتضمن أي قنوات.","Version ":"الإصدار ","Developed by Mohamed A. Hassan":"تطوير Mohamed A. Hassan",
-"Helper service: ":"الخدمة المساعدة: ","available (fetches with other User-Agents, phone entry)":"متوفرة (جلب بوكلاء مستخدم آخرين، إدخال من الهاتف)","not available":"غير متوفرة",
+"The phone remote and phone pairing are part of the LG TV build only. This build does not have them.":"الريموت من الهاتف وربط الهاتف متوفران في نسخة تلفاز LG فقط. هذه النسخة لا تحتويهما.","Helper service: ":"الخدمة المساعدة: ","available (fetches with other User-Agents, phone entry)":"متوفرة (جلب بوكلاء مستخدم آخرين، إدخال من الهاتف)","not available":"غير متوفرة",
 "Exit Mimo IPTV?":"الخروج من Mimo IPTV؟","Exit app":"الخروج من التطبيق","Stay":"البقاء","You can come back any time from the TV home screen.":"يمكنك العودة في أي وقت من الشاشة الرئيسية للتلفاز.",
 /* categories and live */
 "Manage / find categories":"إدارة / البحث عن فئات","Find category":"البحث عن فئة","Choose a category":"اختر فئة","No category matches.":"لا توجد فئة مطابقة.",
@@ -768,7 +768,7 @@ var FR={
 "Bring your own playlist. This app includes no channels.":"Apportez votre propre playlist. Cette application n'inclut aucune chaîne.",
 "Version ":"Version ",
 "Developed by Mohamed A. Hassan":"Développé par Mohamed A. Hassan",
-"Helper service: ":"Service d'assistance : ",
+"The phone remote and phone pairing are part of the LG TV build only. This build does not have them.": "Le télécommande téléphone et l'appairage du téléphone ne sont disponibles que dans la version LG TV. Cette version ne les a pas.","Helper service: ":"Service d'assistance : ",
 "available (fetches with other User-Agents, phone entry)":"disponible (requêtes avec d'autres User-Agents, saisie par téléphone)",
 "not available":"indisponible",
 "Exit Mimo IPTV?":"Quitter Mimo IPTV ?",

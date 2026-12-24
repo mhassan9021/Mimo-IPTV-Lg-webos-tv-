@@ -237,6 +237,26 @@ function svcOK(){return typeof window.PalmServiceBridge!=="undefined"&&!SVCDEAD;
 /* ---- Android WebView bridge (MimoNative): same role as the luna helper on webOS ---- */
 var andSeq=0;
 function andOK(){return typeof window.MimoNative!=="undefined";}
+/* 0.9.264: which build is this? About used to carry one set of sentences for
+   every package, so the Windows build told people to open Safari and the
+   Samsung build reported the LG helper as "not available", which reads like a
+   fault. Each platform now says what is true for it. */
+function PLATFORM(){
+  try{
+    if(window.webOS)return "webos";
+    if(window.tizen)return "tizen";
+    if(typeof window.MimoNative!=="undefined")return "android";
+  }catch(e){}
+  var ua=String(navigator.userAgent||"");
+  var electron=/Electron\//i.test(ua);
+  if(/iPhone|iPad|iPod/i.test(ua))return "ios";
+  if(electron)return /Macintosh|Mac OS X/i.test(ua)?"mac":"windows";
+  if(/Windows NT/i.test(ua))return "windows";
+  if(/Macintosh|Mac OS X/i.test(ua))return "mac";
+  if(/Android/i.test(ua))return "android";
+  return "web";
+}
+function isDesktopShell(){var p=PLATFORM();return p==="windows"||p==="mac";}
 /* 0.9.258: on the Android shell the page is scaled twice - the WebView zooms the
    1920 wide document to the panel, and this app scales the canvas to the visible
    area - and the hardware video plane does not always follow either. On a 4K set
@@ -2863,13 +2883,20 @@ function settingsPane0(sec,pane){
       if(j&&j.version)vl.textContent="Version "+j.version+buildTag()+shellNote;
     });}catch(e){}
     c.appendChild(el("p","ssub","Developed by Mohamed A. Hassan"));
-    var pipn=el("p","ssub","Picture in picture is not available when Mimo is opened from the home screen; open it in Safari for that.");
-    pipn.style.fontSize="16px";c.appendChild(pipn);
+    /* 0.9.264: only iOS has anything to say here. The line told Windows users
+       to open Safari, which is not a thing on Windows. */
+    if(PLATFORM()==="ios"){
+      var pipn=el("p","ssub","Picture in picture is not available when Mimo is opened from the home screen; open it in Safari for that.");
+      pipn.style.fontSize="16px";c.appendChild(pipn);
+    }
     var tv=el("p","ssub",I18N.t("Episode titles, plots and stills come from TVmaze (tvmaze.com) when your provider does not send them. TVmaze data is used under CC BY-SA and credited here."));
     tv.style.fontSize="16px";c.appendChild(tv);
     var pc=el("p","ssub",I18N.t("City photos: Wikipedia and Wikimedia Commons, by various photographers, under CC BY-SA or public domain licences. Credits are on each city's Wikipedia page."));pc.style.fontSize="18px";c.appendChild(pc);
     var ac=el("p","ssub",I18N.t("Adhan audio: \"Beautiful adhan\" by Adam-synagda, CC0, from Wikimedia Commons. \"Azan\" by Andrewler, CC BY-SA 4.0, from Wikimedia Commons, shipped unmodified. Neither recording is modified except for mono conversion and bitrate."));ac.style.fontSize="16px";c.appendChild(ac);
-    c.appendChild(el("p","ssub","Helper service: "+(svcOK()?"available (fetches with other User-Agents, phone entry)":"not available")));
+    /* 0.9.264: the helper is packaged in the LG build only. On every other
+       platform say that plainly instead of reporting it as missing. */
+    if(svcOK())c.appendChild(el("p","ssub","Helper service: "+I18N.t("available (fetches with other User-Agents, phone entry)")));
+    else c.appendChild(el("p","ssub",I18N.t("The phone remote and phone pairing are part of the LG TV build only. This build does not have them.")));
   }
 }
 function gotoSettings(sec){
