@@ -553,13 +553,13 @@
     "/home/sandbox/.nuget/packages/": {}
   },
   "project": {
-    "version": "0.9.265",
+    "version": "0.9.266",
     "restore": {
-      "projectUniqueName": "/tmp/mimo-fetch/windows-lite/MimoLite.csproj",
+      "projectUniqueName": "/tmp/mimo-work/windows-lite/MimoLite.csproj",
       "projectName": "mimo-iptv-windows-lite",
-      "projectPath": "/tmp/mimo-fetch/windows-lite/MimoLite.csproj",
+      "projectPath": "/tmp/mimo-work/windows-lite/MimoLite.csproj",
       "packagesPath": "/home/sandbox/.nuget/packages/",
-      "outputPath": "/tmp/mimo-fetch/windows-lite/obj/",
+      "outputPath": "/tmp/mimo-work/windows-lite/obj/",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "/home/sandbox/.nuget/NuGet/NuGet.Config"

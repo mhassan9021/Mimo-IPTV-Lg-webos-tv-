@@ -2661,6 +2661,26 @@ body.rtl .qcountry{text-align:right}
 html.andvid #video{position:fixed;z-index:1;background:#000}
 html.andvid #app{position:relative;z-index:2;width:1920px;height:1080px}
 html.andvid body:not(.playing) #video{display:none}
+/* 0.9.266: the picture shows on the Android video layer.
+ *
+ * 0.9.258 moved the video out of the scaled canvas and pinned it to the real
+ * viewport, and put the app above it so the controls still paint over the
+ * picture. But the player screen is opaque black (#player, and its ::before),
+ * and it sits at z-index 30 over a video at z-index 1, so on an Android shell
+ * the picture was covered by black the whole time it played: the preview in a
+ * tile was fine, and opening a channel went black with the sound running. That
+ * is the Fire TV report, and it was never only Fire TV - the same shell is in
+ * every Android build, so every Android device has been black since 0.9.258.
+ *
+ * While a picture plays on that layer the player screen gives up its black, and
+ * the app canvas under it is hidden so the home screen cannot paint over the
+ * video either. The player's own controls, OSD and menus are children of
+ * #player and still paint above the picture. Nothing else about the layer moves.
+ */
+html.andvid body.playing #player{background:transparent!important}
+html.andvid body.playing #player::before{background:transparent!important}
+html.andvid body.playing #app{visibility:hidden}
+
 
 /* 0.9.265: the multi screen grid. Two rows share the height that is left after
    the header, so no pane is ever clipped whatever the window is; the picture
