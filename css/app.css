@@ -429,6 +429,9 @@ body.rtl .sp-plat .pl svg{margin-right:0;margin-left:9px}
 .pvrow{display:flex;margin-top:14px}
 .pvtt{margin-left:16px;min-width:0}
 .pvv{position:absolute;left:0;top:0;width:1920px;height:1036px;object-fit:cover;background:#000}
+/* 0.9.267: the live preview says when it could not start, instead of leaving a black pane. */
+.pvmsg{position:absolute;left:200px;right:900px;bottom:260px;z-index:9;padding:24px 38px;border-radius:18px;
+  background:rgba(12,13,18,0.94);border:1px solid #3a3f52;color:#ffd166;font-size:27px;line-height:1.35;text-align:center}
 .lcshade{position:absolute;left:0;top:0;bottom:0;width:1480px;pointer-events:none;background:linear-gradient(90deg,rgba(12,13,18,0.97) 52%,rgba(12,13,18,0.75) 74%,rgba(12,13,18,0.00))}
 .ltabs{position:absolute;left:490px;top:112px;width:700px;height:64px;display:flex;background:rgba(23,27,38,0.92);border:1px solid #262c3d;border-radius:34px;padding:6px}
 .ltab{flex:1;border:0;border-radius:28px;background:transparent;color:#cfd3e6;font-size:24px}

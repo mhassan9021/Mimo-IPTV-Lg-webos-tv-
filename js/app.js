@@ -3323,6 +3323,9 @@ function livePageC(c){
   /* live preview as the full-screen background; panes overlay a dark gradient */
   var pvV=document.createElement("video");pvV.className="pvv";pvV.setAttribute("playsinline","");
   w.insertBefore(pvV,tabs);
+  /* 0.9.267: the preview used to fail in silence. This line is where it says so. */
+  var pvMsg=el("div","pvmsg hidden");
+  w.appendChild(pvMsg);
   var shade=el("div","lcshade");w.insertBefore(shade,tabs);
   w.appendChild(colA);w.appendChild(colB);w.appendChild(pv);
   /* channel meta over the video, bottom right */
@@ -3332,23 +3335,52 @@ function livePageC(c){
   pv.appendChild(pvNow);pv.appendChild(pvNext);
   var favB=el("button","btn f sm lcfav","");favB.style.marginTop="14px";pv.appendChild(favB);pv.appendChild(pvHint);
   /* preview player: uses the one connection while browsing; OK switches to fullscreen cleanly */
-  var pvP={hls:null,it:null,t:0,fb:false};
+  var pvP={hls:null,it:null,t:0,wd:0,fb:false,ok:0,busy:0,dead:0};
   var markPlaying=function(it){if(!list)return;Array.prototype.forEach.call(list.querySelectorAll(".lrow2"),function(r){r.classList.toggle("on2",!!it&&r._item===it);});};
-  var pvStop=function(){clearTimeout(pvP.t);if(pvP.hls){try{pvP.hls.destroy();}catch(e){}pvP.hls=null;}try{pvV.pause();}catch(e){}pvV.removeAttribute("src");try{pvV.load();}catch(e){}pvP.it=null;markPlaying(null);};
+  var pvHide=function(){pvMsg.classList.add("hidden");};
+  var pvSay=function(t){pvMsg.textContent=t;pvMsg.classList.remove("hidden");};
+  var pvStop=function(){clearTimeout(pvP.t);clearTimeout(pvP.wd);if(pvP.hls){try{pvP.hls.destroy();}catch(e){}pvP.hls=null;}try{pvV.onplaying=null;}catch(e){}try{pvV.onerror=null;}catch(e){}try{pvV.pause();}catch(e){}pvV.removeAttribute("src");try{pvV.load();}catch(e){}pvP.it=null;pvP.ok=0;pvP.busy=0;pvP.dead=0;markPlaying(null);pvHide();};
   window.__pvStop=pvStop;
   var pvGo=function(){var q=null;try{q=pvV.play();}catch(e){}if(q&&q.catch)q.catch(function(){try{pvV.muted=true;}catch(e){}var q2=null;try{q2=pvV.play();}catch(e){}if(q2&&q2.catch)q2.catch(function(){});});};
-  var pvStart=function(it){
-    if(pvP.it===it)return;
-    pvStop();pvP.it=it;pvP.fb=false;markPlaying(it);
-    var url=it.url;if(!url)return;
-    if(/\.m3u8(\?|$)/i.test(url)&&window.Hls&&Hls.isSupported()){
-      pvP.hls=new Hls({capLevelToPlayerSize:true,startLevel:0,maxBufferLength:8,maxMaxBufferLength:12,autoStartLoad:true});
-      pvP.hls.loadSource(url);pvP.hls.attachMedia(pvV);
-      pvP.hls.on(Hls.Events.ERROR,function(_,d){
-        if(d&&d.fatal&&pvP.it===it&&!pvP.fb){pvP.fb=true;try{pvP.hls.destroy();}catch(e){}pvP.hls=null;pvV.src=url;pvGo();}
+  /* 0.9.267: a preview that cannot start now says so instead of leaving a black
+     pane, tries the set's own player once, and starts again when the same
+     channel is picked a second time. */
+  var pvDead=function(it){
+    if(pvP.it!==it)return;
+    pvP.dead=1;pvP.busy=0;clearTimeout(pvP.wd);
+    if(pvP.hls){try{pvP.hls.destroy();}catch(e){}pvP.hls=null;}
+    pvSay(I18N.t("The preview did not start. Press OK to watch, or pick another channel."));
+  };
+  var pvTry=function(it,native){
+    if(pvP.it!==it)return;
+    clearTimeout(pvP.wd);
+    if(pvP.hls){try{pvP.hls.destroy();}catch(e){}pvP.hls=null;}
+    try{pvV.pause();}catch(e){}try{pvV.removeAttribute("src");pvV.load();}catch(e){}
+    pvP.ok=0;pvP.busy=1;pvP.dead=0;pvP.fb=!!native;pvHide();
+    var url=it.url;
+    if(!native&&/\.m3u8(\?|$)/i.test(url)&&window.Hls&&Hls.isSupported()){
+      var h=new Hls({capLevelToPlayerSize:true,startLevel:0,maxBufferLength:8,maxMaxBufferLength:12,autoStartLoad:true});
+      pvP.hls=h;
+      h.on(Hls.Events.ERROR,function(_,d){
+        if(!d||!d.fatal||pvP.it!==it||pvP.hls!==h)return;
+        if(!pvP.fb)pvTry(it,1);else pvDead(it);
       });
+      h.loadSource(url);h.attachMedia(pvV);
     } else pvV.src=url;
+    pvV.onplaying=function(){if(pvP.it!==it)return;pvP.ok=1;pvP.busy=0;clearTimeout(pvP.wd);pvHide();};
+    pvV.onerror=function(){if(pvP.it!==it||pvP.ok||pvP.hls)return;if(!pvP.fb)pvTry(it,1);else pvDead(it);};
     pvGo();
+    pvP.wd=setTimeout(function(){
+      if(pvP.it!==it||pvP.ok)return;
+      if(pvV.currentTime>0.2){pvP.ok=1;pvP.busy=0;pvHide();return;}
+      if(!pvP.fb)pvTry(it,1);else pvDead(it);
+    },native?6000:8000);
+  };
+  var pvStart=function(it){
+    if(pvP.it===it&&(pvP.ok||(pvP.busy&&!pvP.dead)))return;
+    pvStop();pvP.it=it;markPlaying(it);
+    if(!it.url)return;
+    pvTry(it,0);
   };
   var hearts=[];
   var favTxt=function(it){return Store.isFav(it)?hintText("\u2665  In favourites (OK to remove)"):I18N.t("\u2661  Add to favourites");};
@@ -5635,6 +5667,21 @@ function playAudio(it){
    Order: hls.js on the .m3u8, the TV's own player on the .m3u8, then the same Xtream channel as .ts.
    The way that worked is remembered per server. A silent black screen is never the end state. */
 function hostOf(u){var m=/^https?:\/\/([^\/]+)/i.exec(u||"");return m?m[1].toLowerCase():"";}
+/* 0.9.267: startup settings for the fullscreen player. hls.js ran here on its
+   library defaults: 30 s of buffer ahead, up to 600 s, and on a live stream it
+   starts three segments behind the live edge, which on a slow channel and a
+   small box is most of what "slow to start" feels like. The screen cap costs
+   nothing visible: the video element is the full 1920x1080 frame, so hls.js can
+   never pick a rendition smaller than the screen, it only stops fetching one
+   larger than the screen can show. The Android build, where RAM is 1 GB and the
+   decoder is small, also gets a shorter buffer, a short back buffer and two
+   segments of start latency instead of three. webOS, Tizen and the desktop keep
+   the library's own buffer and latency values. */
+function hlsCfg(){
+  var c={capLevelToPlayerSize:true};
+  if(andOK()){c.maxBufferLength=10;c.maxMaxBufferLength=20;c.backBufferLength=5;c.liveSyncDurationCount=2;}
+  return c;
+}
 function liveStages(url,eng){
   var st2=[],isH=/\.m3u8(\?|$)/i.test(url),hlsOK=window.Hls&&Hls.isSupported()&&eng!=="native";
   var nat=(player.pin&&player.pin.base===url&&player.pin.url)?player.pin.url:url;
@@ -5671,7 +5718,23 @@ function runStages(it,v){
     var s=stages[i];
     if(i>0){stageTeardown(v);osd(cleanName(it.name)+"   ("+I18N.t("Trying another way to open this channel...")+")",true);}
     if(s.mode==="hls"){
-      var h=new Hls();player.hls=h;player.qFix=-1;
+      var h=new Hls(hlsCfg());player.hls=h;player.qFix=-1;
+      /* 0.9.267: Dolby audio (AC-3 / E-AC-3) cannot be decoded by the Android
+         WebView media pipeline, so hls.js plays the picture and drops the sound,
+         and the watchdog below sees a moving playhead and calls it a success.
+         The set's own player can decode it or pass it through, so on Android a
+         Dolby stream goes to that stage first. If it cannot start there either,
+         the ladder falls back to hls.js and the viewer still has the picture.
+         webOS and the desktop are untouched. */
+      h.on(Hls.Events.MANIFEST_PARSED,function(){
+        if(tok!==player.stTok||player.hls!==h||!andOK())return;
+        var acs=(h.levels||[]).map(function(x){return x.audioCodec||"";}).join(",");
+        if(!/(^|,)(ac-3|ec-3)/i.test(acs))return;
+        try{h.destroy();}catch(e){}
+        if(player.hls===h)player.hls=null;
+        player.ac3=1;
+        stages=stages.slice(i+1).concat([stages[i]]);i=-1;next();
+      });
       h.on(Hls.Events.ERROR,function(_,d){if(d&&d.fatal&&tok===player.stTok&&player.hls===h)next();});
       h.loadSource(s.url);h.attachMedia(v);
     } else if(player.__reopening){
@@ -5691,7 +5754,7 @@ function runStages(it,v){
       var ct=v.currentTime||0;
       if(ct>lastT+0.3&&!v.paused){okT++;lastT=ct;}
       if(okT>=2){stop();if(i>0||Store.prefs()["fmt:"+host]){try{Store.setPref("fmt:"+host,s.k);}catch(e){}}return;}
-      if(Date.now()-t0>13000){next();}
+      if(Date.now()-t0>(player.ac3?7000:13000)){next();}
     },1000);
   };
   player.stageNext=next;
@@ -5841,13 +5904,13 @@ function play(items,idx){
      its own audio element and gets a simple listening screen, so the video
      player's "cannot play" path never runs for it. */
   if(it.quran){playAudio(it);return;}
-  player.stages=null;player.failed=false;clearInterval(player.wd);
+  player.stages=null;player.failed=false;player.ac3=0;clearInterval(player.wd);
   player.vodReloads=0;player.pendingSeek=null;player.pauseAt=0;player.lastPos=0;clearInterval(player.stallT);
   if(!player.__reopening)player.reopens=0;
   if(player.live&&!it.quran&&/^https?:/i.test(url))player.stages=liveStages(url,eng);
   if(player.stages){runStages(it,v);}
   else if(isHls&&eng!=="native"&&window.Hls&&Hls.isSupported()){
-    player.hls=new Hls();player.qFix=-1;player.hls.loadSource(url);player.hls.attachMedia(v);
+    player.hls=new Hls(hlsCfg());player.qFix=-1;player.hls.loadSource(url);player.hls.attachMedia(v);
     player.hls.on(Hls.Events.ERROR,function(_,d){
       if(!d.fatal)return;
       if(!player.fellBack&&player.hls){ // hls.js could not play it: try the TV's built-in player once
@@ -5933,7 +5996,7 @@ function vodReload(at,why){
   try{v.pause();v.removeAttribute("src");v.load();}catch(e){}
   var url=it.url,isHls=/\.m3u8(\?|$)/i.test(url),eng=Store.prefs().engine||"hlsjs";
   if(isHls&&eng!=="native"&&window.Hls&&Hls.isSupported()){
-    var h=new Hls();player.hls=h;player.qFix=-1;h.loadSource(url);h.attachMedia(v);
+    var h=new Hls(hlsCfg());player.hls=h;player.qFix=-1;h.loadSource(url);h.attachMedia(v);
     h.on(Hls.Events.ERROR,function(_,d){if(d&&d.fatal&&player.hls===h){player.hls=null;try{v.src=url;var q2=v.play();if(q2&&q2.catch)q2.catch(function(){});}catch(e){}}});
   } else v.src=url;
   Tracks.begin(v,player.hls,it,function(){if(!$("tracks").classList.contains("hidden"))renderTracks(true);});
