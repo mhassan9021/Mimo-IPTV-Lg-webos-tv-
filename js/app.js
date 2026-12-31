@@ -5719,22 +5719,6 @@ function runStages(it,v){
     if(i>0){stageTeardown(v);osd(cleanName(it.name)+"   ("+I18N.t("Trying another way to open this channel...")+")",true);}
     if(s.mode==="hls"){
       var h=new Hls(hlsCfg());player.hls=h;player.qFix=-1;
-      /* 0.9.267: Dolby audio (AC-3 / E-AC-3) cannot be decoded by the Android
-         WebView media pipeline, so hls.js plays the picture and drops the sound,
-         and the watchdog below sees a moving playhead and calls it a success.
-         The set's own player can decode it or pass it through, so on Android a
-         Dolby stream goes to that stage first. If it cannot start there either,
-         the ladder falls back to hls.js and the viewer still has the picture.
-         webOS and the desktop are untouched. */
-      h.on(Hls.Events.MANIFEST_PARSED,function(){
-        if(tok!==player.stTok||player.hls!==h||!andOK())return;
-        var acs=(h.levels||[]).map(function(x){return x.audioCodec||"";}).join(",");
-        if(!/(^|,)(ac-3|ec-3)/i.test(acs))return;
-        try{h.destroy();}catch(e){}
-        if(player.hls===h)player.hls=null;
-        player.ac3=1;
-        stages=stages.slice(i+1).concat([stages[i]]);i=-1;next();
-      });
       h.on(Hls.Events.ERROR,function(_,d){if(d&&d.fatal&&tok===player.stTok&&player.hls===h)next();});
       h.loadSource(s.url);h.attachMedia(v);
     } else if(player.__reopening){
@@ -5754,7 +5738,7 @@ function runStages(it,v){
       var ct=v.currentTime||0;
       if(ct>lastT+0.3&&!v.paused){okT++;lastT=ct;}
       if(okT>=2){stop();if(i>0||Store.prefs()["fmt:"+host]){try{Store.setPref("fmt:"+host,s.k);}catch(e){}}return;}
-      if(Date.now()-t0>(player.ac3?7000:13000)){next();}
+      if(Date.now()-t0>13000){next();}
     },1000);
   };
   player.stageNext=next;
@@ -5904,7 +5888,7 @@ function play(items,idx){
      its own audio element and gets a simple listening screen, so the video
      player's "cannot play" path never runs for it. */
   if(it.quran){playAudio(it);return;}
-  player.stages=null;player.failed=false;player.ac3=0;clearInterval(player.wd);
+  player.stages=null;player.failed=false;clearInterval(player.wd);
   player.vodReloads=0;player.pendingSeek=null;player.pauseAt=0;player.lastPos=0;clearInterval(player.stallT);
   if(!player.__reopening)player.reopens=0;
   if(player.live&&!it.quran&&/^https?:/i.test(url))player.stages=liveStages(url,eng);

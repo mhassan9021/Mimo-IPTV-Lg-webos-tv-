@@ -1,5 +1,5 @@
 // Branding lives here and in appinfo.json ("title", "id"). Change after naming.
-window.APP_CONFIG = { name: "Mimo IPTV", version: "0.9.267", storeBuild: false, freeChannels: true, build: "b267a",
+window.APP_CONFIG = { name: "Mimo IPTV", version: "0.9.268", storeBuild: false, freeChannels: true, build: "b268a",
   /* 0.9.259: the TV mouse bar on an Android television. Android TV used to be
      missed by the TV test, so the set never got the bar. Set this to false and
      Android sets go back to behaving like an unknown device, with no other
