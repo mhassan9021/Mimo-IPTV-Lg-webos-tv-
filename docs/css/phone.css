@@ -578,6 +578,11 @@ html.phone .hints{display:none!important}
 /* 2. a pushed page keeps the bar, and the bar carries the back arrow. The sheet
    starts under the bar instead of over it, so the arrow is reachable. */
 html.phone #dialog{top:var(--hh,92px)!important;height:auto;bottom:0}
+/* 0.9.271: the dialog is measured against the visual viewport, so when the
+   iPhone keyboard opens it shrinks with the keyboard and its own scroll reaches
+   every field. Without this the dialog kept the layout viewport height and the
+   fields below the keyboard were unreachable. */
+html.phone #dialog{max-height:calc(var(--vvh,100vh) - var(--hh,92px))}
 html.phone #navback{display:flex!important;position:absolute;top:calc(6px + var(--sa,0px));right:8px;left:auto;
   width:34px;height:34px;min-height:0;padding:0;border-radius:17px;z-index:41}
 html.phone body.rtl #navback{right:8px;left:auto}
