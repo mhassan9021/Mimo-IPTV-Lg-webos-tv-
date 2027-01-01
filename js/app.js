@@ -7783,7 +7783,11 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
   }
   function tick(){D=I18N.days();M=I18N.months();var c=sel(),p=parts(c),h=p.h,m=p.m;
     cl.textContent="";var t=el("div","ct",I18N.fmtHM(h,m)),dt=el("div","cd",(wx?wx+"  \u00B7  ":"")+(I18N.isRTL()?D[p.dw]+"\u060C "+p.dd+" "+M[p.mo]:D[p.dw]+", "+M[p.mo]+" "+p.dd));cl.appendChild(t);cl.appendChild(dt);}
-  function weather(){var c=sel(),w=c?{lat:c[3],lon:c[4],label:(I18N.lang()==="ar"?c[1]:c[0])}:(window.APP_CONFIG&&APP_CONFIG.weather);if(!w||!window.fetch)return;
+  /* 0.9.270: with no clock city picked the weather used to be Cairo's wherever
+     the TV was, so a viewer in the US saw "17° Cairo" under their own clock.
+     The Cairo default now applies only on a device that is in Egypt's zone. */
+  function homeZone(){try{return (Intl.DateTimeFormat().resolvedOptions().timeZone||"");}catch(e){return "";}}
+  function weather(){var c=sel(),w=c?{lat:c[3],lon:c[4],label:(I18N.lang()==="ar"?c[1]:c[0])}:(homeZone()==="Africa/Cairo"?(window.APP_CONFIG&&APP_CONFIG.weather):null);if(!w||!window.fetch)return;
     fetch("https://api.open-meteo.com/v1/forecast?latitude="+w.lat+"&longitude="+w.lon+"&current=temperature_2m").then(function(r){return r.json();}).then(function(j){var t=j&&j.current&&j.current.temperature_2m;if(typeof t==="number"){wx=Math.round(t)+"\u00B0 "+(w.label||"");tick();}}).catch(function(){});}
   window.MimoClock={parts:function(c){return parts(c);},cities:function(){return CC;},refresh:function(){wx="";tick();weather();}};
   tick();setInterval(tick,20000);setTimeout(weather,3000);setInterval(weather,1800000);
