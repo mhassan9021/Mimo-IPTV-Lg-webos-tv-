@@ -452,7 +452,10 @@ function cityDialog(pane){
     setP("prayerCity",{city:c.city,country:c.country,label:c.label||c.city,tz:c.tz||""});
     S.times=null;S.hijri=null;
     d.classList.add("hidden");d.textContent="";
-    load(function(){var a2=A();if(a2.st&&a2.st.tab==="settings")a2.render();});
+    /* 0.9.270: picking a city from the prayer page itself left that page showing
+       the old city's name and the old city's times, because the reload only
+       repainted a settings pane. The clock moved but the page did not follow. */
+    load(function(){var a2=A();if(a2.st&&(a2.st.tab==="settings"||a2.st.tab==="prayer"))a2.render();});
   };
   var row=function(c){
     var lab=(I18N.lang()==="ar"&&c.label)?c.label:c.city;
@@ -675,9 +678,13 @@ function prayerPage(c){
   var por=el("div","ppori");por.innerHTML='<span class="oln">'+ISL.lantern+'</span><span class="odv">'+ISL.divider+'</span><span class="ocr">'+ISL.crescent+'</span><span class="odv">'+ISL.divider+'</span><span class="oln">'+ISL.lantern+'</span>';
   tt.appendChild(el("h1","",I18N.t("Prayer times")));
   var ci=city();
-  var cty=el("button","ppcity f",I18N.t("Change city")+": \u25C9  "+cityLabel(ci)+(I18N.lang()==="ar"?"":" \u00b7 "+ci[1]));
+  var cty=el("button","ppcity f","\u25C9  "+cityLabel(ci)+(I18N.lang()==="ar"?"":" \u00B7 "+ci[1]));
+  /* 0.9.270: she did not find the way to change her city. The line under the
+     button says what it does; it sits outside the button so the focus style
+     cannot clip it. */
+  var ctyhint=el("div","ppcityhint",I18N.t("Change city"));
   cty.onclick=function(){cityDialog(null);};
-  tt.appendChild(cty);
+  tt.appendChild(cty);tt.appendChild(ctyhint);
   head.appendChild(tt);
   /* 0.9.88: no floating back or gear over the header. The remote BACK key returns to Quran. */
   w.appendChild(head);
