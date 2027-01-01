@@ -7783,7 +7783,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
   }
   function tick(){D=I18N.days();M=I18N.months();var c=sel(),p=parts(c),h=p.h,m=p.m;
     cl.textContent="";var t=el("div","ct",I18N.fmtHM(h,m)),dt=el("div","cd",(wx?wx+"  \u00B7  ":"")+(I18N.isRTL()?D[p.dw]+"\u060C "+p.dd+" "+M[p.mo]:D[p.dw]+", "+M[p.mo]+" "+p.dd));cl.appendChild(t);cl.appendChild(dt);}
-  /* 0.9.270: with no clock city picked the weather used to be Cairo's wherever
+  /* 0.9.271: with no clock city picked the weather used to be Cairo's wherever
      the TV was, so a viewer in the US saw "17° Cairo" under their own clock.
      The Cairo default now applies only on a device that is in Egypt's zone. */
   function homeZone(){try{return (Intl.DateTimeFormat().resolvedOptions().timeZone||"");}catch(e){return "";}}
