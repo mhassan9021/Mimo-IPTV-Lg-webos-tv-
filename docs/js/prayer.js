@@ -39,6 +39,24 @@ function city(){
    which city's clock they are on instead of always saying Cairo. The zone comes
    from the city search; older saved cities fall back to Egypt's. */
 function cityTZ(){var c=city();return c[3]||(c[1]==="Egypt"?"Africa/Cairo":"");}
+/* 0.9.270: the times on this page are the chosen city's own local times, so "now"
+   has to be that city's clock as well. Every one of these used to be Cairo's
+   clock, which put the highlighted prayer and the countdown hours out for anyone
+   outside Egypt: at 6pm in Houston the app believed it was 2am the next day.
+   A saved city with no zone falls back to the TV's own clock, never to Cairo,
+   because a viewer outside Egypt with an old saved city is exactly who this hurt. */
+function cityNow(){
+  var tz=cityTZ();
+  if(tz&&window.Intl&&Intl.DateTimeFormat){
+    try{
+      var o=new Intl.DateTimeFormat("en-GB",{timeZone:tz,hour12:false,year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric"}).format(new Date());
+      var x=/(\d+)\/(\d+)\/(\d+),?\s+(\d+):(\d+):(\d+)/.exec(o);
+      if(x)return {y:+x[3],mo:+x[2]-1,da:+x[1],h:+x[4]%24,mi:+x[5],s:+x[6]};
+    }catch(e){}
+  }
+  var d=new Date();
+  return {y:d.getFullYear(),mo:d.getMonth(),da:d.getDate(),h:d.getHours(),mi:d.getMinutes(),s:d.getSeconds()};
+}
 function tzShort(tz){
   if(!tz)return "";
   try{
@@ -65,7 +83,7 @@ function cairoNow(){
   return {y:d.getUTCFullYear(),mo:d.getUTCMonth(),da:d.getUTCDate(),h:d.getUTCHours(),mi:d.getUTCMinutes(),s:d.getUTCSeconds()};
 }
 function lastDow(y,m,dow){var d=new Date(Date.UTC(y,m+1,0));while(d.getUTCDay()!==dow)d=new Date(d.getTime()-86400000);return d.getUTCDate();}
-function dstr(){var c=cairoNow();return pad2(c.da)+"-"+pad2(c.mo+1)+"-"+c.y;}
+function dstr(){var c=cityNow();return pad2(c.da)+"-"+pad2(c.mo+1)+"-"+c.y;}
 function key(){var c=city();return dstr()+"|"+c[0]+"|"+method();}
 function minsOf(hhmm){var m=/^(\d{1,2}):(\d{2})/.exec(String(hhmm||""));return m?(+m[1])*60+(+m[2]):-1;}
 
@@ -104,7 +122,7 @@ function load(cb){
 }
 
 /* ---------- next prayer and countdown ---------- */
-function nowMins(){var c=cairoNow();return c.h*60+c.mi+c.s/60;}
+function nowMins(){var c=cityNow();return c.h*60+c.mi+c.s/60;}
 /* 0.9.104: the prayer whose time has just come. The prayer page shows this
    one's photo, so at Fajr it is the dawn sky, and the picture changes at each
    of the five times. */
@@ -434,7 +452,10 @@ function cityDialog(pane){
     setP("prayerCity",{city:c.city,country:c.country,label:c.label||c.city,tz:c.tz||""});
     S.times=null;S.hijri=null;
     d.classList.add("hidden");d.textContent="";
-    load(function(){var a2=A();if(a2.st&&a2.st.tab==="settings")a2.render();});
+    /* 0.9.270: picking a city from the prayer page itself left that page showing
+       the old city's name and the old city's times, because the reload only
+       repainted a settings pane. The clock moved but the page did not follow. */
+    load(function(){var a2=A();if(a2.st&&(a2.st.tab==="settings"||a2.st.tab==="prayer"))a2.render();});
   };
   var row=function(c){
     var lab=(I18N.lang()==="ar"&&c.label)?c.label:c.city;
@@ -443,7 +464,10 @@ function cityDialog(pane){
     list.appendChild(b);
   };
   list.textContent="";
-  QUICK.forEach(function(c){row({city:c[0],country:c[1],label:c[2],tz:c[1]==="Egypt"?"Africa/Cairo":""});});
+  /* 0.9.270: each quick pick now carries its own zone, so Mecca, London and
+     Houston are not left falling back to the TV's clock. */
+  var QZ={Cairo:"Africa/Cairo",Alexandria:"Africa/Cairo",Mecca:"Asia/Riyadh",London:"Europe/London",Houston:"America/Chicago"};
+  QUICK.forEach(function(c){row({city:c[0],country:c[1],label:c[2],tz:QZ[c[0]]||""});});
   var search=function(){
     var q=String(inp.value||"").trim();
     if(q.length<2){msg.textContent=I18N.t("Type at least two letters.");return;}
@@ -586,7 +610,7 @@ var ARA=[["Fajr","الفجر"],["Sunrise","الشروق"],["Dhuhr","الظهر"]
 function arName(k){for(var i=0;i<ARA.length;i++)if(ARA[i][0]===k)return I18N.lang()==="ar"?ARA[i][1]:k;return k;}
 function p2(n){return (n<10?"0":"")+n;}
 function gregLine(){
-  var c=cairoNow(),dow=new Date(Date.UTC(c.y,c.mo,c.da)).getUTCDay(),ar=I18N.lang()==="ar";
+  var c=cityNow(),dow=new Date(Date.UTC(c.y,c.mo,c.da)).getUTCDay(),ar=I18N.lang()==="ar";
   return (ar?GREG_DAR[dow]:GREG_D[dow])+", "+c.da+" "+(ar?GREG_MAR[c.mo]:GREG_M[c.mo])+" "+c.y;
 }
 function hijriLine(){
@@ -595,7 +619,7 @@ function hijriLine(){
   var m=ar?(S.hijri.month.ar||HMAR[S.hijri.month.number-1]):S.hijri.month.en;
   return S.hijri.day+" "+m+" "+S.hijri.year+(ar?" هـ":" AH");
 }
-function clockNow(){var c=cairoNow();return p2(c.h)+":"+p2(c.mi);}
+function clockNow(){var c=cityNow();return p2(c.h)+":"+p2(c.mi);}
 function leftSecs(){
   var n=nextPrayer();if(!n)return -1;
   return Math.max(0,Math.floor((n.at-nowMins())*60));
@@ -654,9 +678,13 @@ function prayerPage(c){
   var por=el("div","ppori");por.innerHTML='<span class="oln">'+ISL.lantern+'</span><span class="odv">'+ISL.divider+'</span><span class="ocr">'+ISL.crescent+'</span><span class="odv">'+ISL.divider+'</span><span class="oln">'+ISL.lantern+'</span>';
   tt.appendChild(el("h1","",I18N.t("Prayer times")));
   var ci=city();
-  var cty=el("button","ppcity f","\u25C9  "+cityLabel(ci)+(I18N.lang()==="ar"?"":" \u00b7 "+ci[1]));
+  var cty=el("button","ppcity f","\u25C9  "+cityLabel(ci)+(I18N.lang()==="ar"?"":" \u00B7 "+ci[1]));
+  /* 0.9.270: she did not find the way to change her city. The line under the
+     button says what it does; it sits outside the button so the focus style
+     cannot clip it. */
+  var ctyhint=el("div","ppcityhint",I18N.t("Change city"));
   cty.onclick=function(){cityDialog(null);};
-  tt.appendChild(cty);
+  tt.appendChild(cty);tt.appendChild(ctyhint);
   head.appendChild(tt);
   /* 0.9.88: no floating back or gear over the header. The remote BACK key returns to Quran. */
   w.appendChild(head);

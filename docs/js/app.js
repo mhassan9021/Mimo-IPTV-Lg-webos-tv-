@@ -2912,7 +2912,7 @@ function settingsPage(){
   SEC.forEach(function(x){
     var b=el("button","ritem f"+(x[0]===cur?" on":""),x[1]);
     if(window.Icons){var tx=b.textContent;b.textContent="";Icons.prepend(b,x[0]);b.appendChild(el("span","rlab",tx));}
-    var show=function(){st.secNow=x[0];Array.prototype.forEach.call(rail.querySelectorAll(".ritem"),function(r){r.classList.toggle("on",r===b);});settingsPane(x[0],pane);setTimeout(function(){if(window.__vmore)window.__vmore();},60);setTimeout(function(){if(window.__vmore)window.__vmore();},400);};
+    var show=function(){st.secNow=x[0];Array.prototype.forEach.call(rail.querySelectorAll(".ritem"),function(r){r.classList.toggle("on",r===b);});settingsPane(x[0],pane);window.__navTok=(window.__navTok||0)+1;setTimeout(function(){if(window.__vmore)window.__vmore();},60);setTimeout(function(){if(window.__vmore)window.__vmore();},400);};
     b.onclick=function(){show();var f=pane.querySelector(".f");if(f)f.focus({preventScroll:true});};
     rail.appendChild(b);
   });
@@ -3323,6 +3323,9 @@ function livePageC(c){
   /* live preview as the full-screen background; panes overlay a dark gradient */
   var pvV=document.createElement("video");pvV.className="pvv";pvV.setAttribute("playsinline","");
   w.insertBefore(pvV,tabs);
+  /* 0.9.267: the preview used to fail in silence. This line is where it says so. */
+  var pvMsg=el("div","pvmsg hidden");
+  w.appendChild(pvMsg);
   var shade=el("div","lcshade");w.insertBefore(shade,tabs);
   w.appendChild(colA);w.appendChild(colB);w.appendChild(pv);
   /* channel meta over the video, bottom right */
@@ -3332,23 +3335,52 @@ function livePageC(c){
   pv.appendChild(pvNow);pv.appendChild(pvNext);
   var favB=el("button","btn f sm lcfav","");favB.style.marginTop="14px";pv.appendChild(favB);pv.appendChild(pvHint);
   /* preview player: uses the one connection while browsing; OK switches to fullscreen cleanly */
-  var pvP={hls:null,it:null,t:0,fb:false};
+  var pvP={hls:null,it:null,t:0,wd:0,fb:false,ok:0,busy:0,dead:0};
   var markPlaying=function(it){if(!list)return;Array.prototype.forEach.call(list.querySelectorAll(".lrow2"),function(r){r.classList.toggle("on2",!!it&&r._item===it);});};
-  var pvStop=function(){clearTimeout(pvP.t);if(pvP.hls){try{pvP.hls.destroy();}catch(e){}pvP.hls=null;}try{pvV.pause();}catch(e){}pvV.removeAttribute("src");try{pvV.load();}catch(e){}pvP.it=null;markPlaying(null);};
+  var pvHide=function(){pvMsg.classList.add("hidden");};
+  var pvSay=function(t){pvMsg.textContent=t;pvMsg.classList.remove("hidden");};
+  var pvStop=function(){clearTimeout(pvP.t);clearTimeout(pvP.wd);if(pvP.hls){try{pvP.hls.destroy();}catch(e){}pvP.hls=null;}try{pvV.onplaying=null;}catch(e){}try{pvV.onerror=null;}catch(e){}try{pvV.pause();}catch(e){}pvV.removeAttribute("src");try{pvV.load();}catch(e){}pvP.it=null;pvP.ok=0;pvP.busy=0;pvP.dead=0;markPlaying(null);pvHide();};
   window.__pvStop=pvStop;
   var pvGo=function(){var q=null;try{q=pvV.play();}catch(e){}if(q&&q.catch)q.catch(function(){try{pvV.muted=true;}catch(e){}var q2=null;try{q2=pvV.play();}catch(e){}if(q2&&q2.catch)q2.catch(function(){});});};
-  var pvStart=function(it){
-    if(pvP.it===it)return;
-    pvStop();pvP.it=it;pvP.fb=false;markPlaying(it);
-    var url=it.url;if(!url)return;
-    if(/\.m3u8(\?|$)/i.test(url)&&window.Hls&&Hls.isSupported()){
-      pvP.hls=new Hls({capLevelToPlayerSize:true,startLevel:0,maxBufferLength:8,maxMaxBufferLength:12,autoStartLoad:true});
-      pvP.hls.loadSource(url);pvP.hls.attachMedia(pvV);
-      pvP.hls.on(Hls.Events.ERROR,function(_,d){
-        if(d&&d.fatal&&pvP.it===it&&!pvP.fb){pvP.fb=true;try{pvP.hls.destroy();}catch(e){}pvP.hls=null;pvV.src=url;pvGo();}
+  /* 0.9.267: a preview that cannot start now says so instead of leaving a black
+     pane, tries the set's own player once, and starts again when the same
+     channel is picked a second time. */
+  var pvDead=function(it){
+    if(pvP.it!==it)return;
+    pvP.dead=1;pvP.busy=0;clearTimeout(pvP.wd);
+    if(pvP.hls){try{pvP.hls.destroy();}catch(e){}pvP.hls=null;}
+    pvSay(I18N.t("The preview did not start. Press OK to watch, or pick another channel."));
+  };
+  var pvTry=function(it,native){
+    if(pvP.it!==it)return;
+    clearTimeout(pvP.wd);
+    if(pvP.hls){try{pvP.hls.destroy();}catch(e){}pvP.hls=null;}
+    try{pvV.pause();}catch(e){}try{pvV.removeAttribute("src");pvV.load();}catch(e){}
+    pvP.ok=0;pvP.busy=1;pvP.dead=0;pvP.fb=!!native;pvHide();
+    var url=it.url;
+    if(!native&&/\.m3u8(\?|$)/i.test(url)&&window.Hls&&Hls.isSupported()){
+      var h=new Hls({capLevelToPlayerSize:true,startLevel:0,maxBufferLength:8,maxMaxBufferLength:12,autoStartLoad:true});
+      pvP.hls=h;
+      h.on(Hls.Events.ERROR,function(_,d){
+        if(!d||!d.fatal||pvP.it!==it||pvP.hls!==h)return;
+        if(!pvP.fb)pvTry(it,1);else pvDead(it);
       });
+      h.loadSource(url);h.attachMedia(pvV);
     } else pvV.src=url;
+    pvV.onplaying=function(){if(pvP.it!==it)return;pvP.ok=1;pvP.busy=0;clearTimeout(pvP.wd);pvHide();};
+    pvV.onerror=function(){if(pvP.it!==it||pvP.ok||pvP.hls)return;if(!pvP.fb)pvTry(it,1);else pvDead(it);};
     pvGo();
+    pvP.wd=setTimeout(function(){
+      if(pvP.it!==it||pvP.ok)return;
+      if(pvV.currentTime>0.2){pvP.ok=1;pvP.busy=0;pvHide();return;}
+      if(!pvP.fb)pvTry(it,1);else pvDead(it);
+    },native?6000:8000);
+  };
+  var pvStart=function(it){
+    if(pvP.it===it&&(pvP.ok||(pvP.busy&&!pvP.dead)))return;
+    pvStop();pvP.it=it;markPlaying(it);
+    if(!it.url)return;
+    pvTry(it,0);
   };
   var hearts=[];
   var favTxt=function(it){return Store.isFav(it)?hintText("\u2665  In favourites (OK to remove)"):I18N.t("\u2661  Add to favourites");};
@@ -4544,6 +4576,11 @@ function seriesPage(it,restore){
     }
     function drawList(season){
       if(!listBox)return;
+      /* 0.9.269: the list is rebuilt in place, so the navigation cache has to be
+         told the screen changed. Without this the new episode rows were invisible
+         to the arrows after a season was picked, and the only way out of the
+         season column was the back button. */
+      window.__navTok=(window.__navTok||0)+1;
       listBox.textContent="";
       if(!eps.length){
         /* a panel can return a series with no episodes at all: say so instead of
@@ -5635,6 +5672,21 @@ function playAudio(it){
    Order: hls.js on the .m3u8, the TV's own player on the .m3u8, then the same Xtream channel as .ts.
    The way that worked is remembered per server. A silent black screen is never the end state. */
 function hostOf(u){var m=/^https?:\/\/([^\/]+)/i.exec(u||"");return m?m[1].toLowerCase():"";}
+/* 0.9.267: startup settings for the fullscreen player. hls.js ran here on its
+   library defaults: 30 s of buffer ahead, up to 600 s, and on a live stream it
+   starts three segments behind the live edge, which on a slow channel and a
+   small box is most of what "slow to start" feels like. The screen cap costs
+   nothing visible: the video element is the full 1920x1080 frame, so hls.js can
+   never pick a rendition smaller than the screen, it only stops fetching one
+   larger than the screen can show. The Android build, where RAM is 1 GB and the
+   decoder is small, also gets a shorter buffer, a short back buffer and two
+   segments of start latency instead of three. webOS, Tizen and the desktop keep
+   the library's own buffer and latency values. */
+function hlsCfg(){
+  var c={capLevelToPlayerSize:true};
+  if(andOK()){c.maxBufferLength=10;c.maxMaxBufferLength=20;c.backBufferLength=5;c.liveSyncDurationCount=2;}
+  return c;
+}
 function liveStages(url,eng){
   var st2=[],isH=/\.m3u8(\?|$)/i.test(url),hlsOK=window.Hls&&Hls.isSupported()&&eng!=="native";
   var nat=(player.pin&&player.pin.base===url&&player.pin.url)?player.pin.url:url;
@@ -5671,7 +5723,7 @@ function runStages(it,v){
     var s=stages[i];
     if(i>0){stageTeardown(v);osd(cleanName(it.name)+"   ("+I18N.t("Trying another way to open this channel...")+")",true);}
     if(s.mode==="hls"){
-      var h=new Hls();player.hls=h;player.qFix=-1;
+      var h=new Hls(hlsCfg());player.hls=h;player.qFix=-1;
       h.on(Hls.Events.ERROR,function(_,d){if(d&&d.fatal&&tok===player.stTok&&player.hls===h)next();});
       h.loadSource(s.url);h.attachMedia(v);
     } else if(player.__reopening){
@@ -5847,7 +5899,7 @@ function play(items,idx){
   if(player.live&&!it.quran&&/^https?:/i.test(url))player.stages=liveStages(url,eng);
   if(player.stages){runStages(it,v);}
   else if(isHls&&eng!=="native"&&window.Hls&&Hls.isSupported()){
-    player.hls=new Hls();player.qFix=-1;player.hls.loadSource(url);player.hls.attachMedia(v);
+    player.hls=new Hls(hlsCfg());player.qFix=-1;player.hls.loadSource(url);player.hls.attachMedia(v);
     player.hls.on(Hls.Events.ERROR,function(_,d){
       if(!d.fatal)return;
       if(!player.fellBack&&player.hls){ // hls.js could not play it: try the TV's built-in player once
@@ -5933,7 +5985,7 @@ function vodReload(at,why){
   try{v.pause();v.removeAttribute("src");v.load();}catch(e){}
   var url=it.url,isHls=/\.m3u8(\?|$)/i.test(url),eng=Store.prefs().engine||"hlsjs";
   if(isHls&&eng!=="native"&&window.Hls&&Hls.isSupported()){
-    var h=new Hls();player.hls=h;player.qFix=-1;h.loadSource(url);h.attachMedia(v);
+    var h=new Hls(hlsCfg());player.hls=h;player.qFix=-1;h.loadSource(url);h.attachMedia(v);
     h.on(Hls.Events.ERROR,function(_,d){if(d&&d.fatal&&player.hls===h){player.hls=null;try{v.src=url;var q2=v.play();if(q2&&q2.catch)q2.catch(function(){});}catch(e){}}});
   } else v.src=url;
   Tracks.begin(v,player.hls,it,function(){if(!$("tracks").classList.contains("hidden"))renderTracks(true);});
@@ -7731,7 +7783,11 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
   }
   function tick(){D=I18N.days();M=I18N.months();var c=sel(),p=parts(c),h=p.h,m=p.m;
     cl.textContent="";var t=el("div","ct",I18N.fmtHM(h,m)),dt=el("div","cd",(wx?wx+"  \u00B7  ":"")+(I18N.isRTL()?D[p.dw]+"\u060C "+p.dd+" "+M[p.mo]:D[p.dw]+", "+M[p.mo]+" "+p.dd));cl.appendChild(t);cl.appendChild(dt);}
-  function weather(){var c=sel(),w=c?{lat:c[3],lon:c[4],label:(I18N.lang()==="ar"?c[1]:c[0])}:(window.APP_CONFIG&&APP_CONFIG.weather);if(!w||!window.fetch)return;
+  /* 0.9.270: with no clock city picked the weather used to be Cairo's wherever
+     the TV was, so a viewer in the US saw "17° Cairo" under their own clock.
+     The Cairo default now applies only on a device that is in Egypt's zone. */
+  function homeZone(){try{return (Intl.DateTimeFormat().resolvedOptions().timeZone||"");}catch(e){return "";}}
+  function weather(){var c=sel(),w=c?{lat:c[3],lon:c[4],label:(I18N.lang()==="ar"?c[1]:c[0])}:(homeZone()==="Africa/Cairo"?(window.APP_CONFIG&&APP_CONFIG.weather):null);if(!w||!window.fetch)return;
     fetch("https://api.open-meteo.com/v1/forecast?latitude="+w.lat+"&longitude="+w.lon+"&current=temperature_2m").then(function(r){return r.json();}).then(function(j){var t=j&&j.current&&j.current.temperature_2m;if(typeof t==="number"){wx=Math.round(t)+"\u00B0 "+(w.label||"");tick();}}).catch(function(){});}
   window.MimoClock={parts:function(c){return parts(c);},cities:function(){return CC;},refresh:function(){wx="";tick();weather();}};
   tick();setInterval(tick,20000);setTimeout(weather,3000);setInterval(weather,1800000);
