@@ -2912,7 +2912,7 @@ function settingsPage(){
   SEC.forEach(function(x){
     var b=el("button","ritem f"+(x[0]===cur?" on":""),x[1]);
     if(window.Icons){var tx=b.textContent;b.textContent="";Icons.prepend(b,x[0]);b.appendChild(el("span","rlab",tx));}
-    var show=function(){st.secNow=x[0];Array.prototype.forEach.call(rail.querySelectorAll(".ritem"),function(r){r.classList.toggle("on",r===b);});settingsPane(x[0],pane);setTimeout(function(){if(window.__vmore)window.__vmore();},60);setTimeout(function(){if(window.__vmore)window.__vmore();},400);};
+    var show=function(){st.secNow=x[0];Array.prototype.forEach.call(rail.querySelectorAll(".ritem"),function(r){r.classList.toggle("on",r===b);});settingsPane(x[0],pane);window.__navTok=(window.__navTok||0)+1;setTimeout(function(){if(window.__vmore)window.__vmore();},60);setTimeout(function(){if(window.__vmore)window.__vmore();},400);};
     b.onclick=function(){show();var f=pane.querySelector(".f");if(f)f.focus({preventScroll:true});};
     rail.appendChild(b);
   });
@@ -4576,6 +4576,11 @@ function seriesPage(it,restore){
     }
     function drawList(season){
       if(!listBox)return;
+      /* 0.9.269: the list is rebuilt in place, so the navigation cache has to be
+         told the screen changed. Without this the new episode rows were invisible
+         to the arrows after a season was picked, and the only way out of the
+         season column was the back button. */
+      window.__navTok=(window.__navTok||0)+1;
       listBox.textContent="";
       if(!eps.length){
         /* a panel can return a series with no episodes at all: say so instead of
