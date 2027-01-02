@@ -5687,7 +5687,7 @@ function hlsCfg(){
   if(andOK()){c.maxBufferLength=10;c.maxMaxBufferLength=20;c.backBufferLength=5;c.liveSyncDurationCount=2;}
   return c;
 }
-/* 0.9.272: the sound this WebView cannot decode.
+/* 0.9.273: the sound this WebView cannot decode.
    Chromium, which is what Android's and Amazon's WebView are built from, ships
    no AC-3 or E-AC-3 decoder unless the build turns one on, and the Fire TV
    builds do not: the same channel that is silent on the Stick is silent on any
@@ -5785,7 +5785,7 @@ function silentCheck(tok,v,h){
     if(!(v.currentTime>2)||!(v.videoWidth>0))return;
     if(player.audioDead)return;
     player.audioDead="silent";
-    osd(hintText("The sound on this channel is in a format this device cannot decode, so the picture is playing without sound."));
+    osdSticky(hintText("The sound on this channel is in a format this device cannot decode, so the picture is playing without sound."));
   },7000);
 }
 function liveStages(url,eng){
@@ -5811,19 +5811,19 @@ function runStages(it,v){
   var stop=function(){clearInterval(player.wd);player.wd=0;};
   var fail=function(){
     stop();player.stageNext=null;player.failed=true;stageTeardown(v);
-    /* 0.9.272: when the cause is the sound, say that instead. The old message
+    /* 0.9.273: when the cause is the sound, say that instead. The old message
        blames the server, the account being in use elsewhere and HEVC, which
        sends the viewer to his provider for something his device is doing. Any
        other failure keeps the old text exactly as it was. */
     if(player.audioDead==="none"||player.audioDead==="silent"){
-      osd(hintText("This channel did not start. Its sound is in a format this device cannot decode, and it has no other audio track this device can play."),true);
+      osdSticky(hintText("This channel did not start. Its sound is in a format this device cannot decode, and it has no other audio track this device can play."));
       return;
     }
     var msg=hintText("This channel did not start. The server may not support this stream, or the account is in use on another device. Press OK to try again, or Back.");
     try{var as=activeSource(),ui=as&&as.kind==="xtream"&&(acctInfo[as.id]||{}).ui;
       if(ui&&ui.max_connections!=null)msg+="  ("+I18N.t("Connections")+": "+(ui.active_cons!=null?ui.active_cons:"?")+" / "+ui.max_connections+")";}catch(e){}
     msg+="  "+hintText("If this is a 4K or HEVC channel, your TV may not be able to play it. Try an HD channel.");
-    osd(msg,true);
+    osdSticky(msg);
   };
   var next=function(){
     if(tok!==player.stTok)return;
@@ -5835,7 +5835,7 @@ function runStages(it,v){
       var h=new Hls(hlsCfg());player.hls=h;player.qFix=-1;
       h.on(Hls.Events.ERROR,function(_,d){
         if(!d||!d.fatal||tok!==player.stTok||player.hls!==h)return;
-        /* 0.9.272: while the player is still choosing a track, a fatal error can
+        /* 0.9.273: while the player is still choosing a track, a fatal error can
            belong to the rendition it has just left, not to the channel */
         if(player.audioTrying){if(player.audioFail)player.audioFail();return;}
         next();
@@ -6011,8 +6011,9 @@ function play(items,idx){
      player's "cannot play" path never runs for it. */
   if(it.quran){playAudio(it);return;}
   player.stages=null;player.failed=false;clearInterval(player.wd);
-  /* 0.9.272: a new channel starts with no audio verdict from the last one */
+  /* 0.9.273: a new channel starts with no audio verdict from the last one */
   player.audioDead=null;player.audioTrying=false;clearTimeout(player.audT);
+  player.osdSticky=false;
   player.vodReloads=0;player.pendingSeek=null;player.pauseAt=0;player.lastPos=0;clearInterval(player.stallT);
   if(!player.__reopening)player.reopens=0;
   if(player.live&&!it.quran&&/^https?:/i.test(url))player.stages=liveStages(url,eng);
@@ -6353,6 +6354,9 @@ window.addEventListener("popstate",function(){
   if(!$("player").classList.contains("hidden"))closePlayer();
 });
 function closePlayer(){
+  /* 0.9.273: leaving the player takes its failure message with it */
+  try{clearStickyOsd();}catch(e){}
+
   unmarkPlaying();
   clearTimeout(player.sleepT);player.sleepAt=0;player.sleepM=0;hideCtl();freezeForReturn();
   /* 0.9.123: Back goes straight back to the screen the title came from. Home
@@ -6429,12 +6433,28 @@ function closePlayer(){
    leftovers sat at the top of the picture like a ghost title. Anything that is
    not an error now clears as soon as frames are moving. */
 function fadeOsd(){
+  /* 0.9.273: never fade a failure message; the viewer's next key clears it */
+  if(player.osdSticky)return;
   var o=$("osd");if(!o)return;
   var tx=o.textContent||"";
   if(/Cannot|not answering|Reconnecting|wrong|expired/i.test(tx))return;
   o.classList.add("fade");var c=$("ccbtn");if(c)c.classList.add("fade");
 }
-function osd(t,keep){var o=$("osd"),c=$("ccbtn");o.textContent=t;o.classList.remove("fade");c.classList.remove("fade");clearTimeout(player.osdTimer);if(!keep)player.osdTimer=setTimeout(function(){o.classList.add("fade");c.classList.add("fade");},3500);}
+function osd(t,keep){var o=$("osd"),c=$("ccbtn");o.textContent=t;o.classList.remove("fade");c.classList.remove("fade");clearTimeout(player.osdTimer);
+  /* 0.9.273: any ordinary message ends a failure message's stay on screen */
+  if(!keep)player.osdSticky=false;
+  if(!keep)player.osdTimer=setTimeout(function(){o.classList.add("fade");c.classList.add("fade");},3500);}
+/* 0.9.273: a failure says what happened and then stays there. Before this it
+   faded about four seconds after it appeared - the video element's own play
+   event faded it - so a viewer who looked a moment later saw a black screen
+   with nothing on it and no idea why. It now stays until a key is pressed. */
+function osdSticky(t){osd(t,true);player.osdSticky=true;}
+function clearStickyOsd(){
+  if(!player.osdSticky)return;
+  player.osdSticky=false;clearTimeout(player.osdTimer);
+  var o=$("osd"),c=$("ccbtn");
+  if(o)o.classList.add("fade");if(c)c.classList.add("fade");
+}
 function refreshProgress(){if(st.view==="rows"&&st.tab==="home"){var y=$("content").scrollTop;render();$("content").scrollTop=y;}}
 /* ---- audio and subtitle panel ---- */
 function trackText(r,i,kind){
@@ -7802,6 +7822,8 @@ function backNav(){
 }
 document.addEventListener("keydown",function(e){
   showBar();
+  /* 0.9.273: the viewer has seen the message; clear it and let the key do its job */
+  if(player.osdSticky&&!e.repeat)clearStickyOsd();
   var k=e.keyCode;
   /* 0.9.153: while a page is being rebuilt behind the last frame of the stream,
      a second Back press or a held key must not walk on to Home */
@@ -7902,7 +7924,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
   }
   function tick(){D=I18N.days();M=I18N.months();var c=sel(),p=parts(c),h=p.h,m=p.m;
     cl.textContent="";var t=el("div","ct",I18N.fmtHM(h,m)),dt=el("div","cd",(wx?wx+"  \u00B7  ":"")+(I18N.isRTL()?D[p.dw]+"\u060C "+p.dd+" "+M[p.mo]:D[p.dw]+", "+M[p.mo]+" "+p.dd));cl.appendChild(t);cl.appendChild(dt);}
-  /* 0.9.272: with no clock city picked the weather used to be Cairo's wherever
+  /* 0.9.273: with no clock city picked the weather used to be Cairo's wherever
      the TV was, so a viewer in the US saw "17° Cairo" under their own clock.
      The Cairo default now applies only on a device that is in Egypt's zone. */
   function homeZone(){try{return (Intl.DateTimeFormat().resolvedOptions().timeZone||"");}catch(e){return "";}}

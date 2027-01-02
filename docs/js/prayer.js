@@ -39,7 +39,7 @@ function city(){
    which city's clock they are on instead of always saying Cairo. The zone comes
    from the city search; older saved cities fall back to Egypt's. */
 function cityTZ(){var c=city();return c[3]||(c[1]==="Egypt"?"Africa/Cairo":"");}
-/* 0.9.272: the times on this page are the chosen city's own local times, so "now"
+/* 0.9.273: the times on this page are the chosen city's own local times, so "now"
    has to be that city's clock as well. Every one of these used to be Cairo's
    clock, which put the highlighted prayer and the countdown hours out for anyone
    outside Egypt: at 6pm in Houston the app believed it was 2am the next day.
@@ -452,7 +452,7 @@ function cityDialog(pane){
     setP("prayerCity",{city:c.city,country:c.country,label:c.label||c.city,tz:c.tz||""});
     S.times=null;S.hijri=null;
     d.classList.add("hidden");d.textContent="";
-    /* 0.9.272: picking a city from the prayer page itself left that page showing
+    /* 0.9.273: picking a city from the prayer page itself left that page showing
        the old city's name and the old city's times, because the reload only
        repainted a settings pane. The clock moved but the page did not follow. */
     load(function(){var a2=A();if(a2.st&&(a2.st.tab==="settings"||a2.st.tab==="prayer"))a2.render();});
@@ -464,7 +464,7 @@ function cityDialog(pane){
     list.appendChild(b);
   };
   list.textContent="";
-  /* 0.9.272: each quick pick now carries its own zone, so Mecca, London and
+  /* 0.9.273: each quick pick now carries its own zone, so Mecca, London and
      Houston are not left falling back to the TV's clock. */
   var QZ={Cairo:"Africa/Cairo",Alexandria:"Africa/Cairo",Mecca:"Asia/Riyadh",London:"Europe/London",Houston:"America/Chicago"};
   QUICK.forEach(function(c){row({city:c[0],country:c[1],label:c[2],tz:QZ[c[0]]||""});});
@@ -679,7 +679,7 @@ function prayerPage(c){
   tt.appendChild(el("h1","",I18N.t("Prayer times")));
   var ci=city();
   var cty=el("button","ppcity f","\u25C9  "+cityLabel(ci)+(I18N.lang()==="ar"?"":" \u00B7 "+ci[1]));
-  /* 0.9.272: she did not find the way to change her city. The line under the
+  /* 0.9.273: she did not find the way to change her city. The line under the
      button says what it does; it sits outside the button so the focus style
      cannot clip it. */
   var ctyhint=el("div","ppcityhint",I18N.t("Change city"));
