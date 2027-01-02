@@ -236,7 +236,7 @@ function subsOff(){var v=S.v;if(!v)return;S.selHls=-1;if(S.hls){try{S.hls.subtit
 /* ---- remembered preference ---- */
 function choose(kind,row){
   if(kind==="audio")S.want.audio="";else S.want.sub="";
-  /* 0.9.273: remember the track itself, not only its language. A channel whose
+  /* 0.9.274: remember the track itself, not only its language. A channel whose
      two tracks are both tagged "en" - one Dolby, one AAC - had no way to come
      back to the one that plays, because the language matched both. */
   if(kind==="audio"){if(row)row.pick();setPref("audioLang",row?row.lang:"");setPref("audioName",row?(row.label||""):"");
@@ -278,7 +278,7 @@ function apply(){
     var a=l.audio.filter(function(r){return r.lang===p.audioLang;})[0];
     if(a){S.applied.audio=true;S.want.audio=p.audioLang;}
   }
-  /* 0.9.273: a track remembered for this channel wins over the language, and is
+  /* 0.9.274: a track remembered for this channel wins over the language, and is
      put on before the picture settles, so the channel opens on the sound that
      works instead of on the default that does not. */
   if(!S.applied.audio&&l.audio.length){

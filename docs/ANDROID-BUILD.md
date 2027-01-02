@@ -43,3 +43,21 @@ Consequence to keep in mind: because the key changed, an installed 0.9.195 APK
 cannot be upgraded in place. Android refuses to replace an app signed with a
 different key, so the old app has to be uninstalled first. From this build on the
 key stays the same, so later APKs upgrade in place normally.
+
+## The launcher banner
+
+The Fire TV launcher draws an app's tile from `res/drawable/banner.png`, not from
+the mipmap icons. Through 0.9.273 that file was a 320x180 image with no density
+qualifier, which Android reads as mdpi: the launcher's banner slot is 320x180 dp,
+so a 1080p set (xhdpi) draws it at 640x360 px and a 4K set at 1280x720 px, both
+from a 320x180 source. That is why the tile looked soft.
+
+`assets/banner1280.png` is the same artwork at 1280x720, so a 1080p set
+downscales it into its slot and a 4K set draws it 1:1. `scripts/apk-banner.py`
+puts it into a built APK before signing:
+
+    python3 scripts/apk-banner.py mimo-iptv-android-unsigned.apk out.apk
+    zipalign -f -p 4 out.apk out-aligned.apk && apksigner sign ...
+
+The mipmap icons are already right for every density (48 to 192 px), so only the
+banner needs this.
