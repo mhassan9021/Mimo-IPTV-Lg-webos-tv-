@@ -5687,6 +5687,107 @@ function hlsCfg(){
   if(andOK()){c.maxBufferLength=10;c.maxMaxBufferLength=20;c.backBufferLength=5;c.liveSyncDurationCount=2;}
   return c;
 }
+/* 0.9.272: the sound this WebView cannot decode.
+   Chromium, which is what Android's and Amazon's WebView are built from, ships
+   no AC-3 or E-AC-3 decoder unless the build turns one on, and the Fire TV
+   builds do not: the same channel that is silent on the Stick is silent on any
+   Stick. When a channel carries its sound as a separate rendition the player
+   also used to keep the default one, which fails, and then blamed the server.
+   Now it tries the renditions the channel offers and keeps the one that really
+   produces sound, and it remembers it for that server and channel. The test is
+   what comes out of the decoder, never the track's name: a track called Dolby
+   that carries AAC plays, and one called anything that carries AC-3 does not. */
+function audioBytesOf(v){
+  try{return (typeof v.webkitAudioDecodedByteCount==="number")?v.webkitAudioDecodedByteCount:null;}catch(e){return null;}
+}
+function audKeyOf(url){
+  var m=/^https?:\/\/([^\/]+)\/(?:live|movie|series)\/[^\/]+\/[^\/]+\/(\d+)/i.exec(String(url||""));
+  if(m)return m[1].toLowerCase()+"#"+m[2];
+  return String(url||"").replace(/[?#].*$/,"").toLowerCase().slice(-120);
+}
+function audTrackName(h,i){
+  try{var t=h.audioTracks&&h.audioTracks[i];return t?String(t.name||t.lang||("track "+(i+1))):"";}catch(e){return "";}
+}
+function pickAudio(h,v,tok,url){
+  player.audioTrying=false;player.audioDead=null;
+  if(!h)return;
+  /* the audio renditions only exist once the manifest has been read, and this
+     runs the moment the player is attached */
+  var tries=0;
+  var run=function(){
+    if(tok!==player.stTok||player.hls!==h)return;
+    if(h.audioTracks&&h.audioTracks.length>=2)return pickAudioNow(h,v,tok,url);
+    /* hls.js fills the list a moment after the manifest event, and on some
+       builds only once the first audio playlist is read, so wait for it */
+    if(++tries>24)return;
+    setTimeout(run,150);
+  };
+  run();
+}
+function pickAudioNow(h,v,tok,url){
+  player.audioTrying=false;player.audioDead=null;
+  if(!h||!h.audioTracks||h.audioTracks.length<2)return;
+  /* an engine that cannot report decoded audio cannot run this test; leave it alone */
+  if(audioBytesOf(v)===null)return;
+  var key=audKeyOf(url),want="";
+  try{want=String(Store.prefs()["audtrk:"+key]||"");}catch(e){}
+  var n=h.audioTracks.length,order=[],i;
+  if(want){for(i=0;i<n;i++)if(audTrackName(h,i)===want)order.push(i);}
+  for(i=0;i<n;i++){var t0=h.audioTracks[i];if(t0&&t0.default&&order.indexOf(i)<0)order.push(i);}
+  for(i=0;i<n;i++)if(order.indexOf(i)<0)order.push(i);
+  var k=0,seenPlay=0;
+  player.audioTrying=true;
+  player.audioFail=null;
+  var finish=function(){
+    player.audioTrying=false;player.audioFail=null;
+    /* nothing produced sound: say the cause is audio only if the picture was
+       moving, otherwise this is an ordinary failure and keeps its own message */
+    if(seenPlay)player.audioDead="none";
+  };
+  var step=function(){
+    if(tok!==player.stTok||player.hls!==h){player.audioTrying=false;player.audioFail=null;return;}
+    if(k>=order.length){finish();return;}
+    var idx=order[k++];
+    try{h.audioTrack=idx;}catch(e){return step();}
+    var ab0=audioBytesOf(v),t0=v.currentTime||0,waited=0;
+    var iv=setInterval(function(){
+      if(tok!==player.stTok||player.hls!==h){clearInterval(iv);player.audioTrying=false;player.audioFail=null;return;}
+      var ab=audioBytesOf(v),t=v.currentTime||0;
+      if(t>t0+0.2)seenPlay=1;
+      if(ab!==null&&ab>ab0){
+        clearInterval(iv);player.audioTrying=false;player.audioFail=null;
+        try{Store.setPref("audtrk:"+key,audTrackName(h,idx));}catch(e){}
+        return;
+      }
+      waited+=250;
+      /* a rendition this engine cannot decode often blocks the picture as well
+         as the sound, so no progress at all counts as "this one does not work"
+         and the next one is tried; running out of tracks is what ends it */
+      if(waited>=1700){clearInterval(iv);step();}
+    },250);
+    /* a rendition this engine cannot even parse reports a fatal error instead of
+       playing quietly; that is the strongest "this one does not work" there is,
+       so move on to the next one at once instead of waiting out the timer */
+    player.audioFail=function(){clearInterval(iv);step();};
+  };
+  step();
+}
+/* a channel whose sound is inside the one rendition, in a format this device
+   cannot decode: the picture plays and nothing is heard. Say so once, quietly,
+   instead of leaving a silent channel looking healthy. */
+function silentCheck(tok,v,h){
+  clearTimeout(player.audT);
+  player.audT=setTimeout(function(){
+    if(tok!==player.stTok)return;
+    if(h&&h.audioTracks&&h.audioTracks.length>1)return;
+    var ab=audioBytesOf(v);
+    if(ab===null||ab>0)return;
+    if(!(v.currentTime>2)||!(v.videoWidth>0))return;
+    if(player.audioDead)return;
+    player.audioDead="silent";
+    osd(hintText("The sound on this channel is in a format this device cannot decode, so the picture is playing without sound."));
+  },7000);
+}
 function liveStages(url,eng){
   var st2=[],isH=/\.m3u8(\?|$)/i.test(url),hlsOK=window.Hls&&Hls.isSupported()&&eng!=="native";
   var nat=(player.pin&&player.pin.base===url&&player.pin.url)?player.pin.url:url;
@@ -5710,6 +5811,14 @@ function runStages(it,v){
   var stop=function(){clearInterval(player.wd);player.wd=0;};
   var fail=function(){
     stop();player.stageNext=null;player.failed=true;stageTeardown(v);
+    /* 0.9.272: when the cause is the sound, say that instead. The old message
+       blames the server, the account being in use elsewhere and HEVC, which
+       sends the viewer to his provider for something his device is doing. Any
+       other failure keeps the old text exactly as it was. */
+    if(player.audioDead==="none"||player.audioDead==="silent"){
+      osd(hintText("This channel did not start. Its sound is in a format this device cannot decode, and it has no other audio track this device can play."),true);
+      return;
+    }
     var msg=hintText("This channel did not start. The server may not support this stream, or the account is in use on another device. Press OK to try again, or Back.");
     try{var as=activeSource(),ui=as&&as.kind==="xtream"&&(acctInfo[as.id]||{}).ui;
       if(ui&&ui.max_connections!=null)msg+="  ("+I18N.t("Connections")+": "+(ui.active_cons!=null?ui.active_cons:"?")+" / "+ui.max_connections+")";}catch(e){}
@@ -5724,8 +5833,15 @@ function runStages(it,v){
     if(i>0){stageTeardown(v);osd(cleanName(it.name)+"   ("+I18N.t("Trying another way to open this channel...")+")",true);}
     if(s.mode==="hls"){
       var h=new Hls(hlsCfg());player.hls=h;player.qFix=-1;
-      h.on(Hls.Events.ERROR,function(_,d){if(d&&d.fatal&&tok===player.stTok&&player.hls===h)next();});
+      h.on(Hls.Events.ERROR,function(_,d){
+        if(!d||!d.fatal||tok!==player.stTok||player.hls!==h)return;
+        /* 0.9.272: while the player is still choosing a track, a fatal error can
+           belong to the rendition it has just left, not to the channel */
+        if(player.audioTrying){if(player.audioFail)player.audioFail();return;}
+        next();
+      });
       h.loadSource(s.url);h.attachMedia(v);
+      pickAudio(h,v,tok,s.url);
     } else if(player.__reopening){
       /* 0.9.160: a set can ignore a new address that lands in the same breath as
          the old one was dropped. Give the pipeline a moment, then load and play. */
@@ -5737,6 +5853,7 @@ function runStages(it,v){
     } else {v.src=s.url;}
     Tracks.begin(v,player.hls,it,function(){if(!$("tracks").classList.contains("hidden"))renderTracks(true);});
     var q=v.play();if(q&&q.catch)q.catch(function(){});
+    silentCheck(tok,v,s.mode==="hls"?player.hls:null);
     t0=Date.now();lastT=v.currentTime||0;okT=0;
     player.wd=setInterval(function(){
       if(tok!==player.stTok){stop();return;}
@@ -5894,6 +6011,8 @@ function play(items,idx){
      player's "cannot play" path never runs for it. */
   if(it.quran){playAudio(it);return;}
   player.stages=null;player.failed=false;clearInterval(player.wd);
+  /* 0.9.272: a new channel starts with no audio verdict from the last one */
+  player.audioDead=null;player.audioTrying=false;clearTimeout(player.audT);
   player.vodReloads=0;player.pendingSeek=null;player.pauseAt=0;player.lastPos=0;clearInterval(player.stallT);
   if(!player.__reopening)player.reopens=0;
   if(player.live&&!it.quran&&/^https?:/i.test(url))player.stages=liveStages(url,eng);
@@ -7783,7 +7902,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
   }
   function tick(){D=I18N.days();M=I18N.months();var c=sel(),p=parts(c),h=p.h,m=p.m;
     cl.textContent="";var t=el("div","ct",I18N.fmtHM(h,m)),dt=el("div","cd",(wx?wx+"  \u00B7  ":"")+(I18N.isRTL()?D[p.dw]+"\u060C "+p.dd+" "+M[p.mo]:D[p.dw]+", "+M[p.mo]+" "+p.dd));cl.appendChild(t);cl.appendChild(dt);}
-  /* 0.9.271: with no clock city picked the weather used to be Cairo's wherever
+  /* 0.9.272: with no clock city picked the weather used to be Cairo's wherever
      the TV was, so a viewer in the US saw "17° Cairo" under their own clock.
      The Cairo default now applies only on a device that is in Egypt's zone. */
   function homeZone(){try{return (Intl.DateTimeFormat().resolvedOptions().timeZone||"");}catch(e){return "";}}
