@@ -236,7 +236,13 @@ function subsOff(){var v=S.v;if(!v)return;S.selHls=-1;if(S.hls){try{S.hls.subtit
 /* ---- remembered preference ---- */
 function choose(kind,row){
   if(kind==="audio")S.want.audio="";else S.want.sub="";
-  if(kind==="audio"){if(row)row.pick();setPref("audioLang",row?row.lang:"");}
+  /* 0.9.272: remember the track itself, not only its language. A channel whose
+     two tracks are both tagged "en" - one Dolby, one AAC - had no way to come
+     back to the one that plays, because the language matched both. */
+  if(kind==="audio"){if(row)row.pick();setPref("audioLang",row?row.lang:"");setPref("audioName",row?(row.label||""):"");
+    try{var itc=(window.player&&player.items&&player.items[player.idx])||null;
+      if(row&&row.label&&itc&&itc.url&&window.audKeyOf)Store.setPref("audtrk:"+audKeyOf(itc.url),row.label);}catch(e){}
+    S.wantName=row?(row.label||""):"";}
   else{if(row)row.pick();else subsOff();setPref("subLang",row?(row.lang||"on"):"off");}
   S.applied[kind==="audio"?"audio":"sub"]=true;
   if(S.onchange)S.onchange();
@@ -272,12 +278,25 @@ function apply(){
     var a=l.audio.filter(function(r){return r.lang===p.audioLang;})[0];
     if(a){S.applied.audio=true;S.want.audio=p.audioLang;}
   }
+  /* 0.9.272: a track remembered for this channel wins over the language, and is
+     put on before the picture settles, so the channel opens on the sound that
+     works instead of on the default that does not. */
+  if(!S.applied.audio&&l.audio.length){
+    var wantName="";
+    try{var itc2=(window.player&&player.items&&player.items[player.idx])||null;
+      if(itc2&&itc2.url&&window.audKeyOf)wantName=String(Store.prefs()["audtrk:"+audKeyOf(itc2.url)]||"");}catch(e){}
+    if(wantName){
+      var an=l.audio.filter(function(r){return (r.label||"")===wantName;})[0];
+      if(an){S.applied.audio=true;S.wantName=wantName;an.pick();}
+    }
+  }
   if(!S.applied.sub&&p.subLang&&l.subs.length){
     if(p.subLang==="off"){S.applied.sub=true;S.want.sub="off";}
     else{var s=l.subs.filter(function(r){return r.lang===p.subLang;})[0];if(s){S.applied.sub=true;S.want.sub=p.subLang;}}
   }
   // keep re-asserting the remembered choice for a few seconds: players may reset tracks while starting up
-  if(S.want.audio){var ar=l.audio.filter(function(r){return r.lang===S.want.audio;})[0];if(ar&&!ar.on)ar.pick();}
+  if(S.wantName){var an3=l.audio.filter(function(r){return (r.label||"")===S.wantName;})[0];if(an3&&!an3.on)an3.pick();}
+  else if(S.want.audio){var ar=l.audio.filter(function(r){return r.lang===S.want.audio;})[0];if(ar&&!ar.on)ar.pick();}
   if(S.want.sub==="off"){if(l.subs.some(function(r){return r.on;}))subsOff();}
   else if(S.want.sub){var sr=l.subs.filter(function(r){return r.lang===S.want.sub;})[0];if(sr&&!sr.on)sr.pick();}
 }
